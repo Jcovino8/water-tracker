@@ -87,16 +87,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Total unread group chat messages; refreshes on navigation, focus, new messages and when a chat is read. */
+/** Unread group chat messages plus pending friend requests; refreshes on navigation, focus, new messages and when a chat is read. */
 function useGroupUnread(enabled: boolean, pathname: string) {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const load = () => { clearTimeout(timer); timer = setTimeout(() => fetchMyGroups().then((g) => { if (alive) setN(g.reduce((s, x) => s + x.unread, 0)); }).catch(() => {}), 300); };
+    const load = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        Promise.all([
+          fetchMyGroups().then((g) => g.reduce((s, x) => s + x.unread, 0)).catch(() => 0),
+          browserSupabase.rpc("get_incoming_request_count").then(({ data }) => Number(data ?? 0), () => 0),
+        ]).then(([msgs, reqs]) => { if (alive) setN(msgs + reqs); });
+      }, 300);
+    };
     load();
-    const ch = browserSupabase.channel("crew-unread").on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, load).subscribe();
+    const ch = browserSupabase.channel("crew-unread").on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, load).subscribe();
     const onVis = () => { if (document.visibilityState === "visible") load(); };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("tally:groups-read", load);

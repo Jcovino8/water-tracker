@@ -106,7 +106,7 @@ export default function CrewPage() {
 
           {crew.friends.length === 0 && (
             <Card className="mt-4">
-              <EmptyState moji="crew" title="Hydration is better with friends" body="Add friends by username to race them every day. Want a team with its own chat? Start a group instead." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} />
+              <EmptyState moji="crew" title="Hydration is better with friends" body="Search for friends by name to race them every day. Want a team with its own chat? Start a group instead." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} />
             </Card>
           )}
 

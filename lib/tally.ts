@@ -320,7 +320,7 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<RpcResu
   return data as RpcResult;
 }
 export const sendFriendRequest = (username: string) => rpc("send_friend_request", { p_username: username });
-export const sendFriendRequestTo = (userId: string) => rpc("send_friend_request_to", { p_user: userId });
+export const sendFriendRequestTo = (userId: string) => rpc("send_friend_request_to", { p_user: userId }).then(crewChanged);
 export type PersonResult = { id: string; username: string | null; display_name: string; avatar_url: string | null; relation: "friend" | "sent" | "received" | "none"; mutual: number; group_name: string | null };
 /** Fuzzy people search on name/username; an empty query returns "people you may know". */
 export async function searchPeople(q: string): Promise<PersonResult[]> {
@@ -328,7 +328,8 @@ export async function searchPeople(q: string): Promise<PersonResult[]> {
   if (error) throw error;
   return (data ?? []) as PersonResult[];
 }
-export const respondFriendRequest = (id: string, accept: boolean) => rpc("respond_friend_request", { p_request_id: id, p_accept: accept });
+const crewChanged = <T,>(r: T) => { if (typeof window !== "undefined") window.dispatchEvent(new Event("tally:groups-read")); return r; };
+export const respondFriendRequest = (id: string, accept: boolean) => rpc("respond_friend_request", { p_request_id: id, p_accept: accept }).then(crewChanged);
 export const removeFriendship = (id: string) => rpc("remove_friendship", { p_request_id: id });
 export const createGroup = (name: string, description?: string) => rpc("create_social_group", { p_name: name, p_description: description ?? null });
 export const joinGroup = (code: string) => rpc("join_social_group", { p_code: code });

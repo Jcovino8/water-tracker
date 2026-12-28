@@ -73,6 +73,17 @@ Deno.serve(async (req) => {
     const cronSecret = req.headers.get("x-coach-secret") ?? "";
     if (cronSecret) {
       if (!safeEqual(cronSecret, s.coach_cron_secret)) return json({ error: "Forbidden" }, 403);
+      const cronBody = await req.json().catch(() => ({}));
+      if (cronBody.action === "notify") {
+        // Deliver one social notification (friend request / accepted) queued by a database trigger.
+        const { data: n } = await admin.from("coach_notifications").select("id, user_id, kind, title, body, url, delivered")
+          .eq("id", String(cronBody.id ?? "")).in("kind", ["friend_request", "friend_accepted"])
+          .gte("sent_at", new Date(Date.now() - 5 * 60_000).toISOString()).maybeSingle();
+        if (!n || n.delivered) return json({ error: "Nothing to deliver." }, 404);
+        const r = await deliver([{ user_id: n.user_id, title: n.title, body: n.body, url: n.url, tag: `tally-${n.kind}` }]);
+        await admin.from("coach_notifications").update({ delivered: Math.max(1, r.sent) }).eq("id", n.id);
+        return json(r);
+      }
       const { data, error } = await admin.rpc("coach_claim_notifications", { p_force_user: null });
       if (error) throw error;
       // Sunday-evening "leaderboard resets at midnight" reminders (no-op the rest of the week).
