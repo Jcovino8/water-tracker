@@ -75,7 +75,10 @@ Deno.serve(async (req) => {
       if (!safeEqual(cronSecret, s.coach_cron_secret)) return json({ error: "Forbidden" }, 403);
       const { data, error } = await admin.rpc("coach_claim_notifications", { p_force_user: null });
       if (error) throw error;
-      return json(await deliver((data ?? []) as Claim[]));
+      // Sunday-evening "leaderboard resets at midnight" reminders (no-op the rest of the week).
+      const { data: weekly, error: wErr } = await admin.rpc("claim_weekly_reset_notifications");
+      if (wErr) console.error("weekly reset claim failed", wErr.message);
+      return json(await deliver([...((data ?? []) as Claim[]), ...((weekly ?? []) as Claim[])]));
     }
 
     // Test mode: verify the caller's own session.
