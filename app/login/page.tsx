@@ -1,7 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, use, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
+import { hasSeenOnboarding } from "@/lib/onboarding";
+import { useRouter } from "next/navigation";
 
 type AuthMode = "login" | "signup";
 
@@ -18,8 +20,14 @@ function normalizeUsername(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
 }
 
-export default function LoginPage() {
-  const [mode, setMode] = useState<AuthMode>("login");
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const initialMode: AuthMode = use(searchParams).mode === "signup" ? "signup" : "login";
+  const router = useRouter();
+  const [mode, setMode] = useState<AuthMode>(initialMode);
 
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -343,6 +351,10 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    if (!hasSeenOnboarding()) {
+                      router.push("/welcome");
+                      return;
+                    }
                     setMode("signup");
                     setMessage("");
                     setErrorMessage("");
