@@ -55,7 +55,7 @@ export default function TrendsPage() {
         <div className="mt-5 space-y-3"><Skeleton className="h-[300px]" /><div className="grid grid-cols-2 gap-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div></div>
       ) : (
         <>
-          <Card className="mt-5 p-5">
+          <Card className="mt-5 p-5 glass-clear">
             <div className="flex items-end justify-between">
               <div>
                 <Label>{hover != null ? fmtDay(o.daily[hover].date) : "Daily average"}</Label>

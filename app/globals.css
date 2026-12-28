@@ -89,6 +89,13 @@ body::after {
   -webkit-backdrop-filter: blur(22px) saturate(1.2);
   backdrop-filter: blur(22px) saturate(1.2);
 }
+/* Extra-translucent glass for hero stat cards (e.g. Trends daily average) */
+.bg-surface.glass-clear {
+  background-color: rgba(255, 255, 255, 0.26);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  backdrop-filter: blur(12px) saturate(1.25);
+  border-color: rgba(255, 255, 255, 0.45);
+}
 
 /* Per-tab scenes (set by AppShell via body[data-scene]) */
 body[data-scene="trends"] { --scene: url("/bg-trends.jpg"); }
