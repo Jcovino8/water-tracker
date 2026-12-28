@@ -1,5 +1,7 @@
 "use client";
 
+import { FathomMark } from "@/components/fathom-logo";
+
 import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
 
@@ -204,9 +206,12 @@ export default function TodayPage() {
     <div>
       <header className="flex items-center justify-between pb-2 pt-[max(env(safe-area-inset-top),16px)]">
         <Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link>
-        <div className="text-center">
-          <p className="num text-[17px] font-bold uppercase tracking-wider">Today</p>
-          <p className="text-[12px] text-ink-3">{todayLabel()}</p>
+        <div className="flex flex-col items-center">
+          <p className="flex items-center gap-1.5" aria-label="Fathom">
+            <FathomMark size={18} />
+            <span className="num text-[17px] font-bold uppercase leading-none" style={{ letterSpacing: "0.3em", marginRight: "-0.3em" }}>Fathom</span>
+          </p>
+          <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-3">Today · {todayLabel()}</p>
         </div>
         <Link href="/pair-chip" data-tour="tags" aria-label="Fathom tag" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
       </header>
