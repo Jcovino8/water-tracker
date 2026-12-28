@@ -8,7 +8,8 @@
 
 import { AnimatePresence, motion, type TargetAndTransition } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { haptic, sfx } from "@/lib/feedback";
 import { Burst, SourceLink } from "./fx";
 import { CoachScreen, CrewScreen, GoalScreen, GroupScreen, LevelScreen, LogScreen, PhoneScreen, TodayScreen, type BoardRow } from "./app-preview";
 import { BEAT, LOGO_BEAT } from "@/lib/hype-music";
@@ -284,14 +285,39 @@ function ScreenShot({ title, accent, how, children, b }: { title: [string, strin
     </div>
   );
 }
+/** The interactive beat: the viewer fills the ring themselves. Each tap logs a bottle (with haptics);
+ *  if they just watch, it fills on its own by the end of the shot. The music never stops. */
 function Progress({ b }: ShotProps) {
-  const steps = [40, 55, 70, 85, 100];
-  const oz = steps[Math.max(0, Math.min(steps.length - 1, Math.floor(b)))];
+  const [taps, setTaps] = useState(0);
+  const tapOz = 40 + taps * 15;
+  const autoOz = b >= 5 ? [55, 70, 85, 100][Math.min(3, Math.floor((b - 5) * 2))] : 40;
+  const oz = Math.min(GOAL, Math.max(tapOz, autoOz));
+  const full = oz >= GOAL;
+  const tap = () => {
+    if (full) return;
+    setTaps((t) => t + 1);
+    haptic(tapOz + 15 >= GOAL ? [30, 30, 60] : 18);
+    sfx(tapOz + 15 >= GOAL ? "success" : "drop");
+  };
   return (
-    <ScreenShot b={b} title={["Close", "the ring."]} accent="text-hydro" how="Every tap fills your daily ring. The white tick shows where you should be by now.">
-      <PhoneScreen><TodayScreen oz={oz} goal={GOAL} streak={oz >= GOAL ? 5 : 4} avg={94} expectedFrac={0.7} /></PhoneScreen>
-      {oz >= GOAL && <Burst key="ring" count={70} spread={280} seed={42} />}
-    </ScreenShot>
+    <div className="h-full cursor-pointer touch-manipulation" onPointerDown={tap}>
+      <ScreenShot b={b} title={["Close", "the ring."]} accent="text-hydro"
+        how={full ? (taps ? "That's it. Every tap fills your ring." : "Every tap fills your daily ring.") : undefined}>
+        <PhoneScreen><TodayScreen oz={oz} goal={GOAL} streak={full ? 5 : 4} avg={94} expectedFrac={0.7} /></PhoneScreen>
+        {full && <Burst key="ring" count={70} spread={280} seed={42} />}
+        <AnimatePresence>
+          {!full && b >= 0.5 && (
+            <motion.div key="prompt" className="pointer-events-none absolute inset-x-0 bottom-[6%] flex justify-center"
+              initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ scale: 1.2, opacity: 0, transition: { duration: 0.2 } }} transition={spring}>
+              <motion.span className="flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-[16px] font-bold text-white shadow-[0_12px_40px_rgba(35,38,58,0.3)]"
+                animate={{ scale: [1, 1.06, 1] }} transition={{ duration: 0.51, repeat: Infinity }}>
+                <span aria-hidden className="relative grid h-4 w-4 place-items-center"><span className="absolute h-4 w-4 animate-ping rounded-full bg-white/60" /><span className="h-2.5 w-2.5 rounded-full bg-white" /></span> Tap to drink · {Math.round(oz)} / {GOAL} oz
+              </motion.span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </ScreenShot>
+    </div>
   );
 }
 function Coach({ b }: ShotProps) {
@@ -398,7 +424,7 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
       </motion.div>
       <motion.h1 initial={{ scale: 2.2, opacity: 0, filter: "blur(16px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} transition={{ ...spring, delay: 0.1 }}
         className={`${hype} mt-6 text-[clamp(84px,30vw,200px)] normal-case text-ink`}>fathom</motion.h1>
-      <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5 }} className={`${H3} mt-2 text-hydro`}>Tap. Track. Thrive.</motion.p>
+      <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5 }} className={`${H3} mt-2 text-hydro`}>Sip. Tap. Track.</motion.p>
       <motion.div className="mt-10 w-full max-w-sm" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, type: "spring" }}>
         <Link href="/login?mode=signup" onClick={onFinish}
           className="group relative block overflow-hidden rounded-2xl bg-ink py-5 text-xl font-extrabold text-white shadow-[0_20px_60px_rgba(35,38,58,0.25)] transition active:scale-[0.97]">

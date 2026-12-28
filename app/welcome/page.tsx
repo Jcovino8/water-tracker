@@ -13,8 +13,6 @@ import { BEAT, DROP_END, HAPTICS, TOTAL_BEATS, renderTrack } from "@/lib/hype-mu
 import { haptic, setSoundEnabled, sfx, soundEnabled } from "@/lib/feedback";
 import { ONBOARDING_SEEN_KEY } from "@/lib/onboarding";
 
-/** Halfway through, the video waits for one tap (keeps the screen awake and the viewer engaged). */
-const PAUSE_BEAT = 60.75;
 const LOOKAHEAD = 0.12; // seconds: visuals lead audio slightly so springs land on the beat
 const offset = (d: Dir, sign: 1 | -1) =>
   d === "left" ? { x: `${-100 * sign}%` } : d === "right" ? { x: `${100 * sign}%` } : d === "up" ? { y: `${100 * sign}%` } : d === "down" ? { y: `${-100 * sign}%` } : { scale: sign === 1 ? 1.8 : 0.6, opacity: 0 };
@@ -30,8 +28,6 @@ export default function WelcomePage() {
   const clock = useRef<{ t0: number; perf: boolean }>({ t0: 0, perf: false });
   const raf = useRef(0);
   const lastHaptic = useRef(-1);
-  const [waiting, setWaiting] = useState(false);
-  const pause = useRef<{ done: boolean; active: boolean; at: number }>({ done: false, active: false, at: 0 });
   const wake = useRef<{ release: () => Promise<void> } | null>(null);
 
   const keepAwake = useCallback(async () => {
@@ -69,8 +65,6 @@ export default function WelcomePage() {
     track("intro_started");
     haptic(15);
     lastHaptic.current = -1;
-    pause.current = { done: false, active: false, at: 0 };
-    setWaiting(false);
     void keepAwake();
     setBeat(-1);
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -91,17 +85,6 @@ export default function WelcomePage() {
     }
     setMode("playing");
     const loop = () => {
-      const p = pause.current;
-      if (p.active) { raf.current = requestAnimationFrame(loop); return; }
-      if (!p.done && now() / BEAT >= PAUSE_BEAT) {
-        p.active = true; p.at = performance.now() / 1000;
-        const a = audio.current;
-        if (a) { a.gain.gain.setTargetAtTime(0, a.ctx.currentTime, 0.04); setTimeout(() => { if (pause.current.active) void a.ctx.suspend(); }, 160); }
-        setWaiting(true);
-        haptic([20, 60, 20]);
-        raf.current = requestAnimationFrame(loop);
-        return;
-      }
       const t = now() + LOOKAHEAD;
       const b = Math.floor((t / BEAT) * 2) / 2;
       setBeat((prev) => (prev === b ? prev : b));
@@ -114,22 +97,6 @@ export default function WelcomePage() {
     raf.current = requestAnimationFrame(loop);
   }
 
-  function resumeFromTap() {
-    const p = pause.current;
-    if (!p.active) return;
-    haptic([30, 30, 50]);
-    sfx("success");
-    void keepAwake(); // re-acquire in case iOS dropped it
-    const a = audio.current;
-    if (a) {
-      void a.ctx.resume().then(() => a.gain.gain.setTargetAtTime(sound ? 1 : 0, a.ctx.currentTime, 0.06));
-    } else {
-      clock.current.t0 += performance.now() / 1000 - p.at;
-    }
-    p.active = false; p.done = true;
-    setWaiting(false);
-  }
-
   function markSeen() {
     try { window.localStorage.setItem(ONBOARDING_SEEN_KEY, "1"); } catch { /* storage disabled */ }
   }
@@ -137,8 +104,6 @@ export default function WelcomePage() {
   function skip() {
     track("intro_skipped", { at_beat: Math.round(beat) });
     stopAudio();
-    pause.current.active = false;
-    setWaiting(false);
     markSeen();
     setMode("end");
     sfx("success");
@@ -159,7 +124,7 @@ export default function WelcomePage() {
       const a = audio.current;
       if (!a) return;
       if (document.hidden) { void a.ctx.suspend(); releaseAwake(); }
-      else { void keepAwake(); if (!pause.current.active) void a.ctx.resume(); }
+      else { void keepAwake(); void a.ctx.resume(); }
     }
     document.addEventListener("visibilitychange", onVis);
     return () => { document.removeEventListener("visibilitychange", onVis); stopAudio(); };
@@ -225,23 +190,6 @@ export default function WelcomePage() {
         {/* Beat flash */}
         <AnimatePresence>
           {flash && <motion.div key={whole} className="pointer-events-none absolute inset-0 z-20 bg-white" initial={{ opacity: whole % 4 === 0 ? 0.14 : 0.06 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} />}
-        </AnimatePresence>
-
-        {/* Midpoint interaction: one tap to keep going */}
-        <AnimatePresence>
-          {waiting && (
-            <motion.button key="tap-to-continue" type="button" onClick={resumeFromTap} aria-label="Tap to keep going"
-              className="absolute inset-0 z-[25] flex flex-col items-center justify-center bg-[#f3eff8]/70 px-8 text-center backdrop-blur-md"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.08 }} transition={{ duration: 0.25 }}>
-              <p className="caps text-[12px] text-hydro">Your turn</p>
-              <p className={`${hype} mt-3 text-[clamp(44px,14vw,96px)] text-ink`}>Tap the drop</p>
-              <span className="relative mt-10 grid h-28 w-28 place-items-center rounded-full bg-white/85 shadow-[0_20px_60px_rgba(58,127,179,0.35)]">
-                <motion.span className="absolute inset-0 rounded-full border-2 border-hydro/60" animate={{ scale: [1, 1.6], opacity: [0.8, 0] }} transition={{ duration: 1.3, repeat: Infinity }} />
-                <motion.span animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 0.9, repeat: Infinity }}><FathomMark size={64} color="var(--hydro)" /></motion.span>
-              </span>
-              <p className="mt-8 max-w-[260px] text-[15px] font-medium text-ink-2">That&apos;s how easy logging is. Tap to see the rest.</p>
-            </motion.button>
-          )}
         </AnimatePresence>
 
         {/* Chrome: progress, sound, skip */}
