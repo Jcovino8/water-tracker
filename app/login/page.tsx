@@ -5,6 +5,7 @@ import { browserSupabase } from "@/lib/supabase-browser";
 import { hasSeenOnboarding } from "@/lib/onboarding";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { Button, Field, Icon, Notice, Segmented } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 import { AvatarPicker } from "@/components/avatar-picker";
@@ -344,7 +345,12 @@ export default function LoginPage({
 
   return (
     <main className="relative min-h-dvh overflow-hidden bg-black text-ink">
-      <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(47,211,240,0.22),transparent_65%)]" />
+      {/* Lifestyle backdrop (placeholder until the product shoot): on-the-go bottle, no faces. */}
+      <div aria-hidden className="pointer-events-none fixed inset-0">
+        <Image src="/login-bg.jpg" alt="" fill priority sizes="100vw" className="object-cover object-[50%_70%]" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.72)_38%,rgba(0,0,0,0.35)_62%,rgba(0,0,0,0.8)_100%)]" />
+      </div>
+      <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(47,211,240,0.18),transparent_65%)]" />
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pb-10 pt-[max(env(safe-area-inset-top),48px)]">
         <div className="flex flex-col items-center text-center">
           <span className="grid h-16 w-16 place-items-center rounded-[20px] bg-hydro text-black shadow-[0_10px_40px_rgba(47,211,240,0.45)]">
