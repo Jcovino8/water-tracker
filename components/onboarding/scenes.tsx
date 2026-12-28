@@ -587,20 +587,33 @@ export function NotificationHell({ onDone, onNext }: SceneProps) {
 
 export function TapTheCap({ onDone, onNext }: SceneProps) {
   const [oz, setOz] = useState(0);
-  const [taps, setTaps] = useState<number[]>([]);
+  const [phase, setPhase] = useState<"idle" | "moving" | "contact" | "leaving">("idle");
+  const [contactId, setContactId] = useState(0);
   const done = oz >= GOAL_OZ;
+  const busy = phase !== "idle";
 
   function tap(event: React.MouseEvent) {
     event.stopPropagation();
-    if (done) return;
-    const id = Date.now();
-    setTaps((current) => [...current, id]);
-    window.setTimeout(() => setTaps((current) => current.filter((tapId) => tapId !== id)), 1300);
+    if (done || busy) return;
+    setPhase("moving");
+  }
+
+  // The phone's arrival drives the log, like a real NFC read.
+  function onPhoneArrived() {
+    if (phase !== "moving") return;
+    setPhase("contact");
+    setContactId((current) => current + 1);
     const next = Math.min(oz + BOTTLE_OZ, GOAL_OZ);
     setOz(next);
-    haptic(next >= GOAL_OZ ? [30, 60, 30, 60, 80] : 35);
-    if (next >= GOAL_OZ) onDone();
+    haptic(next >= GOAL_OZ ? [30, 60, 30, 60, 80] : [18, 30, 18]);
+    window.setTimeout(() => {
+      setPhase("leaving");
+      if (next >= GOAL_OZ) onDone();
+    }, 750);
   }
+
+  const phoneAway = { x: 56, y: 44, rotate: -26 };
+  const phoneTouch = { x: 0, y: 0, rotate: -40 };
 
   return (
     <div className="relative flex h-full flex-col items-center px-7 pt-6 text-center">
@@ -619,91 +632,141 @@ export function TapTheCap({ onDone, onNext }: SceneProps) {
           {done
             ? "Goal crushed. A whole day, in four taps."
             : oz === 0
-              ? "Tap the cap. Seriously, try it."
-              : "Logged. No typing. Keep going."}
+              ? "Tap your phone to the cap. Try it."
+              : "Logged. No typing, no menus. Again."}
         </motion.p>
       </AnimatePresence>
 
-      <div className="relative mt-4 flex flex-1 items-center justify-center">
-        {/* Floating +25s */}
-        <AnimatePresence>
-          {taps.map((id) => (
-            <motion.span
-              key={id}
-              className={`${display} pointer-events-none absolute left-1/2 top-[34%] z-20 ml-20 text-3xl font-extrabold text-cyan-200`}
-              initial={{ opacity: 0, y: 30, scale: 0.6 }}
-              animate={{ opacity: [0, 1, 0], y: -50, scale: 1.2 }}
-              transition={{ duration: 1.2 }}
-            >
-              +{BOTTLE_OZ} oz
-            </motion.span>
-          ))}
-        </AnimatePresence>
-
-        <div className="relative flex flex-col items-center">
-          {/* Cap */}
-          <motion.button
-            type="button"
-            onClick={tap}
-            aria-label={`Tap the cap to log ${BOTTLE_OZ} ounces`}
-            whileTap={{ scale: 0.88, y: 4 }}
-            animate={done ? {} : { boxShadow: ["0 0 0px rgba(103,232,249,0.0)", "0 0 40px rgba(103,232,249,0.9)", "0 0 0px rgba(103,232,249,0.0)"] }}
-            transition={{ duration: 1.6, repeat: Infinity }}
-            className="relative z-10 flex h-16 w-28 items-center justify-center rounded-t-2xl rounded-b-md bg-gradient-to-b from-slate-200 to-slate-400 text-xs font-black tracking-[0.3em] text-slate-700"
-          >
-            {/* NFC rings */}
-            {taps.map((id) => (
-              <span key={id} className="pointer-events-none absolute inset-0">
-                {[0, 0.12, 0.24].map((delay) => (
-                  <motion.span
-                    key={delay}
-                    className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan-300"
-                    initial={{ scale: 0.4, opacity: 1 }}
-                    animate={{ scale: 4, opacity: 0 }}
-                    transition={{ delay, duration: 1, ease: "easeOut" }}
-                  />
-                ))}
-              </span>
-            ))}
-            <span className="relative">TAP</span>
-            <span className="absolute inset-x-3 bottom-1.5 h-1 rounded-full bg-slate-500/40" />
-          </motion.button>
-
+      <button
+        type="button"
+        onClick={tap}
+        aria-label={`Tap your phone to the bottle to log ${BOTTLE_OZ} ounces`}
+        className="relative mt-2 w-full flex-1 cursor-pointer touch-manipulation outline-none"
+      >
+        <div className="absolute left-1/2 top-1/2 h-[330px] w-[300px] -translate-x-1/2 -translate-y-1/2">
           {/* Bottle */}
-          <motion.div
-            className="relative -mt-1 h-[38vh] max-h-72 w-36 overflow-hidden rounded-b-[36px] rounded-t-[22px] border-[3px] border-white/35 bg-white/[0.05] backdrop-blur"
-            animate={
-              done
-                ? { borderColor: "rgba(110,231,183,0.9)", boxShadow: "0 0 70px rgba(110,231,183,0.55)" }
-                : { boxShadow: `0 0 ${20 + oz / 2}px rgba(34,211,238,${0.15 + oz / 300})` }
-            }
-          >
-            <Liquid
-              level={oz / GOAL_OZ}
-              colorFrom={done ? "#6ee7b7" : "#67e8f9"}
-              colorTo={done ? "#059669" : "#0e7490"}
-            />
-            {oz > 0 && <Bubbles count={10} seed={oz} />}
-            <div className="absolute inset-y-4 left-3 w-2.5 rounded-full bg-white/20" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <motion.span
-                key={oz}
-                initial={{ scale: 1.5 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 300, damping: 12 }}
-                className={`${display} text-5xl font-extrabold tabular-nums text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]`}
-              >
-                {oz}
-              </motion.span>
-              <span className="text-sm font-bold text-white/80">/ {GOAL_OZ} oz</span>
+          <div className="absolute bottom-0 left-6 flex flex-col items-center">
+            {/* Cap with NFC chip */}
+            <div className="relative z-10 flex h-12 w-[88px] items-center justify-center rounded-t-xl rounded-b-sm bg-gradient-to-b from-slate-200 to-slate-400">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0b1118] ring-2 ring-cyan-300/60">
+                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-cyan-300" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M8.5 8.5a5 5 0 0 1 0 7" />
+                  <path d="M12 6a8.5 8.5 0 0 1 0 12" />
+                  <path d="M15.5 3.5a12 12 0 0 1 0 17" />
+                </svg>
+              </div>
+              <span className="absolute inset-x-2 bottom-1 h-0.5 rounded-full bg-slate-500/40" />
+              {/* Contact rings radiate from the chip */}
+              <AnimatePresence>
+                {phase === "contact" &&
+                  [0, 0.12, 0.24].map((delay) => (
+                    <motion.span
+                      key={`${contactId}-${delay}`}
+                      className="pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan-300"
+                      initial={{ scale: 0.3, opacity: 1 }}
+                      animate={{ scale: 4.5, opacity: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ delay, duration: 0.9, ease: "easeOut" }}
+                    />
+                  ))}
+              </AnimatePresence>
             </div>
+            <motion.div
+              className="relative -mt-0.5 h-[220px] w-[120px] overflow-hidden rounded-b-[34px] rounded-t-[20px] border-[3px] border-white/35 bg-white/[0.05] backdrop-blur"
+              animate={
+                done
+                  ? { borderColor: "rgba(110,231,183,0.9)", boxShadow: "0 0 70px rgba(110,231,183,0.55)" }
+                  : { boxShadow: `0 0 ${20 + oz / 2}px rgba(34,211,238,${0.15 + oz / 300})` }
+              }
+            >
+              <Liquid
+                level={oz / GOAL_OZ}
+                colorFrom={done ? "#6ee7b7" : "#67e8f9"}
+                colorTo={done ? "#059669" : "#0e7490"}
+              />
+              {oz > 0 && <Bubbles count={8} seed={oz} />}
+              <div className="absolute inset-y-4 left-3 w-2 rounded-full bg-white/20" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <motion.span
+                  key={oz}
+                  initial={{ scale: 1.5 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 12 }}
+                  className={`${display} text-4xl font-extrabold tabular-nums text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]`}
+                >
+                  {oz}
+                </motion.span>
+                <span className="text-xs font-bold text-white/80">/ {GOAL_OZ} oz</span>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Phone: its top edge (where the NFC antenna lives) meets the cap */}
+          <motion.div
+            className="absolute left-[100px] top-[66px] z-20 h-[190px] w-[96px] origin-top-left"
+            initial={phoneAway}
+            animate={phase === "moving" || phase === "contact" ? phoneTouch : phoneAway}
+            transition={
+              phase === "moving"
+                ? { type: "spring", stiffness: 260, damping: 20 }
+                : { type: "spring", stiffness: 140, damping: 18 }
+            }
+            onAnimationComplete={() => {
+              if (phase === "moving") onPhoneArrived();
+              if (phase === "leaving") setPhase("idle");
+            }}
+          >
+            <motion.div
+              className="h-full w-full rounded-[22px] border-[3px] border-slate-500 bg-[#0b1118] p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.6)]"
+              animate={phase === "idle" && !done ? { y: [0, -6, 0] } : { y: 0 }}
+              transition={{ duration: 2, repeat: phase === "idle" && !done ? Infinity : 0, ease: "easeInOut" }}
+            >
+              <div className="relative flex h-full w-full flex-col items-center overflow-hidden rounded-[16px] bg-gradient-to-b from-[#14202c] to-[#0a1016]">
+                <div className="mt-1.5 h-2.5 w-9 rounded-full bg-black" />
+                <AnimatePresence>
+                  {phase === "contact" || (phase === "leaving" && oz > 0) ? (
+                    <motion.div
+                      key={`logged-${contactId}`}
+                      initial={{ opacity: 0, scale: 0.6, y: 10 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ type: "spring", stiffness: 500, damping: 24 }}
+                      className="absolute inset-x-0 bottom-0 top-5 flex flex-col items-center justify-center px-1"
+                    >
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-400 text-sm font-black text-[#04131a]">
+                        ✓
+                      </span>
+                      <span className={`${display} mt-1.5 text-lg font-extrabold leading-none text-white`}>+{BOTTLE_OZ} oz</span>
+                      <span className="mt-1 whitespace-nowrap text-[9px] font-semibold uppercase tracking-wider text-white/50">Total {oz} oz</span>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="ready"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0, transition: { duration: 0.08 } }}
+                      className="absolute inset-x-0 bottom-0 top-5 flex flex-col items-center justify-center px-1"
+                    >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-200 to-cyan-500">
+                        <svg viewBox="0 0 24 32" className="h-3.5 w-3 fill-[#04131a]">
+                          <path d="M12 0C9 6 2 14 2 21a10 10 0 0 0 20 0C22 14 15 6 12 0Z" />
+                        </svg>
+                      </span>
+                      <span className="mt-2 text-[10px] font-semibold leading-tight text-white/80">
+                        {done ? "Goal hit" : "Ready to scan"}
+                      </span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
           </motion.div>
+
+          {done && <Burst key="goal" count={70} spread={300} seed={42} />}
         </div>
+      </button>
 
-        {done && <Burst key="goal" count={70} spread={320} seed={42} />}
-      </div>
-
-      <div className="w-full pb-6 pt-4">
+      <div className="w-full pb-6 pt-2">
         <AnimatePresence mode="wait">
           {done ? (
             <motion.button
@@ -723,7 +786,7 @@ export function TapTheCap({ onDone, onNext }: SceneProps) {
             </motion.button>
           ) : (
             <motion.p key="hint" exit={{ opacity: 0 }} className="text-sm text-white/60">
-              Stick a Tally chip on your bottle. Every refill is one tap of your phone.
+              A Tally chip on your bottle cap. Every refill is one tap of your phone.
             </motion.p>
           )}
         </AnimatePresence>
