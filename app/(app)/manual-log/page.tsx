@@ -6,7 +6,7 @@ import { fetchBottles, primaryOf } from "@/lib/bottles";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
-import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Toggle, toast } from "@/components/ui";
+import { Button, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Toggle, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 
 const PRESETS = [8, 12, 16.9, 20, 32];
@@ -21,9 +21,7 @@ export default function LogPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const bottles = useBottles();
-  const [favOpen, setFavOpen] = useState(false);
-  const [favName, setFavName] = useState("");
-  const [editFavs, setEditFavs] = useState(false);
+  const [editOz, setEditOz] = useState(false);
 
   useEffect(() => {
     fetchSettings()
@@ -65,17 +63,18 @@ export default function LogPage() {
     }
   }
 
-  async function addFavorite() {
-    const n = favName.trim().slice(0, 40);
-    if (!n || !settings) return;
-    await updateFavorites([...settings.favorite_drinks, { key: `${Date.now()}`, name: n, amountOz: amount }]);
-    setFavOpen(false);
-    setFavName("");
-    setName(n);
-    toast("Saved to favorites");
+  // Saved amounts live in tracker_settings.favorite_drinks and show up in the ounce bar.
+  const favs = settings?.favorite_drinks ?? [];
+  const savedOz = new Set(favs.map((f) => Math.round(f.amountOz * 10) / 10));
+  const ozBar = [...new Set([...PRESETS, ...savedOz])].sort((a, b) => a - b);
+  const canSave = amount > 0 && !ozBar.includes(amount) && favs.length < 12;
+
+  async function saveAmount() {
+    if (!settings || !canSave) return;
+    await updateFavorites([...favs, { key: `${Date.now()}`, name: `${fmtOz(amount, 1)} oz`, amountOz: amount }]);
+    haptic(); toast(`${fmtOz(amount, 1)} oz saved to your amounts`);
   }
 
-  const favs = settings?.favorite_drinks ?? [];
 
   return (
     <div className="flex min-h-[calc(100dvh-120px)] flex-col">
@@ -97,14 +96,30 @@ export default function LogPage() {
         className="mt-8 w-full accent-[var(--hydro)]"
       />
 
-      <div className="mt-6 grid grid-cols-5 gap-2">
-        {PRESETS.map((p) => (
-          <button key={p} type="button" onClick={() => set(p)}
-            className={`num flex h-12 flex-col items-center justify-center rounded-[14px] border transition active:scale-95 ${amount === p && !name ? "border-white bg-white text-black" : "border-line bg-surface-2 text-ink"}`}>
-            <span className="text-[17px] font-bold leading-none">{fmtOz(p, 1)}</span>
-            <span className={`text-[10px] font-semibold ${amount === p && !name ? "text-black/60" : "text-ink-3"}`}>oz</span>
+      <div className="no-scrollbar -mx-5 mt-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pt-1.5">
+        {ozBar.map((p) => {
+          const saved = savedOz.has(p) && !PRESETS.includes(p);
+          const on = amount === p && !name;
+          return (
+            <button key={p} type="button"
+              onClick={() => (editOz && saved ? updateFavorites(favs.filter((f) => Math.round(f.amountOz * 10) / 10 !== p)) : set(p))}
+              className={`num relative flex h-12 w-[60px] shrink-0 snap-start flex-col items-center justify-center rounded-[14px] border transition active:scale-95 ${on ? "border-white bg-white text-black" : saved ? "border-hydro/40 bg-hydro/[0.08] text-ink" : "border-line bg-surface-2 text-ink"}`}>
+              <span className="text-[17px] font-bold leading-none">{fmtOz(p, 1)}</span>
+              <span className={`text-[10px] font-semibold ${on ? "text-black/60" : "text-ink-3"}`}>oz</span>
+              {editOz && saved && <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-bad text-white"><Icon name="close" size={11} /></span>}
+            </button>
+          );
+        })}
+        {canSave && (
+          <button type="button" onClick={saveAmount}
+            className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border border-dashed border-white/25 px-3 text-[13px] font-semibold text-ink-2 active:scale-95">
+            <Icon name="plus" size={14} /> Save {fmtOz(amount, 1)}
           </button>
-        ))}
+        )}
+        {savedOz.size > 0 && (
+          <button type="button" onClick={() => setEditOz((v) => !v)}
+            className="flex h-12 shrink-0 items-center rounded-[14px] px-3 text-[12px] font-semibold uppercase tracking-wide text-hydro">{editOz ? "Done" : "Edit"}</button>
+        )}
       </div>
       <div className="no-scrollbar -mx-5 mt-3 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5">
         {settings && (bottles?.length ? [...bottles].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)) : [{ id: "default", name: "My bottle", size_oz: settings.bottle_size_oz }]).map((b) => (
@@ -112,18 +127,6 @@ export default function LogPage() {
             <Moji name="bottle" size={18} /> {b.name} · {fmtOz(b.size_oz)}
           </Chip>
         ))}
-      </div>
-
-      <SectionHeader title="Favorites" action={favs.length ? <button type="button" onClick={() => setEditFavs((v) => !v)} className="caps text-[11px] text-hydro">{editFavs ? "Done" : "Edit"}</button> : undefined} />
-      <div className="flex flex-wrap gap-2">
-        {favs.map((f) => (
-          <span key={f.key} className="relative">
-            <Chip active={name === f.name && amount === f.amountOz} onClick={() => (editFavs ? updateFavorites(favs.filter((x) => x.key !== f.key)) : set(f.amountOz, f.name))}>
-              {editFavs && <Icon name="close" size={14} className="text-bad" />}{f.name} · {fmtOz(f.amountOz, 1)}
-            </Chip>
-          </span>
-        ))}
-        <Chip onClick={() => { setFavName(name && name !== "My bottle" ? name : ""); setFavOpen(true); }} dashed><Icon name="plus" size={14} /> Save {fmtOz(amount, 1)} oz</Chip>
       </div>
 
       <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[12px] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
@@ -156,13 +159,6 @@ export default function LogPage() {
         </Button>
       </div>
 
-      <Sheet open={favOpen} onClose={() => setFavOpen(false)} title="Save favorite">
-        <form onSubmit={(e) => { e.preventDefault(); addFavorite(); }} className="space-y-4">
-          <Field label="Name" placeholder="e.g. Morning shaker" value={favName} onChange={(e) => setFavName(e.target.value)} maxLength={40} autoFocus />
-          <p className="text-[14px] text-ink-2">Saves {fmtOz(amount, 1)} oz for one-tap logging.</p>
-          <Button type="submit" size="lg" className="w-full" disabled={!favName.trim()}>Save</Button>
-        </form>
-      </Sheet>
     </div>
   );
 }
