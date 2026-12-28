@@ -89,7 +89,9 @@ Deno.serve(async (req) => {
       // Sunday-evening "leaderboard resets at midnight" reminders (no-op the rest of the week).
       const { data: weekly, error: wErr } = await admin.rpc("claim_weekly_reset_notifications");
       if (wErr) console.error("weekly reset claim failed", wErr.message);
-      return json(await deliver([...((data ?? []) as Claim[]), ...((weekly ?? []) as Claim[])]));
+      const { data: creatine, error: cErr } = await admin.rpc("claim_creatine_reminders");
+      if (cErr) console.error("creatine claim failed", cErr.message);
+      return json(await deliver([...((data ?? []) as Claim[]), ...((weekly ?? []) as Claim[]), ...((creatine ?? []) as Claim[])]));
     }
 
     // Test mode: verify the caller's own session.

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { fetchOverview, fmtOz, setEntryElectrolytes } from "@/lib/tally";
+import { fetchCreatineStatus, fetchOverview, fetchSettings, fmtOz, setEntryCreatine, setEntryElectrolytes } from "@/lib/tally";
 import { haptic } from "@/lib/feedback";
 import { Dial } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
@@ -42,6 +42,23 @@ export default function NfcTapPage({
     finally { setSavingLytes(false); }
   }
   const [today, setToday] = useState<{ oz: number; goal: number } | null>(null);
+  // Creatine: only offered to people who said they take it and haven't logged it today.
+  const [creatineOffer, setCreatineOffer] = useState(false);
+  const [creatine, setCreatine] = useState(false);
+  useEffect(() => {
+    if (state.kind !== "logged") return;
+    fetchSettings().then(async (s) => {
+      if (!s.takes_creatine) return;
+      const st = await fetchCreatineStatus();
+      if (st && !st.today) setCreatineOffer(true);
+    }).catch(() => {});
+  }, [state.kind]);
+  async function toggleCreatine(entryId: string) {
+    const next = !creatine;
+    setCreatine(next);
+    haptic(next ? [12, 40, 12] : 8);
+    try { await setEntryCreatine(entryId, next); } catch { setCreatine(!next); }
+  }
 
   useEffect(() => {
     // React may run effects twice in development; a tap must only submit once.
@@ -152,6 +169,13 @@ export default function NfcTapPage({
                 className={`mx-auto mt-6 flex h-12 items-center gap-2.5 rounded-full border px-5 text-[15px] font-semibold transition active:scale-[0.97] ${electrolytes ? "border-amber-300/50 bg-amber-300/15 text-amber-200" : "border-line bg-surface-2 text-ink"}`}>
                 <Moji name="bolt" size={22} />
                 {electrolytes ? "Electrolytes added · Undo" : "Had electrolytes in it?"}
+              </button>
+            )}
+            {state.entryId && creatineOffer && (
+              <button type="button" onClick={() => toggleCreatine(state.entryId!)} aria-pressed={creatine}
+                className={`mx-auto mt-3 flex h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition active:scale-[0.97] ${creatine ? "border-good/50 bg-good/15 text-good" : "border-line text-ink-2"}`}>
+                <Moji name="scoop" size={20} />
+                {creatine ? "Creatine logged · Undo" : "Creatine in this one?"}
               </button>
             )}
           </motion.div>

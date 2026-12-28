@@ -11,7 +11,7 @@ import { useId } from "react";
 export type MojiName =
   | "drop" | "flame" | "trophy" | "star" | "tap" | "calendar" | "bolt" | "wave"
   | "check" | "up" | "down" | "lock" | "crew" | "crown" | "party" | "rocket"
-  | "hourglass" | "sunrise" | "moon" | "shield" | "target" | "bottle" | "hundred" | "sparkle";
+  | "hourglass" | "sunrise" | "moon" | "shield" | "target" | "bottle" | "hundred" | "sparkle" | "scoop";
 
 type G = (id: (k: string) => string) => React.ReactNode;
 
@@ -171,6 +171,14 @@ const glyphs: Record<MojiName, G> = {
     <defs>{lg(id("a"), "#FF9A8F", "#E8384A")}</defs>
     <text x="16" y="21" textAnchor="middle" fontFamily="var(--font-barlow), sans-serif" fontWeight="700" fontSize="15" fill={`url(#${id("a")})`} letterSpacing="-0.5">100</text>
     <path d="M5.5 24.5h21M8.5 27.5h15" stroke={`url(#${id("a")})`} strokeWidth="2.2" strokeLinecap="round" />
+  </>),
+  scoop: (id) => (<>
+    <defs>{lg(id("a"), "#F4F7FA", "#A9B7C6")}{lg(id("b"), "#FFE0A3", "#F5A524")}</defs>
+    <path d="M4 13.5h15a7.5 7.5 0 0 1-15 0z" fill={`url(#${id("b")})`} />
+    <path d="M19 15.5l8.5-6" stroke="#5B6774" strokeWidth="3" strokeLinecap="round" />
+    <path d="M6 12.5c1.5-3 4-4.5 5.5-4.5s4 1.5 5.5 4.5z" fill={`url(#${id("a")})`} />
+    <path d="M9.5 10.8c.7-.9 1.4-1.3 2-1.3" stroke={HL} strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M8 24.5h7" stroke="#3B2A0A" strokeWidth="1.6" strokeLinecap="round" opacity=".5" />
   </>),
   sparkle: (id) => (<>
     <defs>{lg(id("a"), "#C9F6FF", "#2FD3F0")}</defs>

@@ -16,6 +16,8 @@ export type Settings = {
   wake_time: string; // HH:MM
   sleep_time: string; // HH:MM
   favorite_drinks: FavoriteDrink[];
+  takes_creatine: boolean | null; // null = not asked yet
+  creatine_grams: number;
 };
 export type FavoriteDrink = { key: string; name: string; amountOz: number };
 
@@ -134,7 +136,7 @@ export async function fetchSettings(): Promise<Settings> {
   const uid = await getUserId();
   const { data, error } = await sb
     .from("tracker_settings")
-    .select("daily_goal_oz, bottle_size_oz, wake_time, sleep_time, favorite_drinks")
+    .select("daily_goal_oz, bottle_size_oz, wake_time, sleep_time, favorite_drinks, takes_creatine, creatine_grams")
     .eq("id", uid!)
     .maybeSingle();
   if (error) throw error;
@@ -144,6 +146,8 @@ export async function fetchSettings(): Promise<Settings> {
     wake_time: hhmm(data?.wake_time, "07:00"),
     sleep_time: hhmm(data?.sleep_time, "23:00"),
     favorite_drinks: Array.isArray(data?.favorite_drinks) ? (data!.favorite_drinks as FavoriteDrink[]) : [],
+    takes_creatine: typeof data?.takes_creatine === "boolean" ? data.takes_creatine : null,
+    creatine_grams: Number(data?.creatine_grams ?? 5),
   };
 }
 
@@ -242,6 +246,24 @@ async function pushEntry(p: Pending) {
   }
 }
 
+/** Whether a log has a given addition attached. */
+export const hasAddition = (e: { additions?: { addition_name: string }[] }, name: "Electrolytes" | "Creatine") =>
+  !!e.additions?.some((a) => a.addition_name === name);
+
+/** Add or remove creatine on one of your logs (one dose per day; moves if added elsewhere). */
+export async function setEntryCreatine(entryId: string, on: boolean) {
+  const { data, error } = await sb.rpc("set_entry_creatine", { p_entry_id: entryId, p_on: on });
+  if (error) throw error;
+  const r = data as { ok: boolean; error?: string };
+  if (!r.ok) throw new Error(r.error || "Couldn't update that log.");
+}
+export type CreatineStatus = { today: boolean; streak: number; grams: number };
+export async function fetchCreatineStatus(): Promise<CreatineStatus | null> {
+  const { data, error } = await sb.rpc("get_creatine_status");
+  if (error) return null;
+  return data as CreatineStatus;
+}
+
 /** Add or remove electrolytes on one of your logs (works for bottle taps too). */
 export async function setEntryElectrolytes(entryId: string, on: boolean) {
   const { data, error } = await sb.rpc("set_entry_electrolytes", { p_entry_id: entryId, p_on: on });
@@ -299,6 +321,7 @@ export async function saveSettings(patch: Partial<Settings>) {
   if (patch.wake_time) row.wake_time = patch.wake_time;
   if (patch.sleep_time) row.sleep_time = patch.sleep_time;
   if (patch.favorite_drinks) row.favorite_drinks = patch.favorite_drinks.slice(0, 12);
+  if (typeof patch.takes_creatine === "boolean") row.takes_creatine = patch.takes_creatine;
   const { error } = await sb.from("tracker_settings").upsert(row);
   if (error) throw error;
 }

@@ -12,6 +12,7 @@ import { LevelCard, useLevelUp } from "@/components/level";
 import { computeLevel } from "@/lib/levels";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
+import { Moji } from "@/components/tallymoji";
 import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
 
 export default function ProfilePage() {
@@ -102,6 +103,16 @@ export default function ProfilePage() {
             try { await saveProfile({ friends_can_view_summary: v }); } catch (e) { setError(errorText(e)); setProfile(profile); }
           }} />
         </div>
+        {settings && (
+          <div className="flex items-center gap-3 px-4 py-3.5">
+            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Moji name="scoop" size={22} /></span>
+            <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">I take creatine</span><span className="block text-[13px] text-ink-3">Log it with a bottle, plus an evening reminder</span></span>
+            <Toggle label="I take creatine" checked={!!settings.takes_creatine} onChange={async (v) => {
+              setSettings({ ...settings, takes_creatine: v });
+              try { await saveSettings({ takes_creatine: v }); } catch (e) { setError(errorText(e)); setSettings(settings); }
+            }} />
+          </div>
+        )}
         <ListRow icon="mail" title="Email" value={<span className="block max-w-[180px] truncate">{email}</span>} />
         <ListRow icon="star" title="Take the app tour" onClick={startTour} />
         <ListRow icon="drop" title="Replay intro" href="/welcome" />

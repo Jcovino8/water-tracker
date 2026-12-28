@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  buildAchievements, drinkInfo, deleteEntry, setEntryElectrolytes, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
+  buildAchievements, drinkInfo, deleteEntry, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
@@ -34,6 +34,7 @@ export default function TodayPage() {
   const [pending, setPending] = useState<Entry[]>([]);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [tapOz, setTapOz] = useState<number | null>(null);
+  const [creatine, setCreatine] = useState<CreatineStatus | null>(null);
 
   useEffect(() => {
     fetchHabitProfile().then((p) => setTip(buildInsights(p)[0] ?? null)).catch(() => {});
@@ -45,6 +46,7 @@ export default function TodayPage() {
       const [settings, overview, entries, profile, schedule] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile(), fetchSchedule()]);
       setSchedule(schedule);
       fetchTapOz().then(setTapOz).catch(() => {});
+      if (settings.takes_creatine) fetchCreatineStatus().then(setCreatine).catch(() => {});
       const next = { settings, overview, entries, profile };
       setData(next);
       saveSnapshot(userId, next);
@@ -119,17 +121,31 @@ export default function TodayPage() {
 
   /** Attach/detach electrolytes on a logged drink (optimistic). */
   async function toggleElectrolytes(entry: Entry, on: boolean) {
-    const patch = (e: Entry): Entry => (e.id === entry.id ? { ...e, additions: on ? [{ id: "local", addition_name: "Electrolytes" }] : [] } : e);
+    await toggleAddition(entry, "Electrolytes", on, () => setEntryElectrolytes(entry.id, on));
+  }
+
+  /** Attach/detach creatine (one dose per day: adding it here moves it off any other log today). */
+  async function toggleCreatine(entry: Entry, on: boolean) {
+    await toggleAddition(entry, "Creatine", on, () => setEntryCreatine(entry.id, on));
+    fetchCreatineStatus().then(setCreatine).catch(() => {});
+  }
+
+  async function toggleAddition(entry: Entry, name: "Electrolytes" | "Creatine", on: boolean, save: () => Promise<void>) {
+    const strip = (e: Entry) => (e.additions ?? []).filter((a) => a.addition_name !== name);
+    const patch = (e: Entry): Entry => {
+      if (e.id === entry.id) return { ...e, additions: on ? [...strip(e), { id: `local-${name}`, addition_name: name }] : strip(e) };
+      return name === "Creatine" && on ? { ...e, additions: strip(e) } : e;
+    };
+    const before = data?.entries;
     setData((d) => (d ? { ...d, entries: d.entries.map(patch) } : d));
-    setSelected((cur) => (cur && cur.id === entry.id ? patch(cur) : cur));
+    setSelected((cur) => (cur ? patch(cur) : cur));
     haptic(on ? [12, 40, 12] : 8);
     try {
-      await setEntryElectrolytes(entry.id, on);
-      toast(on ? "Electrolytes added" : "Electrolytes removed");
+      await save();
+      toast(`${name} ${on ? "added" : "removed"}`);
     } catch (err) {
-      const undo = (e: Entry): Entry => (e.id === entry.id ? { ...e, additions: entry.additions } : e);
-      setData((d) => (d ? { ...d, entries: d.entries.map(undo) } : d));
-      setSelected((cur) => (cur && cur.id === entry.id ? undo(cur) : cur));
+      setData((d) => (d && before ? { ...d, entries: before } : d));
+      setSelected((cur) => (cur && cur.id === entry.id ? { ...cur, additions: entry.additions } : cur));
       toast(errorText(err));
     }
   }
@@ -300,6 +316,14 @@ export default function TodayPage() {
         </div>
       </Link>
 
+      <CreatineRow settings={settings} status={creatine} entries={entries}
+        onAnswer={async (yes) => {
+          setData((d) => (d ? { ...d, settings: { ...d.settings, takes_creatine: yes } } : d));
+          try { await saveSettings({ takes_creatine: yes }); } catch (e) { setError(errorText(e)); }
+          if (yes) { fetchCreatineStatus().then(setCreatine).catch(() => {}); toast("Creatine tracking on"); }
+        }}
+        onAdd={(e) => toggleCreatine(e, true)} />
+
       <SectionHeader title="Activity" action={<span className="caps text-[11px] text-ink-3">{entries.length} {entries.length === 1 ? "log" : "logs"}</span>} />
       {entries.length === 0 ? (
         <Card className="flex flex-col items-center px-5 py-8 text-center">
@@ -313,21 +337,22 @@ export default function TodayPage() {
             <div key={e.id} className="flex items-center">
               <button type="button" onClick={() => setSelected(e)} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left active:bg-white/5">
                 <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2">
-                  <Moji name={e.source === "nfc" ? "tap" : e.additions?.length ? "bolt" : "drop"} size={24} />
-                  {e.source === "nfc" && !!e.additions?.length && <span className="absolute -bottom-1 -right-1"><Moji name="bolt" size={16} /></span>}
+                  <Moji name={e.source === "nfc" ? "tap" : hasAddition(e, "Electrolytes") ? "bolt" : "drop"} size={24} />
+                  {e.source === "nfc" && hasAddition(e, "Electrolytes") && <span className="absolute -bottom-1 -right-1"><Moji name="bolt" size={16} /></span>}
+                  {hasAddition(e, "Creatine") && <span className="absolute -left-1 -top-1"><Moji name="scoop" size={16} /></span>}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
                   <span className="block truncate text-[13px] text-ink-3">
-                    {fmtTime(e.created_at)}{e.additions?.length ? " · with electrolytes" : ""}{e.pending ? " · waiting to sync" : ""}
+                    {fmtTime(e.created_at)}{[hasAddition(e, "Electrolytes") && "electrolytes", hasAddition(e, "Creatine") && "creatine"].filter(Boolean).length ? ` · with ${[hasAddition(e, "Electrolytes") && "electrolytes", hasAddition(e, "Creatine") && "creatine"].filter(Boolean).join(" + ")}` : ""}{e.pending ? " · waiting to sync" : ""}
                   </span>
                 </span>
                 <span className="num pr-1 text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[13px] text-ink-3">oz</span></span>
               </button>
               {!e.pending && (drinkInfo(e.drink_type).group === "water") && (
-                <button type="button" onClick={() => toggleElectrolytes(e, !e.additions?.length)}
-                  aria-label={e.additions?.length ? "Remove electrolytes" : "Add electrolytes"} aria-pressed={!!e.additions?.length}
-                  className={`mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-full border transition active:scale-90 ${e.additions?.length ? "border-amber-300/50 bg-amber-300/15 text-amber-300" : "border-line text-ink-3"}`}>
+                <button type="button" onClick={() => toggleElectrolytes(e, !hasAddition(e, "Electrolytes"))}
+                  aria-label={hasAddition(e, "Electrolytes") ? "Remove electrolytes" : "Add electrolytes"} aria-pressed={hasAddition(e, "Electrolytes")}
+                  className={`mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-full border transition active:scale-90 ${hasAddition(e, "Electrolytes") ? "border-amber-300/50 bg-amber-300/15 text-amber-300" : "border-line text-ink-3"}`}>
                   <Icon name="bolt" size={16} />
                 </button>
               )}
@@ -352,7 +377,16 @@ export default function TodayPage() {
                   <Moji name="bolt" size={30} />
                   <span><span className="block text-[15px] font-medium">Electrolytes</span><span className="block text-[13px] text-ink-3">Mixed into this {selected.source === "nfc" ? "bottle" : "drink"}</span></span>
                 </span>
-                <Toggle label="Electrolytes" checked={!!selected.additions?.length} onChange={(v) => toggleElectrolytes(selected, v)} />
+                <Toggle label="Electrolytes" checked={hasAddition(selected, "Electrolytes")} onChange={(v) => toggleElectrolytes(selected, v)} />
+              </div>
+            )}
+            {!selected.pending && settings.takes_creatine && (
+              <div className="flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
+                <span className="flex items-center gap-3">
+                  <Moji name="scoop" size={30} />
+                  <span><span className="block text-[15px] font-medium">Creatine</span><span className="block text-[13px] text-ink-3">{settings.creatine_grams} g mixed in · one dose a day</span></span>
+                </span>
+                <Toggle label="Creatine" checked={hasAddition(selected, "Creatine")} onChange={(v) => toggleCreatine(selected, v)} />
               </div>
             )}
             <Button variant="danger" size="lg" className="w-full" loading={deleting} onClick={removeSelected}>
@@ -379,5 +413,41 @@ function ScheduleNote({ schedule }: { schedule: Schedule }) {
         ? <>{schedule.woke_today ? "Up" : "Usually up"} at {clock(schedule.wake_minute)} · bed ~{clock(schedule.bed_minute)} · from {who}</>
         : <>Learning your sleep from {who}. Using 7 AM – 11 PM for now.</>}
     </p>
+  );
+}
+
+/** Creatine: asked once, then a single compact row. Hidden entirely for people who said no. */
+function CreatineRow({ settings, status, entries, onAnswer, onAdd }: {
+  settings: Data["settings"]; status: CreatineStatus | null; entries: Entry[];
+  onAnswer: (yes: boolean) => void; onAdd: (e: Entry) => void;
+}) {
+  const takes = settings.takes_creatine ?? null;
+  if (takes === false) return null;
+  if (takes === null) {
+    if (entries.length === 0) return null; // don't ask before they've logged anything
+    return (
+      <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
+        <Moji name="scoop" size={28} />
+        <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">Take creatine? Tally can track it with your water.</p>
+        <button type="button" onClick={() => onAnswer(false)} className="h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold text-ink-3">No</button>
+        <button type="button" onClick={() => onAnswer(true)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[13px] font-semibold">Yes</button>
+      </div>
+    );
+  }
+  const today = status?.today || entries.some((e) => hasAddition(e, "Creatine"));
+  const target = entries.find((e) => !e.pending && drinkInfo(e.drink_type).group === "water") ?? entries.find((e) => !e.pending);
+  return (
+    <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
+      <Moji name="scoop" size={28} gray={!today} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-medium">Creatine</span>
+        <span className="block truncate text-[12px] text-ink-3">
+          {today ? `${settings.creatine_grams} g logged today` : "Not logged yet today"}{status && status.streak >= 2 ? ` · ${status.streak}-day streak` : ""}
+        </span>
+      </span>
+      {today ? <span className="flex items-center gap-1 text-[13px] font-semibold text-good"><Icon name="check" size={14} /> Done</span>
+        : target ? <button type="button" onClick={() => onAdd(target)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[13px] font-semibold active:scale-95">Add to last bottle</button>
+        : <span className="text-[12px] text-ink-3">Log a bottle first</span>}
+    </div>
   );
 }
