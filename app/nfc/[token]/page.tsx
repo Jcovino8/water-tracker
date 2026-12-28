@@ -5,7 +5,8 @@ import { use, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { fetchOverview, fmtOz } from "@/lib/tally";
-import { Dial, Icon } from "@/components/ui";
+import { Dial } from "@/components/ui";
+import { Moji } from "@/components/tallymoji";
 
 type TapState =
   | { kind: "working" }
@@ -128,7 +129,7 @@ export default function NfcTapPage({
                 <p className="caps mt-1 text-[13px] text-ink-2">oz logged</p>
               </Dial>
             </div>
-            <p className="mt-6 text-[17px] font-semibold">{state.bottle}</p>
+            <span className="mt-6 flex items-center justify-center gap-2 text-[17px] font-semibold">{today && today.oz >= today.goal ? <Moji name="party" size={24} /> : <Moji name="tap" size={24} />}{state.bottle}</span>
             <p className="mt-1 text-[15px] text-ink-2">
               {today ? (today.oz >= today.goal ? `Goal hit · ${fmtOz(today.oz)} oz today` : `${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today`) : "\u00a0"}
             </p>
@@ -137,7 +138,7 @@ export default function NfcTapPage({
 
         {state.kind === "duplicate" && (
           <>
-            <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-hydro/15 text-hydro"><Icon name="check" size={40} stroke={2.6} /></span>
+            <Moji name="check" size={96} className="mx-auto" />
             <p className="num mt-6 text-[30px] font-bold uppercase tracking-wide">Already counted</p>
             <p className="mt-2 text-[15px] text-ink-2">{state.message}</p>
           </>
@@ -145,7 +146,7 @@ export default function NfcTapPage({
 
         {state.kind === "rejected" && (
           <>
-            <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-bad/15 text-bad"><Icon name="close" size={40} stroke={2.6} /></span>
+            <Moji name={state.title === "Not your bottle" ? "lock" : "hourglass"} size={96} className="mx-auto" />
             <p className="num mt-6 text-[30px] font-bold uppercase tracking-wide">{state.title}</p>
             <p className="mt-2 text-[15px] text-ink-2">{state.message}</p>
           </>

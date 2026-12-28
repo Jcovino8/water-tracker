@@ -6,6 +6,8 @@ import {
   buildAchievements, errorText, fetchOverview, fetchProfile, fetchSettings, fmtGal, Overview, Profile, saveProfile, saveSettings, Settings,
 } from "@/lib/tally";
 import { useSession } from "@/components/app-shell";
+import { AvatarPicker } from "@/components/avatar-picker";
+import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
 
 const fmtClock = (t: string) => {
@@ -27,8 +29,12 @@ export default function ProfilePage() {
       setProfile(p); setSettings(s); setOverview(o);
     } catch (e) { setError(errorText(e)); }
   }, []);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
+    load();
+    window.addEventListener("tally:avatar", load);
+    return () => window.removeEventListener("tally:avatar", load);
+  }, [load]);
 
   if (!profile || !settings || !overview) {
     return <div className="space-y-4 pt-16">{error && <Notice>{error}</Notice>}<Skeleton className="h-28" /><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
@@ -43,7 +49,11 @@ export default function ProfilePage() {
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 
       <section className="mt-4 flex items-center gap-4">
-        <Avatar name={profile.display_name} url={profile.avatar_url} size={72} ring />
+        <AvatarPicker name={profile.display_name} url={profile.avatar_url} size={76} onError={setError}
+          onPick={async (blob) => {
+            try { const url = await uploadAvatar(blob); setProfile({ ...profile, avatar_url: url }); toast("Photo updated"); }
+            catch (e) { setError(errorText(e)); }
+          }} />
         <div className="min-w-0">
           <p className="truncate text-[22px] font-bold">{profile.display_name}</p>
           <p className="truncate text-[14px] text-ink-2">@{profile.username} · since {since}</p>
@@ -173,6 +183,15 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
   return (
     <Sheet open={open} onClose={onClose} title="Edit profile">
       <div className="space-y-4">
+        {profile.avatar_url && (
+          <div className="flex items-center gap-3 rounded-[14px] bg-surface-2 p-3">
+            <Avatar name={profile.display_name} url={profile.avatar_url} size={44} />
+            <span className="flex-1 text-[14px] text-ink-2">Profile photo</span>
+            <Button size="sm" variant="danger" onClick={async () => {
+              try { await removeAvatar(); onSaved({ ...profile, avatar_url: null }); onClose(); } catch (e) { setErr(errorText(e)); }
+            }}>Remove</Button>
+          </div>
+        )}
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         <Field label="Username" value={username} autoCapitalize="off" autoCorrect="off" maxLength={24} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} hint="Friends add you with this." />
         <Field label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} placeholder="Optional" />

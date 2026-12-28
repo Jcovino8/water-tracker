@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, useEffect, useId, useState } from "react";
 import { initials } from "@/lib/tally";
+import { Moji, MojiName } from "@/components/tallymoji";
 
 // ---------------------------------------------------------------- icons
 const paths = {
@@ -231,10 +232,10 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`skeleton rounded-[20px] ${className}`} />;
 }
 
-export function EmptyState({ icon, title, body, action }: { icon: IconName; title: string; body?: string; action?: ReactNode }) {
+export function EmptyState({ icon, moji, title, body, action }: { icon?: IconName; moji?: MojiName; title: string; body?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-10 text-center">
-      <span className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-surface-2 text-ink-2"><Icon name={icon} size={24} /></span>
+      {moji ? <Moji name={moji} size={52} className="mb-4" /> : icon ? <span className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-surface-2 text-ink-2"><Icon name={icon} size={24} /></span> : null}
       <p className="text-[16px] font-semibold">{title}</p>
       {body && <p className="mt-1 max-w-[280px] text-[14px] text-ink-2">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
@@ -300,7 +301,7 @@ export function Toaster() {
         {items.map((t) => (
           <motion.div key={t.id} initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }}
             className="flex items-center gap-2 rounded-full border border-line bg-surface-3/95 px-4 py-2.5 text-[14px] font-medium shadow-2xl backdrop-blur">
-            <Icon name="check" size={16} className="text-good" />{t.text}
+            <Moji name="check" size={18} />{t.text}
           </motion.div>
         ))}
       </AnimatePresence>

@@ -6,6 +6,8 @@ import { hasSeenOnboarding } from "@/lib/onboarding";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button, Field, Icon, Notice, Segmented } from "@/components/ui";
+import { AvatarPicker } from "@/components/avatar-picker";
+import { stashPendingAvatar } from "@/lib/avatar";
 
 type AuthMode = "login" | "signup";
 
@@ -49,6 +51,8 @@ export default function LoginPage({
   const [heightFeet, setHeightFeet] = useState("");
   const [heightInches, setHeightInches] = useState("");
   const [weightLbs, setWeightLbs] = useState("");
+  const [avatarBlob, setAvatarBlob] = useState<Blob | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -244,6 +248,10 @@ export default function LoginPage({
       return;
     }
 
+    // Uploaded automatically on first sign-in (see AppShell), since confirmation-required
+    // sign-ups have no session yet.
+    if (avatarBlob) await stashPendingAvatar(avatarBlob, signupEmail);
+
     const { data, error } = await browserSupabase.auth.signUp({
       email: signupEmail.trim(),
       password: signupPassword,
@@ -357,6 +365,11 @@ export default function LoginPage({
           </form>
         ) : (
           <form className="mt-4 space-y-4" onSubmit={handleSignup}>
+            <div className="flex flex-col items-center gap-2 pb-2">
+              <AvatarPicker name={displayName} url={avatarPreview} size={96} onError={setErrorMessage}
+                onPick={(blob, preview) => { setAvatarBlob(blob); setAvatarPreview(preview); }} />
+              <span className="text-[13px] text-ink-3">{avatarPreview ? "Looking good" : "Add a profile photo (optional)"}</span>
+            </div>
             <Field label="Name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" required placeholder="Jordan Smith" />
             <Field label="Username" value={username} onChange={(e) => setUsername(normalizeUsername(e.target.value))} autoCapitalize="off" autoCorrect="off" required placeholder="jordan_smith"
               error={usernameStatus === "taken" ? "That username is taken." : usernameStatus === "invalid" ? "Use 3–24 letters, numbers, or underscores." : undefined}

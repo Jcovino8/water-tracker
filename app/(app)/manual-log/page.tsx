@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
 import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Toggle, toast } from "@/components/ui";
+import { Moji } from "@/components/tallymoji";
 
 const PRESETS = [8, 12, 16.9, 20, 32];
 
@@ -92,7 +93,7 @@ export default function LogPage() {
       <div className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5">
         {settings && (
           <Chip active={amount === settings.bottle_size_oz && name === "My bottle"} onClick={() => set(settings.bottle_size_oz, "My bottle")}>
-            <Icon name="bottle" size={14} /> My bottle · {fmtOz(settings.bottle_size_oz)}
+            <Moji name="bottle" size={18} /> My bottle · {fmtOz(settings.bottle_size_oz)}
           </Chip>
         )}
         {PRESETS.map((p) => <Chip key={p} active={amount === p && !name} onClick={() => set(p)}>{fmtOz(p, 1)} oz</Chip>)}
@@ -112,7 +113,7 @@ export default function LogPage() {
 
       <div className="mt-6 flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
         <span className="flex items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-warn/15 text-warn"><Icon name="bolt" size={18} /></span>
+          <Moji name="bolt" size={32} />
           <span><span className="block text-[15px] font-medium">Electrolytes</span><span className="block text-[13px] text-ink-3">Mixed into this drink</span></span>
         </span>
         <Toggle checked={electrolytes} onChange={setElectrolytes} label="Electrolytes" />

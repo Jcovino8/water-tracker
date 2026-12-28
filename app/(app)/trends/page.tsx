@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview } from "@/lib/tally";
 import { Card, Dial, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
+import { Moji, MojiName } from "@/components/tallymoji";
 
 type Range = "7" | "30" | "90";
 
@@ -62,8 +63,8 @@ export default function TrendsPage() {
                 </p>
               </div>
               {hover == null && stats.change !== 0 && (
-                <span className={`num rounded-full px-2.5 py-1 text-[14px] font-semibold ${stats.change > 0 ? "bg-good/15 text-good" : "bg-bad/15 text-bad"}`}>
-                  {stats.change > 0 ? "▲" : "▼"} {Math.abs(Math.round(stats.change * 100))}%
+                <span className={`num flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-[14px] font-semibold ${stats.change > 0 ? "bg-good/15 text-good" : "bg-bad/15 text-bad"}`}>
+                  <Moji name={stats.change > 0 ? "up" : "down"} size={20} />{Math.abs(Math.round(stats.change * 100))}%
                 </span>
               )}
             </div>
@@ -91,15 +92,15 @@ export default function TrendsPage() {
 
           <SectionHeader title="Insights" />
           <Card className="divide-y divide-line">
-            <Insight tone="hydro" title={stats.logged === o.daily.length ? "You logged every day" : `You logged on ${stats.logged} of ${o.daily.length} days`}
+            <Insight moji="calendar" title={stats.logged === o.daily.length ? "You logged every day" : `You logged on ${stats.logged} of ${o.daily.length} days`}
               body={stats.logged === o.daily.length ? "Consistency is the whole game. Keep it going." : "Days with no logs drag your average down the most."} />
             {o.daily.length >= 7 && stats.strongest.avg > 0 && (
-              <Insight tone="good" title={`${names[stats.strongest.i]} are your strongest`} body={`You average ${fmtOz(stats.strongest.avg)} oz on ${names[stats.strongest.i]}.`} />
+              <Insight moji="trophy" title={`${names[stats.strongest.i]} are your strongest`} body={`You average ${fmtOz(stats.strongest.avg)} oz on ${names[stats.strongest.i]}.`} />
             )}
             {o.daily.length >= 7 && stats.weakest && stats.weakest.i !== stats.strongest.i && (
-              <Insight tone="warn" title={`${names[stats.weakest.i]} need work`} body={`Only ${fmtOz(stats.weakest.avg)} oz on average. Set a reminder or keep your bottle in sight.`} />
+              <Insight moji="hourglass" title={`${names[stats.weakest.i]} need work`} body={`Only ${fmtOz(stats.weakest.avg)} oz on average. Set a reminder or keep your bottle in sight.`} />
             )}
-            <Insight tone="hydro" title={stats.avg >= o.goal_oz ? "Averaging above goal" : `${fmtOz(o.goal_oz - stats.avg)} oz short per day`}
+            <Insight moji="target" title={stats.avg >= o.goal_oz ? "Averaging above goal" : `${fmtOz(o.goal_oz - stats.avg)} oz short per day`}
               body={stats.avg >= o.goal_oz ? "Your daily average beats your goal. Consider raising it." : `That's about ${Math.max(1, Math.round((o.goal_oz - stats.avg) / 8))} extra glasses a day to close the gap.`} />
           </Card>
         </>
@@ -108,10 +109,10 @@ export default function TrendsPage() {
   );
 }
 
-function Insight({ tone, title, body }: { tone: "good" | "warn" | "hydro"; title: string; body: string }) {
+function Insight({ moji, title, body }: { moji: MojiName; title: string; body: string }) {
   return (
     <div className="flex gap-3 px-4 py-4">
-      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: `var(--${tone})` }} />
+      <Moji name={moji} size={24} className="mt-0.5" />
       <div><p className="text-[15px] font-medium">{title}</p><p className="mt-0.5 text-[14px] text-ink-2">{body}</p></div>
     </div>
   );

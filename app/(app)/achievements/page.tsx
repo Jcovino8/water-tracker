@@ -4,11 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Achievement, buildAchievements, errorText, fetchOverview, fmtOz } from "@/lib/tally";
 import { Dial, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Skeleton } from "@/components/ui";
-
-const tint: Record<Achievement["icon"], string> = {
-  drop: "var(--hydro)", star: "var(--warn)", tag: "var(--hydro)", flame: "#ff8a3d", calendar: "var(--good)",
-  bolt: "var(--warn)", wave: "var(--hydro)", trophy: "var(--warn)",
-};
+import { Moji } from "@/components/tallymoji";
 
 export default function AchievementsPage() {
   const [list, setList] = useState<Achievement[] | null>(null);
@@ -76,11 +72,11 @@ function Grid({ items, onOpen }: { items: Achievement[]; onOpen: (a: Achievement
 }
 
 function Badge({ a, size }: { a: Achievement; size: number }) {
-  const color = tint[a.icon];
   return (
-    <Dial value={a.value / a.target} size={size} stroke={Math.max(4, size / 16)} color={a.unlocked ? color : "rgba(255,255,255,0.35)"}>
-      <span className="grid place-items-center rounded-full" style={{ width: size * 0.62, height: size * 0.62, background: a.unlocked ? `color-mix(in srgb, ${color} 18%, transparent)` : "var(--surface-2)", color: a.unlocked ? color : "var(--text-3)" }}>
-        <Icon name={a.unlocked ? a.icon : "lock"} size={size * 0.28} />
+    <Dial value={a.value / a.target} size={size} stroke={Math.max(4, size / 16)} color={a.unlocked ? "var(--warn)" : "rgba(255,255,255,0.35)"}>
+      <span className="relative grid place-items-center">
+        <Moji name={a.icon} size={size * 0.5} gray={!a.unlocked} />
+        {!a.unlocked && <span className="absolute -bottom-1 -right-1.5"><Moji name="lock" size={size * 0.22} /></span>}
       </span>
     </Dial>
   );

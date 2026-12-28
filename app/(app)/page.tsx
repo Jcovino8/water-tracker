@@ -8,6 +8,7 @@ import {
   logWater, nowInTZ, Overview, Profile, Settings, todayLabel, errorText,
 } from "@/lib/tally";
 import { Avatar, Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { Moji, MojiName } from "@/components/tallymoji";
 
 type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
 
@@ -34,8 +35,9 @@ export default function TodayPage() {
     load();
     const onVis = () => { if (document.visibilityState === "visible") { load(); setNow(nowInTZ()); } };
     document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("tally:avatar", load);
     const tick = setInterval(() => setNow(nowInTZ()), 60_000);
-    return () => { document.removeEventListener("visibilitychange", onVis); clearInterval(tick); };
+    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:avatar", load); clearInterval(tick); };
   }, [load]);
 
   const todayOz = useMemo(() => data?.entries.reduce((s, e) => s + Number(e.amount_oz), 0) ?? 0, [data]);
@@ -97,6 +99,7 @@ export default function TodayPage() {
       : s.state === "behind" ? (s.deltaOz > -settings.bottle_size_oz ? "warn" : "bad") : "hydro";
   const toneColor = { good: "var(--good)", warn: "var(--warn)", bad: "var(--bad)", hydro: "var(--hydro)" }[paceTone];
   const paceLabel = { good: s.state === "goal-complete" ? "Goal hit" : s.state === "ahead" ? "Ahead" : "On pace", warn: "Slightly behind", bad: "Behind", hydro: s.state === "before-window" ? "Not started" : "Day done" }[paceTone];
+  const paceMoji: MojiName = s.state === "goal-complete" ? "party" : s.state === "ahead" ? "rocket" : s.state === "on-pace" ? "check" : s.state === "behind" ? "hourglass" : s.state === "before-window" ? "sunrise" : "moon";
   const last7 = overview.daily;
   const weekAvg = last7.reduce((a, d) => a + d.oz, 0) / Math.max(1, last7.length);
   const streak = overview.current_streak;
@@ -127,7 +130,7 @@ export default function TodayPage() {
       <section className="mt-6 grid grid-cols-3 gap-3">
         <Card className="flex flex-col items-center px-2 py-4">
           <Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={64} stroke={6} color={toneColor}>
-            <Icon name="clock" size={18} className="text-ink-2" />
+            <Moji name={paceMoji} size={28} />
           </Dial>
           <p className="num mt-2 text-[22px] font-bold leading-none" style={{ color: toneColor }}>
             {s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}
@@ -136,14 +139,14 @@ export default function TodayPage() {
         </Card>
         <Card className="flex flex-col items-center px-2 py-4">
           <Dial value={Math.min(1, streak / 7)} size={64} stroke={6} color="var(--warn)">
-            <Icon name="flame" size={18} className={streak ? "text-warn" : "text-ink-3"} />
+            <Moji name="flame" size={28} gray={!streak} />
           </Dial>
           <p className="num mt-2 text-[22px] font-bold leading-none">{streak}</p>
           <Label className="mt-1">Day streak</Label>
         </Card>
         <Card className="flex flex-col items-center px-2 py-4">
           <Dial value={weekAvg / goal} size={64} stroke={6} color="var(--hydro)">
-            <Icon name="trends" size={18} className="text-ink-2" />
+            <Moji name="wave" size={28} />
           </Dial>
           <p className="num mt-2 text-[22px] font-bold leading-none">{fmtOz(weekAvg)}</p>
           <Label className="mt-1">7-day avg</Label>
@@ -169,9 +172,9 @@ export default function TodayPage() {
             const current = !met && prevMet;
             return (
               <li key={c.time} className="flex flex-col items-center text-center">
-                <span className={`grid h-9 w-9 place-items-center rounded-full border-2 ${met ? "border-good bg-good text-black" : current ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}>
-                  {met ? <Icon name="check" size={16} stroke={3} /> : <span className="num text-[14px] font-bold">{i + 1}</span>}
-                </span>
+                {met ? <Moji name="check" size={36} /> : (
+                  <span className={`grid h-9 w-9 place-items-center rounded-full border-2 ${current ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}><span className="num text-[14px] font-bold">{i + 1}</span></span>
+                )}
                 <span className="num mt-2 text-[17px] font-bold leading-none">{fmtOz(c.targetOz)}</span>
                 <span className="mt-1 text-[11px] text-ink-3">{c.label.replace(":00", "")}</span>
               </li>
@@ -201,7 +204,8 @@ export default function TodayPage() {
 
       <SectionHeader title="Activity" action={<span className="caps text-[11px] text-ink-3">{entries.length} {entries.length === 1 ? "log" : "logs"}</span>} />
       {entries.length === 0 ? (
-        <Card className="px-5 py-8 text-center">
+        <Card className="flex flex-col items-center px-5 py-8 text-center">
+          <Moji name="drop" size={44} className="mb-3" />
           <p className="text-[15px] font-medium">Nothing logged yet today</p>
           <p className="mt-1 text-[14px] text-ink-2">Tap your bottle or use the buttons above.</p>
         </Card>
@@ -209,9 +213,7 @@ export default function TodayPage() {
         <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
           {entries.map((e) => (
             <button key={e.id} type="button" onClick={() => setSelected(e)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-white/5">
-              <span className={`grid h-10 w-10 place-items-center rounded-full ${e.source === "nfc" ? "bg-hydro/15 text-hydro" : "bg-surface-3 text-ink-2"}`}>
-                <Icon name={e.source === "nfc" ? "tag" : "drop"} size={18} />
-              </span>
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Moji name={e.source === "nfc" ? "tap" : e.additions?.length ? "bolt" : "drop"} size={24} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
                 <span className="block text-[13px] text-ink-3">

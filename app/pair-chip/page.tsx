@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Button, EmptyState, Field, Icon, Notice, PageHeader, SectionHeader, Toaster, Toggle, toast } from "@/components/ui";
+import { Moji } from "@/components/tallymoji";
 import { browserSupabase } from "@/lib/supabase-browser";
 
 type Tag = {
@@ -141,7 +142,7 @@ export default function PairChipPage() {
           left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
 
         <div className="mt-4 flex gap-3 rounded-[20px] border border-line bg-surface p-4">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-good/15 text-good"><Icon name="shield" size={18} /></span>
+          <Moji name="shield" size={34} />
           <p className="text-[14px] text-ink-2">Tags are locked to your account. A tap only logs when your signed-in phone taps your own tag. Anyone else sees &ldquo;Not your bottle&rdquo; and nothing is logged.</p>
         </div>
 
@@ -182,7 +183,7 @@ export default function PairChipPage() {
                 </>
               ) : (
                 <ol className="space-y-3">
-                  {["Copy the link above.", "Open the free NFC Tools app → Write → Add a record → URL, and paste it.", "Tap Write and hold your phone to the tag.", "Optional: Other → Lock tag, so nobody can overwrite it."].map((s, i) => (
+                  {["Copy the link above.", "Open the free NFC Tools app › Write › Add a record › URL, and paste it.", "Tap Write and hold your phone to the tag.", "Optional: Other › Lock tag, so nobody can overwrite it."].map((s, i) => (
                     <li key={s} className="flex gap-3 text-[14px] text-ink-2"><span className="num grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-3 text-[13px] font-bold text-ink">{i + 1}</span>{s}</li>
                   ))}
                 </ol>
@@ -197,12 +198,12 @@ export default function PairChipPage() {
 
         <SectionHeader title={`Your bottles · ${tags.filter((t) => t.is_active).length}`} />
         {tags.length === 0 ? (
-          <div className="rounded-[20px] border border-line bg-surface"><EmptyState icon="bottle" title="No bottles yet" body="Pair your Tally bottle above to log with a tap." /></div>
+          <div className="rounded-[20px] border border-line bg-surface"><EmptyState moji="bottle" title="No bottles yet" body="Pair your Tally bottle above to log with a tap." /></div>
         ) : (
           <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
             {tags.map((tag) => (
               <div key={tag.id} className={`flex items-center gap-3 px-4 py-3.5 ${tag.is_active ? "" : "opacity-50"}`}>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro/15 text-hydro"><Icon name="bottle" size={18} /></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2"><Moji name="bottle" size={24} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2 truncate text-[15px] font-semibold">{tag.label}{tag.sdm_enabled && <span className="caps rounded bg-good/15 px-1.5 py-0.5 text-[9px] text-good">Secure</span>}</span>
                   <span className="block truncate text-[13px] text-ink-3">{tag.default_amount_oz} oz · {tag.last_scanned_at ? `last tap ${new Date(tag.last_scanned_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "never tapped"}</span>

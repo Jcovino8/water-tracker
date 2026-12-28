@@ -13,6 +13,7 @@ import {
   Liquid,
   SourceLink,
 } from "./fx";
+import { Moji, type MojiName } from "@/components/tallymoji";
 
 export type OnboardingData = { ozToday: number };
 
@@ -550,9 +551,7 @@ export function NotificationHell({ onDone, onNext }: SceneProps) {
                 transition={{ type: "spring" }}
                 className="flex h-full flex-col items-center justify-center text-center"
               >
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-400/20 text-2xl text-emerald-300">
-                  ✓
-                </span>
+                <Moji name="check" size={56} />
                 <p className="mt-3 text-sm text-white/70">Peace and quiet.</p>
               </motion.div>
             )}
@@ -733,9 +732,7 @@ export function TapTheCap({ onDone, onNext }: SceneProps) {
                       transition={{ type: "spring", stiffness: 500, damping: 24 }}
                       className="absolute inset-x-0 bottom-0 top-5 flex flex-col items-center justify-center px-1"
                     >
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-400 text-sm font-black text-[#04131a]">
-                        ✓
-                      </span>
+                      <Moji name="check" size={32} />
                       <span className={`${display} mt-1.5 text-lg font-extrabold leading-none text-white`}>+{BOTTLE_OZ} oz</span>
                       <span className="mt-1 whitespace-nowrap text-[9px] font-semibold uppercase tracking-wider text-white/50">Total {oz} oz</span>
                     </motion.div>
@@ -810,10 +807,10 @@ const WEEK = [
 ];
 
 const BADGES = [
-  { title: "First log", from: "from-sky-300", to: "to-blue-500", glyph: "1" },
-  { title: "First goal day", from: "from-amber-200", to: "to-orange-500", glyph: "1st" },
-  { title: "1000 oz club", from: "from-fuchsia-300", to: "to-purple-600", glyph: "1k" },
-  { title: "Above and beyond", from: "from-emerald-200", to: "to-teal-500", glyph: "+" },
+  { title: "First log", from: "from-sky-300", to: "to-blue-500", moji: "drop" as MojiName },
+  { title: "First goal day", from: "from-amber-200", to: "to-orange-500", moji: "star" as MojiName },
+  { title: "1000 oz club", from: "from-fuchsia-300", to: "to-purple-600", moji: "bottle" as MojiName },
+  { title: "Above and beyond", from: "from-emerald-200", to: "to-teal-500", moji: "trophy" as MojiName },
 ];
 
 export function Progress() {
@@ -908,12 +905,12 @@ export function Progress() {
             transition={{ delay: 2.6 + index * 0.45, duration: 0.5 }}
           >
             <motion.span
-              className={`${display} flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${badge.from} ${badge.to} text-base font-extrabold text-black/70 shadow-lg`}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]"
               initial={{ rotate: -25 }}
               animate={{ rotate: 0 }}
               transition={{ delay: 2.6 + index * 0.45, type: "spring", stiffness: 300 }}
             >
-              {badge.glyph}
+              <Moji name={badge.moji} size={34} />
             </motion.span>
             <span className="text-center text-[11px] font-bold leading-tight text-white">{badge.title}</span>
             {/* Shine sweep on unlock */}

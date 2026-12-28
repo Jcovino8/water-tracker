@@ -5,6 +5,7 @@ import {
   createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, leaveGroup, removeFriendship, respondFriendRequest, sendFriendRequest,
 } from "@/lib/tally";
 import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Label, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
+import { Moji } from "@/components/tallymoji";
 
 type Tab = "board" | "friends" | "groups";
 type Period = "1" | "7" | "30";
@@ -59,14 +60,14 @@ export default function CrewPage() {
 
           {crew.leaderboard.length <= 1 && scope === null ? (
             <Card className="mt-5">
-              <EmptyState icon="crew" title="Hydration is better with friends" body="Add friends by username to see who's winning today." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} />
+              <EmptyState moji="crew" title="Hydration is better with friends" body="Add friends by username to see who's winning today." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} />
             </Card>
           ) : null}
 
           <ol className="mt-5 space-y-2">
             {crew.leaderboard.map((p, i) => (
               <li key={p.id} className={`flex items-center gap-3 rounded-[20px] border px-4 py-3 ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
-                <span className={`num w-6 text-center text-[20px] font-bold ${i === 0 && p.pct != null ? "text-warn" : "text-ink-3"}`}>{p.pct == null ? "–" : i + 1}</span>
+                {i === 0 && p.pct != null && crew.leaderboard.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{p.pct == null ? "–" : i + 1}</span>}
                 <Avatar name={p.display_name} url={p.avatar_url} size={40} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold">{p.display_name}{p.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
@@ -100,7 +101,7 @@ export default function CrewPage() {
           )}
           <SectionHeader title={`Friends · ${crew.friends.length}`} action={<button type="button" onClick={() => setSheet("add")} className="caps text-[11px] text-hydro">Add</button>} />
           {crew.friends.length === 0 ? (
-            <Card><EmptyState icon="crew" title="No friends yet" body="Share your username or add someone by theirs." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} /></Card>
+            <Card><EmptyState moji="crew" title="No friends yet" body="Share your username or add someone by theirs." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} /></Card>
           ) : (
             <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
               {crew.friends.map((f) => (
@@ -134,7 +135,7 @@ export default function CrewPage() {
             <Button variant="secondary" onClick={() => setSheet("join")}>Join with code</Button>
           </div>
           {crew.groups.length === 0 ? (
-            <Card className="mt-5"><EmptyState icon="crew" title="No groups yet" body="Start one for your team, office, or family and compete on a shared leaderboard." /></Card>
+            <Card className="mt-5"><EmptyState moji="crew" title="No groups yet" body="Start one for your team, office, or family and compete on a shared leaderboard." /></Card>
           ) : (
             <div className="mt-5 space-y-2">
               {crew.groups.map((g) => (

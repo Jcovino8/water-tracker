@@ -1,4 +1,5 @@
 import { browserSupabase as sb } from "@/lib/supabase-browser";
+import type { MojiName } from "@/components/tallymoji";
 
 export const TZ = "America/New_York";
 
@@ -232,7 +233,7 @@ export type Achievement = {
   key: string;
   title: string;
   detail: string;
-  icon: "drop" | "flame" | "trophy" | "wave" | "bolt" | "star" | "tag" | "calendar";
+  icon: MojiName;
   value: number;
   target: number;
   unlocked: boolean;
@@ -246,15 +247,15 @@ export function buildAchievements(o: Overview): Achievement[] {
   return [
     a("first-log", "First Sip", "Log your first drink", "drop", o.total_logs, 1),
     a("first-goal", "Goal Getter", "Hit your daily goal", "star", o.goal_days, 1),
-    a("first-tap", "Tap In", "Log with your Tally bottle", "tag", o.nfc_logs, 1),
+    a("first-tap", "Tap In", "Log with your Tally bottle", "tap", o.nfc_logs, 1),
     a("streak-3", "On a Roll", "3-day goal streak", "flame", o.best_streak, 3),
-    a("streak-7", "Locked In", "7-day goal streak", "flame", o.best_streak, 7),
-    a("streak-30", "Unbreakable", "30-day goal streak", "flame", o.best_streak, 30),
-    a("goal-10", "Consistent", "Hit your goal on 10 days", "calendar", o.goal_days, 10),
-    a("logs-100", "Centurion", "Log 100 drinks", "bolt", o.total_logs, 100),
-    a("oz-1000", "1,000 oz Club", "Drink 1,000 oz lifetime", "wave", Math.round(o.lifetime_oz), 1000),
+    a("streak-7", "Locked In", "7-day goal streak", "calendar", o.best_streak, 7),
+    a("streak-30", "Unbreakable", "30-day goal streak", "crown", o.best_streak, 30),
+    a("goal-10", "Consistent", "Hit your goal on 10 days", "target", o.goal_days, 10),
+    a("logs-100", "Centurion", "Log 100 drinks", "hundred", o.total_logs, 100),
+    a("oz-1000", "1,000 oz Club", "Drink 1,000 oz lifetime", "bottle", Math.round(o.lifetime_oz), 1000),
     a("oz-10000", "Ocean", "Drink 10,000 oz lifetime", "wave", Math.round(o.lifetime_oz), 10000),
     a("above", "Above & Beyond", "Beat your goal by 25%", "trophy", Math.round(best), Math.round(o.goal_oz * 1.25)),
-    a("active-30", "Habit Formed", "Log on 30 different days", "calendar", o.active_days, 30),
+    a("active-30", "Habit Formed", "Log on 30 different days", "sparkle", o.active_days, 30),
   ];
 }
