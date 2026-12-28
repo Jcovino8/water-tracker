@@ -2,12 +2,14 @@
 
 import { startTour } from "@/components/app-tour";
 import { BottleSizeSheet } from "@/components/bottle-size";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import {
-  buildAchievements, errorText, fetchOverview, fetchProfile, fetchSettings, fmtGal, Overview, Profile, saveProfile, saveSettings, Settings,
+  buildAchievements, errorText, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fmtGal, Overview, Profile, saveProfile, saveSettings, Settings,
 } from "@/lib/tally";
 import { useSession } from "@/components/app-shell";
+import { LevelCard, useLevelUp } from "@/components/level";
+import { computeLevel } from "@/lib/levels";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
@@ -22,12 +24,14 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [tapOz, setTapOz] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<null | "goal" | "profile" | "bottle">(null);
 
   const load = useCallback(async () => {
     try {
-      const [p, s, o] = await Promise.all([fetchProfile(), fetchSettings(), fetchOverview(1)]);
+      const [p, s, o, t] = await Promise.all([fetchProfile(), fetchSettings(), fetchOverview(1), fetchTapOz().catch(() => 0)]);
+      setTapOz(t);
       setProfile(p); setSettings(s); setOverview(o);
     } catch (e) { setError(errorText(e)); }
   }, []);
@@ -38,11 +42,15 @@ export default function ProfilePage() {
     return () => window.removeEventListener("tally:avatar", load);
   }, [load]);
 
+  const achievements = useMemo(() => (overview ? buildAchievements(overview) : null), [overview]);
+  const level = useMemo(() => (achievements && tapOz !== null ? computeLevel(achievements, tapOz) : null), [achievements, tapOz]);
+  useLevelUp(level);
+
   if (!profile || !settings || !overview) {
     return <div className="space-y-4 pt-16">{error && <Notice>{error}</Notice>}<Skeleton className="h-28" /><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
   }
 
-  const unlocked = buildAchievements(overview).filter((a) => a.unlocked).length;
+  const unlocked = achievements?.filter((a) => a.unlocked).length ?? 0;
   const since = new Date(profile.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 
   return (
@@ -62,6 +70,7 @@ export default function ProfilePage() {
         </div>
       </section>
       {profile.bio && <p className="mt-4 text-[15px] text-ink-2">{profile.bio}</p>}
+      {level && <LevelCard info={level} />}
 
       <Card className="mt-5 grid grid-cols-3 divide-x divide-line py-4">
         {[
@@ -83,7 +92,8 @@ export default function ProfilePage() {
         <ListRow icon="tag" title="Tally tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
         <ListRow icon="trends" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
-        <ListRow icon="trophy" title="Achievements" value={`${unlocked}/12`} href="/achievements" />
+        <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} href="/level" />
+        <ListRow icon="trophy" title="Achievements" value={`${unlocked}/${achievements?.length ?? 0}`} href="/achievements" />
       </ListGroup>
 
       <SectionHeader title="Account" />

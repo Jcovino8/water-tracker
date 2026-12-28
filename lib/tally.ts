@@ -152,6 +152,13 @@ export async function fetchProfile(): Promise<Profile> {
   return data as Profile;
 }
 
+/** Lifetime ounces logged by tapping a Tally tag (the only ounces that earn level points). */
+export async function fetchTapOz(): Promise<number> {
+  const { data, error } = await sb.rpc("get_my_tap_oz");
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
 export async function fetchOverview(days = 30): Promise<Overview> {
   const { data, error } = await sb.rpc("get_hydration_overview", { p_days: days });
   if (error) throw error;
@@ -298,6 +305,7 @@ export const joinGroup = (code: string) => rpc("join_social_group", { p_code: co
 export const leaveGroup = (id: string) => rpc("leave_social_group", { p_group_id: id });
 
 // ---------------------------------------------------------------- achievements
+// Points scale with difficulty: quick wins are worth a little, long grinds a lot. They feed levels (lib/levels.ts).
 export type Achievement = {
   key: string;
   title: string;
@@ -306,26 +314,43 @@ export type Achievement = {
   value: number;
   target: number;
   unlocked: boolean;
+  points: number;
 };
 
 export function buildAchievements(o: Overview): Achievement[] {
-  const a = (key: string, title: string, detail: string, icon: Achievement["icon"], value: number, target: number): Achievement => ({
-    key, title, detail, icon, value: Math.min(value, target), target, unlocked: value >= target,
+  const a = (key: string, title: string, detail: string, icon: Achievement["icon"], value: number, target: number, points: number): Achievement => ({
+    key, title, detail, icon, value: Math.min(value, target), target, unlocked: value >= target, points,
   });
   const best = o.best_day?.oz ?? 0;
+  const life = Math.round(o.lifetime_oz);
   return [
-    a("first-log", "First Sip", "Log your first drink", "drop", o.total_logs, 1),
-    a("first-goal", "Goal Getter", "Hit your daily goal", "star", o.goal_days, 1),
-    a("first-tap", "Tap In", "Log with your Tally bottle", "tap", o.nfc_logs, 1),
-    a("streak-3", "On a Roll", "3-day goal streak", "flame", o.best_streak, 3),
-    a("streak-7", "Locked In", "7-day goal streak", "calendar", o.best_streak, 7),
-    a("streak-30", "Unbreakable", "30-day goal streak", "crown", o.best_streak, 30),
-    a("goal-10", "Consistent", "Hit your goal on 10 days", "target", o.goal_days, 10),
-    a("logs-100", "Centurion", "Log 100 drinks", "hundred", o.total_logs, 100),
-    a("oz-1000", "1,000 oz Club", "Drink 1,000 oz lifetime", "bottle", Math.round(o.lifetime_oz), 1000),
-    a("oz-10000", "Ocean", "Drink 10,000 oz lifetime", "wave", Math.round(o.lifetime_oz), 10000),
-    a("above", "Above & Beyond", "Beat your goal by 25%", "trophy", Math.round(best), Math.round(o.goal_oz * 1.25)),
-    a("active-30", "Habit Formed", "Log on 30 different days", "sparkle", o.active_days, 30),
+    a("first-log", "First Sip", "Log your first drink", "drop", o.total_logs, 1, 10),
+    a("first-tap", "Tap In", "Log with your Tally bottle", "tap", o.nfc_logs, 1, 10),
+    a("first-goal", "Goal Getter", "Hit your daily goal", "star", o.goal_days, 1, 15),
+    a("streak-3", "On a Roll", "3-day goal streak", "flame", o.best_streak, 3, 25),
+    a("above", "Above & Beyond", "Beat your goal by 25%", "trophy", Math.round(best), Math.round(o.goal_oz * 1.25), 40),
+    a("goal-10", "Consistent", "Hit your goal on 10 days", "target", o.goal_days, 10, 50),
+    a("oz-1000", "1,000 oz Club", "Drink 1,000 oz lifetime", "bottle", life, 1000, 50),
+    a("logs-100", "Centurion", "Log 100 drinks", "hundred", o.total_logs, 100, 60),
+    a("streak-7", "Locked In", "7-day goal streak", "calendar", o.best_streak, 7, 75),
+    a("taps-50", "Tap Habit", "Tap your tag 50 times", "tap", o.nfc_logs, 50, 75),
+    a("active-30", "Habit Formed", "Log on 30 different days", "sparkle", o.active_days, 30, 100),
+    a("streak-14", "Two Weeks Strong", "14-day goal streak", "flame", o.best_streak, 14, 150),
+    a("goal-50", "Half Century", "Hit your goal on 50 days", "target", o.goal_days, 50, 150),
+    a("oz-10000", "Ocean", "Drink 10,000 oz lifetime", "wave", life, 10000, 200),
+    a("logs-500", "Regular", "Log 500 drinks", "hundred", o.total_logs, 500, 200),
+    a("taps-250", "Tap Master", "Tap your tag 250 times", "bolt", o.nfc_logs, 250, 250),
+    a("streak-30", "Unbreakable", "30-day goal streak", "crown", o.best_streak, 30, 300),
+    a("goal-100", "Triple Digits", "Hit your goal on 100 days", "trophy", o.goal_days, 100, 300),
+    a("active-100", "Lifer", "Log on 100 different days", "sunrise", o.active_days, 100, 300),
+    a("oz-25000", "Reservoir", "Drink 25,000 oz lifetime", "wave", life, 25000, 400),
+    a("logs-1000", "Devoted", "Log 1,000 drinks", "rocket", o.total_logs, 1000, 400),
+    a("oz-50000", "Great Lake", "Drink 50,000 oz lifetime", "wave", life, 50000, 750),
+    a("streak-100", "Centennial", "100-day goal streak", "shield", o.best_streak, 100, 800),
+    a("active-365", "Every Season", "Log on 365 different days", "calendar", o.active_days, 365, 900),
+    a("goal-365", "Year of Water", "Hit your goal on 365 days", "party", o.goal_days, 365, 1000),
+    a("oz-100000", "Hydro Titan", "Drink 100,000 oz lifetime", "crown", life, 100000, 1500),
+    a("streak-365", "Legend", "365-day goal streak", "crown", o.best_streak, 365, 2000),
   ];
 }
 

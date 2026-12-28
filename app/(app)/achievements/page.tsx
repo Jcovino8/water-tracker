@@ -50,6 +50,7 @@ export default function AchievementsPage() {
             <p className="mt-5 text-[16px]">{open.detail}</p>
             <p className="num mt-2 text-[20px] font-bold text-ink-2">{fmtOz(open.value)} / {fmtOz(open.target)}</p>
             <Label className="mt-1">{open.unlocked ? "Unlocked" : "Progress"}</Label>
+            <p className="num mt-4 rounded-full bg-hydro/10 px-4 py-1.5 text-[15px] font-bold text-hydro">{open.unlocked ? `+${open.points} pts earned` : `Worth ${open.points} pts`}</p>
           </div>
         )}
       </Sheet>
@@ -64,7 +65,7 @@ function Grid({ items, onOpen }: { items: Achievement[]; onOpen: (a: Achievement
         <button key={a.key} type="button" onClick={() => onOpen(a)} className="flex flex-col items-center rounded-[20px] border border-line bg-surface px-2 pb-3 pt-4 transition active:scale-[0.97]">
           <Badge a={a} size={72} />
           <p className={`mt-2.5 line-clamp-1 text-[13px] font-semibold ${a.unlocked ? "" : "text-ink-2"}`}>{a.title}</p>
-          <p className="num text-[12px] text-ink-3">{a.unlocked ? "Earned" : `${Math.round((a.value / a.target) * 100)}%`}</p>
+          <p className="num text-[12px] text-ink-3">{a.unlocked ? "Earned" : `${Math.round((a.value / a.target) * 100)}%`} · <span className={a.unlocked ? "text-hydro" : ""}>{a.points} pts</span></p>
         </button>
       ))}
     </div>
