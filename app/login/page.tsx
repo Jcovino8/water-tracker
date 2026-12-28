@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { FormEvent, use, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { hasSeenOnboarding } from "@/lib/onboarding";
@@ -196,6 +197,7 @@ export default function LoginPage({
       return;
     }
 
+    track("logged_in");
     window.location.replace(nextPath);
   }
 
@@ -286,6 +288,7 @@ export default function LoginPage({
       return;
     }
 
+    track("signed_up", { gender: gender || null, bottle_oz: Math.round(Number(bottleSize)), confirmed: !!data.session });
     if (data.session) {
       window.location.replace(nextPath);
       return;

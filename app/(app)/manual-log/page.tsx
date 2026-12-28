@@ -42,7 +42,7 @@ export default function LogPage() {
     setError("");
     try {
       const label = drink === "water" ? name || undefined : DRINKS.find((d) => d.type === drink)!.label;
-      const r = await logWater(amount, { bottleName: label, electrolytes: electrolytes && drink === "water", drinkType: drink });
+      const r = await logWater(amount, { bottleName: label, electrolytes: electrolytes && drink === "water", drinkType: drink, via: "log_screen" });
       haptic(20);
       const oz = fmtOz(amount * drinkFactor(drink), 1);
       toast(r.queued ? `+${oz} oz saved offline` : `+${oz} oz logged`);

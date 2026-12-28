@@ -4,6 +4,7 @@
 // drives the picture), with beat-synced haptics, push transitions in every direction, and a Skip
 // button that jumps straight to the end card. No tap-through.
 
+import { track } from "@/lib/analytics";
 import { FathomMark } from "@/components/fathom-logo";
 import { AnimatePresence, MotionConfig, motion, useAnimate } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -54,6 +55,7 @@ export default function WelcomePage() {
 
 
   async function play() {
+    track("intro_started");
     haptic(15);
     lastHaptic.current = -1;
     setBeat(-1);
@@ -80,7 +82,7 @@ export default function WelcomePage() {
       setBeat((prev) => (prev === b ? prev : b));
       const real = now() / BEAT;
       for (const h of HAPTICS) if (h.beat > lastHaptic.current && h.beat <= real) { haptic(h.pattern); lastHaptic.current = h.beat; }
-      if (b >= FINALE_BEAT) setMode("end");
+      if (b >= FINALE_BEAT) { setMode((m) => { if (m !== "end") track("intro_completed"); return "end"; }); }
       if (real < TOTAL_BEATS + 4) raf.current = requestAnimationFrame(loop);
       else stopAudio();
     };
@@ -92,6 +94,7 @@ export default function WelcomePage() {
   }
 
   function skip() {
+    track("intro_skipped", { at_beat: Math.round(beat) });
     stopAudio();
     markSeen();
     setMode("end");

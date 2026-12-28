@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { useEffect } from "react";
 import { motion } from "motion/react";
@@ -57,7 +58,7 @@ export function useLevelUp(info: LevelInfo | null) {
   useEffect(() => {
     if (!level) return;
     const up = checkLevelUp(level);
-    if (up) { toast(`Level up! You're Level ${up} · ${title}`); feedback("success"); }
+    if (up) { toast(`Level up! You're Level ${up} · ${title}`); feedback("success"); track("level_up", { level: up }); }
   }, [level, title]);
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { resetAnalytics } from "@/lib/analytics";
 import { startTour } from "@/components/app-tour";
 import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
@@ -123,7 +124,7 @@ export default function ProfilePage() {
 
       <div className="mt-6">
         <ListGroup>
-          <ListRow icon="logout" title="Sign out" danger onClick={async () => { await browserSupabase.auth.signOut(); window.location.replace("/login"); }} />
+          <ListRow icon="logout" title="Sign out" danger onClick={async () => { resetAnalytics(); await browserSupabase.auth.signOut(); window.location.replace("/login"); }} />
         </ListGroup>
       </div>
 

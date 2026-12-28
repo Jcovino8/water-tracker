@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
@@ -104,6 +105,7 @@ export default function NfcTapPage({
         };
 
         if (data.status === "logged") {
+          track("water_logged", { via: "tap", oz: Number(data.entry?.amount_oz ?? 0), drink: "water" });
           navigator.vibrate?.([20, 40, 20]);
           setState({
             kind: "logged",

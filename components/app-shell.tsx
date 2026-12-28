@@ -1,5 +1,6 @@
 "use client";
 
+import { identify } from "@/lib/analytics";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
@@ -40,6 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         return;
       }
       setSession({ userId: data.session.user.id, email: data.session.user.email ?? "" });
+      identify(data.session.user.id);
       syncTimezone();
       flushPendingAvatar(data.session.user.email ?? "").then((done) => { if (done) window.dispatchEvent(new Event("tally:avatar")); });
     });

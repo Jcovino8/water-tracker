@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 
 export type GroupPeriod = "today" | "week" | "month";
@@ -95,6 +96,7 @@ const crewChanged = () => { if (typeof window !== "undefined") window.dispatchEv
 export async function inviteToGroup(groupId: string, userIds: string[]): Promise<Ok & { invited?: number }> {
   const { data, error } = await sb.rpc("invite_to_group", { p_group_id: groupId, p_user_ids: userIds });
   if (error) return { ok: false, error: error.message };
+  track("group_invite_sent", { count: userIds.length });
   return data as Ok & { invited?: number };
 }
 export async function fetchGroupInvites(): Promise<GroupInvite[]> {
@@ -106,5 +108,6 @@ export async function respondGroupInvite(id: string, accept: boolean): Promise<O
   const { data, error } = await sb.rpc("respond_group_invite", { p_invite_id: id, p_accept: accept });
   crewChanged();
   if (error) return { ok: false, error: error.message };
+  if (accept) track("group_joined", { via: "invite" });
   return data as Ok & { group_id?: string; name?: string };
 }

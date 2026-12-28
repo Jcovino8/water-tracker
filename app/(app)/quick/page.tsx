@@ -27,7 +27,7 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
         if (!(amount > 0 && amount <= 128)) throw new Error("That amount doesn't look right.");
         // Replace the URL first so a refresh can't double-log.
         window.history.replaceState(null, "", "/quick");
-        const r = await logWater(amount, { bottleName: amount === bottle ? (p?.name ?? "My bottle") : undefined });
+        const r = await logWater(amount, { bottleName: amount === bottle ? (p?.name ?? "My bottle") : undefined, via: "shortcut" });
         haptic(20);
         setState({ kind: "done", amount, queued: r.queued });
         setTimeout(() => router.replace("/"), 1400);

@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Button, EmptyState, Field, Icon, Notice, PageHeader, SectionHeader, Toaster, Toggle, toast } from "@/components/ui";
@@ -83,6 +84,7 @@ export default function PairChipPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Unable to register this bottle.");
+      track("tag_paired", { secure: !!secureUid });
       setNewTag({ tapUrl: data.tapUrl, secureTapUrlTemplate: data.secureTapUrlTemplate, label });
       await loadTags(accessToken);
     } catch (error) {

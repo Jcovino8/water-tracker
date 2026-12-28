@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 
 export type CoachSettings = { enabled: boolean; quiet_start: string; quiet_end: string; max_per_day: number };
@@ -48,6 +49,7 @@ export async function enableReminders() {
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key as string) });
   const j = sub.toJSON();
+  track("notifications_enabled");
   const { error } = await sb.rpc("save_push_subscription", {
     p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_user_agent: navigator.userAgent,
   });

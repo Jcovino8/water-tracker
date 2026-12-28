@@ -1,5 +1,7 @@
 "use client";
 
+import { track } from "@/lib/analytics";
+
 import { FathomMark } from "@/components/fathom-logo";
 
 import { BottlesSheet, useBottles } from "@/components/bottles";
@@ -114,6 +116,16 @@ export default function TodayPage() {
     const status = getPaceStatus({ plan, currentOz: todayOz, dailyGoalOz: goal, now, wakeTime: wake_time, sleepTime: sleep_time, bottleSizeOz: bottle_size_oz });
     return { plan, status };
   }, [data, todayOz, now, schedule]);
+
+  // Analytics: first time today's goal is reached (once per day per device).
+  useEffect(() => {
+    if (!data) return;
+    const goalOz = data.overview.today_goal_oz ?? data.settings.daily_goal_oz;
+    if (todayOz < goalOz) return;
+    const key = `fathom_goal_hit_${new Date().toDateString()}`;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
+    track("goal_hit", { goal_oz: Math.round(goalOz), streak: data.overview.current_streak });
+  }, [data, todayOz]);
 
   async function quickLog(oz: number, name?: string, id?: string) {
     setBusy(oz); setBusyId(id ?? null);
