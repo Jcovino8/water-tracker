@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  buildAchievements, drinkInfo, deleteEntry, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
+  buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
@@ -408,8 +408,11 @@ export default function TodayPage() {
                 <Label>{selected.source === "nfc" ? "Bottle tap" : "Manual"}</Label>
                 <p className="mt-1 text-[14px] text-ink-2">{fmtTime(selected.created_at)}</p>
               </div>
-              <p className="num text-[44px] font-bold leading-none">{fmtOz(Number(selected.amount_oz), 1)}<span className="text-[18px] text-ink-3"> oz</span></p>
+              {!canEditAmount(selected) && <p className="num text-[44px] font-bold leading-none">{fmtOz(Number(selected.amount_oz), 1)}<span className="text-[18px] text-ink-3"> oz</span></p>}
             </div>
+            {canEditAmount(selected) && (
+              <AmountEditor key={selected.id} entry={selected} onSaved={async (amt) => { setSelected({ ...selected, amount_oz: amt }); toast("Amount updated"); await load(); }} />
+            )}
             {!selected.pending && (selected.drink_type ?? "water") === "water" && (
               <div className="flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
                 <span className="flex items-center gap-3">
@@ -488,6 +491,45 @@ function CreatineRow({ settings, status, entries, onAnswer, onAdd }: {
       {today ? <span className="flex items-center gap-1 text-[13px] font-semibold text-good"><Icon name="check" size={14} /> Done</span>
         : target ? <button type="button" onClick={() => onAdd(target)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[13px] font-semibold active:scale-95">Add to last bottle</button>
         : <span className="text-[12px] text-ink-3">Log a bottle first</span>}
+    </div>
+  );
+}
+
+/** Manual logs from the last 3 days can have their amount changed (bottle taps are fixed). */
+function canEditAmount(e: Entry) {
+  return !e.pending && e.source === "manual" && Date.now() - new Date(e.created_at).getTime() < 72 * 3600_000;
+}
+
+function AmountEditor({ entry, onSaved }: { entry: Entry; onSaved: (amountOz: number) => void | Promise<void> }) {
+  const start = Number(entry.volume_oz ?? entry.amount_oz);
+  const [v, setV] = useState(String(start));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const n = Math.round(Number(v) * 10) / 10;
+  const valid = n > 0 && n <= 128;
+  const step = (d: number) => { setV(String(Math.max(1, Math.min(128, Math.round((Number(v) || 0) + d))))); haptic(6); };
+  async function save() {
+    if (!valid) return setErr("Enter an amount between 0.1 and 128 oz.");
+    setBusy(true); setErr("");
+    try { const r = await updateEntryAmount(entry.id, n); await onSaved(r.amount_oz); }
+    catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <div className="rounded-[20px] border border-line bg-surface p-4">
+      <Label>Amount</Label>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <button type="button" aria-label="Less" onClick={() => step(-1)} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface-3 active:scale-95"><Icon name="minus" size={20} /></button>
+        <label className="flex items-baseline justify-center gap-1">
+          <input type="number" inputMode="decimal" step="0.1" min={0.1} max={128} value={v} onChange={(e) => setV(e.target.value)} aria-label="Ounces"
+            className="num w-[120px] bg-transparent text-center text-[44px] font-bold leading-none outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none" />
+          <span className="num text-[18px] text-ink-3">oz</span>
+        </label>
+        <button type="button" aria-label="More" onClick={() => step(1)} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface-3 active:scale-95"><Icon name="plus" size={20} /></button>
+      </div>
+      {err && <div className="mt-3"><Notice>{err}</Notice></div>}
+      {valid && n !== start && (
+        <Button size="lg" className="mt-4 w-full" loading={busy} onClick={save}>Save {fmtOz(n, 1)} oz</Button>
+      )}
     </div>
   );
 }

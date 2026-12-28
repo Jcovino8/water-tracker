@@ -314,6 +314,12 @@ export async function deleteEntry(id: string) {
   if (error) throw error;
 }
 
+export async function updateEntryAmount(id: string, volumeOz: number): Promise<{ amount_oz: number; volume_oz: number }> {
+  const { data, error } = await sb.rpc("update_entry_amount", { p_entry_id: id, p_volume_oz: volumeOz });
+  if (error) throw error;
+  const r = data as { amount_oz: number; volume_oz: number };
+  return { amount_oz: Number(r.amount_oz), volume_oz: Number(r.volume_oz) };
+}
 export async function saveSettings(patch: Partial<Settings>) {
   const uid = await getUserId();
   const row: Record<string, unknown> = { id: uid, updated_at: new Date().toISOString() };
