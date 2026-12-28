@@ -12,7 +12,7 @@ export type MojiName =
   | "drop" | "flame" | "trophy" | "star" | "tap" | "calendar" | "bolt" | "wave"
   | "check" | "up" | "down" | "lock" | "crew" | "crown" | "party" | "rocket"
   | "hourglass" | "sunrise" | "moon" | "shield" | "target" | "bottle" | "hundred" | "sparkle" | "scoop"
-  | "bed" | "dumbbell" | "shoe";
+  | "bed" | "dumbbell" | "shoe" | "wine" | "sun" | "coffee" | "steam";
 
 type G = (id: (k: string) => string) => React.ReactNode;
 
@@ -216,6 +216,42 @@ const glyphs: Record<MojiName, G> = {
     {/* laces */}
     <path d="M12.5 14.5l2-1.6M15.5 16.4l2-1.6M18.5 18l2-1.6" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" />
     <path d="M5.5 11.5v6" stroke={HL} strokeWidth="1.8" strokeLinecap="round" />
+  </>),
+  wine: (id) => (<>
+    <defs>{lg(id("a"), "#FF9BB0", "#C2185B", 0, 1)}{lg(id("b"), "#F4F7FA", "#C5D0DB", 0, 1)}</defs>
+    {/* bowl, wine, stem, foot */}
+    <path d="M8.5 3.5h15c.6 4.3.4 8.6-1.6 11.6A7 7 0 0 1 16 18.5a7 7 0 0 1-5.9-3.4C8.1 12.1 7.9 7.8 8.5 3.5z" fill={`url(#${id("b")})`} />
+    <path d="M8.9 9h14.2c-.2 2.3-.7 4.4-1.7 6A6.4 6.4 0 0 1 16 18a6.4 6.4 0 0 1-5.4-3c-1-1.6-1.5-3.7-1.7-6z" fill={`url(#${id("a")})`} />
+    <path d="M16 18.5v7" stroke="#C5D0DB" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M10.5 28h11" stroke="#9AA9B8" strokeWidth="2.6" strokeLinecap="round" />
+    <path d="M11 5.5c-.2 1.6-.2 3.2.1 4.6" stroke={HL} strokeWidth="1.8" strokeLinecap="round" />
+  </>),
+  sun: (id) => (<>
+    <defs>{lg(id("a"), "#FFE88A", "#FF8A2F")}</defs>
+    <path d="M16 2.5v3.2M16 26.3v3.2M2.5 16h3.2M26.3 16h3.2M6.5 6.5l2.3 2.3M23.2 23.2l2.3 2.3M25.5 6.5l-2.3 2.3M8.8 23.2l-2.3 2.3" stroke="#FFC23D" strokeWidth="2.4" strokeLinecap="round" />
+    <circle cx="16" cy="16" r="7.5" fill={`url(#${id("a")})`} />
+    <path d="M12.2 13.2a4.8 4.8 0 0 1 2.6-2.4" stroke={HL} strokeWidth="2" strokeLinecap="round" />
+  </>),
+  coffee: (id) => (<>
+    <defs>{lg(id("a"), "#F4F7FA", "#C5D0DB", 0, 1)}</defs>
+    {/* steam */}
+    <path d="M11.5 3.5c-1.2 1.3-1.2 2.7 0 4s1.2 2.7 0 4M16.5 3.5c-1.2 1.3-1.2 2.7 0 4s1.2 2.7 0 4" stroke="#B9C4CF" strokeWidth="1.8" strokeLinecap="round" />
+    {/* handle + cup */}
+    <path d="M22.5 16.5h1.8a3.2 3.2 0 0 1 0 6.4h-2.2" stroke="#9AA9B8" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M5.5 14h17v6.5a6.5 6.5 0 0 1-6.5 6.5h-4a6.5 6.5 0 0 1-6.5-6.5z" fill={`url(#${id("a")})`} />
+    <rect x="5.5" y="14" width="17" height="3" rx="1.2" fill="#7A4A2A" />
+    <path d="M8 19.5v2.5" stroke={HL} strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M4 29h20" stroke="#9AA9B8" strokeWidth="2" strokeLinecap="round" opacity=".6" />
+  </>),
+  steam: (id) => (<>
+    <defs>{lg(id("a"), "#C9A27A", "#8A5A35", 0, 1)}{lg(id("b"), "#FFC46B", "#FF6A2F", 0, 1)}</defs>
+    {/* rising steam */}
+    <path d="M10 13c-1.6-1.7-1.6-3.3 0-5s1.6-3.3 0-5M16 13c-1.6-1.7-1.6-3.3 0-5s1.6-3.3 0-5M22 13c-1.6-1.7-1.6-3.3 0-5s1.6-3.3 0-5" stroke="#B9C4CF" strokeWidth="2" strokeLinecap="round" />
+    {/* hot stones in a wooden bucket */}
+    <circle cx="11.5" cy="17" r="2.8" fill={`url(#${id("b")})`} /><circle cx="17" cy="16.3" r="3.2" fill={`url(#${id("b")})`} /><circle cx="21.6" cy="17.4" r="2.4" fill={`url(#${id("b")})`} />
+    <path d="M6 18.5h20l-2 9a1.8 1.8 0 0 1-1.8 1.5H9.8A1.8 1.8 0 0 1 8 27.5z" fill={`url(#${id("a")})`} />
+    <path d="M7.6 23h16.8" stroke="#6B4226" strokeWidth="1.4" opacity=".55" />
+    <path d="M9.6 20.5l.5 2" stroke={HL} strokeWidth="1.6" strokeLinecap="round" />
   </>),
 };
 
