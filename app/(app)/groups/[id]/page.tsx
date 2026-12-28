@@ -340,15 +340,16 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
                       <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] text-ink-2">
                         <Moji name={m.meta.type === "goal" ? "party" : "crew"} size={18} />
                         <span><span className="font-semibold text-ink">{mine ? "You" : name}</span> {m.body}{m.meta.type === "goal" && m.meta.oz ? ` · ${m.meta.oz} oz` : ""}</span>
+                        <span className="text-[11px] tabular-nums text-ink-3">{timeLabel(m.created_at)}</span>
                       </span>
                     </div>
                   ) : (
                     <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${firstOfRun ? "mt-3" : "mt-1"}`}>
                       {!mine && (firstOfRun ? <Avatar name={name} url={who?.avatar_url} size={30} /> : <span className="w-[30px] shrink-0" />)}
                       <div className={`flex max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
-                        {firstOfRun && !mine && <span className="mb-1 ml-1 text-[12px] font-semibold text-ink-3">{name.split(" ")[0]} · {timeLabel(m.created_at)}</span>}
-                        {firstOfRun && mine && <span className="mb-1 mr-1 text-[12px] text-ink-3">{timeLabel(m.created_at)}</span>}
+                        {firstOfRun && !mine && <span className="mb-1 ml-1 text-[12px] font-semibold text-ink-3">{name.split(" ")[0]}</span>}
                         <p className={`whitespace-pre-wrap break-words rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${mine ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"} ${m.pending ? "opacity-60" : ""}`}>{m.body}</p>
+                        <span className={`mt-0.5 text-[11px] tabular-nums text-ink-3 ${mine ? "mr-1" : "ml-1"}`}>{m.pending ? "Sending…" : timeLabel(m.created_at)}</span>
                       </div>
                     </div>
                   )}

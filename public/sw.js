@@ -3,7 +3,7 @@
    - Build assets (/_next/static, icons): cache-first (they are content-hashed).
    - Everything else (Supabase API, other origins, /api, /nfc) is untouched.
    - Push handlers deliver coach reminders. */
-const CACHE = "tally-v1";
+const CACHE = "tally-v2";
 const SHELL = ["/", "/manual-log", "/trends"];
 
 self.addEventListener("install", (event) => {

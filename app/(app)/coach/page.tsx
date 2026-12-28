@@ -10,7 +10,7 @@ const STARTERS = [
   "How am I doing today?",
   "When do I usually fall behind?",
   "What's my worst day of the week?",
-  "How much should I drink after a run?",
+  "I forgot to log a 24 oz bottle yesterday afternoon",
 ];
 
 export default function CoachChatPage() {
@@ -57,7 +57,7 @@ export default function CoachChatPage() {
           <div className="flex flex-col items-center pt-8 text-center">
             <Moji name="sparkle" size={64} />
             <p className="mt-4 text-[18px] font-semibold">Your hydration coach</p>
-            <p className="mt-1 max-w-[290px] text-[14px] text-ink-2">I know your goal, your logs and the rhythm I&apos;ve learned from them. Ask me anything.</p>
+            <p className="mt-1 max-w-[290px] text-[14px] text-ink-2">I know your goal, your logs and the rhythm I&apos;ve learned from them. Ask me anything, or tell me to fix today&apos;s or yesterday&apos;s logs.</p>
             <div className="mt-6 flex w-full flex-col gap-2">
               {STARTERS.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)} className="rounded-[14px] border border-line bg-surface px-4 py-3 text-left text-[15px] active:scale-[0.99]">{s}</button>

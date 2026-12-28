@@ -9,6 +9,7 @@ import { flushPendingAvatar } from "@/lib/avatar";
 import { syncTimezone } from "@/lib/tally";
 import { fetchMyGroups } from "@/lib/groups";
 import { registerServiceWorker } from "@/components/install-prompt";
+import { resyncPush } from "@/lib/coach";
 import { Icon, IconName, Toaster } from "@/components/ui";
 import { AppTour } from "@/components/app-tour";
 import { FathomMark } from "@/components/fathom-logo";
@@ -55,6 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       setSession({ userId: data.session.user.id, email: data.session.user.email ?? "" });
       identify(data.session.user.id);
       syncTimezone();
+      resyncPush().catch(() => {});
       flushPendingAvatar(data.session.user.email ?? "").then((done) => { if (done) window.dispatchEvent(new Event("tally:avatar")); });
     });
     const { data: sub } = browserSupabase.auth.onAuthStateChange((event) => {

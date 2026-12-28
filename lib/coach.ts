@@ -56,6 +56,27 @@ export async function enableReminders() {
   if (error) throw error;
 }
 
+/**
+ * Runs on every app open. If this device already granted notification permission, make sure it still has a
+ * live push subscription and that the server knows about it. iOS can silently drop or rotate subscriptions
+ * (app updates, storage cleanup), which otherwise leaves the server sending to a dead endpoint.
+ */
+export async function resyncPush() {
+  if (pushSupport() !== "supported" || Notification.permission !== "granted") return;
+  const reg = await navigator.serviceWorker.getRegistration("/");
+  if (!reg) return;
+  await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const { data: key } = await sb.rpc("get_vapid_public_key");
+    if (!key) return;
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key as string) });
+    track("push_resynced");
+  }
+  const j = sub.toJSON();
+  await sb.rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_user_agent: navigator.userAgent });
+}
+
 export async function disableReminders() {
   await saveCoachSettings({ enabled: false });
   const reg = await navigator.serviceWorker?.getRegistration("/");

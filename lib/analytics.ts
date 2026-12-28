@@ -11,7 +11,7 @@ export type AnalyticsEvent =
   | "bottle_added" | "primary_bottle_switched"
   | "group_created" | "group_joined" | "group_invite_sent"
   | "friend_request_sent" | "friend_request_accepted"
-  | "coach_message_sent" | "notifications_enabled"
+  | "coach_message_sent" | "coach_log_edited" | "notifications_enabled" | "push_resynced"
   | "health_connect_started" | "level_up";
 
 const ready = () => typeof window !== "undefined" && posthog.__loaded;

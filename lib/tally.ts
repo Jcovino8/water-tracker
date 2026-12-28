@@ -508,7 +508,7 @@ export function tidyCoachText(text: string) {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
-export async function askCoach(message: string): Promise<{ reply: string; ai: boolean }> {
+export async function askCoach(message: string): Promise<{ reply: string; ai: boolean; changed?: boolean }> {
   track("coach_message_sent");
   const { data, error } = await sb.functions.invoke("coach-chat", { body: { message } });
   if (error) {
@@ -516,7 +516,9 @@ export async function askCoach(message: string): Promise<{ reply: string; ai: bo
     const msg = ctx ? (await ctx.json().catch(() => null))?.error : null;
     throw new Error(msg || "The coach is unavailable right now.");
   }
-  return data as { reply: string; ai: boolean };
+  const res = data as { reply: string; ai: boolean; changed?: boolean };
+  if (res.changed) track("coach_log_edited");
+  return res;
 }
 export async function clearChat() {
   const uid = await getUserId();
