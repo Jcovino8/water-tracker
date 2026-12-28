@@ -56,7 +56,7 @@ function Cite({ href, children }: { href: string; children: ReactNode }) {
 function Echo({ text, className = "" }: { text: string; className?: string }) {
   return (
     <span className={`relative inline-block ${className}`}>
-      <span aria-hidden className="absolute inset-0 translate-x-[6px] translate-y-[6px] text-transparent [-webkit-text-stroke:2px_rgba(255,255,255,0.35)]">{text}</span>
+      <span aria-hidden className="absolute inset-0 translate-x-[6px] translate-y-[6px] text-transparent [-webkit-text-stroke:2px_rgba(58,127,179,0.25)]">{text}</span>
       <span className="relative">{text}</span>
     </span>
   );
@@ -71,9 +71,9 @@ const Center = ({ children, className = "" }: { children: ReactNode; className?:
 function Open({ b }: ShotProps) {
   return (
     <Center>
-      <Slam on={b >= 0} from="up" className={`${H3} text-white/70`}>Your body is</Slam>
-      <Slam on={b >= 1.5} className={`${hype} text-[clamp(110px,40vw,260px)] text-cyan-300`}><Echo text="60%" /></Slam>
-      <Slam on={b >= 3} from="down" className={`${H2} text-white`}>water.</Slam>
+      <Slam on={b >= 0} from="up" className={`${H3} text-ink-2`}>Your body is</Slam>
+      <Slam on={b >= 1.5} className={`${hype} text-[clamp(110px,40vw,260px)] text-hydro`}><Echo text="60%" /></Slam>
+      <Slam on={b >= 3} from="down" className={`${H2} text-ink`}>water.</Slam>
       <Cite href="https://www.usgs.gov/special-topics/water-science-school/science/water-you-water-and-human-body">USGS Water Science School</Cite>
     </Center>
   );
@@ -82,12 +82,12 @@ function Open({ b }: ShotProps) {
 function Empty({ b }: ShotProps) {
   return (
     <Center>
-      <Slam on={b >= 0} from="left" className={`${H3} text-white/70`}>So why are you</Slam>
-      <Slam on={b >= 1.5} from="right" className={`${H1} text-white`}>running</Slam>
-      <Slam on={b >= 2.5} from="left" className={`${H1} text-white`}>on</Slam>
-      <Slam on={b >= 3.5} className={`${H1} text-rose-500`}><motion.span className="inline-block" animate={b >= 3.5 ? { x: [0, -8, 8, -5, 5, 0] } : {}} transition={{ duration: 0.35 }}>empty?</motion.span></Slam>
-      <div className="absolute bottom-16 left-1/2 h-3 w-40 -translate-x-1/2 overflow-hidden rounded-full bg-white/10">
-        <motion.div className="h-full rounded-full bg-rose-500" initial={{ width: "90%" }} animate={{ width: b >= 3.5 ? "6%" : `${90 - Math.max(0, b) * 20}%` }} transition={{ duration: 0.4 }} />
+      <Slam on={b >= 0} from="left" className={`${H3} text-ink-2`}>So why are you</Slam>
+      <Slam on={b >= 1.5} from="right" className={`${H1} text-ink`}>running</Slam>
+      <Slam on={b >= 2.5} from="left" className={`${H1} text-ink`}>on</Slam>
+      <Slam on={b >= 3.5} className={`${H1} text-[#c85660]`}><motion.span className="inline-block" animate={b >= 3.5 ? { x: [0, -8, 8, -5, 5, 0] } : {}} transition={{ duration: 0.35 }}>empty?</motion.span></Slam>
+      <div className="absolute bottom-16 left-1/2 h-3 w-40 -translate-x-1/2 overflow-hidden rounded-full bg-ink/10">
+        <motion.div className="h-full rounded-full bg-[#d9727a]" initial={{ width: "90%" }} animate={{ width: b >= 3.5 ? "6%" : `${90 - Math.max(0, b) * 20}%` }} transition={{ duration: 0.4 }} />
       </div>
     </Center>
   );
@@ -96,23 +96,23 @@ function Empty({ b }: ShotProps) {
 function SevenTen({ b }: ShotProps) {
   return (
     <Center>
-      <Slam on={b >= 0} className={`${hype} text-[clamp(120px,44vw,280px)] text-white`}>
+      <Slam on={b >= 0} className={`${hype} text-[clamp(120px,44vw,280px)] text-ink`}>
         <Echo text="7/10" />
       </Slam>
-      <Slam on={b >= 1} from="right" className={`${H2} text-amber-300`}>Americans</Slam>
-      <Slam on={b >= 2} from="left" className={`${H3} text-white`}>don&apos;t drink enough.</Slam>
+      <Slam on={b >= 1} from="right" className={`${H2} text-warn`}>Americans</Slam>
+      <Slam on={b >= 2} from="left" className={`${H3} text-ink`}>don&apos;t drink enough.</Slam>
       <Cite href="https://europepmc.org/article/MED/42921277">Current Developments in Nutrition, 2026</Cite>
     </Center>
   );
 }
 
 const SYMPTOMS: { word: string; color: string; from: Dir }[] = [
-  { word: "Tired.", color: "text-white", from: "zoom" },
-  { word: "Foggy.", color: "text-rose-400", from: "left" },
-  { word: "Headaches.", color: "text-white", from: "right" },
-  { word: "Moody.", color: "text-amber-300", from: "up" },
-  { word: "Weaker.", color: "text-white", from: "down" },
-  { word: "Slower.", color: "text-rose-500", from: "zoom" },
+  { word: "Tired.", color: "text-ink", from: "zoom" },
+  { word: "Foggy.", color: "text-[#c85660]", from: "left" },
+  { word: "Headaches.", color: "text-ink", from: "right" },
+  { word: "Moody.", color: "text-warn", from: "up" },
+  { word: "Weaker.", color: "text-ink", from: "down" },
+  { word: "Slower.", color: "text-[#c85660]", from: "zoom" },
 ];
 function Symptoms({ b }: ShotProps) {
   const i = Math.floor(b);
@@ -127,8 +127,9 @@ function Symptoms({ b }: ShotProps) {
           </motion.div>
         ) : (
           <motion.div key="two" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring}>
-            <p className={`${H3} text-white/70`}>Just 2% low</p>
-            <p className={`${H1} text-rose-500`}>does all of it.</p>
+            <p className={`${H3} text-ink-2`}>Lose just 2% of</p>
+            <p className={`${H3} text-ink-2`}>your body&apos;s water</p>
+            <p className={`${H2} mt-2 text-[#c85660]`}>and you feel all of it.</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -144,20 +145,20 @@ function Nags({ b }: ShotProps) {
     <Center className="justify-start pt-[10vh]">
       <div className="relative h-[52vh] w-full max-w-xs">
         {NAGS.map((n, i) => (
-          <motion.div key={n} className="absolute inset-x-0 rounded-[20px] bg-white/[0.13] px-4 py-3 text-left backdrop-blur-xl"
+          <motion.div key={n} className="absolute inset-x-0 rounded-[20px] bg-white/60 px-4 py-3 text-left backdrop-blur-xl"
             style={{ top: `${i * 17}%`, zIndex: i }}
             initial={{ y: -300, opacity: 0, rotate: 0 }}
             animate={ignored
               ? { x: i % 2 ? 500 : -500, y: 200, rotate: i % 2 ? 40 : -40, opacity: 0 }
               : b >= i ? { y: 0, opacity: 1, rotate: (i % 2 ? 1 : -1) * (2 + i) } : { y: -300, opacity: 0 }}
             transition={ignored ? { duration: 0.45, delay: i * 0.03, ease: [0.5, 0, 0.9, 0.5] } : spring}>
-            <div className="flex items-center gap-2"><span className="h-5 w-5 rounded-md bg-white/30" /><span className="text-[12px] font-semibold text-white/60">WATER APP · now</span></div>
-            <p className="mt-1 text-[15px] font-semibold text-white">{n}</p>
+            <div className="flex items-center gap-2"><span className="h-5 w-5 rounded-md bg-hydro/40" /><span className="text-[12px] font-semibold text-ink-2">WATER APP · now</span></div>
+            <p className="mt-1 text-[15px] font-semibold text-ink">{n}</p>
           </motion.div>
         ))}
       </div>
-      <Slam on={b >= 2 && !ignored} from="down" className={`${H2} absolute bottom-[14vh] text-white`}>Apps nag.</Slam>
-      <Slam on={ignored} className={`${H2} absolute bottom-[14vh] text-white`}>You ignore them.</Slam>
+      <Slam on={b >= 2 && !ignored} from="down" className={`${H2} absolute bottom-[14vh] text-ink`}>Apps nag.</Slam>
+      <Slam on={ignored} className={`${H2} absolute bottom-[14vh] text-ink`}>You ignore them.</Slam>
     </Center>
   );
 }
@@ -168,10 +169,10 @@ function Break({ b }: ShotProps) {
   return (
     <Center>
       <motion.div animate={black ? { opacity: 0 } : { opacity: 1 }} transition={{ duration: 0.05 }}>
-        <Slam on={b >= 0} from="up" className={`${H3} text-white/70`}>What if it took</Slam>
-        <Slam on={one} className={`${H1} text-white`}>one</Slam>
+        <Slam on={b >= 0} from="up" className={`${H3} text-ink-2`}>What if it took</Slam>
+        <Slam on={one} className={`${H1} text-ink`}>one</Slam>
         <motion.div initial={false} animate={tap ? { scale: [2.6, 1.1], opacity: 1 } : { scale: 3, opacity: 0 }} transition={{ duration: 0.35, ease: [0.2, 0.9, 0.3, 1] }}
-          className={`${hype} text-[clamp(120px,44vw,280px)] text-cyan-300`}>tap?</motion.div>
+          className={`${hype} text-[clamp(120px,44vw,280px)] text-hydro`}>tap?</motion.div>
       </motion.div>
     </Center>
   );
@@ -252,14 +253,14 @@ function Setup({ b }: ShotProps) {
   const shown = Math.min(3, Math.floor(b / 2) + 1);
   return (
     <div className="flex h-full flex-col justify-center px-6">
-      <Slam on={b >= 0} from="up" className={`${H3} text-[#04131a]`}>How it works</Slam>
+      <Slam on={b >= 0} from="up" className={`${H3} text-hydro`}>How it works</Slam>
       <div className="mt-6 space-y-4">
         {STEPS.map((st, i) => (
-          <Slam key={st.n} on={i < shown} from={i % 2 ? "right" : "left"} className="flex items-center gap-4 rounded-[24px] bg-white/15 p-4 backdrop-blur">
+          <Slam key={st.n} on={i < shown} from={i % 2 ? "right" : "left"} className="flex items-center gap-4 rounded-[24px] bg-white/60 p-4 shadow-[0_8px_30px_rgba(35,38,58,0.08)] backdrop-blur">
             <span className={`${hype} grid h-16 w-16 shrink-0 place-items-center rounded-[18px] bg-white text-[44px] text-[#0891b2]`}>{st.n}</span>
             <span className="min-w-0">
-              <span className={`${hype} block text-[clamp(28px,8vw,44px)] text-white`}>{st.title}</span>
-              <span className="block text-[15px] font-medium leading-snug text-white/85">{st.body}</span>
+              <span className={`${hype} block text-[clamp(28px,8vw,44px)] text-ink`}>{st.title}</span>
+              <span className="block text-[15px] font-medium leading-snug text-ink-2">{st.body}</span>
             </span>
           </Slam>
         ))}
@@ -272,12 +273,12 @@ function ScreenShot({ title, accent, how, children, b }: { title: [string, strin
   return (
     <div className="relative flex h-full flex-col px-5">
       <div className="pt-[2vh] text-center">
-        <Slam on={b >= 0} from="up" className={`${H3} text-white`}>{title[0]}</Slam>
+        <Slam on={b >= 0} from="up" className={`${H3} text-ink`}>{title[0]}</Slam>
         <Slam on={b >= 0.5} className={`${H2} ${accent}`}>{title[1]}</Slam>
       </div>
       <motion.div className="relative min-h-0 flex-1 pb-2 pt-2" initial={{ y: 80, scale: 0.9 }} animate={{ y: 0, scale: 1 }} transition={spring}>{children}</motion.div>
       {how && (
-        <motion.p className="mx-auto mb-[3vh] max-w-sm rounded-2xl bg-black/35 px-4 py-2.5 text-center text-[15px] font-medium leading-snug text-white/90 backdrop-blur"
+        <motion.p className="mx-auto mb-[3vh] max-w-sm rounded-2xl bg-white/65 px-4 py-2.5 text-center text-[15px] font-medium leading-snug text-ink-2 backdrop-blur"
           initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: b >= 1 ? 1 : 0 }} transition={{ ...spring, delay: 0.05 }}>{how}</motion.p>
       )}
     </div>
@@ -287,7 +288,7 @@ function Progress({ b }: ShotProps) {
   const steps = [40, 55, 70, 85, 100];
   const oz = steps[Math.max(0, Math.min(steps.length - 1, Math.floor(b)))];
   return (
-    <ScreenShot b={b} title={["Close", "the ring."]} accent="text-cyan-300" how="Every tap fills your daily ring. The white tick shows where you should be by now.">
+    <ScreenShot b={b} title={["Close", "the ring."]} accent="text-hydro" how="Every tap fills your daily ring. The white tick shows where you should be by now.">
       <PhoneScreen><TodayScreen oz={oz} goal={GOAL} streak={oz >= GOAL ? 5 : 4} avg={94} expectedFrac={0.7} /></PhoneScreen>
       {oz >= GOAL && <Burst key="ring" count={70} spread={280} seed={42} />}
     </ScreenShot>
@@ -300,7 +301,7 @@ function Coach({ b }: ShotProps) {
   ];
   const shown = b >= 3.5 ? 2 : b >= 1 ? 1 : 0;
   return (
-    <ScreenShot b={b} title={["A coach that", "knows you."]} accent="text-violet-300" how="Ask anything. It learns your patterns and tells you when you usually slip.">
+    <ScreenShot b={b} title={["A coach that", "knows you."]} accent="text-[#7c6cc4]" how="Ask anything. It learns your patterns and tells you when you usually slip.">
       <PhoneScreen activeTab="Profile"><CoachScreen lines={lines.slice(0, shown)} thinking={b >= 1.5 && b < 3.5} /></PhoneScreen>
     </ScreenShot>
   );
@@ -314,7 +315,7 @@ function Crew({ b }: ShotProps) {
     { id: "y", name: "Alex Rivera", username: "alex", oz: climbed ? 104 : 62, pct: climbed ? 104 : 62, me: true },
   ].sort((a, b) => b.pct - a.pct);
   return (
-    <ScreenShot b={b} title={["Then beat", "your friends."]} accent="text-amber-300" how="Find friends by name, race them daily and nudge anyone who falls behind.">
+    <ScreenShot b={b} title={["Then beat", "your friends."]} accent="text-warn" how="Find friends by name, race them daily and nudge anyone who falls behind.">
       <PhoneScreen activeTab="Crew"><CrewScreen rows={rows} /></PhoneScreen>
       {climbed && <Burst key="top" count={50} spread={240} seed={9} colors={["#fcd34d", "#ffffff", "#67e8f9"]} />}
     </ScreenShot>
@@ -323,28 +324,28 @@ function Crew({ b }: ShotProps) {
 
 function LogAnything({ b }: ShotProps) {
   return (
-    <ScreenShot b={b} title={["Coffee?", "It counts."]} accent="text-amber-300" how="Log any drink in two taps. Add electrolytes or creatine to a bottle anytime.">
+    <ScreenShot b={b} title={["Coffee?", "It counts."]} accent="text-warn" how="Log any drink in two taps. Add electrolytes or creatine to a bottle anytime.">
       <PhoneScreen activeTab="Log"><LogScreen picked={b >= 2 ? 1 : 0} /></PhoneScreen>
     </ScreenShot>
   );
 }
 function SmartGoal({ b }: ShotProps) {
   return (
-    <ScreenShot b={b} title={["Your goal", "adapts."]} accent="text-emerald-300" how="Workouts and sleep sync from WHOOP or Apple Health, so your goal and timing fit your real day.">
+    <ScreenShot b={b} title={["Your goal", "adapts."]} accent="text-good" how="Workouts and sleep sync from WHOOP or Apple Health, so your goal and timing fit your real day.">
       <PhoneScreen><GoalScreen step={b >= 4 ? 2 : b >= 2 ? 1 : 0} /></PhoneScreen>
     </ScreenShot>
   );
 }
 function Groups({ b }: ShotProps) {
   return (
-    <ScreenShot b={b} title={["Squad", "up."]} accent="text-cyan-300" how="Groups get a chat, a weekly leaderboard that resets Monday, and fun stats.">
+    <ScreenShot b={b} title={["Squad", "up."]} accent="text-hydro" how="Groups get a chat, a weekly leaderboard that resets Monday, and fun stats.">
       <PhoneScreen activeTab="Crew"><GroupScreen step={b >= 5 ? 2 : b >= 2.5 ? 1 : 0} /></PhoneScreen>
     </ScreenShot>
   );
 }
 function Levels({ b }: ShotProps) {
   return (
-    <ScreenShot b={b} title={["Level", "up."]} accent="text-violet-300" how="Taps earn points and badges. Reminders only show up when you're actually falling behind.">
+    <ScreenShot b={b} title={["Level", "up."]} accent="text-[#7c6cc4]" how="Taps earn points and badges. Reminders only show up when you're actually falling behind.">
       <PhoneScreen activeTab="Profile"><LevelScreen step={b >= 4 ? 2 : b >= 2 ? 1 : 0} /></PhoneScreen>
       {b >= 2 && b < 3 && <Burst key="lvl" count={40} spread={220} seed={5} colors={["#c4b5fd", "#ffffff", "#67e8f9"]} />}
     </ScreenShot>
@@ -364,7 +365,7 @@ function Benefits({ b }: ShotProps) {
     return (
       <Center>
         {ALIVE.map((word, k) => (
-          <Slam key={word} on={w >= k && b < 9.5} from={k === 1 ? "zoom" : k ? "right" : "left"} className={`${H1} ${k === 1 ? "text-[#04131a]" : "text-white"}`}>{word}</Slam>
+          <Slam key={word} on={w >= k && b < 9.5} from={k === 1 ? "zoom" : k ? "right" : "left"} className={`${H1} ${k === 1 ? "text-hydro" : "text-ink"}`}>{word}</Slam>
         ))}
       </Center>
     );
@@ -375,11 +376,11 @@ function Benefits({ b }: ShotProps) {
       <AnimatePresence mode="popLayout">
         <motion.div key={s.big} initial={slamIn[s.from]} animate={{ x: 0, y: 0, opacity: 1, scale: 1, filter: "blur(0px)" }}
           exit={{ y: s.from === "down" ? "-60%" : "60%", opacity: 0, transition: { duration: 0.18 } }} transition={spring}>
-          <p className={`${hype} text-[clamp(96px,31vw,200px)] text-white`}><Echo text={s.big} /></p>
-          <p className={`${H3} text-[#04131a]`}>{s.label}</p>
+          <p className={`${hype} text-[clamp(96px,31vw,200px)] text-ink`}><Echo text={s.big} /></p>
+          <p className={`${H3} text-hydro`}>{s.label}</p>
         </motion.div>
       </AnimatePresence>
-      <p className="absolute top-[8vh] text-sm font-bold uppercase tracking-[0.3em] text-white/80">Drink enough and</p>
+      <p className="absolute top-[8vh] text-sm font-bold uppercase tracking-[0.3em] text-ink-2">Drink enough and</p>
       <Cite href={s.href}>{s.cite}</Cite>
     </Center>
   );
@@ -392,23 +393,23 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
     <Center>
       <Burst key="finale" count={110} spread={380} seed={77} />
       <motion.div initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 12 }}
-        className="flex h-24 w-24 items-center justify-center rounded-[30px] border border-white/10 bg-black shadow-[0_0_90px_rgba(34,211,238,0.6)]">
-        <FathomMark size={68} />
+        className="flex h-24 w-24 items-center justify-center rounded-[30px] border border-white/70 bg-white/80 shadow-[0_20px_60px_rgba(58,127,179,0.3)] backdrop-blur">
+        <FathomMark size={68} color="var(--hydro)" />
       </motion.div>
       <motion.h1 initial={{ scale: 2.2, opacity: 0, filter: "blur(16px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} transition={{ ...spring, delay: 0.1 }}
-        className={`${hype} mt-6 text-[clamp(84px,30vw,200px)] normal-case text-white`}>fathom</motion.h1>
-      <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5 }} className={`${H3} mt-2 text-cyan-300`}>Tap. Track. Thrive.</motion.p>
+        className={`${hype} mt-6 text-[clamp(84px,30vw,200px)] normal-case text-ink`}>fathom</motion.h1>
+      <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5 }} className={`${H3} mt-2 text-hydro`}>Tap. Track. Thrive.</motion.p>
       <motion.div className="mt-10 w-full max-w-sm" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, type: "spring" }}>
         <Link href="/login?mode=signup" onClick={onFinish}
-          className="group relative block overflow-hidden rounded-2xl bg-white py-5 text-xl font-extrabold text-[#04131a] shadow-[0_20px_60px_rgba(34,211,238,0.45)] transition active:scale-[0.97]">
-          <motion.span className="absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-cyan-200/70 to-transparent"
+          className="group relative block overflow-hidden rounded-2xl bg-ink py-5 text-xl font-extrabold text-white shadow-[0_20px_60px_rgba(35,38,58,0.25)] transition active:scale-[0.97]">
+          <motion.span className="absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent"
             animate={{ x: ["-120%", "420%"] }} transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 0.8, ease: "easeInOut" }} />
           <span className="relative">Create my account</span>
         </Link>
-        <p className="mt-4 text-sm text-white/60">
-          <Link href="/login" onClick={onFinish} className="font-semibold text-cyan-300">I already have an account</Link>
-          <span className="mx-2 text-white/30">·</span>
-          <button type="button" onClick={onReplay} className="font-semibold text-white/70 hover:text-white">Watch again</button>
+        <p className="mt-4 text-[15px] text-ink-2">
+          <Link href="/login" onClick={onFinish} className="font-semibold text-hydro">I already have an account</Link>
+          <span className="mx-2 text-ink-2">·</span>
+          <button type="button" onClick={onReplay} className="font-semibold text-ink-2 hover:text-ink">Watch again</button>
         </p>
       </motion.div>
     </Center>
@@ -418,21 +419,21 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
 /** The whole cut. `start` is in beats (0.5 s each); see lib/hype-music.ts for the matching track. */
 const SHOTS_TAP_START = 39.5;
 export const SHOTS: Shot[] = [
-  { id: "open", start: 0, from: "zoom", bg: "#05070a", Component: Open },
-  { id: "empty", start: 6, from: "up", bg: "#0a0507", Component: Empty },
-  { id: "seven", start: 12, from: "right", bg: "#1a0b05", Component: SevenTen },
-  { id: "symptoms", start: 17, from: "left", bg: "#14060a", Component: Symptoms },
-  { id: "nags", start: 26, from: "down", bg: "#120a1f", Component: Nags },
-  { id: "break", start: 36, from: "zoom", bg: "#000000", Component: Break },
+  { id: "open", start: 0, from: "zoom", bg: "#e7e1f5", Component: Open },
+  { id: "empty", start: 6, from: "up", bg: "#f6e1e4", Component: Empty },
+  { id: "seven", start: 12, from: "right", bg: "#fbe8dc", Component: SevenTen },
+  { id: "symptoms", start: 17, from: "left", bg: "#f4dde6", Component: Symptoms },
+  { id: "nags", start: 26, from: "down", bg: "#e5e1f4", Component: Nags },
+  { id: "break", start: 36, from: "zoom", bg: "#dde9f3", Component: Break },
   { id: "tap", start: SHOTS_TAP_START, from: "zoom", bg: "#000000", Component: Tap },
-  { id: "setup", start: 45, from: "right", bg: "#0891b2", Component: Setup },
-  { id: "progress", start: 53, from: "up", bg: "#04201c", Component: Progress },
-  { id: "log", start: 61, from: "left", bg: "#241503", Component: LogAnything },
-  { id: "goal", start: 67, from: "right", bg: "#03251a", Component: SmartGoal },
-  { id: "coach", start: 75, from: "left", bg: "#150a2a", Component: Coach },
-  { id: "crew", start: 81, from: "right", bg: "#221704", Component: Crew },
-  { id: "groups", start: 87, from: "up", bg: "#052433", Component: Groups },
-  { id: "levels", start: 95, from: "left", bg: "#170b2e", Component: Levels },
-  { id: "benefits", start: 102, from: "down", bg: "#059669", Component: Benefits },
+  { id: "setup", start: 45, from: "right", bg: "#d9ebf3", Component: Setup },
+  { id: "progress", start: 53, from: "up", bg: "#dcefea", Component: Progress },
+  { id: "log", start: 61, from: "left", bg: "#fbeadb", Component: LogAnything },
+  { id: "goal", start: 67, from: "right", bg: "#dff0e4", Component: SmartGoal },
+  { id: "coach", start: 75, from: "left", bg: "#e8e2f6", Component: Coach },
+  { id: "crew", start: 81, from: "right", bg: "#fbecd6", Component: Crew },
+  { id: "groups", start: 87, from: "up", bg: "#dcecf4", Component: Groups },
+  { id: "levels", start: 95, from: "left", bg: "#e6e0f5", Component: Levels },
+  { id: "benefits", start: 102, from: "down", bg: "#dbefe5", Component: Benefits },
 ];
 export const FINALE_BEAT = LOGO_BEAT;

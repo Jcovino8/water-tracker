@@ -13,6 +13,8 @@ import { BEAT, DROP_END, HAPTICS, TOTAL_BEATS, renderTrack } from "@/lib/hype-mu
 import { haptic, setSoundEnabled, sfx, soundEnabled } from "@/lib/feedback";
 import { ONBOARDING_SEEN_KEY } from "@/lib/onboarding";
 
+/** Halfway through, the video waits for one tap (keeps the screen awake and the viewer engaged). */
+const PAUSE_BEAT = 60.75;
 const LOOKAHEAD = 0.12; // seconds: visuals lead audio slightly so springs land on the beat
 const offset = (d: Dir, sign: 1 | -1) =>
   d === "left" ? { x: `${-100 * sign}%` } : d === "right" ? { x: `${100 * sign}%` } : d === "up" ? { y: `${100 * sign}%` } : d === "down" ? { y: `${-100 * sign}%` } : { scale: sign === 1 ? 1.8 : 0.6, opacity: 0 };
@@ -28,6 +30,14 @@ export default function WelcomePage() {
   const clock = useRef<{ t0: number; perf: boolean }>({ t0: 0, perf: false });
   const raf = useRef(0);
   const lastHaptic = useRef(-1);
+  const [waiting, setWaiting] = useState(false);
+  const pause = useRef<{ done: boolean; active: boolean; at: number }>({ done: false, active: false, at: 0 });
+  const wake = useRef<{ release: () => Promise<void> } | null>(null);
+
+  const keepAwake = useCallback(async () => {
+    try { wake.current = await (navigator as unknown as { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen") ?? null; } catch { /* unsupported or denied */ }
+  }, []);
+  const releaseAwake = useCallback(() => { void wake.current?.release().catch(() => {}); wake.current = null; }, []);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preference after mount
   useEffect(() => { setSound(soundEnabled()); void renderTrack(); }, []);
@@ -51,13 +61,17 @@ export default function WelcomePage() {
     const a = audio.current;
     if (a) { try { a.src.stop(); } catch { /* already stopped */ } void a.ctx.close(); audio.current = null; }
     try { navigator.vibrate?.(0); } catch { /* unsupported */ }
-  }, []);
+    releaseAwake();
+  }, [releaseAwake]);
 
 
   async function play() {
     track("intro_started");
     haptic(15);
     lastHaptic.current = -1;
+    pause.current = { done: false, active: false, at: 0 };
+    setWaiting(false);
+    void keepAwake();
     setBeat(-1);
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     const buffer = await renderTrack();
@@ -77,6 +91,17 @@ export default function WelcomePage() {
     }
     setMode("playing");
     const loop = () => {
+      const p = pause.current;
+      if (p.active) { raf.current = requestAnimationFrame(loop); return; }
+      if (!p.done && now() / BEAT >= PAUSE_BEAT) {
+        p.active = true; p.at = performance.now() / 1000;
+        const a = audio.current;
+        if (a) { a.gain.gain.setTargetAtTime(0, a.ctx.currentTime, 0.04); setTimeout(() => { if (pause.current.active) void a.ctx.suspend(); }, 160); }
+        setWaiting(true);
+        haptic([20, 60, 20]);
+        raf.current = requestAnimationFrame(loop);
+        return;
+      }
       const t = now() + LOOKAHEAD;
       const b = Math.floor((t / BEAT) * 2) / 2;
       setBeat((prev) => (prev === b ? prev : b));
@@ -89,6 +114,22 @@ export default function WelcomePage() {
     raf.current = requestAnimationFrame(loop);
   }
 
+  function resumeFromTap() {
+    const p = pause.current;
+    if (!p.active) return;
+    haptic([30, 30, 50]);
+    sfx("success");
+    void keepAwake(); // re-acquire in case iOS dropped it
+    const a = audio.current;
+    if (a) {
+      void a.ctx.resume().then(() => a.gain.gain.setTargetAtTime(sound ? 1 : 0, a.ctx.currentTime, 0.06));
+    } else {
+      clock.current.t0 += performance.now() / 1000 - p.at;
+    }
+    p.active = false; p.done = true;
+    setWaiting(false);
+  }
+
   function markSeen() {
     try { window.localStorage.setItem(ONBOARDING_SEEN_KEY, "1"); } catch { /* storage disabled */ }
   }
@@ -96,6 +137,8 @@ export default function WelcomePage() {
   function skip() {
     track("intro_skipped", { at_beat: Math.round(beat) });
     stopAudio();
+    pause.current.active = false;
+    setWaiting(false);
     markSeen();
     setMode("end");
     sfx("success");
@@ -115,11 +158,12 @@ export default function WelcomePage() {
     function onVis() {
       const a = audio.current;
       if (!a) return;
-      if (document.hidden) void a.ctx.suspend(); else void a.ctx.resume();
+      if (document.hidden) { void a.ctx.suspend(); releaseAwake(); }
+      else { void keepAwake(); if (!pause.current.active) void a.ctx.resume(); }
     }
     document.addEventListener("visibilitychange", onVis);
     return () => { document.removeEventListener("visibilitychange", onVis); stopAudio(); };
-  }, [stopAudio]);
+  }, [stopAudio, keepAwake, releaseAwake]);
 
   useEffect(() => {
     if (mode === "end") markSeen();
@@ -143,11 +187,14 @@ export default function WelcomePage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className="relative h-[100dvh] w-full overflow-hidden bg-black text-white select-none">
+      <main className="relative h-[100dvh] w-full overflow-hidden bg-[#f3eff8] text-ink select-none">
         {/* Background color for the current shot */}
-        <motion.div className="absolute inset-0" animate={{ backgroundColor: mode === "end" ? "#03141a" : mode === "gate" ? "#05070a" : shot.bg }} transition={{ duration: 0.25 }} />
+        <motion.div className="absolute inset-0" animate={{ backgroundColor: mode === "playing" ? shot.bg : "#f3eff8" }} transition={{ duration: 0.25 }} />
+        {mode !== "playing" && <div aria-hidden className="absolute inset-0 bg-[url(/bg-lake-v2.jpg)] bg-cover bg-top" />}
+        {mode !== "playing" && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-[#f3eff8]/90 via-[#f3eff8]/55 to-transparent" />}
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[url(/bg-lake-v2.jpg)] bg-cover bg-top opacity-[0.18] mix-blend-multiply" />
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:3px_3px]" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.55))]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(120,110,160,0.18))]" />
 
         <div ref={stage} className="relative z-10 mx-auto h-full max-w-md">
           {mode === "gate" && <Gate onPlay={play} />}
@@ -180,19 +227,36 @@ export default function WelcomePage() {
           {flash && <motion.div key={whole} className="pointer-events-none absolute inset-0 z-20 bg-white" initial={{ opacity: whole % 4 === 0 ? 0.14 : 0.06 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} />}
         </AnimatePresence>
 
+        {/* Midpoint interaction: one tap to keep going */}
+        <AnimatePresence>
+          {waiting && (
+            <motion.button key="tap-to-continue" type="button" onClick={resumeFromTap} aria-label="Tap to keep going"
+              className="absolute inset-0 z-[25] flex flex-col items-center justify-center bg-[#f3eff8]/70 px-8 text-center backdrop-blur-md"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.08 }} transition={{ duration: 0.25 }}>
+              <p className="caps text-[12px] text-hydro">Your turn</p>
+              <p className={`${hype} mt-3 text-[clamp(44px,14vw,96px)] text-ink`}>Tap the drop</p>
+              <span className="relative mt-10 grid h-28 w-28 place-items-center rounded-full bg-white/85 shadow-[0_20px_60px_rgba(58,127,179,0.35)]">
+                <motion.span className="absolute inset-0 rounded-full border-2 border-hydro/60" animate={{ scale: [1, 1.6], opacity: [0.8, 0] }} transition={{ duration: 1.3, repeat: Infinity }} />
+                <motion.span animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 0.9, repeat: Infinity }}><FathomMark size={64} color="var(--hydro)" /></motion.span>
+              </span>
+              <p className="mt-8 max-w-[260px] text-[15px] font-medium text-ink-2">That&apos;s how easy logging is. Tap to see the rest.</p>
+            </motion.button>
+          )}
+        </AnimatePresence>
+
         {/* Chrome: progress, sound, skip */}
         {mode === "playing" && (
           <div className="absolute inset-x-0 top-0 z-30 mx-auto max-w-md px-4 pt-[max(env(safe-area-inset-top),12px)]">
-            <div className="h-[3px] overflow-hidden rounded-full bg-white/20"><div className="h-full bg-white" style={{ width: `${progress * 100}%` }} /></div>
+            <div className="h-[3px] overflow-hidden rounded-full bg-ink/15"><div className="h-full bg-ink/70" style={{ width: `${progress * 100}%` }} /></div>
             <div className="mt-3 flex items-center justify-between">
               <button type="button" onClick={toggleSound} aria-label={sound ? "Mute music" : "Turn music on"}
-                className="grid h-9 w-9 place-items-center rounded-full bg-black/30 text-white/80 backdrop-blur hover:text-white">
+                className="grid h-9 w-9 place-items-center rounded-full bg-white/60 text-ink-2 backdrop-blur hover:text-ink">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M11 5 6 9H3v6h3l5 4V5z" />
                   {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
                 </svg>
               </button>
-              <button type="button" onClick={skip} className="rounded-full bg-black/30 px-4 py-2 text-sm font-bold text-white/85 backdrop-blur hover:text-white">Skip</button>
+              <button type="button" onClick={skip} className="rounded-full bg-white/60 px-4 py-2 text-sm font-bold text-ink backdrop-blur hover:text-ink">Skip</button>
             </div>
           </div>
         )}
@@ -206,17 +270,17 @@ function Gate({ onPlay }: { onPlay: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center px-8 text-center">
       <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }}
-        className="flex h-20 w-20 items-center justify-center rounded-[26px] border border-white/10 bg-black shadow-[0_0_70px_rgba(34,211,238,0.5)]">
-        <FathomMark size={56} />
+        className="flex h-20 w-20 items-center justify-center rounded-[26px] border border-white/70 bg-white/80 shadow-[0_20px_60px_rgba(58,127,179,0.3)] backdrop-blur">
+        <FathomMark size={56} color="var(--hydro)" />
       </motion.div>
       <p className={`${hype} mt-6 text-[clamp(56px,18vw,110px)] normal-case`}>fathom</p>
       <button type="button" disabled={busy} onClick={() => { setBusy(true); onPlay(); }}
-        className="group relative mt-10 grid h-24 w-24 place-items-center rounded-full bg-white text-[#04131a] shadow-[0_0_60px_rgba(255,255,255,0.35)] transition active:scale-95">
-        <motion.span className="absolute inset-0 rounded-full border-2 border-white" animate={{ scale: [1, 1.5], opacity: [0.7, 0] }} transition={{ duration: 1.4, repeat: Infinity }} />
+        className="group relative mt-10 grid h-24 w-24 place-items-center rounded-full bg-ink text-white shadow-[0_16px_50px_rgba(35,38,58,0.3)] transition active:scale-95">
+        <motion.span className="absolute inset-0 rounded-full border-2 border-ink/60" animate={{ scale: [1, 1.5], opacity: [0.7, 0] }} transition={{ duration: 1.4, repeat: Infinity }} />
         <svg width="34" height="34" viewBox="0 0 24 24" className="ml-1 fill-current" aria-hidden><path d="M7 4.5v15l13-7.5z" /></svg>
         <span className="sr-only">Play intro</span>
       </button>
-      <p className="mt-6 text-sm font-semibold text-white/60">Sound on. 45 seconds.</p>
+      <p className="mt-6 text-sm font-semibold text-ink-2">Sound on. About a minute.</p>
     </div>
   );
 }

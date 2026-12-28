@@ -92,7 +92,7 @@ export function Bubbles({ count = 18, seed = 7 }: { count?: number; seed?: numbe
 /** One-shot confetti/droplet burst. Re-mount with a new key to fire again. */
 export function Burst({
   count = 40,
-  colors = ["#67e8f9", "#6ee7b7", "#ffffff", "#a5b4fc"],
+  colors = ["#3a7fb3", "#7fc3a4", "#f2a7b5", "#a99be0"],
   spread = 260,
   seed = 3,
 }: {
@@ -182,7 +182,7 @@ export function Eyebrow({ children, delay = 0 }: { children: ReactNode; delay?: 
       initial={{ opacity: 0, y: 8, letterSpacing: "0.5em" }}
       animate={{ opacity: 1, y: 0, letterSpacing: "0.24em" }}
       transition={{ delay, duration: 0.7, ease: "easeOut" }}
-      className="text-xs font-bold uppercase text-cyan-300/90"
+      className="text-xs font-bold uppercase text-hydro/90"
     >
       {children}
     </motion.p>
@@ -196,7 +196,7 @@ export function SourceLink({ href, children }: { href: string; children: ReactNo
       target="_blank"
       rel="noreferrer"
       onClick={(event) => event.stopPropagation()}
-      className="pointer-events-auto relative z-30 text-[11px] text-white/40 underline decoration-white/20 underline-offset-2 hover:text-white/70"
+      className="pointer-events-auto relative z-30 text-[11px] text-ink-2 underline decoration-ink/20 underline-offset-2 hover:text-ink-2"
     >
       {children}
     </a>
