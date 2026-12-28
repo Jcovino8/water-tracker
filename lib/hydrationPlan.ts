@@ -90,7 +90,7 @@ function parseTimeToMinutes(time: string): number {
 }
 
 function minutesToLabel(totalMinutesFromMidnight: number): string {
-  const normalized = ((totalMinutesFromMidnight % 1440) + 1440) % 1440;
+  const normalized = ((Math.round(totalMinutesFromMidnight) % 1440) + 1440) % 1440;
   const hours24 = Math.floor(normalized / 60);
   const minutes = normalized % 60;
 
@@ -101,7 +101,7 @@ function minutesToLabel(totalMinutesFromMidnight: number): string {
 }
 
 function minutesToHHMM(totalMinutesFromMidnight: number): string {
-  const normalized = ((totalMinutesFromMidnight % 1440) + 1440) % 1440;
+  const normalized = ((Math.round(totalMinutesFromMidnight) % 1440) + 1440) % 1440;
   const hours = Math.floor(normalized / 60);
   const minutes = normalized % 60;
 
