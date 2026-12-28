@@ -1,0 +1,50 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Moji } from "@/components/tallymoji";
+import { Icon } from "@/components/ui";
+import type { Overview } from "@/lib/tally";
+
+const KEY = "tally_fillin_dismissed";
+/** Below this share of the goal (or of the pace so far, for today) a day looks under-tracked. */
+const LOW = 0.35;
+
+/**
+ * Shows when today or yesterday looks like the user stopped tracking, and offers to let the coach
+ * fill it in from a quick plain-English summary.
+ */
+export function FillInCard({ overview, todayOz, expectedOz, firstDay }: { overview: Overview; todayOz: number; expectedOz: number; firstDay: string | null }) {
+  // Rendered only after the home page's client-side data load, so localStorage is available.
+  const [dismissed, setDismissed] = useState<string | null>(() => (typeof window === "undefined" ? null : localStorage.getItem(KEY)));
+
+  const yDate = new Date(Date.parse(overview.today + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+  const y = overview.daily.find((d) => d.date === yDate);
+  const trackedBefore = !!firstDay && firstDay < yDate; // brand-new users get a pass on yesterday
+  const yesterdayLow = trackedBefore && !!y && y.oz < y.goal * LOW;
+  const todayLow = expectedOz >= 32 && todayOz < expectedOz * LOW; // only once there's real pace to compare against
+
+  const day = todayLow ? "today" : yesterdayLow ? "yesterday" : null;
+  const key = day ? `${overview.today}:${day}` : "";
+  if (!day || dismissed === key) return null;
+
+  const oz = Math.round(day === "today" ? todayOz : y!.oz);
+  const title = oz === 0 ? `Nothing logged ${day}` : `Only ${oz} oz logged ${day}`;
+
+  return (
+    <div className="relative mt-3 rounded-[20px] border border-line bg-surface p-4">
+      <button type="button" aria-label="Dismiss" onClick={() => { localStorage.setItem(KEY, key); setDismissed(key); }}
+        className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
+      <div className="flex items-start gap-3 pr-6">
+        <Moji name="sparkle" size={32} />
+        <div>
+          <p className="text-[15px] font-semibold">{title}</p>
+          <p className="mt-0.5 text-[14px] text-ink-2">Forgot to track? Tell the coach roughly what you drank and it&apos;ll fill in the logs for you.</p>
+        </div>
+      </div>
+      <Link href={`/coach?fill=${day}`} className="mt-3 flex h-11 items-center justify-center rounded-full bg-hydro text-[15px] font-semibold text-white">
+        Fill in {day}
+      </Link>
+    </div>
+  );
+}

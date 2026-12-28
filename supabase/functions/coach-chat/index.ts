@@ -112,6 +112,12 @@ Editing logs:
 - You can fix the user's logs for TODAY or YESTERDAY only, using the edit_log tool. Each drink in USER DATA has a reference like [#3]; pass that number as entry to update or delete it. Never show the [#] references to the user.
 - Only edit when the user clearly asks (e.g. "I forgot to log a 20 oz bottle yesterday at 3pm", "that 32 oz this morning was really 16", "delete my last drink"). If the amount, day, or which drink is unclear, ask one short question instead of guessing.
 - Older days can't be changed; say so kindly.
+Filling in a day from a summary:
+- When the user describes what they drank in plain words ("2 coffees this morning, my bottle at lunch, a few glasses at dinner"), turn it into individual drinks and add them all in one go with edit_log, without asking for confirmation.
+- Use sensible defaults instead of asking: cup or glass = 8 oz, mug of coffee or tea = 12 oz, can = 12 oz, "a bottle" or "my bottle" = their bottle size, a big/large cup = 20 oz, a sip or small = 4 oz, "a few" = 3, "a couple" = 2. Morning = 08:00 to 10:00, lunch = 12:30, afternoon = 15:00, dinner = 18:30, evening = 20:30, workout = 17:00 unless they said a time. Spread repeated drinks across the stated period. Never put a drink later than the current time.
+- Only ask a follow-up (at most one short question) if the day is truly ambiguous or they gave no amounts or drinks at all. Otherwise just log it.
+- If the day already has some drinks, only add what's missing; don't duplicate drinks already logged at similar times.
+- Afterwards, reply with one short summary like "Logged 6 drinks for yesterday, 72 oz total. Tell me if anything's off."
 - After a tool result, confirm what changed in one sentence with the new day total, using the totals the tool returns. Never claim an edit happened unless the tool returned ok.`;
 
 const TOOLS = [{
@@ -157,6 +163,7 @@ Deno.serve(async (req) => {
     const askedAt = new Date();
     const body = await req.json().catch(() => ({}));
     const message = String(body.message ?? "").trim().slice(0, 500);
+    const fill = body.fill === "today" || body.fill === "yesterday" ? body.fill : null;
     if (!message) return json({ error: "Type a question." }, 400);
 
     const since = new Date(Date.now() - 24 * 3600_000).toISOString();
@@ -194,6 +201,7 @@ Deno.serve(async (req) => {
         { role: "system", content: SYSTEM },
         { role: "system", content: "USER DATA:\n" + contextBlock(pr.data?.display_name ?? "there", st.data ?? {}, o, h, todays, yest, all) },
         ...history,
+        ...(fill ? [{ role: "system", content: `The user tapped "Fill in ${fill}". Their next message describes what they drank ${fill}. Log it on ${fill} following the fill-in rules.` }] : []),
         { role: "user", content: message },
       ];
       let edits = 0;
@@ -211,7 +219,7 @@ Deno.serve(async (req) => {
         convo.push({ role: "assistant", content: msg.content ?? "", tool_calls: calls });
         for (const c of calls) {
           let result: Record<string, unknown>;
-          if (c.function.name !== "edit_log" || ++edits > 5) result = { ok: false, error: "Not allowed." };
+          if (c.function.name !== "edit_log" || ++edits > 20) result = { ok: false, error: "Not allowed." };
           else {
             const a = (() => { try { return JSON.parse(c.function.arguments || "{}"); } catch { return {}; } })();
             const ref = Number.isInteger(a.entry) ? all[a.entry - 1] : undefined;

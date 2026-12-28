@@ -20,6 +20,7 @@ import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
 import { SmartGoal } from "@/components/smart-goal";
+import { FillInCard } from "@/components/fill-in-card";
 import { useSession } from "@/components/app-shell";
 import { AvatarLevel, useLevelUp } from "@/components/level";
 import { computeLevel } from "@/lib/levels";
@@ -231,6 +232,7 @@ export default function TodayPage() {
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}
+      {!offlineSince && <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} />}
 
       <section data-tour="dial" className="mt-4 flex flex-col items-center">
         <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal}

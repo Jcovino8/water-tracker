@@ -508,9 +508,9 @@ export function tidyCoachText(text: string) {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
-export async function askCoach(message: string): Promise<{ reply: string; ai: boolean; changed?: boolean }> {
+export async function askCoach(message: string, fill?: "today" | "yesterday"): Promise<{ reply: string; ai: boolean; changed?: boolean }> {
   track("coach_message_sent");
-  const { data, error } = await sb.functions.invoke("coach-chat", { body: { message } });
+  const { data, error } = await sb.functions.invoke("coach-chat", { body: { message, fill } });
   if (error) {
     const ctx = (error as { context?: Response }).context;
     const msg = ctx ? (await ctx.json().catch(() => null))?.error : null;

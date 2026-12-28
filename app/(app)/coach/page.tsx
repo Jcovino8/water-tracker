@@ -19,6 +19,12 @@ export default function CoachChatPage() {
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const input$ = useRef<HTMLInputElement>(null);
+  const [fill, setFill] = useState<"today" | "yesterday" | null>(() => {
+    const f = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("fill");
+    return f === "today" || f === "yesterday" ? f : null;
+  });
+  useEffect(() => { if (fill) setTimeout(() => input$.current?.focus(), 300); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- focus once on open
 
   useEffect(() => { fetchChat().then(setMessages).catch((e) => { setMessages([]); setError(errorText(e)); }); }, []);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, thinking]);
@@ -31,7 +37,8 @@ export default function CoachChatPage() {
     setMessages((m) => [...(m ?? []), mine]);
     setThinking(true);
     try {
-      const { reply } = await askCoach(q);
+      const { reply, changed } = await askCoach(q, fill ?? undefined);
+      if (changed) setFill(null);
       setMessages((m) => [...(m ?? []), { id: crypto.randomUUID(), role: "assistant", content: tidyCoachText(reply), created_at: new Date().toISOString() }]);
     } catch (e) {
       setError(errorText(e));
@@ -80,12 +87,20 @@ export default function CoachChatPage() {
             </span>
           </div>
         )}
+        {fill && messages !== null && !thinking && (
+          <div className="flex items-end gap-2">
+            <Moji name="drop" size={24} className="mb-1" />
+            <p className="max-w-[82%] rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-2.5 text-[15px] leading-relaxed">
+              Tell me roughly what you drank {fill} and I&apos;ll log it for you. Something like &quot;2 coffees in the morning, my bottle at lunch, a couple glasses with dinner.&quot;
+            </p>
+          </div>
+        )}
         {error && <Notice>{error}</Notice>}
         <div ref={end} />
       </div>
 
       <form onSubmit={onSubmit} className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
-        <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder="Ask your coach…" aria-label="Message"
+        <input ref={input$} value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder={fill && messages !== null ? `What did you drink ${fill}?` : "Ask your coach…"} aria-label="Message"
           className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
         <button type="submit" disabled={!input.trim() || thinking} aria-label="Send"
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-white transition disabled:opacity-30">
