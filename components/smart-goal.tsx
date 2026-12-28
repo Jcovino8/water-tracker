@@ -16,7 +16,7 @@ const label = (a: Adjustment): { moji: MojiName; text: string } => {
     case "alcohol": return { moji: "moon", text: `${d.drinks} alcoholic ${d.drinks === 1 ? "drink" : "drinks"}` };
     case "recovery": return { moji: "shield", text: d.recovery != null && d.recovery < 34 ? `Low recovery · ${d.recovery}%` : `Short sleep · ${d.sleep_hours} h` };
     case "catchup": return { moji: "up", text: `Catch-up · ${d.yesterday_oz} of ${d.yesterday_goal} oz yesterday` };
-    case "caffeine": return { moji: "bolt", text: `Caffeine · ${d.servings} coffees or energy drinks` };
+    case "caffeine": return { moji: "bolt", text: `Caffeine · ${d.servings} caffeinated ${d.servings === 1 ? "drink" : "drinks"}` };
   }
 };
 

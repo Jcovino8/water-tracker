@@ -37,6 +37,8 @@ export type Entry = {
   amount_oz: number;
   source: "nfc" | "manual";
   bottle_name: string | null;
+  drink_type?: DrinkType | null;
+  volume_oz?: number | null;
   created_at: string;
   additions?: { id: string; addition_name: string }[];
   pending?: boolean;
@@ -168,7 +170,7 @@ export async function fetchOverview(days = 30): Promise<Overview> {
 export async function fetchTodayEntries(): Promise<Entry[]> {
   const { data, error } = await sb
     .from("water_entries")
-    .select("id, amount_oz, source, bottle_name, created_at, additions:water_entry_additions(id, addition_name)")
+    .select("id, amount_oz, source, bottle_name, drink_type, volume_oz, created_at, additions:water_entry_additions(id, addition_name)")
     .gte("created_at", startOfTodayISO())
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -185,16 +187,28 @@ export async function fetchCrew(days = 1, groupId: string | null = null): Promis
 // ---------------------------------------------------------------- offline outbox
 type Pending = { id: string; amount_oz: number; bottle_name: string; electrolytes: boolean; created_at: string; user_id: string; drink_type?: DrinkType };
 
-// Drink types: hydration counts at a per-drink rate (the server applies the same factors).
+// Drink types. Research (Beverage Hydration Index, Maughan 2016; Killer 2014 on coffee) finds every one
+// of these hydrates about like water at normal volumes, so they all count in full. Caffeinated drinks
+// raise today's goal by a share of their volume instead (`caffeine`), computed server-side.
+// `group` sets the ring color: water (blue), caffeinated (amber), other drinks (violet).
 export type DrinkType = "water" | "sparkling" | "electrolyte" | "tea" | "coffee" | "juice" | "milk" | "soda" | "sports" | "energy";
-export const DRINKS: { type: DrinkType; label: string; factor: number }[] = [
-  { type: "water", label: "Water", factor: 1 }, { type: "sparkling", label: "Sparkling", factor: 1 },
-  { type: "electrolyte", label: "Electrolytes", factor: 1 }, { type: "sports", label: "Sports drink", factor: 1 },
-  { type: "tea", label: "Tea", factor: 0.9 }, { type: "coffee", label: "Coffee", factor: 0.8 },
-  { type: "milk", label: "Milk", factor: 1 }, { type: "juice", label: "Juice", factor: 0.9 },
-  { type: "soda", label: "Soda", factor: 0.85 }, { type: "energy", label: "Energy drink", factor: 0.7 },
+export type DrinkGroup = "water" | "caffeine" | "other";
+export const DRINKS: { type: DrinkType; label: string; factor: number; caffeine: number; group: DrinkGroup; note: string }[] = [
+  { type: "water", label: "Water", factor: 1, caffeine: 0, group: "water", note: "" },
+  { type: "sparkling", label: "Sparkling", factor: 1, caffeine: 0, group: "water", note: "Hydrates just like still water." },
+  { type: "electrolyte", label: "Electrolytes", factor: 1, caffeine: 0, group: "other", note: "Sodium helps you hold on to fluid longer." },
+  { type: "sports", label: "Sports drink", factor: 1, caffeine: 0, group: "other", note: "Hydrates like water. Best during long workouts." },
+  { type: "tea", label: "Tea", factor: 1, caffeine: 0.15, group: "caffeine", note: "Counts in full. A little caffeine nudges your goal up." },
+  { type: "coffee", label: "Coffee", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full, but caffeine raises today's goal a bit." },
+  { type: "milk", label: "Milk", factor: 1, caffeine: 0, group: "other", note: "One of the most hydrating drinks, thanks to protein and electrolytes." },
+  { type: "juice", label: "Juice", factor: 1, caffeine: 0, group: "other", note: "Hydrates well, but it's high in sugar." },
+  { type: "soda", label: "Soda", factor: 1, caffeine: 0.1, group: "other", note: "Counts in full. Caffeinated sodas nudge your goal up." },
+  { type: "energy", label: "Energy drink", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full, but caffeine raises today's goal a bit." },
 ];
 export const drinkFactor = (t?: DrinkType) => DRINKS.find((d) => d.type === t)?.factor ?? 1;
+export const drinkInfo = (t?: DrinkType | null) => DRINKS.find((d) => d.type === (t ?? "water")) ?? DRINKS[0];
+/** Extra oz a caffeinated drink adds to today's goal (mirrors the server). */
+export const caffeineOffset = (t: DrinkType, oz: number) => Math.round(oz * drinkInfo(t).caffeine);
 const OUTBOX = "tally_outbox";
 const readOutbox = (): Pending[] => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch { return []; } };
 const writeOutbox = (items: Pending[]) => { localStorage.setItem(OUTBOX, JSON.stringify(items)); window.dispatchEvent(new Event("tally:outbox")); };
@@ -205,7 +219,7 @@ const isNetworkError = (e: unknown) =>
 /** Entries logged offline that haven't reached the server yet (for the current user). */
 export function pendingEntries(uid: string): Entry[] {
   return readOutbox().filter((p) => p.user_id === uid).map((p) => ({
-    id: p.id, amount_oz: Math.round(p.amount_oz * drinkFactor(p.drink_type) * 10) / 10, source: "manual", bottle_name: p.bottle_name, created_at: p.created_at,
+    id: p.id, amount_oz: Math.round(p.amount_oz * drinkFactor(p.drink_type) * 10) / 10, source: "manual", bottle_name: p.bottle_name, drink_type: p.drink_type ?? "water", created_at: p.created_at,
     additions: p.electrolytes ? [{ id: p.id + "-e", addition_name: "Electrolytes" }] : [], pending: true,
   }));
 }

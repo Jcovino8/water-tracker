@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  buildAchievements, deleteEntry, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
+  buildAchievements, drinkInfo, deleteEntry, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
 import { Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
@@ -17,6 +17,9 @@ import { AvatarLevel, useLevelUp } from "@/components/level";
 import { computeLevel } from "@/lib/levels";
 
 type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
+
+/** Ring colors by drink group. */
+const RING = { water: "var(--hydro)", caffeine: "#F5A524", other: "#A78BFA" } as const;
 
 export default function TodayPage() {
   const [data, setData] = useState<Data | null>(null);
@@ -80,6 +83,12 @@ export default function TodayPage() {
     return [...pending.filter((p) => !ids.has(p.id)), ...(data?.entries ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
   }, [data, pending]);
   const todayOz = useMemo(() => allEntries.reduce((s, e) => s + Number(e.amount_oz), 0), [allEntries]);
+  // Split today's total by drink group for the ring colors.
+  const mix = useMemo(() => {
+    const m = { water: 0, caffeine: 0, other: 0 };
+    for (const e of allEntries) m[drinkInfo(e.drink_type).group] += Number(e.amount_oz);
+    return m;
+  }, [allEntries]);
 
   const pace = useMemo(() => {
     if (!data) return null;
@@ -160,13 +169,21 @@ export default function TodayPage() {
       {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}
 
       <section data-tour="dial" className="mt-4 flex flex-col items-center">
-        <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal}>
+        <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal}
+          segments={[{ value: mix.water / goal, color: RING.water }, { value: mix.caffeine / goal, color: RING.caffeine }, { value: mix.other / goal, color: RING.other }]}>
           <Label className="mb-1">Hydration</Label>
           <p className="num text-[76px] font-bold leading-[0.9]">{fmtOz(todayOz)}</p>
           <p className="num mt-1 text-[17px] font-semibold uppercase tracking-wider text-ink-2">of {fmtOz(goal)} oz</p>
           <p className="num mt-2 text-[15px] font-semibold text-hydro">{Math.round(progress * 100)}%</p>
         </Dial>
-        <p className="mt-3 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-white" /> where you should be by now</p>
+        {(mix.caffeine > 0 || mix.other > 0) && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] text-ink-2">
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.water }} />Water <span className="num text-ink">{fmtOz(mix.water)}</span></span>
+            {mix.caffeine > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.caffeine }} />Coffee &amp; tea <span className="num text-ink">{fmtOz(mix.caffeine)}</span></span>}
+            {mix.other > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.other }} />Other drinks <span className="num text-ink">{fmtOz(mix.other)}</span></span>}
+          </div>
+        )}
+        <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-white" /> where you should be by now</p>
       </section>
 
       <section className="mt-6 grid grid-cols-3 gap-3">

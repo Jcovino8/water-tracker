@@ -50,9 +50,10 @@ export function Icon({ name, size = 20, className = "", stroke = 2 }: { name: Ic
 
 // ---------------------------------------------------------------- dial
 /** WHOOP-style ring. `value` 0..1 (can exceed 1). `marker` 0..1 draws a pace tick. */
+/** Ring gauge. Pass `segments` to fill it with stacked colored arcs (e.g. water, then coffee). */
 export function Dial({
-  value, size = 240, stroke = 14, color = "var(--hydro)", marker, children, track = "rgba(255,255,255,0.07)",
-}: { value: number; size?: number; stroke?: number; color?: string; marker?: number; children?: ReactNode; track?: string }) {
+  value, size = 240, stroke = 14, color = "var(--hydro)", marker, children, track = "rgba(255,255,255,0.07)", segments,
+}: { value: number; size?: number; stroke?: number; color?: string; marker?: number; children?: ReactNode; track?: string; segments?: { value: number; color: string }[] }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(value, 1));
@@ -69,13 +70,33 @@ export function Dial({
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
-        <motion.circle
-          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#g${id})`} strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - v) }}
-          transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ filter: size > 120 ? `drop-shadow(0 0 10px color-mix(in srgb, ${color} 45%, transparent))` : undefined }}
-        />
+        {segments && segments.some((sg) => sg.value > 0) ? (() => {
+          // Stacked arcs: each starts where the previous ended. Drawn last-to-first so earlier arcs sit on top.
+          let start = 0;
+          const arcs = segments.map((sg) => {
+            const len = Math.max(0, Math.min(sg.value, 1 - start));
+            const a = { ...sg, start, len };
+            start += len;
+            return a;
+          }).filter((a) => a.len > 0);
+          return [...arcs].reverse().map((a, i) => (
+            <motion.circle key={`${a.color}-${i}`}
+              cx={size / 2} cy={size / 2} r={r} fill="none" stroke={a.color} strokeWidth={stroke} strokeLinecap="round"
+              initial={{ strokeDasharray: `0 ${c}` }} animate={{ strokeDasharray: `${a.len * c} ${c}` }}
+              transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+              transform={`rotate(${-90 + a.start * 360} ${size / 2} ${size / 2})`}
+              style={{ filter: size > 120 ? `drop-shadow(0 0 8px color-mix(in srgb, ${a.color} 40%, transparent))` : undefined }}
+            />
+          ));
+        })() : (
+          <motion.circle
+            cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#g${id})`} strokeWidth={stroke} strokeLinecap="round"
+            strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - v) }}
+            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            style={{ filter: size > 120 ? `drop-shadow(0 0 10px color-mix(in srgb, ${color} 45%, transparent))` : undefined }}
+          />
+        )}
         {m != null && m > 0 && (
           <line
             x1={size / 2 + Math.cos(mAngle) * (r - stroke / 2 - 3)} y1={size / 2 + Math.sin(mAngle) * (r - stroke / 2 - 3)}

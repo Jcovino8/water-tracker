@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DRINKS, DrinkType, drinkFactor, errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
+import { DRINKS, DrinkType, caffeineOffset, drinkFactor, drinkInfo, errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
 import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Toggle, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 
@@ -41,7 +41,8 @@ export default function LogPage() {
       const r = await logWater(amount, { bottleName: label, electrolytes, drinkType: drink });
       haptic(20);
       const oz = fmtOz(amount * drinkFactor(drink), 1);
-      toast(r.queued ? `+${oz} oz saved offline` : `+${oz} oz logged`);
+      const bump = caffeineOffset(drink, amount);
+      toast(r.queued ? `+${oz} oz saved offline` : `+${oz} oz logged${bump ? ` · goal +${bump} oz for caffeine` : ""}`);
       router.push("/");
     } catch (e) {
       setError(errorText(e));
@@ -114,7 +115,7 @@ export default function LogPage() {
         <Chip onClick={() => { setFavName(name && name !== "My bottle" ? name : ""); setFavOpen(true); }} dashed><Icon name="plus" size={14} /> Save {fmtOz(amount, 1)} oz</Chip>
       </div>
 
-      <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[12px] text-ink-3">Counts {Math.round(drinkFactor(drink) * 100)}% · {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
+      <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[12px] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz{caffeineOffset(drink, amount) > 0 ? ` · goal +${caffeineOffset(drink, amount)} oz` : ""}</span> : undefined} />
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
         {DRINKS.map((d) => (
           <button key={d.type} type="button" onClick={() => { setDrink(d.type); haptic(6); }}
@@ -123,6 +124,12 @@ export default function LogPage() {
           </button>
         ))}
       </div>
+      {drink !== "water" && (
+        <p className="mt-3 flex items-start gap-2 text-[13px] text-ink-2">
+          <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: drinkInfo(drink).group === "caffeine" ? "#F5A524" : drinkInfo(drink).group === "other" ? "#A78BFA" : "var(--hydro)" }} />
+          {drinkInfo(drink).note}
+        </p>
+      )}
 
       <div className="mt-6 flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
         <span className="flex items-center gap-3">
