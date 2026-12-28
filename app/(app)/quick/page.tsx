@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchBottles, primaryOf } from "@/lib/bottles";
+
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
 import { errorText, fetchSettings, fmtOz, logWater } from "@/lib/tally";
@@ -19,12 +21,13 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
     (async () => {
       try {
         const s = await fetchSettings().catch(() => null);
-        const bottle = s?.bottle_size_oz ?? 25;
+        const p = primaryOf(await fetchBottles().catch(() => []));
+        const bottle = p?.size_oz ?? s?.bottle_size_oz ?? 25;
         const amount = oz === "bottle" || !oz ? bottle : Number(oz);
         if (!(amount > 0 && amount <= 128)) throw new Error("That amount doesn't look right.");
         // Replace the URL first so a refresh can't double-log.
         window.history.replaceState(null, "", "/quick");
-        const r = await logWater(amount, { bottleName: amount === bottle ? "My bottle" : undefined });
+        const r = await logWater(amount, { bottleName: amount === bottle ? (p?.name ?? "My bottle") : undefined });
         haptic(20);
         setState({ kind: "done", amount, queued: r.queued });
         setTimeout(() => router.replace("/"), 1400);

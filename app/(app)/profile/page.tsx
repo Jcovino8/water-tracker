@@ -1,7 +1,8 @@
 "use client";
 
 import { startTour } from "@/components/app-tour";
-import { BottleSizeSheet } from "@/components/bottle-size";
+import { BottlesSheet, useBottles } from "@/components/bottles";
+import { primaryOf } from "@/lib/bottles";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import {
@@ -23,6 +24,8 @@ export default function ProfilePage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [tapOz, setTapOz] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const bottles = useBottles();
+  const primaryB = bottles ? primaryOf(bottles) : null;
   const [sheet, setSheet] = useState<null | "goal" | "profile" | "bottle">(null);
 
   const load = useCallback(async () => {
@@ -85,7 +88,7 @@ export default function ProfilePage() {
       <SectionHeader title="Hydration" />
       <ListGroup>
         <ListRow icon="target" title="Goal & schedule" detail="Daily plan schedule" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
-        <ListRow icon="drop" title="Bottle size" detail="Logged each time you tap your tag" value={`${settings.bottle_size_oz} oz`} onClick={() => setSheet("bottle")} />
+        <ListRow icon="bottle" title="Bottles" detail={primaryB ? `Primary: ${primaryB.name}` : "Logged each time you tap your tag"} value={bottles ? `${bottles.length} saved` : ""} onClick={() => setSheet("bottle")} />
         <ListRow icon="tag" title="Tally tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
         <ListRow icon="trends" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
@@ -126,8 +129,7 @@ export default function ProfilePage() {
 
       <GoalSheet open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs}
         onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
-      <BottleSizeSheet key={`b${settings.bottle_size_oz}`} open={sheet === "bottle"} onClose={() => setSheet(null)} current={settings.bottle_size_oz}
-        onSaved={(oz) => { setSettings({ ...settings, bottle_size_oz: oz }); toast(`Taps now log ${oz} oz`); }} />
+      <BottlesSheet open={sheet === "bottle"} onClose={() => setSheet(null)} bottles={bottles} />
       <ProfileSheet open={sheet === "profile"} onClose={() => setSheet(null)} profile={profile}
         onSaved={(p) => { setProfile(p); toast("Profile saved"); }} />
     </div>

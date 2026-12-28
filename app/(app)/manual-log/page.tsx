@@ -1,5 +1,8 @@
 "use client";
 
+import { useBottles } from "@/components/bottles";
+import { fetchBottles, primaryOf } from "@/lib/bottles";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
@@ -17,13 +20,14 @@ export default function LogPage() {
   const [drink, setDrink] = useState<DrinkType>("water");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const bottles = useBottles();
   const [favOpen, setFavOpen] = useState(false);
   const [favName, setFavName] = useState("");
   const [editFavs, setEditFavs] = useState(false);
 
   useEffect(() => {
     fetchSettings()
-      .then((s) => { setSettings(s); setAmount(s.bottle_size_oz); setName("My bottle"); })
+      .then(async (s) => { setSettings(s); const p = primaryOf(await fetchBottles().catch(() => [])); setAmount(p?.size_oz ?? s.bottle_size_oz); setName(p?.name ?? "My bottle"); })
       .catch((e) => setError(errorText(e)));
   }, []);
 
@@ -94,11 +98,11 @@ export default function LogPage() {
       />
 
       <div className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5">
-        {settings && (
-          <Chip active={amount === settings.bottle_size_oz && name === "My bottle"} onClick={() => set(settings.bottle_size_oz, "My bottle")}>
-            <Moji name="bottle" size={18} /> My bottle · {fmtOz(settings.bottle_size_oz)}
+        {settings && (bottles?.length ? [...bottles].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)) : [{ id: "default", name: "My bottle", size_oz: settings.bottle_size_oz }]).map((b) => (
+          <Chip key={b.id} active={amount === b.size_oz && name === b.name} onClick={() => set(b.size_oz, b.name)}>
+            <Moji name="bottle" size={18} /> {b.name} · {fmtOz(b.size_oz)}
           </Chip>
-        )}
+        ))}
         {PRESETS.map((p) => <Chip key={p} active={amount === p && !name} onClick={() => set(p)}>{fmtOz(p, 1)} oz</Chip>)}
       </div>
 

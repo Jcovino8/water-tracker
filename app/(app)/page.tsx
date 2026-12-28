@@ -1,5 +1,8 @@
 "use client";
 
+import { BottlesSheet, useBottles } from "@/components/bottles";
+import { primaryOf } from "@/lib/bottles";
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
@@ -26,6 +29,9 @@ export default function TodayPage() {
   const [schedule, setSchedule] = useState<Schedule>(DEFAULT_SCHEDULE);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<number | null>(null);
+  const bottles = useBottles();
+  const primary = bottles ? primaryOf(bottles) : null;
+  const [bottleSheet, setBottleSheet] = useState(false);
   const [selected, setSelected] = useState<Entry | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [now, setNow] = useState(() => nowInTZ());
@@ -75,8 +81,9 @@ export default function TodayPage() {
     const onVis = () => { if (document.visibilityState === "visible") { load(); setNow(nowInTZ()); } };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("tally:avatar", load);
+    window.addEventListener("tally:bottles", load);
     const tick = setInterval(() => setNow(nowInTZ()), 60_000);
-    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:avatar", load); clearInterval(tick); };
+    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:avatar", load); window.removeEventListener("tally:bottles", load); clearInterval(tick); };
   }, [load]);
 
   const level = useMemo(() => (data && tapOz !== null ? computeLevel(buildAchievements(data.overview), tapOz) : null), [data, tapOz]);
@@ -108,7 +115,7 @@ export default function TodayPage() {
   async function quickLog(oz: number) {
     setBusy(oz);
     try {
-      const r = await logWater(oz, { bottleName: oz === data?.settings.bottle_size_oz ? "My bottle" : undefined });
+      const r = await logWater(oz, { bottleName: primary && oz === primary.size_oz ? primary.name : undefined });
       haptic();
       toast(r.queued ? `+${fmtOz(oz, 1)} oz saved offline` : `+${fmtOz(oz, 1)} oz logged`);
       await load();
@@ -177,6 +184,7 @@ export default function TodayPage() {
   }
 
   const { settings, overview, profile } = data;
+  const quickOz = primary?.size_oz ?? settings.bottle_size_oz;
   const entries = allEntries;
   const goal = overview.today_goal_oz ?? settings.daily_goal_oz;
   const progress = todayOz / goal;
@@ -249,9 +257,14 @@ export default function TodayPage() {
         </Card>
       </section>
 
-      <section data-tour="quick" className="mt-4 grid grid-cols-[1fr_1fr_auto] gap-3">
-        <Button variant="hydro" size="lg" loading={busy === settings.bottle_size_oz} onClick={() => quickLog(settings.bottle_size_oz)}>
-          <Icon name="bottle" size={18} /> +{fmtOz(settings.bottle_size_oz)} oz
+      <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex w-full items-center gap-2 text-left text-[13px] text-ink-2 active:opacity-70">
+        <Moji name="bottle" size={18} />
+        <span className="min-w-0 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
+        <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro">{(bottles?.length ?? 0) > 1 ? "Switch" : "Add bottle"}<Icon name="chevron" size={14} /></span>
+      </button>
+      <section data-tour="quick" className="mt-2 grid grid-cols-[1fr_1fr_auto] gap-3">
+        <Button variant="hydro" size="lg" loading={busy === quickOz} onClick={() => quickLog(quickOz)}>
+          <Icon name="bottle" size={18} /> +{fmtOz(quickOz)} oz
         </Button>
         <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
         <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
@@ -395,6 +408,7 @@ export default function TodayPage() {
           </div>
         )}
       </Sheet>
+      <BottlesSheet open={bottleSheet} onClose={() => setBottleSheet(false)} bottles={bottles} />
     </div>
   );
 }
