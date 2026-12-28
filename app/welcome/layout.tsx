@@ -1,0 +1,17 @@
+import type { Metadata } from "next";
+import { Bricolage_Grotesque } from "next/font/google";
+
+const display = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-display",
+  weight: ["400", "600", "700", "800"],
+});
+
+export const metadata: Metadata = {
+  title: "Welcome to Tally",
+  description: "Sip. Tap. Track. The easiest way to actually drink enough water.",
+};
+
+export default function WelcomeLayout({ children }: LayoutProps<"/welcome">) {
+  return <div className={`${display.variable} contents`}>{children}</div>;
+}
