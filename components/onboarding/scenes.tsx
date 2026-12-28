@@ -14,6 +14,8 @@ import {
   SourceLink,
 } from "./fx";
 import { Moji, type MojiName } from "@/components/tallymoji";
+import { feedback, sfx } from "@/lib/feedback";
+import { CoachScreen, CrewScreen, NfcLoggedScreen, PhoneScreen, TallyPush, TodayScreen, type BoardRow, type ChatLine } from "./app-preview";
 
 export type OnboardingData = { ozToday: number };
 
@@ -25,8 +27,6 @@ export type SceneProps = {
   onFinish: () => void;
 };
 
-const OZ_PER_GLASS = 8;
-const POUR_MAX_OZ = 80;
 const BOTTLE_OZ = 25;
 const GOAL_OZ = 100;
 const AVERAGE_OZ = 44;
@@ -112,127 +112,139 @@ export function ColdOpen() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 1. Pour check: drag the glass to today's intake                    */
+/* 1. Shortfall: 7 in 10 people fall short                             */
 /* ------------------------------------------------------------------ */
 
-function pourCaption(oz: number) {
-  if (oz === 0) return "Bone dry. We've all been there.";
-  if (oz < 16) return "A few sips. The day is young... right?";
-  if (oz < 32) return "A glass or two. Most people stall right here.";
-  if (oz < 56) return "Respectable. Let's see how it stacks up.";
-  return "Look at you. Let's make sure it sticks.";
+export function Shortfall() {
+  useEffect(() => {
+    const timers = Array.from({ length: 7 }, (_, i) => window.setTimeout(() => sfx("pop"), 900 + i * 140));
+    timers.push(window.setTimeout(() => sfx("thud"), 2200));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  return (
+    <div className="relative flex h-full flex-col justify-center px-7">
+      <Eyebrow>The hydration gap</Eyebrow>
+      <h2 className={`${display} mt-4 text-[22vw] font-extrabold leading-[0.85] tracking-[-0.05em] text-white sm:text-[8rem]`}>
+        <CountUp to={7} delay={0.3} duration={0.8} /><span className="text-rose-300"> in 10</span>
+      </h2>
+      <motion.p className="mt-3 text-xl font-semibold text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }}>
+        Americans don&apos;t get the water they need each day.
+      </motion.p>
+
+      <div className="mt-8 grid grid-cols-5 gap-3">
+        {Array.from({ length: 10 }, (_, i) => (
+          <motion.div key={i} initial={{ opacity: 0, y: 18, scale: 0.6 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ delay: 0.9 + i * 0.14, type: "spring", stiffness: 260, damping: 16 }} className="flex justify-center">
+            <svg viewBox="0 0 24 32" className={`h-14 w-10 ${i < 7 ? "fill-rose-400/80" : "fill-cyan-300 drop-shadow-[0_0_10px_rgba(103,232,249,0.8)]"}`}>
+              <path d="M12 0C9 6 2 14 2 21a10 10 0 0 0 20 0C22 14 15 6 12 0Z" />
+            </svg>
+          </motion.div>
+        ))}
+      </div>
+
+      <motion.p className="mt-8 text-lg text-white/70" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.4 }}>
+        And most of them don&apos;t notice. Thirst shows up late.
+      </motion.p>
+      <motion.div className="mt-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.8 }}>
+        <SourceLink href="https://europepmc.org/article/MED/42921277">Current Developments in Nutrition, 2026 (NHANES)</SourceLink>
+      </motion.div>
+    </div>
+  );
 }
 
-export function PourCheck({ data, setData, onDone }: SceneProps) {
-  const [touched, setTouched] = useState(false);
-  const oz = data.ozToday;
-  const glasses = Math.round((oz / OZ_PER_GLASS) * 2) / 2;
+/* ------------------------------------------------------------------ */
+/* Effects: what even mild dehydration does                            */
+/* ------------------------------------------------------------------ */
 
-  function setFromPointer(event: React.PointerEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const ratio = 1 - (event.clientY - rect.top) / rect.height;
-    const next = Math.round(Math.max(0, Math.min(1, ratio)) * POUR_MAX_OZ / 4) * 4;
-    if (next !== oz) haptic(6);
-    setData({ ozToday: next });
-    setTouched(true);
-  }
+const EFFECTS: { moji: MojiName; title: string; body: string }[] = [
+  { moji: "moon", title: "More tired", body: "Fatigue rises and energy drops." },
+  { moji: "target", title: "Harder to focus", body: "Concentration and alertness slip." },
+  { moji: "hourglass", title: "Slower memory", body: "Working memory and reaction time lag." },
+  { moji: "bolt", title: "Headaches", body: "Reported more often, especially by women." },
+  { moji: "down", title: "Worse mood", body: "More tension, anxiety and irritability." },
+  { moji: "flame", title: "Weaker workouts", body: "At 2%, performance and coordination suffer." },
+];
 
+export function Effects() {
+  useEffect(() => {
+    const timers = EFFECTS.map((_, i) => window.setTimeout(() => sfx("tick"), 1100 + i * 260));
+    return () => timers.forEach(clearTimeout);
+  }, []);
   return (
-    <div className="relative flex h-full flex-col px-7 pt-6">
-      <Eyebrow>Be honest</Eyebrow>
-      <h2 className={`${display} mt-3 text-[9.5vw] font-extrabold leading-[1] tracking-[-0.03em] text-white sm:text-5xl`}>
-        <KineticLine text="How much have you had today?" delay={0.15} stagger={0.06} />
+    <div className="relative flex h-full flex-col justify-center px-7">
+      <Eyebrow>It doesn&apos;t take much</Eyebrow>
+      <h2 className={`${display} mt-3 text-[11vw] font-extrabold leading-[0.95] tracking-[-0.03em] text-white sm:text-6xl`}>
+        <KineticLine text="Lose just 1–2%" delay={0.15} stagger={0.07} />
+        <br />
+        <span className="text-white/60"><KineticLine text="of your body's water…" delay={0.5} stagger={0.05} /></span>
       </h2>
-
-      <div className="flex flex-1 items-center justify-center gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 40, rotate: -6 }}
-          animate={{ opacity: 1, y: 0, rotate: 0 }}
-          transition={{ delay: 0.5, type: "spring", stiffness: 120, damping: 14 }}
-          className="relative h-[42vh] max-h-80 w-40 cursor-ns-resize touch-none select-none"
-          onPointerDown={(event) => {
-            event.currentTarget.setPointerCapture(event.pointerId);
-            setFromPointer(event);
-          }}
-          onPointerMove={(event) => {
-            if (event.buttons > 0) setFromPointer(event);
-          }}
-          onClick={(event) => event.stopPropagation()}
-        >
-          {/* Tapered glass */}
-          <div
-            className="absolute inset-0 overflow-hidden border-x-[3px] border-b-[3px] border-white/40 bg-white/[0.04] backdrop-blur-sm"
-            style={{ clipPath: "polygon(0 0, 100% 0, 88% 100%, 12% 100%)", borderRadius: "0 0 18px 18px" }}
-          >
-            <Liquid level={oz / POUR_MAX_OZ} />
-            <div className="absolute inset-y-0 left-3 w-2 rounded-full bg-white/20" />
-          </div>
-          <div
-            className="pointer-events-none absolute inset-0 border-x-[3px] border-white/50"
-            style={{ clipPath: "polygon(0 0, 100% 0, 88% 100%, 12% 100%)" }}
-          />
-          {!touched && (
-            <motion.div
-              className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 flex-col items-center text-white/80"
-              animate={{ y: [20, -30, 20] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <span className="h-10 w-10 rounded-full border-2 border-white/80 bg-white/20" />
-              <span className="mt-2 whitespace-nowrap text-xs font-semibold">Drag to fill</span>
-            </motion.div>
-          )}
-        </motion.div>
-
-        <div className="w-28">
-          <p className={`${display} text-6xl font-extrabold tabular-nums text-white`}>{oz}</p>
-          <p className="text-sm font-semibold uppercase tracking-widest text-cyan-300">oz</p>
-          <p className="mt-2 text-sm text-white/60">
-            ~{glasses} {glasses === 1 ? "glass" : "glasses"}
-          </p>
-        </div>
+      <div className="mt-7 grid grid-cols-2 gap-2.5">
+        {EFFECTS.map((e, i) => (
+          <motion.div key={e.title} initial={{ opacity: 0, x: i % 2 ? 24 : -24 }} animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 1.1 + i * 0.26, type: "spring", stiffness: 200, damping: 20 }}
+            className="rounded-2xl border border-white/10 bg-white/[0.06] p-3 backdrop-blur-sm">
+            <Moji name={e.moji} size={26} />
+            <p className="mt-2 text-[15px] font-bold text-white">{e.title}</p>
+            <p className="mt-0.5 text-[12.5px] leading-snug text-white/60">{e.body}</p>
+          </motion.div>
+        ))}
       </div>
+      <motion.p className="mt-5 text-[13px] text-white/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 3 }}>
+        For a 170 lb person, 2% is about 54 oz of water.
+      </motion.p>
+      <motion.div className="mt-3 flex flex-wrap gap-x-3 gap-y-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 3.2 }}>
+        <SourceLink href="https://pubmed.ncbi.nlm.nih.gov/14681709/">Maughan, Eur J Clin Nutr</SourceLink>
+        <SourceLink href="https://pubmed.ncbi.nlm.nih.gov/21736786/">Ganio, Br J Nutr</SourceLink>
+        <SourceLink href="https://pubmed.ncbi.nlm.nih.gov/22190027/">Armstrong, J Nutr</SourceLink>
+      </motion.div>
+    </div>
+  );
+}
 
-      <input
-        type="range"
-        min={0}
-        max={POUR_MAX_OZ}
-        step={4}
-        value={oz}
-        onChange={(event) => {
-          setData({ ozToday: Number(event.target.value) });
-          setTouched(true);
-        }}
-        onClick={(event) => event.stopPropagation()}
-        aria-label="Ounces of water you've had today"
-        className="sr-only"
-      />
+/* ------------------------------------------------------------------ */
+/* Benefits: what drinking more actually does                          */
+/* ------------------------------------------------------------------ */
 
-      <div className="pb-6 text-center">
-        <AnimatePresence mode="wait">
-          <motion.p
-            key={pourCaption(oz)}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="h-6 text-base text-cyan-100"
-          >
-            {touched ? pourCaption(oz) : "Drag the glass up or down."}
-          </motion.p>
-        </AnimatePresence>
-        <motion.button
-          type="button"
-          disabled={!touched}
-          onClick={(event) => {
-            event.stopPropagation();
-            haptic([10, 40, 20]);
-            onDone();
-          }}
-          whileTap={{ scale: 0.96 }}
-          className="mt-5 w-full rounded-2xl bg-white py-4 text-lg font-bold text-[#05080b] transition disabled:opacity-25"
-        >
-          Lock it in
-        </motion.button>
+const BENEFITS: { stat: number; suffix: string; label: string; body: string; href: string; source: string }[] = [
+  { stat: 60, suffix: "%", label: "lower kidney stone risk", body: "with high fluid intake, across randomized trials.", href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4831051/", source: "J Nephrol meta-analysis" },
+  { stat: 47, suffix: "%", label: "fewer bladder infections", body: "when women prone to UTIs drank 1.5 L more a day.", href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6584323/", source: "JAMA Intern Med RCT" },
+  { stat: 44, suffix: "%", label: "more weight lost", body: "drinking 500 mL before meals on a diet, in 12 weeks.", href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11589796/", source: "JAMA Netw Open review" },
+];
+
+export function Benefits() {
+  useEffect(() => {
+    const timers = BENEFITS.map((_, i) => window.setTimeout(() => sfx("drop"), 700 + i * 650));
+    timers.push(window.setTimeout(() => sfx("success"), 700 + BENEFITS.length * 650));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  return (
+    <div className="relative flex h-full flex-col justify-center px-7">
+      <Bubbles count={16} seed={42} />
+      <Eyebrow>The upside</Eyebrow>
+      <h2 className={`${display} mt-3 text-[11vw] font-extrabold leading-[0.95] tracking-[-0.03em] text-white sm:text-6xl`}>
+        <KineticLine text="Drink more," delay={0.1} />
+        <br />
+        <span className="bg-gradient-to-b from-emerald-200 to-cyan-400 bg-clip-text text-transparent"><KineticLine text="feel the difference." delay={0.35} /></span>
+      </h2>
+      <div className="mt-7 space-y-3">
+        {BENEFITS.map((b, i) => (
+          <motion.div key={b.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7 + i * 0.65, type: "spring", stiffness: 180, damping: 18 }}
+            className="flex items-center gap-4 rounded-2xl border border-emerald-300/20 bg-emerald-300/[0.07] p-4">
+            <p className={`${display} w-[5.2rem] shrink-0 text-5xl font-extrabold tabular-nums text-emerald-200`}>
+              <CountUp to={b.stat} delay={0.8 + i * 0.65} duration={1} />{b.suffix}
+            </p>
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold leading-tight text-white">{b.label}</p>
+              <p className="mt-0.5 text-[12.5px] leading-snug text-white/60">{b.body}</p>
+              <div className="mt-1"><SourceLink href={b.href}>{b.source}</SourceLink></div>
+            </div>
+          </motion.div>
+        ))}
       </div>
+      <motion.p className="mt-5 text-[15px] text-white/70" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.9 }}>
+        Plus better mood and sharper focus when you&apos;re topped up.
+      </motion.p>
     </div>
   );
 }
@@ -241,25 +253,13 @@ export function PourCheck({ data, setData, onDone }: SceneProps) {
 /* 2. Reality check: you vs. the average                              */
 /* ------------------------------------------------------------------ */
 
-export function Reality({ data }: SceneProps) {
-  const you = data.ozToday;
-  const headline =
-    you < AVERAGE_OZ
-      ? "You're under the national average."
-      : you < GOAL_OZ
-        ? "You're beating the average."
-        : "You're crushing it.";
-  const kicker =
-    you < AVERAGE_OZ
-      ? "And the average is already low."
-      : you < GOAL_OZ
-        ? "Bad news: the average is a really low bar."
-        : "Now imagine doing it every single day.";
+export function Reality() {
+  const headline = "Most of us aren't even close.";
+  const kicker = "Four Tally bottles a day gets you there.";
 
   const rows = [
-    { label: "You, so far", oz: you, color: "from-cyan-300 to-cyan-500", glow: true },
-    { label: "Average US adult, all day", oz: AVERAGE_OZ, color: "from-rose-300 to-rose-500" },
-    { label: "Four Tally bottles", oz: GOAL_OZ, color: "from-emerald-300 to-emerald-500" },
+    { label: "Average US adult, all day", oz: AVERAGE_OZ, color: "from-rose-300 to-rose-500", glow: false },
+    { label: "Four Tally bottles", oz: GOAL_OZ, color: "from-emerald-300 to-emerald-500", glow: true },
   ];
 
   return (
@@ -499,7 +499,7 @@ export function NotificationHell({ onDone, onNext }: SceneProps) {
           exit={{ opacity: 0, y: -14 }}
           className={`${display} mt-3 text-[10vw] font-extrabold leading-[0.95] tracking-[-0.04em] text-white sm:text-6xl`}
         >
-          {cleared ? "Tally doesn't nag. It just counts." : "Every other water app: nag, nag, nag."}
+          {cleared ? "Tally only speaks up when it matters." : "Every other water app: nag, nag, nag."}
         </motion.h2>
       </AnimatePresence>
 
@@ -545,14 +545,9 @@ export function NotificationHell({ onDone, onNext }: SceneProps) {
             </AnimatePresence>
 
             {cleared && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: "spring" }}
-                className="flex h-full flex-col items-center justify-center text-center"
-              >
-                <Moji name="check" size={56} />
-                <p className="mt-3 text-sm text-white/70">Peace and quiet.</p>
+              <motion.div initial={{ opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 300, damping: 24, delay: 0.3 }}>
+                <TallyPush title="26 oz behind pace" body="It's been 2 hours since your last drink. Time for a refill." />
+                <p className="mt-4 text-center text-[13px] leading-snug text-white/60">One nudge, only when you&apos;re behind your usual pace. Never during quiet hours.</p>
               </motion.div>
             )}
           </div>
@@ -586,204 +581,85 @@ export function NotificationHell({ onDone, onNext }: SceneProps) {
 
 export function TapTheCap({ onDone, onNext }: SceneProps) {
   const [oz, setOz] = useState(0);
-  const [phase, setPhase] = useState<"idle" | "moving" | "contact" | "leaving">("idle");
-  const [contactId, setContactId] = useState(0);
+  const [phase, setPhase] = useState<"idle" | "moving" | "logged" | "leaving">("idle");
   const done = oz >= GOAL_OZ;
-  const busy = phase !== "idle";
 
   function tap(event: React.MouseEvent) {
     event.stopPropagation();
-    if (done || busy) return;
+    if (done || phase !== "idle") return;
     setPhase("moving");
   }
 
-  // The phone's arrival drives the log, like a real NFC read.
-  function onPhoneArrived() {
+  // The phone reaching the tag drives the log, exactly like the real NFC read.
+  function arrived() {
     if (phase !== "moving") return;
-    setPhase("contact");
-    setContactId((current) => current + 1);
     const next = Math.min(oz + BOTTLE_OZ, GOAL_OZ);
     setOz(next);
-    haptic(next >= GOAL_OZ ? [30, 60, 30, 60, 80] : [18, 30, 18]);
+    setPhase("logged");
+    feedback(next >= GOAL_OZ ? "success" : "drop", next >= GOAL_OZ ? [30, 60, 30, 60, 80] : [18, 30, 18]);
     window.setTimeout(() => {
       setPhase("leaving");
       if (next >= GOAL_OZ) onDone();
-    }, 750);
+    }, 1400);
   }
 
-  const phoneAway = { x: 56, y: 44, rotate: -26 };
-  const phoneTouch = { x: 0, y: 0, rotate: -40 };
-
   return (
-    <div className="relative flex h-full flex-col items-center px-7 pt-6 text-center">
+    <div className="relative flex h-full flex-col items-center px-6 pt-6 text-center">
       <Eyebrow>Meet Tally</Eyebrow>
-      <h2 className={`${display} mt-3 text-[14vw] font-extrabold leading-[0.9] tracking-[-0.05em] text-white sm:text-7xl`}>
+      <h2 className={`${display} mt-2 text-[12vw] font-extrabold leading-[0.9] tracking-[-0.05em] text-white sm:text-6xl`}>
         <KineticLine text="Sip. Tap. Track." delay={0.1} stagger={0.14} />
       </h2>
       <AnimatePresence mode="wait">
-        <motion.p
-          key={done ? "done" : oz === 0 ? "start" : "going"}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          className="mt-3 h-6 text-base text-white/70"
-        >
-          {done
-            ? "Goal crushed. A whole day, in four taps."
-            : oz === 0
-              ? "Tap your phone to the cap. Try it."
-              : "Logged. No typing, no menus. Again."}
+        <motion.p key={done ? "done" : oz === 0 ? "start" : "going"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+          className="mt-2 h-6 text-[15px] text-white/70">
+          {done ? "Goal hit. A whole day, in four taps." : oz === 0 ? "Tap your phone to the Tally tag. Try it." : "Logged. No typing, no menus. Again."}
         </motion.p>
       </AnimatePresence>
 
-      <button
-        type="button"
-        onClick={tap}
-        aria-label={`Tap your phone to the bottle to log ${BOTTLE_OZ} ounces`}
-        className="relative mt-2 w-full flex-1 cursor-pointer touch-manipulation outline-none"
-      >
-        <div className="absolute left-1/2 top-1/2 h-[330px] w-[300px] -translate-x-1/2 -translate-y-1/2">
-          {/* Bottle */}
-          <div className="absolute bottom-0 left-6 flex flex-col items-center">
-            {/* Cap with NFC chip */}
-            <div className="relative z-10 flex h-12 w-[88px] items-center justify-center rounded-t-xl rounded-b-sm bg-gradient-to-b from-slate-200 to-slate-400">
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0b1118] ring-2 ring-cyan-300/60">
-                <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-cyan-300" strokeWidth="2.2" strokeLinecap="round">
-                  <path d="M8.5 8.5a5 5 0 0 1 0 7" />
-                  <path d="M12 6a8.5 8.5 0 0 1 0 12" />
-                  <path d="M15.5 3.5a12 12 0 0 1 0 17" />
-                </svg>
-              </div>
-              <span className="absolute inset-x-2 bottom-1 h-0.5 rounded-full bg-slate-500/40" />
-              {/* Contact rings radiate from the chip */}
-              <AnimatePresence>
-                {phase === "contact" &&
-                  [0, 0.12, 0.24].map((delay) => (
-                    <motion.span
-                      key={`${contactId}-${delay}`}
-                      className="pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan-300"
-                      initial={{ scale: 0.3, opacity: 1 }}
-                      animate={{ scale: 4.5, opacity: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ delay, duration: 0.9, ease: "easeOut" }}
-                    />
-                  ))}
-              </AnimatePresence>
+      <div role="button" tabIndex={0} onClick={tap} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") tap(e as unknown as React.MouseEvent); }}
+        aria-label={`Tap your phone to the Tally tag to log ${BOTTLE_OZ} ounces`}
+        className="relative mt-2 w-full flex-1 cursor-pointer touch-manipulation outline-none">
+        {/* Bottle with the Tally tag */}
+        <div className="absolute bottom-[6%] right-[4%] flex flex-col items-center">
+          <div className="h-7 w-14 rounded-t-lg rounded-b-sm bg-gradient-to-b from-slate-200 to-slate-400" />
+          <div className="relative -mt-0.5 h-[150px] w-[78px] overflow-hidden rounded-b-[26px] rounded-t-[16px] border-[3px] border-white/35 bg-white/[0.05]">
+            <Liquid level={oz / GOAL_OZ} colorFrom={done ? "#6ee7b7" : "#67e8f9"} colorTo={done ? "#059669" : "#0e7490"} />
+            <div className="absolute left-1/2 top-6 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full bg-[#0b1118] ring-2 ring-cyan-300/70">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-cyan-300" strokeWidth="2.2" strokeLinecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7" /><path d="M12 6a8.5 8.5 0 0 1 0 12" /><path d="M15.5 3.5a12 12 0 0 1 0 17" /></svg>
             </div>
-            <motion.div
-              className="relative -mt-0.5 h-[220px] w-[120px] overflow-hidden rounded-b-[34px] rounded-t-[20px] border-[3px] border-white/35 bg-white/[0.05] backdrop-blur"
-              animate={
-                done
-                  ? { borderColor: "rgba(110,231,183,0.9)", boxShadow: "0 0 70px rgba(110,231,183,0.55)" }
-                  : { boxShadow: `0 0 ${20 + oz / 2}px rgba(34,211,238,${0.15 + oz / 300})` }
-              }
-            >
-              <Liquid
-                level={oz / GOAL_OZ}
-                colorFrom={done ? "#6ee7b7" : "#67e8f9"}
-                colorTo={done ? "#059669" : "#0e7490"}
-              />
-              {oz > 0 && <Bubbles count={8} seed={oz} />}
-              <div className="absolute inset-y-4 left-3 w-2 rounded-full bg-white/20" />
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <motion.span
-                  key={oz}
-                  initial={{ scale: 1.5 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: "spring", stiffness: 300, damping: 12 }}
-                  className={`${display} text-4xl font-extrabold tabular-nums text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]`}
-                >
-                  {oz}
-                </motion.span>
-                <span className="text-xs font-bold text-white/80">/ {GOAL_OZ} oz</span>
-              </div>
-            </motion.div>
+            <AnimatePresence>
+              {phase === "logged" && [0, 0.12, 0.24].map((d) => (
+                <motion.span key={`${oz}-${d}`} className="pointer-events-none absolute left-1/2 top-[42px] h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan-300"
+                  initial={{ scale: 0.4, opacity: 1 }} animate={{ scale: 4, opacity: 0 }} exit={{ opacity: 0 }} transition={{ delay: d, duration: 0.9 }} />
+              ))}
+            </AnimatePresence>
           </div>
-
-          {/* Phone: its top edge (where the NFC antenna lives) meets the cap */}
-          <motion.div
-            className="absolute left-[100px] top-[66px] z-20 h-[190px] w-[96px] origin-top-left"
-            initial={phoneAway}
-            animate={phase === "moving" || phase === "contact" ? phoneTouch : phoneAway}
-            transition={
-              phase === "moving"
-                ? { type: "spring", stiffness: 260, damping: 20 }
-                : { type: "spring", stiffness: 140, damping: 18 }
-            }
-            onAnimationComplete={() => {
-              if (phase === "moving") onPhoneArrived();
-              if (phase === "leaving") setPhase("idle");
-            }}
-          >
-            <motion.div
-              className="h-full w-full rounded-[22px] border-[3px] border-slate-500 bg-[#0b1118] p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.6)]"
-              animate={phase === "idle" && !done ? { y: [0, -6, 0] } : { y: 0 }}
-              transition={{ duration: 2, repeat: phase === "idle" && !done ? Infinity : 0, ease: "easeInOut" }}
-            >
-              <div className="relative flex h-full w-full flex-col items-center overflow-hidden rounded-[16px] bg-gradient-to-b from-[#14202c] to-[#0a1016]">
-                <div className="mt-1.5 h-2.5 w-9 rounded-full bg-black" />
-                <AnimatePresence>
-                  {phase === "contact" || (phase === "leaving" && oz > 0) ? (
-                    <motion.div
-                      key={`logged-${contactId}`}
-                      initial={{ opacity: 0, scale: 0.6, y: 10 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ type: "spring", stiffness: 500, damping: 24 }}
-                      className="absolute inset-x-0 bottom-0 top-5 flex flex-col items-center justify-center px-1"
-                    >
-                      <Moji name="check" size={32} />
-                      <span className={`${display} mt-1.5 text-lg font-extrabold leading-none text-white`}>+{BOTTLE_OZ} oz</span>
-                      <span className="mt-1 whitespace-nowrap text-[9px] font-semibold uppercase tracking-wider text-white/50">Total {oz} oz</span>
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="ready"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0, transition: { duration: 0.08 } }}
-                      className="absolute inset-x-0 bottom-0 top-5 flex flex-col items-center justify-center px-1"
-                    >
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-200 to-cyan-500">
-                        <svg viewBox="0 0 24 32" className="h-3.5 w-3 fill-[#04131a]">
-                          <path d="M12 0C9 6 2 14 2 21a10 10 0 0 0 20 0C22 14 15 6 12 0Z" />
-                        </svg>
-                      </span>
-                      <span className="mt-2 text-[10px] font-semibold leading-tight text-white/80">
-                        {done ? "Goal hit" : "Ready to scan"}
-                      </span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </motion.div>
-          </motion.div>
-
-          {done && <Burst key="goal" count={70} spread={300} seed={42} />}
+          <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/50">Tally tag</span>
         </div>
-      </button>
 
-      <div className="w-full pb-6 pt-2">
+        {/* The real app, on a phone that moves to the tag */}
+        <motion.div className="absolute inset-y-0 left-0 w-[68%] origin-bottom-left"
+          animate={phase === "moving" || phase === "logged" ? { x: "9%", y: "3%", rotate: 7 } : { x: 0, y: 0, rotate: 0 }}
+          transition={phase === "moving" ? { type: "spring", stiffness: 220, damping: 20 } : { type: "spring", stiffness: 140, damping: 18 }}
+          onAnimationComplete={() => { if (phase === "moving") arrived(); if (phase === "leaving") setPhase("idle"); }}>
+          <PhoneScreen tabs={phase !== "logged"}>
+            {phase === "logged" ? <NfcLoggedScreen amount={BOTTLE_OZ} oz={oz} goal={GOAL_OZ} /> : <TodayScreen oz={oz} goal={GOAL_OZ} bottle={BOTTLE_OZ} streak={4} avg={92} expectedFrac={0.55} />}
+          </PhoneScreen>
+        </motion.div>
+        {done && <Burst key="goal" count={70} spread={300} seed={42} />}
+      </div>
+
+      <div className="w-full pb-5 pt-2">
         <AnimatePresence mode="wait">
           {done ? (
-            <motion.button
-              key="next"
-              type="button"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={(event) => {
-                event.stopPropagation();
-                onNext();
-              }}
-              className="w-full rounded-2xl bg-white py-4 text-lg font-extrabold text-[#04131a] shadow-[0_15px_50px_rgba(255,255,255,0.25)]"
-            >
+            <motion.button key="next" type="button" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} whileTap={{ scale: 0.96 }}
+              onClick={(event) => { event.stopPropagation(); onNext(); }}
+              className="w-full rounded-2xl bg-white py-4 text-lg font-extrabold text-[#04131a] shadow-[0_15px_50px_rgba(255,255,255,0.25)]">
               Keep going
             </motion.button>
           ) : (
             <motion.p key="hint" exit={{ opacity: 0 }} className="text-sm text-white/60">
-              A Tally chip on your bottle cap. Every refill is one tap of your phone.
+              Each tap logs one full bottle, sized to your bottle. That&apos;s the real tap screen.
             </motion.p>
           )}
         </AnimatePresence>
@@ -793,217 +669,93 @@ export function TapTheCap({ onDone, onNext }: SceneProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 6. Progress: trends and achievements                               */
+/* 6. Progress: the real Today screen, streaks and weekly trend        */
 /* ------------------------------------------------------------------ */
 
 const WEEK = [
-  { day: "M", oz: 62 },
-  { day: "T", oz: 78 },
-  { day: "W", oz: 96 },
-  { day: "T", oz: 104 },
-  { day: "F", oz: 106 },
-  { day: "S", oz: 112 },
-  { day: "S", oz: 120 },
-];
-
-const BADGES = [
-  { title: "First log", from: "from-sky-300", to: "to-blue-500", moji: "drop" as MojiName },
-  { title: "First goal day", from: "from-amber-200", to: "to-orange-500", moji: "star" as MojiName },
-  { title: "1000 oz club", from: "from-fuchsia-300", to: "to-purple-600", moji: "bottle" as MojiName },
-  { title: "Above and beyond", from: "from-emerald-200", to: "to-teal-500", moji: "trophy" as MojiName },
+  { d: "T", oz: 62 }, { d: "W", oz: 78 }, { d: "T", oz: 96 }, { d: "F", oz: 104 }, { d: "S", oz: 106 }, { d: "S", oz: 112 }, { d: "M", oz: 100 },
 ];
 
 export function Progress() {
-  const chartMax = 130;
-  const goalPct = (GOAL_OZ / chartMax) * 100;
-
   useEffect(() => {
-    const timers = BADGES.map((_, index) =>
-      window.setTimeout(() => haptic(14), 2600 + index * 450),
-    );
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
+    const timers = WEEK.map((w, i) => window.setTimeout(() => sfx(w.oz >= GOAL_OZ ? "pop" : "tick"), 500 + i * 120));
+    return () => timers.forEach(clearTimeout);
   }, []);
-
   return (
-    <div className="relative flex h-full flex-col justify-center px-7">
+    <div className="relative flex h-full flex-col px-6 pt-6">
       <Eyebrow>Watch it add up</Eyebrow>
-      <h2 className={`${display} mt-3 text-[11vw] font-extrabold leading-[0.95] tracking-[-0.04em] text-white sm:text-6xl`}>
-        <KineticLine text="See the trend. Earn the badges." delay={0.1} stagger={0.07} />
+      <h2 className={`${display} mt-2 text-[10vw] font-extrabold leading-[0.95] tracking-[-0.04em] text-white sm:text-5xl`}>
+        <KineticLine text="Your pace, streak and week." delay={0.1} stagger={0.07} />
       </h2>
-
-      {/* Weekly trend */}
-      <motion.div
-        className="mt-6 rounded-3xl border border-white/10 bg-white/[0.05] p-4 backdrop-blur"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4, type: "spring" }}
-      >
-        <div className="flex items-baseline justify-between">
-          <span className="text-sm font-semibold text-white/80">This week</span>
-          <motion.span
-            className="rounded-full bg-amber-300/15 px-2.5 py-1 text-xs font-bold text-amber-200"
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 2.1, type: "spring", stiffness: 400 }}
-          >
-            <CountUp to={4} delay={2.1} duration={0.6} />-day goal streak
-          </motion.span>
-        </div>
-        <div className="relative mt-4 h-32">
-          <motion.div
-            className="absolute inset-x-0 border-t-2 border-dashed border-white/30"
-            style={{ bottom: `${goalPct}%` }}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={{ delay: 0.6, duration: 0.6 }}
-          >
-            <span className="absolute -top-5 left-0 text-[10px] font-semibold uppercase tracking-wider text-white/50">
-              Goal {GOAL_OZ} oz
-            </span>
-          </motion.div>
-          <div className="absolute inset-0 flex items-end gap-2">
-            {WEEK.map((entry, index) => {
-              const hit = entry.oz >= GOAL_OZ;
-              return (
-                <div key={index} className="flex h-full flex-1 flex-col justify-end">
-                  <motion.div
-                    className={`w-full rounded-t-lg bg-gradient-to-t ${hit ? "from-emerald-500 to-emerald-300 shadow-[0_0_20px_rgba(110,231,183,0.5)]" : "from-cyan-600 to-cyan-300"}`}
-                    initial={{ height: 0 }}
-                    animate={{ height: `${(entry.oz / chartMax) * 100}%` }}
-                    transition={{ delay: 0.8 + index * 0.13, type: "spring", stiffness: 120, damping: 15 }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        <div className="mt-2 flex gap-2">
-          {WEEK.map((entry, index) => (
-            <span key={index} className="flex-1 text-center text-[11px] font-semibold text-white/50">
-              {entry.day}
-            </span>
-          ))}
-        </div>
-        <motion.p
-          className="mt-3 text-sm text-white/70"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.9 }}
-        >
-          Up <span className="font-bold text-emerald-300">+58 oz</span> a day since Monday
-        </motion.p>
-      </motion.div>
-
-      {/* Achievements */}
-      <div className="mt-4 grid grid-cols-4 gap-2">
-        {BADGES.map((badge, index) => (
-          <motion.div
-            key={badge.title}
-            className="relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] px-1.5 py-3"
-            initial={{ opacity: 0.35, scale: 0.92, filter: "grayscale(1)" }}
-            animate={{ opacity: 1, scale: [0.92, 1.08, 1], filter: "grayscale(0)" }}
-            transition={{ delay: 2.6 + index * 0.45, duration: 0.5 }}
-          >
-            <motion.span
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]"
-              initial={{ rotate: -25 }}
-              animate={{ rotate: 0 }}
-              transition={{ delay: 2.6 + index * 0.45, type: "spring", stiffness: 300 }}
-            >
-              <Moji name={badge.moji} size={34} />
-            </motion.span>
-            <span className="text-center text-[11px] font-bold leading-tight text-white">{badge.title}</span>
-            {/* Shine sweep on unlock */}
-            <motion.span
-              className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent"
-              initial={{ x: "-150%" }}
-              animate={{ x: "350%" }}
-              transition={{ delay: 2.75 + index * 0.45, duration: 0.8 }}
-            />
-          </motion.div>
-        ))}
+      <p className="mt-2 text-[15px] text-white/65">The ring marks where you should be by now, so you always know if you&apos;re on pace.</p>
+      <div className="relative mt-3 flex-1 pb-4">
+        <PhoneScreen><TodayScreen oz={GOAL_OZ} goal={GOAL_OZ} streak={4} avg={94} expectedFrac={0.7} showWeek week={WEEK} /></PhoneScreen>
       </div>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 7. Crew: climb the leaderboard                                     */
+/* 7. Crew: the real leaderboard                                       */
 /* ------------------------------------------------------------------ */
 
 export function Crew() {
   const [climbed, setClimbed] = useState(false);
-
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setClimbed(true);
-      haptic([15, 40, 15]);
-    }, 1800);
-    return () => window.clearTimeout(timer);
+    const t = window.setTimeout(() => { setClimbed(true); feedback("pop", [15, 40, 15]); }, 1800);
+    return () => window.clearTimeout(t);
   }, []);
-
-  const friends = useMemo(
-    () => [
-      { name: "Sam", oz: 548, color: "from-amber-300 to-orange-500" },
-      { name: "Priya", oz: 497, color: "from-fuchsia-300 to-purple-500" },
-      { name: "Marcus", oz: 455, color: "from-lime-300 to-green-500" },
-    ],
-    [],
-  );
-  const youOz = climbed ? 612 : 410;
-  const rows = [...friends, { name: "You", oz: youOz, color: "from-cyan-200 to-cyan-500", you: true }].sort(
-    (a, b) => b.oz - a.oz,
-  );
-
+  const rows: BoardRow[] = useMemo(() => {
+    const base: BoardRow[] = [
+      { id: "s", name: "Sam Carter", username: "samc", oz: 96, pct: 96 },
+      { id: "p", name: "Priya Shah", username: "priya", oz: 88, pct: 88 },
+      { id: "m", name: "Marcus Lee", username: "marcus", oz: 74, pct: 74 },
+      { id: "y", name: "Alex Rivera", username: "alex", oz: climbed ? 104 : 62, pct: climbed ? 104 : 62, me: true },
+    ];
+    return base.sort((a, b) => b.pct - a.pct);
+  }, [climbed]);
   return (
-    <div className="relative flex h-full flex-col justify-center px-7">
+    <div className="relative flex h-full flex-col px-6 pt-6">
       <Eyebrow>Better together</Eyebrow>
-      <h2 className={`${display} mt-3 text-[11vw] font-extrabold leading-[0.95] tracking-[-0.04em] text-white sm:text-6xl`}>
+      <h2 className={`${display} mt-2 text-[10vw] font-extrabold leading-[0.95] tracking-[-0.04em] text-white sm:text-5xl`}>
         <KineticLine text="Bring your crew. Then beat them." delay={0.1} stagger={0.07} />
       </h2>
-
-      <div className="mt-8 grid gap-2.5">
-        {rows.map((row, index) => (
-          <motion.div
-            key={row.name}
-            layout
-            transition={{ type: "spring", stiffness: 260, damping: 26 }}
-            className={`flex items-center gap-3 rounded-2xl border p-3 ${
-              "you" in row
-                ? "border-cyan-300/60 bg-cyan-300/10 shadow-[0_0_40px_rgba(103,232,249,0.25)]"
-                : "border-white/10 bg-white/[0.04]"
-            }`}
-          >
-            <span className={`${display} w-6 text-center text-xl font-extrabold text-white/80`}>{index + 1}</span>
-            <span className={`flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br ${row.color} text-sm font-black text-black/70`}>
-              {row.name[0]}
-            </span>
-            <span className={`flex-1 font-semibold ${"you" in row ? "text-white" : "text-white/75"}`}>{row.name}</span>
-            <span className="tabular-nums text-white/90">
-              {"you" in row ? <CountUp key={youOz} to={youOz} duration={0.9} /> : row.oz} oz
-            </span>
-            {"you" in row && climbed && (
-              <motion.span
-                initial={{ scale: 0, rotate: -20 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ delay: 0.5, type: "spring", stiffness: 400 }}
-                className="rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black"
-              >
-                #1
-              </motion.span>
-            )}
-          </motion.div>
-        ))}
+      <p className="mt-2 text-[15px] text-white/65">Leaderboards, groups, challenges and nudges when a friend falls behind.</p>
+      <div className="relative mt-3 flex-1 pb-4">
+        <PhoneScreen activeTab="Crew"><CrewScreen rows={rows} /></PhoneScreen>
       </div>
+    </div>
+  );
+}
 
-      <motion.p
-        className="mt-6 text-lg text-white/70"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 2.6 }}
-      >
-        Weekly leaderboards, streaks, achievements, and a daily pace built around when you wake up and go to bed.
-      </motion.p>
+/* ------------------------------------------------------------------ */
+/* Coach: the real chat screen                                         */
+/* ------------------------------------------------------------------ */
+
+const CHAT: ChatLine[] = [
+  { role: "user", content: "When do I usually fall behind?" },
+  { role: "assistant", content: "Afternoons. You average 18 oz between noon and 4 PM, about half your morning pace. A bottle at 1 PM would keep you on track." },
+];
+
+export function Coach() {
+  const [shown, setShown] = useState(0);
+  const [thinking, setThinking] = useState(false);
+  useEffect(() => {
+    const t1 = window.setTimeout(() => { setShown(1); sfx("pop"); }, 700);
+    const t2 = window.setTimeout(() => setThinking(true), 1300);
+    const t3 = window.setTimeout(() => { setThinking(false); setShown(2); feedback("drop", 14); }, 2800);
+    return () => [t1, t2, t3].forEach(clearTimeout);
+  }, []);
+  return (
+    <div className="relative flex h-full flex-col px-6 pt-6">
+      <Eyebrow>Your coach</Eyebrow>
+      <h2 className={`${display} mt-2 text-[10vw] font-extrabold leading-[0.95] tracking-[-0.04em] text-white sm:text-5xl`}>
+        <KineticLine text="It learns your habits." delay={0.1} stagger={0.07} />
+      </h2>
+      <p className="mt-2 text-[15px] text-white/65">Ask anything. Your goal adapts to workouts, sauna, sleep, heat and coffee.</p>
+      <div className="relative mt-3 flex-1 pb-4">
+        <PhoneScreen activeTab="Profile"><CoachScreen lines={CHAT.slice(0, shown)} thinking={thinking} /></PhoneScreen>
+      </div>
     </div>
   );
 }
@@ -1012,12 +764,9 @@ export function Crew() {
 /* 8. Finale                                                          */
 /* ------------------------------------------------------------------ */
 
-export function Finale({ data, onFinish }: SceneProps) {
-  const toGo = Math.max(GOAL_OZ - data.ozToday, 0);
-  const line =
-    toGo === 0
-      ? "You already crushed today. Let's make it every day."
-      : `You're ${toGo} oz from a 100 oz day. Let's go get it.`;
+export function Finale({ onFinish }: SceneProps) {
+  useEffect(() => { sfx("success"); }, []);
+  const line = "Your first 100 oz day starts now. Let's go get it.";
 
   return (
     <div className="relative flex h-full flex-col items-center justify-center px-7 text-center">

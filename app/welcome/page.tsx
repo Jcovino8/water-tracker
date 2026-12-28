@@ -5,19 +5,22 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { Aurora, display } from "@/components/onboarding/fx";
 import {
-  BrainFog,
   ColdOpen,
   Crew,
+  Coach,
   Progress,
   Finale,
   NotificationHell,
-  PourCheck,
   Reality,
+  Shortfall,
+  Effects,
+  Benefits,
   TapTheCap,
   type OnboardingData,
   type SceneProps,
 } from "@/components/onboarding/scenes";
 import { ONBOARDING_SEEN_KEY } from "@/lib/onboarding";
+import { haptic, setSoundEnabled, sfx, soundEnabled } from "@/lib/feedback";
 
 type Scene = {
   id: string;
@@ -29,12 +32,14 @@ type Scene = {
 
 const SCENES: Scene[] = [
   { id: "cold-open", Component: ColdOpen, duration: 5.5, aurora: ["#0e7490", "#1e3a8a", "#155e75"] },
-  { id: "pour", Component: PourCheck, aurora: ["#0891b2", "#1d4ed8", "#0f766e"] },
-  { id: "reality", Component: Reality, duration: 7.5, aurora: ["#9f1239", "#0e7490", "#4c1d95"] },
-  { id: "fog", Component: BrainFog, aurora: ["#7f1d1d", "#4c1d95", "#1e293b"] },
+  { id: "shortfall", Component: Shortfall, duration: 6.5, aurora: ["#9f1239", "#1e3a8a", "#155e75"] },
+  { id: "reality", Component: Reality, duration: 6.5, aurora: ["#9f1239", "#0e7490", "#4c1d95"] },
+  { id: "effects", Component: Effects, duration: 8.5, aurora: ["#7f1d1d", "#4c1d95", "#1e293b"] },
+  { id: "benefits", Component: Benefits, duration: 8.5, aurora: ["#047857", "#0e7490", "#1d4ed8"] },
   { id: "nags", Component: NotificationHell, aurora: ["#9a3412", "#831843", "#1e293b"] },
   { id: "cap", Component: TapTheCap, aurora: ["#0891b2", "#0d9488", "#1d4ed8"] },
   { id: "progress", Component: Progress, duration: 8, aurora: ["#047857", "#7e22ce", "#0e7490"] },
+  { id: "coach", Component: Coach, duration: 7.5, aurora: ["#0e7490", "#7e22ce", "#1d4ed8"] },
   { id: "crew", Component: Crew, duration: 7, aurora: ["#a16207", "#7e22ce", "#0e7490"] },
   { id: "finale", Component: Finale, aurora: ["#06b6d4", "#10b981", "#3b82f6"] },
 ];
@@ -54,6 +59,15 @@ export default function WelcomePage() {
   const [direction, setDirection] = useState(1);
   const [ready, setReady] = useState<Record<string, boolean>>({});
   const [data, setData] = useState<OnboardingData>({ ozToday: 0 });
+  const [sound, setSound] = useState(true);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preference after mount
+  useEffect(() => { setSound(soundEnabled()); }, []);
+  // Soft swipe sound on every scene change (after the first user gesture unlocks audio).
+  const firstScene = useRef(true);
+  useEffect(() => {
+    if (firstScene.current) { firstScene.current = false; return; }
+    sfx("whoosh");
+  }, [index]);
   const progress = useMotionValue(0);
   const controlsRef = useRef<ReturnType<typeof animate> | null>(null);
   const holdTimer = useRef<number | null>(null);
@@ -100,8 +114,7 @@ export default function WelcomePage() {
   const markReady = useCallback(() => {
     setReady((current) => ({ ...current, [scene.id]: true }));
     if (scene.duration === undefined) animate(progress, 1, { duration: 0.5 });
-    if (scene.id === "pour") go(1);
-  }, [scene.id, scene.duration, progress, go]);
+  }, [scene.id, scene.duration, progress]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -138,6 +151,7 @@ export default function WelcomePage() {
     if (held.current) return;
     if (scene.duration === undefined) return; // Interactive scenes own their taps.
     const ratio = event.clientX / window.innerWidth;
+    haptic(8); // tap-to-advance tick (vibrates on iPhone too)
     if (ratio < 0.3) go(-1);
     else next();
   }
@@ -187,6 +201,23 @@ export default function WelcomePage() {
                 <span className={`${display} text-lg font-extrabold tracking-tight`}>tally</span>
               </div>
               <div className="flex items-center gap-4 text-sm font-semibold text-white/60">
+                <button
+                  type="button"
+                  aria-label={sound ? "Mute sounds" : "Turn sounds on"}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    const next = !sound;
+                    setSoundEnabled(next);
+                    setSound(next);
+                    if (next) sfx("pop");
+                  }}
+                  className="grid h-8 w-8 place-items-center rounded-full bg-white/10 hover:text-white"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M11 5 6 9H3v6h3l5 4V5z" />
+                    {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
+                  </svg>
+                </button>
                 {index > 0 && !isLast && scene.duration === undefined && (
                   <button
                     type="button"

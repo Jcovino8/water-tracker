@@ -1,14 +1,16 @@
 "use client";
 
+import { haptic as hapticOnly, sfx } from "@/lib/feedback";
+
 import { motion } from "motion/react";
 import { useMemo, type ReactNode } from "react";
 
 export const display = "font-[family-name:var(--font-display)]";
 
+/** Onboarding taps: vibration (iPhone too) plus a soft tick sound. */
 export function haptic(pattern: number | number[] = 20) {
-  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-    navigator.vibrate?.(pattern);
-  }
+  hapticOnly(pattern);
+  sfx("tick");
 }
 
 /** Deterministic pseudo-random so server and client render the same particles. */

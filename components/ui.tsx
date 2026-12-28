@@ -1,5 +1,6 @@
 "use client";
 
+import { haptic as hapticImpl } from "@/lib/feedback";
 import { AnimatePresence, motion } from "motion/react";
 import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, useEffect, useId, useState } from "react";
 import { initials } from "@/lib/tally";
@@ -309,6 +310,7 @@ export function Toaster() {
   );
 }
 
-export function haptic(ms = 12) {
-  if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(ms);
+/** In-app haptic (works on iPhone too via the system switch tick). */
+export function haptic(ms: number | number[] = 12) {
+  hapticImpl(ms);
 }
