@@ -10,6 +10,7 @@ import {
 import { useSession } from "@/components/app-shell";
 import { LevelCard, useLevelUp } from "@/components/level";
 import { computeLevel } from "@/lib/levels";
+import { AchievementShowcase } from "@/components/achievement-badge";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { Moji } from "@/components/tallymoji";
@@ -46,7 +47,6 @@ export default function ProfilePage() {
     return <div className="space-y-4 pt-16">{error && <Notice>{error}</Notice>}<Skeleton className="h-28" /><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
   }
 
-  const unlocked = achievements?.filter((a) => a.unlocked).length ?? 0;
   const since = new Date(profile.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 
   return (
@@ -67,6 +67,7 @@ export default function ProfilePage() {
       </section>
       {profile.bio && <p className="mt-4 text-[15px] text-ink-2">{profile.bio}</p>}
       {level && <LevelCard info={level} />}
+      {achievements && <AchievementShowcase list={achievements} />}
 
       <Card className="mt-5 grid grid-cols-3 divide-x divide-line py-4">
         {[
@@ -89,7 +90,6 @@ export default function ProfilePage() {
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
         <ListRow icon="trends" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
         <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} href="/level" />
-        <ListRow icon="trophy" title="Achievements" value={`${unlocked}/${achievements?.length ?? 0}`} href="/achievements" />
       </ListGroup>
 
       <SectionHeader title="Account" />
