@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "@/lib/feedback";
 import { Burst, SourceLink } from "./fx";
-import { CoachScreen, CrewScreen, GoalScreen, GroupScreen, LevelScreen, LogScreen, PhoneScreen, TodayScreen, type BoardRow } from "./app-preview";
+import { CoachScreen, CrewScreen, GoalScreen, PhoneScreen, TodayScreen, type BoardRow } from "./app-preview";
 import { BEAT, LOGO_BEAT } from "@/lib/hype-music";
 import { FathomMark } from "@/components/fathom-logo";
 
@@ -85,79 +85,91 @@ const Center = ({ children, className = "" }: { children: ReactNode; className?:
 
 /* ---------------------------------------------------------------- Act 1: the problem */
 
-function Open({ b }: ShotProps) {
+function Prevalence({ b }: ShotProps) {
   return (
     <Center>
-      <Slam on={b >= 0} from="up" className={`${H3} text-ink-2`}>Your body is</Slam>
-      <Slam on={b >= 1.5} className={`${hype} text-[clamp(110px,40vw,260px)] text-hydro`}><Echo text="60%" /></Slam>
-      <Slam on={b >= 3} from="down" className={`${H2} text-ink`}>water.</Slam>
-      <Cite href="https://www.usgs.gov/special-topics/water-science-school/science/water-you-water-and-human-body">USGS Water Science School</Cite>
+      <Slam on={b >= 0} className={`${hype} text-[clamp(120px,44vw,280px)] text-ink`}><Echo text="1 in 3" /></Slam>
+      <Slam on={b >= 1.5} from="right" className={`${H2} text-hydro`}>adults</Slam>
+      <Slam on={b >= 2.5} from="left" className={`${H3} text-ink`}>live underhydrated.</Slam>
+      <Cite href="https://pubmed.ncbi.nlm.nih.gov/27401419/">NHANES, Ann Fam Med 2016</Cite>
     </Center>
   );
 }
 
-function Empty({ b }: ShotProps) {
+const LINKED = ["Heart disease.", "Kidney disease.", "Stroke.", "Diabetes.", "Dementia."];
+function LongTerm({ b }: ShotProps) {
+  const i = Math.floor(b - 1);
   return (
     <Center>
-      <Slam on={b >= 0} from="left" className={`${H3} text-ink-2`}>So why are you</Slam>
-      <Slam on={b >= 1.5} from="right" className={`${H1} text-ink`}>running</Slam>
-      <Slam on={b >= 2.5} from="left" className={`${H1} text-ink`}>on</Slam>
-      <Slam on={b >= 3.5} className={`${H1} text-[#c85660]`}><motion.span className="inline-block" animate={b >= 3.5 ? { x: [0, -8, 8, -5, 5, 0] } : {}} transition={{ duration: 0.35 }}>empty?</motion.span></Slam>
-      <div className="absolute bottom-16 left-1/2 h-3 w-40 -translate-x-1/2 overflow-hidden rounded-full bg-ink/10">
-        <motion.div className="h-full rounded-full bg-[#d9727a]" initial={{ width: "90%" }} animate={{ width: b >= 3.5 ? "6%" : `${90 - Math.max(0, b) * 20}%` }} transition={{ duration: 0.4 }} />
+      <Slam on={b >= 0} from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Over time, it&apos;s linked to</Slam>
+      <div className="mt-4 h-[clamp(70px,22vw,150px)]">
+        <AnimatePresence mode="popLayout">
+          {i >= 0 && i < LINKED.length && (
+            <motion.div key={LINKED[i]} className={`${H2} ${i % 2 ? "text-[#c85660]" : "text-ink"}`}
+              initial={slamIn[i % 2 ? "right" : "left"]} animate={{ scale: 1, x: 0, y: 0, skewX: 0, opacity: 1, filter: "blur(0px)" }}
+              exit={{ opacity: 0, scale: 0.7, filter: "blur(8px)", transition: { duration: 0.12 } }} transition={spring}>
+              {LINKED[i]}
+            </motion.div>
+          )}
+          {i >= LINKED.length && (
+            <motion.div key="risk" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring}>
+              <p className={`${H2} text-[#c85660]`}>+39% risk</p>
+              <p className={`${hype} text-[clamp(24px,7vw,46px)] text-ink`}>of chronic disease</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
+      <Cite href="https://beta.nih.gov/news-and-media/news/good-hydration-linked-healthy-aging">NIH, eBioMedicine 2023</Cite>
     </Center>
   );
 }
 
-function SevenTen({ b }: ShotProps) {
+/** Must read in a glance: two short lines. */
+function TwoPercent({ b }: ShotProps) {
   return (
     <Center>
-      <Slam on={b >= 0} className={`${hype} text-[clamp(120px,44vw,280px)] text-ink`}>
-        <Echo text="7/10" />
-      </Slam>
-      <Slam on={b >= 1} from="right" className={`${H2} text-warn`}>Americans</Slam>
-      <Slam on={b >= 2} from="left" className={`${H3} text-ink`}>don&apos;t drink enough.</Slam>
-      <Cite href="https://europepmc.org/article/MED/42921277">Current Developments in Nutrition, 2026</Cite>
-    </Center>
-  );
-}
-
-const SYMPTOMS: { word: string; color: string; from: Dir }[] = [
-  { word: "Tired.", color: "text-ink", from: "zoom" },
-  { word: "Foggy.", color: "text-[#c85660]", from: "left" },
-  { word: "Headaches.", color: "text-ink", from: "right" },
-  { word: "Moody.", color: "text-warn", from: "up" },
-  { word: "Weaker.", color: "text-ink", from: "down" },
-  { word: "Slower.", color: "text-[#c85660]", from: "zoom" },
-];
-function Symptoms({ b }: ShotProps) {
-  const i = Math.floor(b);
-  const s = SYMPTOMS[Math.min(i, SYMPTOMS.length - 1)];
-  return (
-    <Center>
-      <AnimatePresence mode="popLayout">
-        {i < SYMPTOMS.length ? (
-          <motion.div key={s.word} className={`${H1} ${s.color}`} initial={slamIn[s.from]} animate={{ scale: 1, x: 0, y: 0, skewX: 0, opacity: 1, filter: "blur(0px)" }}
-            exit={{ opacity: 0, scale: 0.7, filter: "blur(8px)", transition: { duration: 0.12 } }} transition={spring}>
-            {s.word}
-          </motion.div>
-        ) : (
-          <motion.div key="two" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring}>
-            <p className={`${H3} text-ink-2`}>Lose just 2% of</p>
-            <p className={`${H3} text-ink-2`}>your body&apos;s water</p>
-            <p className={`${H2} mt-2 text-[#c85660]`}>and you feel all of it.</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Slam on={b >= 0} from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Just 2% low on water</Slam>
+      <Slam on={b >= 1} className={`${H1} text-[#c85660]`}>= tired</Slam>
+      <Slam on={b >= 2} from="right" className={`${H1} text-ink`}>&amp; foggy.</Slam>
       <Cite href="https://pubmed.ncbi.nlm.nih.gov/22190027/">Armstrong et al., J Nutr</Cite>
+    </Center>
+  );
+}
+
+function NoWay({ b }: ShotProps) {
+  return (
+    <Center>
+      <Slam on={b >= 0} from="left" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Yet there&apos;s no easy way</Slam>
+      <Slam on={b >= 1.5} from="right" className={`${H2} text-ink`}>to know how much</Slam>
+      <Slam on={b >= 3} className={`${H2} text-hydro`}>you drank today.</Slam>
+      <motion.div className={`${hype} mt-6 text-[clamp(80px,26vw,170px)] text-ink/15`} animate={b >= 3 ? { rotate: [0, -8, 8, 0] } : {}} transition={{ duration: 0.5 }}>? oz</motion.div>
+    </Center>
+  );
+}
+
+const TYPE_STEPS = ["Open app", "Pick a cup", "Type 12 oz", "Save", "Repeat ×8"];
+function TypeEverything({ b }: ShotProps) {
+  const shown = Math.min(TYPE_STEPS.length, Math.max(0, Math.floor(b * 1.5) + 1));
+  const quit = b >= 4;
+  return (
+    <Center>
+      <Slam on={b >= 0} from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Tracking apps make you</Slam>
+      <div className="mt-4 flex w-full max-w-xs flex-col gap-2">
+        {TYPE_STEPS.map((t, i) => (
+          <motion.div key={t} className="flex items-center gap-3 rounded-[16px] bg-white/65 px-4 py-2.5 text-left text-[16px] font-semibold text-ink shadow-[0_6px_20px_rgba(35,38,58,0.06)] backdrop-blur"
+            initial={{ x: i % 2 ? 120 : -120, opacity: 0 }} animate={quit ? { y: 40, opacity: 0.25, filter: "blur(2px)" } : i < shown ? { x: 0, opacity: 1 } : { x: i % 2 ? 120 : -120, opacity: 0 }} transition={spring}>
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-ink/10 text-[12px]">{i + 1}</span>{t}
+          </motion.div>
+        ))}
+      </div>
+      <Slam on={quit} className={`${H2} absolute bottom-[14vh] text-[#c85660]`}>Every. Single. Sip.</Slam>
     </Center>
   );
 }
 
 const NAGS = ["💧 Drink water!", "Reminder: hydrate", "Did you drink yet?", "Time for water 💦", "You missed a log", "DRINK WATER"];
 function Nags({ b }: ShotProps) {
-  const ignored = b >= 7;
+  const ignored = b >= 4.5;
   return (
     <Center className="justify-start pt-[10vh]">
       <div className="relative h-[52vh] w-full max-w-xs">
@@ -167,14 +179,14 @@ function Nags({ b }: ShotProps) {
             initial={{ y: -300, opacity: 0, rotate: 0 }}
             animate={ignored
               ? { x: i % 2 ? 500 : -500, y: 200, rotate: i % 2 ? 40 : -40, opacity: 0 }
-              : b >= i ? { y: 0, opacity: 1, rotate: (i % 2 ? 1 : -1) * (2 + i) } : { y: -300, opacity: 0 }}
+              : b >= i * 0.7 ? { y: 0, opacity: 1, rotate: (i % 2 ? 1 : -1) * (2 + i) } : { y: -300, opacity: 0 }}
             transition={ignored ? { duration: 0.45, delay: i * 0.03, ease: [0.5, 0, 0.9, 0.5] } : spring}>
             <div className="flex items-center gap-2"><span className="h-5 w-5 rounded-md bg-hydro/40" /><span className="text-[12px] font-semibold text-ink-2">WATER APP · now</span></div>
             <p className="mt-1 text-[15px] font-semibold text-ink">{n}</p>
           </motion.div>
         ))}
       </div>
-      <Slam on={b >= 2 && !ignored} from="down" className={`${H2} absolute bottom-[14vh] text-ink`}>Apps nag.</Slam>
+      <Slam on={b >= 1.5 && !ignored} from="down" className={`${H2} absolute bottom-[14vh] text-ink`}>Or they nag.</Slam>
       <Slam on={ignored} className={`${H2} absolute bottom-[14vh] text-ink`}>You ignore them.</Slam>
     </Center>
   );
@@ -364,13 +376,6 @@ function Crew({ b }: ShotProps) {
   );
 }
 
-function LogAnything({ b }: ShotProps) {
-  return (
-    <ScreenShot b={b} title={["Coffee?", "It counts."]} accent="text-warn" how="Log any drink in two taps. Add electrolytes or creatine to a bottle anytime.">
-      <PhoneScreen activeTab="Log"><LogScreen picked={b >= 2 ? 1 : 0} /></PhoneScreen>
-    </ScreenShot>
-  );
-}
 function SmartGoal({ b }: ShotProps) {
   return (
     <ScreenShot b={b} title={["Your goal", "adapts."]} accent="text-good" how="Workouts and sleep sync from WHOOP or Apple Health, so your goal and timing fit your real day.">
@@ -378,22 +383,6 @@ function SmartGoal({ b }: ShotProps) {
     </ScreenShot>
   );
 }
-function Groups({ b }: ShotProps) {
-  return (
-    <ScreenShot b={b} title={["Squad", "up."]} accent="text-hydro" how="Groups get a chat, a weekly leaderboard that resets Monday, and fun stats.">
-      <PhoneScreen activeTab="Crew"><GroupScreen step={b >= 5 ? 2 : b >= 2.5 ? 1 : 0} /></PhoneScreen>
-    </ScreenShot>
-  );
-}
-function Levels({ b }: ShotProps) {
-  return (
-    <ScreenShot b={b} title={["Level", "up."]} accent="text-[#7c6cc4]" how="Taps earn points and badges. Reminders only show up when you're actually falling behind.">
-      <PhoneScreen activeTab="Profile"><LevelScreen step={b >= 4 ? 2 : b >= 2 ? 1 : 0} /></PhoneScreen>
-      {b >= 2 && b < 3 && <Burst key="lvl" count={40} spread={220} seed={5} colors={["#c4b5fd", "#ffffff", "#67e8f9"]} />}
-    </ScreenShot>
-  );
-}
-
 const BENEFITS: { big: string; label: string; href: string; cite: string; from: Dir }[] = [
   { big: "−60%", label: "kidney stone risk", href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4831051/", cite: "J Nephrol meta-analysis", from: "down" },
   { big: "−47%", label: "bladder infections", href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6584323/", cite: "JAMA Intern Med RCT", from: "up" },
@@ -461,21 +450,19 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
 /** The whole cut. `start` is in beats (0.5 s each); see lib/hype-music.ts for the matching track. */
 const SHOTS_TAP_START = 39.5;
 export const SHOTS: Shot[] = [
-  { id: "open", start: 0, from: "zoom", bg: "#e7e1f5", Component: Open },
-  { id: "empty", start: 6, from: "up", bg: "#f6e1e4", Component: Empty },
-  { id: "seven", start: 12, from: "right", bg: "#fbe8dc", Component: SevenTen },
-  { id: "symptoms", start: 17, from: "left", bg: "#f4dde6", Component: Symptoms },
-  { id: "nags", start: 26, from: "down", bg: "#e5e1f4", Component: Nags },
+  { id: "prevalence", start: 0, from: "zoom", bg: "#e7e1f5", Component: Prevalence },
+  { id: "longterm", start: 6, from: "up", bg: "#f6e1e4", Component: LongTerm },
+  { id: "twopct", start: 14, from: "right", bg: "#fbe8dc", Component: TwoPercent },
+  { id: "noway", start: 18, from: "left", bg: "#e5e1f4", Component: NoWay },
+  { id: "typing", start: 24, from: "down", bg: "#f4dde6", Component: TypeEverything },
+  { id: "nags", start: 30, from: "right", bg: "#e5e1f4", Component: Nags },
   { id: "break", start: 36, from: "zoom", bg: "#dde9f3", Component: Break },
   { id: "tap", start: SHOTS_TAP_START, from: "zoom", bg: "#000000", Component: Tap },
   { id: "setup", start: 45, from: "right", bg: "#d9ebf3", Component: Setup },
   { id: "progress", start: 53, from: "up", bg: "#dcefea", Component: Progress },
-  { id: "log", start: 61, from: "left", bg: "#fbeadb", Component: LogAnything },
-  { id: "goal", start: 67, from: "right", bg: "#dff0e4", Component: SmartGoal },
-  { id: "coach", start: 75, from: "left", bg: "#e8e2f6", Component: Coach },
-  { id: "crew", start: 81, from: "right", bg: "#fbecd6", Component: Crew },
-  { id: "groups", start: 87, from: "up", bg: "#dcecf4", Component: Groups },
-  { id: "levels", start: 95, from: "left", bg: "#e6e0f5", Component: Levels },
+  { id: "goal", start: 61, from: "right", bg: "#dff0e4", Component: SmartGoal },
+  { id: "coach", start: 72, from: "left", bg: "#e8e2f6", Component: Coach },
+  { id: "crew", start: 86, from: "right", bg: "#fbecd6", Component: Crew },
   { id: "benefits", start: 102, from: "down", bg: "#dbefe5", Component: Benefits },
 ];
 export const FINALE_BEAT = LOGO_BEAT;
