@@ -311,7 +311,7 @@ export default function TodayPage() {
       <InstallPrompt />
 
       {(
-        <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/25 bg-hydro/[0.06] p-4 active:scale-[0.99]">
+        <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
           <Moji name={tip?.moji ?? "sparkle"} size={30} />
           <span className="min-w-0 flex-1">
             <span className="caps block text-[10px] text-hydro">Coach</span>
