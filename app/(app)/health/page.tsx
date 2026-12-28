@@ -96,6 +96,7 @@ export default function HealthPage() {
       <Card className="divide-y divide-line p-0">
         {[
           ["bolt", "Workouts", "+8, 12 or 16 oz per 30 minutes for light, moderate or hard effort. Synced or logged by hand."],
+          ["flame", "Sauna & steam room", "Dry sauna +10 oz and steam room +5 oz per 15 minutes, based on measured sweat loss."],
           ["shield", "Recovery & sleep", "+8 oz when recovery is under 34% or you slept less than 6 hours."],
           ["up", "Yesterday", "Fell more than 20% short? A quarter of the gap is added back, up to 16 oz."],
           ["bolt", "Caffeine", "+8 oz for each coffee or energy drink after your second."],

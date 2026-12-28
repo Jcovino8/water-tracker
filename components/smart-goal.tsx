@@ -12,7 +12,7 @@ const label = (a: Adjustment): { moji: MojiName; text: string } => {
   const d = a.detail;
   switch (a.kind) {
     case "heat": return { moji: "sunrise", text: `Heat · ${d.high_f}°F high` };
-    case "workout": return { moji: "bolt", text: `${d.activity ?? "Workout"} · ${d.minutes} min ${d.intensity}` };
+    case "workout": return /sauna|steam/i.test(d.activity ?? "") ? { moji: "flame", text: `${d.activity} · ${d.minutes} min` } : { moji: "bolt", text: `${d.activity ?? "Workout"} · ${d.minutes} min ${d.intensity}` };
     case "alcohol": return { moji: "moon", text: `${d.drinks} alcoholic ${d.drinks === 1 ? "drink" : "drinks"}` };
     case "recovery": return { moji: "shield", text: d.recovery != null && d.recovery < 34 ? `Low recovery · ${d.recovery}%` : `Short sleep · ${d.sleep_hours} h` };
     case "catchup": return { moji: "up", text: `Catch-up · ${d.yesterday_oz} of ${d.yesterday_goal} oz yesterday` };
@@ -117,19 +117,25 @@ function WorkoutSheet({ open, onClose, onSaved }: { open: boolean; onClose: () =
   const [intensity, setIntensity] = useState<"light" | "moderate" | "hard">("moderate");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const preview = Math.min(64, Math.round((Number(minutes) || 0) / 30 * { light: 8, moderate: 12, hard: 16 }[intensity]));
+  const heat = activity === "Sauna" ? 10 : activity === "Steam room" ? 5 : 0; // oz per 15 min (matches the server's activity_oz)
+  const preview = heat ? Math.min(48, Math.round((Number(minutes) || 0) / 15 * heat))
+    : Math.min(64, Math.round((Number(minutes) || 0) / 30 * { light: 8, moderate: 12, hard: 16 }[intensity]));
   return (
     <Sheet open={open} onClose={onClose} title="Log a workout">
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          {["Run", "Ride", "Gym", "Sports", "Sauna", "Other"].map((a) => (
+          {["Run", "Ride", "Gym", "Sports", "Sauna", "Steam room", "Other"].map((a) => (
             <button key={a} type="button" onClick={() => setActivity(a)}
               className={`h-9 rounded-full border px-3.5 text-[13px] font-medium ${activity === a ? "border-white bg-white text-black" : "border-line text-ink-2"}`}>{a}</button>
           ))}
         </div>
         <Field label="Minutes" type="number" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-        <div><Label className="mb-2">Intensity</Label>
-          <Segmented value={intensity} onChange={setIntensity} options={[{ value: "light", label: "Light" }, { value: "moderate", label: "Moderate" }, { value: "hard", label: "Hard" }]} /></div>
+        {heat ? (
+          <p className="text-[13px] text-ink-3">{activity === "Sauna" ? "Dry sauna: about 10 oz per 15 minutes." : "Steam room: about 5 oz per 15 minutes (less sweat evaporates)."}</p>
+        ) : (
+          <div><Label className="mb-2">Intensity</Label>
+            <Segmented value={intensity} onChange={setIntensity} options={[{ value: "light", label: "Light" }, { value: "moderate", label: "Moderate" }, { value: "hard", label: "Hard" }]} /></div>
+        )}
         <p className="text-[14px] text-ink-2">Adds <span className="num text-[17px] font-bold text-hydro">{preview} oz</span> to today&apos;s goal to replace sweat loss.</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={async () => {
