@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
+import { registerServiceWorker } from "@/components/install-prompt";
 import { Icon, IconName, Toaster } from "@/components/ui";
 
 const SessionContext = createContext<{ userId: string; email: string } | null>(null);
@@ -28,6 +29,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true;
+    registerServiceWorker();
     browserSupabase.auth.getSession().then(({ data }) => {
       if (!alive) return;
       if (!data.session) {

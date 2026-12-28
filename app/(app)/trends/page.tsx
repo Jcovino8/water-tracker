@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview } from "@/lib/tally";
 import { Card, Dial, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
+import { buildInsights, clock, fetchHabitProfile, HabitProfile } from "@/lib/habits";
 
 type Range = "7" | "30" | "90";
 
@@ -103,6 +104,8 @@ export default function TrendsPage() {
             <Insight moji="target" title={stats.avg >= o.goal_oz ? "Averaging above goal" : `${fmtOz(o.goal_oz - stats.avg)} oz short per day`}
               body={stats.avg >= o.goal_oz ? "Your daily average beats your goal. Consider raising it." : `That's about ${Math.max(1, Math.round((o.goal_oz - stats.avg) / 8))} extra glasses a day to close the gap.`} />
           </Card>
+
+          <HabitSection />
         </>
       )}
     </div>
@@ -155,5 +158,41 @@ function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: nu
         ))}
       </div>
     </div>
+  );
+}
+
+function HabitSection() {
+  const [p, setP] = useState<HabitProfile | null>(null);
+  useEffect(() => { fetchHabitProfile().then(setP).catch(() => {}); }, []);
+  if (!p) return null;
+  const insights = buildInsights(p);
+  const max = Math.max(1, ...p.hourly_avg_oz);
+  const s = p.slump_start_hour;
+  return (
+    <>
+      <SectionHeader title="Your rhythm" action={<span className="caps text-[11px] text-ink-3">Last {p.window_days} days</span>} />
+      {p.status === "ready" && (
+        <Card className="p-5">
+          <div className="flex items-end justify-between">
+            <div><Label>First sip</Label><p className="num mt-1 text-[24px] font-bold leading-none">{p.first_sip_minute != null ? clock(p.first_sip_minute) : "–"}</p></div>
+            <div className="text-center"><Label>Peak hour</Label><p className="num mt-1 text-[24px] font-bold leading-none">{p.peak_hour != null ? clock(p.peak_hour * 60) : "–"}</p></div>
+            <div className="text-right"><Label>Last sip</Label><p className="num mt-1 text-[24px] font-bold leading-none">{p.last_sip_minute != null ? clock(p.last_sip_minute) : "–"}</p></div>
+          </div>
+          <div className="mt-5 flex h-20 items-end gap-[3px]" aria-label="Average ounces by hour of day">
+            {p.hourly_avg_oz.slice(5, 24).map((oz, i) => {
+              const h = i + 5;
+              const inSlump = s != null && h >= s && h < s + 3;
+              return <span key={h} title={`${clock(h * 60)}: ${fmtOz(oz, 1)} oz`} className="flex-1 rounded-t-[3px]"
+                style={{ height: `${Math.max(3, (oz / max) * 100)}%`, background: inSlump ? "var(--warn)" : h === p.peak_hour ? "var(--good)" : "rgba(47,211,240,0.55)" }} />;
+            })}
+          </div>
+          <div className="caps mt-2 flex justify-between text-[10px] text-ink-3"><span>5 AM</span><span>Noon</span><span>6 PM</span><span>11 PM</span></div>
+          {s != null && <p className="mt-3 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-warn" /> Dry spell <span className="ml-2 inline-block h-2.5 w-2.5 rounded-sm bg-good" /> Peak</p>}
+        </Card>
+      )}
+      <Card className="mt-3 divide-y divide-line">
+        {insights.slice(0, 4).map((i) => <Insight key={i.key} moji={i.moji} title={i.title} body={i.body} />)}
+      </Card>
+    </>
   );
 }

@@ -9,6 +9,8 @@ import {
 } from "@/lib/tally";
 import { Avatar, Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
+import { buildInsights, fetchHabitProfile, Insight } from "@/lib/habits";
+import { InstallPrompt } from "@/components/install-prompt";
 
 type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
 
@@ -19,6 +21,11 @@ export default function TodayPage() {
   const [selected, setSelected] = useState<Entry | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [now, setNow] = useState(() => nowInTZ());
+  const [tip, setTip] = useState<Insight | null>(null);
+
+  useEffect(() => {
+    fetchHabitProfile().then((p) => setTip(buildInsights(p)[0] ?? null)).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -160,6 +167,19 @@ export default function TodayPage() {
         <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
         <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
       </section>
+
+      <InstallPrompt />
+
+      {tip && (
+        <Link href="/trends" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/25 bg-hydro/[0.06] p-4 active:scale-[0.99]">
+          <Moji name={tip.moji} size={30} />
+          <span className="min-w-0 flex-1">
+            <span className="caps block text-[10px] text-hydro">Coach</span>
+            <span className="mt-0.5 block text-[15px] font-semibold">{tip.title}</span>
+            <span className="mt-0.5 block text-[13px] text-ink-2">{tip.body}</span>
+          </span>
+        </Link>
+      )}
 
       <SectionHeader title="Today's plan" />
       <Card className="p-5">

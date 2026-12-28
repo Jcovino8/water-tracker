@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   title: "Tally",
   description: "Sip. Tap. Track. Hydration you'll actually keep up with.",
   appleWebApp: { capable: true, title: "Tally", statusBarStyle: "black-translucent" },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
