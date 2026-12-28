@@ -5,14 +5,14 @@
   --surface: rgba(255, 255, 255, 0.55);
   --surface-2: rgba(255, 255, 255, 0.62);
   --surface-3: #ece8f4;
-  --line: rgba(35, 38, 58, 0.08);
-  --text: #23263a;
-  --text-2: #6b6f85;
-  --text-3: #a0a3b5;
-  --hydro: #4a90c2;
-  --good: #4fae84;
-  --warn: #e0a04a;
-  --bad: #d9727a;
+  --line: rgba(35, 38, 58, 0.1);
+  --text: #1c1f33;
+  --text-2: #4c5066;
+  --text-3: #6e7289;
+  --hydro: #3a7fb3;
+  --good: #3a9670;
+  --warn: #c98522;
+  --bad: #c85660;
 }
 
 @theme inline {
@@ -41,6 +41,8 @@ body {
   background: transparent;
   color: var(--text);
   font-family: var(--font-sans);
+  /* faint halo keeps text crisp over photo backgrounds */
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
 }
@@ -91,9 +93,9 @@ body::after {
 }
 /* Extra-translucent glass for hero stat cards (e.g. Trends daily average) */
 .bg-surface.glass-clear {
-  background-color: rgba(255, 255, 255, 0.26);
-  -webkit-backdrop-filter: blur(12px) saturate(1.25);
-  backdrop-filter: blur(12px) saturate(1.25);
+  background-color: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(10px) saturate(1.25);
+  backdrop-filter: blur(10px) saturate(1.25);
   border-color: rgba(255, 255, 255, 0.45);
 }
 
@@ -102,3 +104,6 @@ body[data-scene="trends"] { --scene: url("/bg-trends.jpg"); }
 body[data-scene="crew"] { --scene: url("/bg-crew.jpg"); }
 body[data-scene="profile"] { --scene: url("/bg-profile.jpg"); }
 body[data-scene="log"] { --scene: url("/bg-log.jpg"); }
+
+/* No halo on solid/dark fills or the dark onboarding */
+button, a[class*="bg-"], [class*="bg-ink"], [class*="bg-hydro"], [class*="bg-good"], .bg-black { text-shadow: none; }
