@@ -12,6 +12,8 @@ const genderOptions = [
   { value: "prefer_not_to_say", label: "Prefer not to say" },
 ] as const;
 
+const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/;
+
 function normalizeUsername(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
 }
@@ -67,6 +69,69 @@ export default function LoginPage() {
     [username],
   );
 
+  const [usernameCheck, setUsernameCheck] = useState<{
+    username: string;
+    result: "available" | "taken" | "unknown";
+  } | null>(null);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState("");
+
+  const usernameIsValid = USERNAME_PATTERN.test(normalizedUsername);
+
+  // If the availability check itself fails ("unknown"), don't block sign-up;
+  // the database still guarantees uniqueness.
+  const usernameStatus: "idle" | "checking" | "available" | "taken" | "invalid" =
+    !normalizedUsername
+      ? "idle"
+      : !usernameIsValid
+        ? "invalid"
+        : usernameCheck?.username !== normalizedUsername
+          ? "checking"
+          : usernameCheck.result === "unknown"
+            ? "idle"
+            : usernameCheck.result;
+
+  useEffect(() => {
+    if (!usernameIsValid) return;
+
+    let cancelled = false;
+
+    const timer = window.setTimeout(async () => {
+      const { data, error } = await browserSupabase.rpc("is_username_available", {
+        candidate: normalizedUsername,
+      });
+
+      if (cancelled) return;
+
+      setUsernameCheck({
+        username: normalizedUsername,
+        result: error ? "unknown" : data ? "available" : "taken",
+      });
+    }, 400);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [normalizedUsername, usernameIsValid]);
+
+  async function resendConfirmation() {
+    setMessage("");
+    setErrorMessage("");
+
+    const { error } = await browserSupabase.auth.resend({
+      type: "signup",
+      email: unconfirmedEmail,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    });
+
+    if (error) {
+      setErrorMessage(error.message);
+      return;
+    }
+
+    setMessage(`Confirmation email re-sent to ${unconfirmedEmail}.`);
+  }
+
   const parsedFeet = Number(heightFeet);
   const parsedInches = Number(heightInches);
   const parsedWeight = Number(weightLbs);
@@ -95,7 +160,12 @@ export default function LoginPage() {
     });
 
     if (error) {
-      setErrorMessage(error.message);
+      if (error.code === "email_not_confirmed") {
+        setUnconfirmedEmail(loginEmail.trim());
+        setErrorMessage("Please confirm your email before logging in.");
+      } else {
+        setErrorMessage(error.message);
+      }
       setIsSubmitting(false);
       return;
     }
@@ -116,8 +186,14 @@ export default function LoginPage() {
       return;
     }
 
-    if (!normalizedUsername) {
-      setErrorMessage("Please choose a username using letters, numbers, or underscores.");
+    if (!USERNAME_PATTERN.test(normalizedUsername)) {
+      setErrorMessage("Usernames need 3-24 letters, numbers, or underscores.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (usernameStatus === "taken") {
+      setErrorMessage("That username is taken. Please choose another.");
       setIsSubmitting(false);
       return;
     }
@@ -156,6 +232,7 @@ export default function LoginPage() {
       email: signupEmail.trim(),
       password: signupPassword,
       options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
         data: {
           display_name: displayName.trim(),
           username: normalizedUsername,
@@ -177,8 +254,19 @@ export default function LoginPage() {
       return;
     }
 
+    // With email confirmation on, Supabase returns a user with no identities
+    // (and sends no email) when the address is already registered.
+    if (data.user && data.user.identities?.length === 0) {
+      setErrorMessage("An account with this email already exists. Log in instead.");
+      setMode("login");
+      setLoginEmail(signupEmail.trim());
+      setIsSubmitting(false);
+      return;
+    }
+
+    setUnconfirmedEmail(signupEmail.trim());
     setMessage(
-      "Account created. Check your email to verify your address, then log in.",
+      `Account created. We sent a confirmation link to ${signupEmail.trim()}. Open it to finish signing up.`,
     );
     setMode("login");
     setLoginEmail(signupEmail.trim());
@@ -196,7 +284,7 @@ export default function LoginPage() {
             <p className="mt-5 text-5xl font-semibold tracking-[-0.05em] text-cyan-300/80">
               Welcome to Tally
             </p>
-            <h1 className="text-sm font-medium uppercase tracking-[0.18em]className= text-white">
+            <h1 className="text-sm font-medium uppercase tracking-[0.18em] text-white">
               Sip. Tap. Track.
             </h1>
           </div>
@@ -398,6 +486,23 @@ export default function LoginPage() {
                           placeholder="your_username"
                           className="mt-2 w-full rounded-xl border border-white/10 bg-[#0b0e13] px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/20"
                         />
+                        {usernameStatus !== "idle" && (
+                          <span
+                            aria-live="polite"
+                            className={`mt-1 block text-xs ${
+                              usernameStatus === "available"
+                                ? "text-emerald-300"
+                                : usernameStatus === "checking"
+                                  ? "text-slate-400"
+                                  : "text-red-300"
+                            }`}
+                          >
+                            {usernameStatus === "available" && `@${normalizedUsername} is available`}
+                            {usernameStatus === "checking" && "Checking availability..."}
+                            {usernameStatus === "taken" && `@${normalizedUsername} is taken`}
+                            {usernameStatus === "invalid" && "Use 3-24 letters, numbers, or underscores"}
+                          </span>
+                        )}
                       </label>
 
                       <label className="block">
@@ -510,6 +615,16 @@ export default function LoginPage() {
                 <p className="mt-4 rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-3 text-sm font-medium text-emerald-200">
                   {message}
                 </p>
+              )}
+
+              {unconfirmedEmail && (
+                <button
+                  type="button"
+                  onClick={resendConfirmation}
+                  className="mt-3 text-sm font-medium text-cyan-300 transition hover:text-cyan-200"
+                >
+                  Didn&apos;t get the email? Resend confirmation
+                </button>
               )}
 
               {errorMessage && (
