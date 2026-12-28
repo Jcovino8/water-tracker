@@ -178,8 +178,8 @@ export type BoardRow = { id: string; name: string; username: string; oz: number;
 export function CrewScreen({ rows }: { rows: BoardRow[] }) {
   return (
     <div>
-      <PageHeader title="Crew" subtitle="Friends & groups" right={<span className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="plus" size={18} /></span>} />
-      <Segmented className="mt-3" value="board" onChange={() => {}} options={[{ value: "board", label: "Board" }, { value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }, { value: "challenges", label: "Challenges" }]} />
+      <PageHeader title="Crew" subtitle="Friends, groups & challenges" right={<span className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="plus" size={18} /></span>} />
+      <Segmented className="mt-3" value="friends" onChange={() => {}} options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }, { value: "challenges", label: "Challenges" }]} />
       <Segmented className="mt-3" value="1" onChange={() => {}} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
       <ol className="mt-5 space-y-2">
         {rows.map((p, i) => (

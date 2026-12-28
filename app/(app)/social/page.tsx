@@ -12,13 +12,13 @@ import { ChallengesTab } from "@/components/challenges";
 import { ShareButton } from "@/components/share-card";
 import { nudgeFriend } from "@/lib/tally";
 
-type Tab = "board" | "friends" | "groups" | "challenges";
+type Tab = "friends" | "groups" | "challenges";
 type Period = "1" | "7" | "30";
 
 export default function CrewPage() {
-  const [tab, setTab] = useState<Tab>("board");
+  const [tab, setTab] = useState<Tab>("friends");
   const [period, setPeriod] = useState<Period>("1");
-  const [scope, setScope] = useState<string | null>(null);
+  const [person, setPerson] = useState<Crew["leaderboard"][number] | null>(null);
   const [crew, setCrew] = useState<Crew | null>(null);
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<null | "add" | "create" | "join">(null);
@@ -29,12 +29,12 @@ export default function CrewPage() {
 
   const load = useCallback(async () => {
     try {
-      setCrew(await fetchCrew(Number(period), scope));
+      setCrew(await fetchCrew(Number(period), null));
       setError("");
     } catch (e) {
       setError(errorText(e));
     }
-  }, [period, scope]);
+  }, [period]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- refetch when filters change
   useEffect(() => { load(); }, [load]);
@@ -52,83 +52,64 @@ export default function CrewPage() {
 
   return (
     <div>
-      <PageHeader title="Crew" subtitle="Friends & groups" right={<div className="flex gap-2"><ShareButton /><IconButton name="plus" label="Add friend" onClick={() => setSheet("add")} /></div>} />
-      <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "board", label: "Board" }, { value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups ? `Groups · ${unreadGroups}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
+      <PageHeader title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton />
+        {tab === "groups" ? <IconButton name="plus" label="New group" onClick={() => setSheet("create")} /> : <IconButton name="plus" label="Add friend" onClick={() => setSheet("add")} />}</div>} />
+      <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups ? `Groups · ${unreadGroups}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
+      <p className="mt-3 flex items-center gap-2 text-[13px] text-ink-3">
+        <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
+        {tab === "friends" ? "You vs. your friends, head to head. Tap someone to nudge them." : tab === "groups" ? "Teams with their own chat and weekly leaderboard." : "Time-boxed races against friends."}
+      </p>
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!crew ? (
         <div className="mt-5 space-y-3"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>
-      ) : tab === "board" ? (
-        <>
-          <div className="mt-5 flex items-center gap-2">
-            <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto">
-              <ScopeChip active={scope === null} onClick={() => setScope(null)}>Friends</ScopeChip>
-              {crew.groups.map((g) => <ScopeChip key={g.id} active={scope === g.id} onClick={() => setScope(g.id)}>{g.name}</ScopeChip>)}
-            </div>
-          </div>
-          <Segmented className="mt-3" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
-
-          {crew.leaderboard.length <= 1 && scope === null ? (
-            <Card className="mt-5">
-              <EmptyState moji="crew" title="Hydration is better with friends" body="Add friends by username to see who's winning today." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} />
-            </Card>
-          ) : null}
-
-          <ol className="mt-5 space-y-2">
-            {crew.leaderboard.map((p, i) => (
-              <li key={p.id} className={`flex items-center gap-3 rounded-[20px] border px-4 py-3 ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
-                {i === 0 && p.pct != null && crew.leaderboard.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{p.pct == null ? "–" : i + 1}</span>}
-                <Avatar name={p.display_name} url={p.avatar_url} size={40} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold">{p.display_name}{p.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
-                  <span className="block truncate text-[13px] text-ink-3">{p.oz == null ? "Totals hidden" : `${fmtOz(p.oz)} oz · @${p.username}`}</span>
-                </span>
-                {p.pct != null && (
-                  <Dial value={p.pct / 100} size={46} stroke={5} color={p.pct >= 100 ? "var(--good)" : "var(--hydro)"}>
-                    <span className="num text-[13px] font-bold">{p.pct}%</span>
-                  </Dial>
-                )}
-              </li>
-            ))}
-          </ol>
-        </>
-      ) : tab === "challenges" ? (
-        <ChallengesTab friends={crew.friends} />
       ) : tab === "friends" ? (
         <>
           {crew.incoming.length > 0 && (
-            <>
-              <SectionHeader title="Requests" />
-              <div className="space-y-2">
-                {crew.incoming.map((r) => (
-                  <Card key={r.friendship_id} className="flex items-center gap-3 p-3 pl-4">
-                    <Avatar name={r.display_name} url={r.avatar_url} />
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{r.display_name}</span><span className="block truncate text-[13px] text-ink-3">@{r.username}</span></span>
-                    <Button size="sm" variant="secondary" onClick={() => act(respondFriendRequest(r.friendship_id, false), "Request declined")}>Decline</Button>
-                    <Button size="sm" onClick={() => act(respondFriendRequest(r.friendship_id, true), `You and ${r.display_name} are friends`)}>Accept</Button>
-                  </Card>
-                ))}
-              </div>
-            </>
-          )}
-          <SectionHeader title={`Friends · ${crew.friends.length}`} action={<button type="button" onClick={() => setSheet("add")} className="caps text-[11px] text-hydro">Add</button>} />
-          {crew.friends.length === 0 ? (
-            <Card><EmptyState moji="crew" title="No friends yet" body="Share your username or add someone by theirs." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} /></Card>
-          ) : (
-            <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
-              {crew.friends.map((f) => (
-                <div key={f.friendship_id} className="flex items-center gap-3 px-4 py-3">
-                  <Avatar name={f.display_name} url={f.avatar_url} />
-                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{f.display_name}</span><span className="block truncate text-[13px] text-ink-3">@{f.username}</span></span>
-                  <button type="button" className="mr-3 rounded-full bg-hydro/15 px-3 py-1.5 text-[13px] font-semibold text-hydro" onClick={async () => { const r = await nudgeFriend(f.id); if (r.ok) toast(`Nudged ${f.display_name}`); else setError(r.error || "Couldn't nudge."); }}>Nudge</button>
-                  <button type="button" className="text-[13px] text-ink-3 hover:text-bad" onClick={() => confirm(`Remove ${f.display_name}?`) && act(removeFriendship(f.friendship_id), "Friend removed")}>Remove</button>
-                </div>
+            <div className="mt-4 space-y-2">
+              {crew.incoming.map((r) => (
+                <Card key={r.friendship_id} className="flex items-center gap-3 border-hydro/30 p-3 pl-4">
+                  <Avatar name={r.display_name} url={r.avatar_url} />
+                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{r.display_name}</span><span className="block truncate text-[13px] text-ink-3">wants to be friends</span></span>
+                  <Button size="sm" variant="secondary" onClick={() => act(respondFriendRequest(r.friendship_id, false), "Request declined")}>Decline</Button>
+                  <Button size="sm" onClick={() => act(respondFriendRequest(r.friendship_id, true), `You and ${r.display_name} are friends`)}>Accept</Button>
+                </Card>
               ))}
             </div>
           )}
+
+          <Segmented className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
+
+          <ol className="mt-4 space-y-2">
+            {crew.leaderboard.map((p, i) => (
+              <li key={p.id}>
+                <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
+                  className={`flex w-full items-center gap-3 rounded-[20px] border px-4 py-3 text-left transition enabled:active:scale-[0.99] ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
+                  {i === 0 && p.pct != null && crew.leaderboard.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{p.pct == null ? "–" : i + 1}</span>}
+                  <Avatar name={p.display_name} url={p.avatar_url} size={40} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold">{p.display_name}{p.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
+                    <span className="block truncate text-[13px] text-ink-3">{p.oz == null ? "Totals hidden" : `${fmtOz(p.oz)} oz · @${p.username}`}</span>
+                  </span>
+                  {p.pct != null && (
+                    <Dial value={p.pct / 100} size={46} stroke={5} color={p.pct >= 100 ? "var(--good)" : "var(--hydro)"}>
+                      <span className="num text-[13px] font-bold">{p.pct}%</span>
+                    </Dial>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ol>
+
+          {crew.friends.length === 0 && (
+            <Card className="mt-4">
+              <EmptyState moji="crew" title="Hydration is better with friends" body="Add friends by username to race them every day. Want a team with its own chat? Start a group instead." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} />
+            </Card>
+          )}
+
           {crew.outgoing.length > 0 && (
             <>
-              <SectionHeader title="Sent" />
+              <SectionHeader title="Waiting on" />
               <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
                 {crew.outgoing.map((f) => (
                   <div key={f.friendship_id} className="flex items-center gap-3 px-4 py-3">
@@ -141,6 +122,8 @@ export default function CrewPage() {
             </>
           )}
         </>
+      ) : tab === "challenges" ? (
+        <ChallengesTab friends={crew.friends} />
       ) : (
         <>
           <div className="mt-5 grid grid-cols-2 gap-3">
@@ -152,31 +135,61 @@ export default function CrewPage() {
           ) : myGroups.length === 0 ? (
             <Card className="mt-5"><EmptyState moji="crew" title="No groups yet" body="Start one for your team, office, or family. Chat, compete on weekly leaderboards and cheer each other on." /></Card>
           ) : (
-            <div className="mt-5 space-y-2">
+            <div className="mt-5 space-y-3">
               {myGroups.map((g) => (
-                <Link key={g.id} href={`/groups/${g.id}`} className="flex items-center gap-3 rounded-[20px] border border-line bg-surface p-3.5 transition active:scale-[0.99]">
-                  {g.photo_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- user-uploaded storage image
-                    <img src={g.photo_url} alt="" className="h-12 w-12 shrink-0 rounded-[14px] object-cover" />
-                  ) : (
-                    <span className="num grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-hydro/15 text-[18px] font-bold text-hydro">{g.name.slice(0, 2).toUpperCase()}</span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-[16px] font-semibold">{g.name}</span>
-                      <span className="shrink-0 text-[12px] text-ink-3">{g.member_count} {g.member_count === 1 ? "member" : "members"}</span>
-                    </span>
-                    <span className={`block truncate text-[13px] ${g.unread ? "font-medium text-ink" : "text-ink-3"}`}>
+                <Link key={g.id} href={`/groups/${g.id}`} className="block overflow-hidden rounded-[22px] border border-line bg-surface transition active:scale-[0.99]">
+                  <div className="relative h-28">
+                    {g.photo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- user-uploaded storage image
+                      <img src={g.photo_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    ) : (
+                      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_20%,rgba(47,211,240,0.4),transparent_60%),radial-gradient(ellipse_at_85%_90%,rgba(124,58,237,0.35),transparent_60%)]">
+                        <span className="num absolute right-4 top-1/2 -translate-y-1/2 text-[72px] font-bold leading-none text-white/[0.08]">{g.name.slice(0, 2).toUpperCase()}</span>
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                    <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="num block truncate text-[22px] font-bold uppercase leading-none tracking-wide">{g.name}</span>
+                        <span className="mt-1 flex items-center gap-1.5 text-[12px] text-white/70"><Icon name="crew" size={13} />{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.is_owner ? " · Owner" : ""}</span>
+                      </span>
+                      {g.unread > 0 && <span className="num grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-hydro px-1.5 text-[12px] font-bold text-black">{g.unread > 99 ? "99+" : g.unread}</span>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 px-4 py-3">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
+                    <span className={`min-w-0 flex-1 truncate text-[13px] ${g.unread ? "font-medium text-ink" : "text-ink-3"}`}>
                       {g.last_message ? `${g.last_message.is_me ? "You" : (g.last_message.name ?? "Someone").split(" ")[0]}${g.last_message.kind === "system" ? " " : ": "}${g.last_message.body}` : "No messages yet. Say hi."}
                     </span>
-                  </span>
-                  {g.unread > 0 ? <span className="num grid h-6 min-w-6 place-items-center rounded-full bg-hydro px-1.5 text-[12px] font-bold text-black">{g.unread > 99 ? "99+" : g.unread}</span> : <Icon name="chevron" size={16} className="text-ink-3" />}
+                    <Icon name="chevron" size={15} className="shrink-0 text-ink-3" />
+                  </div>
                 </Link>
               ))}
             </div>
           )}
         </>
       )}
+
+      <Sheet open={!!person} onClose={() => setPerson(null)} title={person?.display_name ?? ""}>
+        {person && (() => {
+          const f = crew?.friends.find((x) => x.id === person.id);
+          return (
+            <div className="flex flex-col items-center pb-2 text-center">
+              <Avatar name={person.display_name} url={person.avatar_url} size={88} />
+              <p className="mt-3 text-[14px] text-ink-3">@{person.username}</p>
+              {person.pct != null ? (
+                <p className="mt-3 text-[16px]"><span className="num text-[28px] font-bold">{person.pct}%</span> <span className="text-ink-2">of goal · {fmtOz(person.oz ?? 0)} oz {period === "1" ? "today" : `in ${period} days`}</span></p>
+              ) : <p className="mt-3 text-[15px] text-ink-2">Keeps their totals private.</p>}
+              {f && (
+                <div className="mt-6 w-full space-y-2">
+                  <Button size="lg" className="w-full" onClick={async () => { const r = await nudgeFriend(f.id); if (r.ok) { toast(`Nudged ${f.display_name}`); setPerson(null); } else setError(r.error || "Couldn't nudge."); }}>Nudge to drink</Button>
+                  <Button variant="danger" className="w-full" onClick={async () => { if (confirm(`Remove ${f.display_name} as a friend?`) && await act(removeFriendship(f.friendship_id), "Friend removed")) setPerson(null); }}>Remove friend</Button>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </Sheet>
 
       <AddFriendSheet open={sheet === "add"} onClose={() => setSheet(null)} onSend={async (u) => {
         const r = await sendFriendRequest(u);
@@ -193,12 +206,6 @@ export default function CrewPage() {
         onSubmit={async (v) => { const r = await joinGroup(v); if (!r.ok) return r.error || "Couldn't join."; toast(`Joined ${r.name}`); await load(); loadGroups(); return null; }} />
 
     </div>
-  );
-}
-
-function ScopeChip({ children, active, onClick }: { children: React.ReactNode; active: boolean; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className={`h-8 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium ${active ? "border-hydro bg-hydro/15 text-hydro" : "border-line text-ink-2"}`}>{children}</button>
   );
 }
 
