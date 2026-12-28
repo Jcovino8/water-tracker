@@ -354,14 +354,14 @@ export default function LoginPage({
     <main className="relative min-h-dvh overflow-hidden text-ink">
       {/* Lifestyle backdrop (placeholder until the product shoot): on-the-go bottle, no faces. */}
       <div aria-hidden className="pointer-events-none fixed inset-0">
-        <Image src="/login-bg.jpg" alt="" fill priority sizes="100vw" className="object-cover object-[50%_70%]" />
-        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.88)_0%,rgba(0,0,0,0.72)_38%,rgba(0,0,0,0.35)_62%,rgba(0,0,0,0.8)_100%)]" />
+        <Image src="/bg-lake-v2.jpg" alt="" fill priority sizes="100vw" className="object-cover object-top" />
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(243,239,248,0.55)_0%,rgba(243,239,248,0.25)_40%,rgba(243,239,248,0.6)_75%,rgba(243,239,248,0.85)_100%)]" />
       </div>
       <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(47,211,240,0.18),transparent_65%)]" />
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pb-10 pt-[max(env(safe-area-inset-top),48px)]">
         <div className="flex flex-col items-center text-center">
-          <span className="grid h-16 w-16 place-items-center rounded-[20px] border border-line bg-white shadow-[0_10px_40px_rgba(47,211,240,0.35)]">
-            <FathomMark size={44} />
+          <span className="grid h-16 w-16 place-items-center rounded-[20px] border border-white/70 bg-white/80 shadow-[0_10px_40px_rgba(58,127,179,0.28)] backdrop-blur">
+            <FathomMark size={44} color="var(--hydro)" />
           </span>
           <h1 className="num mt-5 text-[44px] font-bold uppercase leading-none tracking-[0.08em]">Fathom</h1>
           <p className="mt-2 text-[15px] text-ink-2">{mode === "login" ? "Welcome back. Let's get you hydrated." : "Create your account in under a minute."}</p>

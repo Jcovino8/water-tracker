@@ -11,6 +11,8 @@ import { fetchMyGroups } from "@/lib/groups";
 import { registerServiceWorker } from "@/components/install-prompt";
 import { Icon, IconName, Toaster } from "@/components/ui";
 import { AppTour } from "@/components/app-tour";
+import { FathomMark } from "@/components/fathom-logo";
+import { AnimatePresence, motion } from "motion/react";
 
 const SessionContext = createContext<{ userId: string; email: string } | null>(null);
 export function useSession() {
@@ -63,12 +65,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const crewUnread = useGroupUnread(!!session, pathname);
 
+  // Branded launch screen: shown from first paint until signed in, for at least a beat so it never flashes.
+  const [minShown, setMinShown] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setMinShown(true), 1100); return () => clearTimeout(t); }, []);
+  const launching = !session || !minShown;
+
   return (
     <SessionContext.Provider value={session}>
+      <AnimatePresence>{launching && <LaunchScreen key="launch" />}</AnimatePresence>
       <Toaster />
       {session && <AppTour userId={session.userId} />}
       <div className="mx-auto min-h-dvh w-full max-w-[480px] px-5 pb-[calc(96px+env(safe-area-inset-bottom))]">
-        {session ? children : <BootSplash />}
+        {session ? children : <div className="min-h-[70dvh]" />}
       </div>
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/65 backdrop-blur-xl">
         <ul className="mx-auto flex max-w-[480px] items-end justify-around px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2">
@@ -127,10 +135,24 @@ function useGroupUnread(enabled: boolean, pathname: string) {
   return n;
 }
 
-function BootSplash() {
+export function LaunchScreen() {
   return (
-    <div className="grid min-h-[70dvh] place-items-center">
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-ink/15 border-t-hydro" />
-    </div>
+    <motion.div aria-label="Loading Fathom" role="status"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#f3eff8]"
+      exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}>
+      <div aria-hidden className="absolute inset-0 bg-[url(/bg-lake-v2.jpg)] bg-cover bg-top" />
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(243,239,248,0.55),rgba(243,239,248,0.15)_70%)]" />
+      <motion.div className="relative flex flex-col items-center"
+        initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
+        <span className="grid h-24 w-24 place-items-center rounded-[28px] border border-white/70 bg-white/80 shadow-[0_20px_60px_rgba(58,127,179,0.28)] backdrop-blur-xl">
+          <FathomMark size={62} color="var(--hydro)" />
+        </span>
+        <h1 className="num mt-6 text-[46px] font-bold uppercase leading-none tracking-[0.14em] text-ink [text-shadow:0_0_24px_rgba(255,255,255,0.6)]">Fathom</h1>
+        <p className="mt-2 text-[13px] font-semibold uppercase tracking-[0.3em] text-ink-2">Sip. Tap. Track.</p>
+        <span className="mt-10 block h-[3px] w-28 overflow-hidden rounded-full bg-ink/10">
+          <motion.span className="block h-full w-1/3 rounded-full bg-hydro" animate={{ x: ["-100%", "300%"] }} transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }} />
+        </span>
+      </motion.div>
+    </motion.div>
   );
 }
