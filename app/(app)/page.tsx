@@ -145,13 +145,13 @@ export default function TodayPage() {
           <p className="num text-[17px] font-bold uppercase tracking-wider">Today</p>
           <p className="text-[12px] text-ink-3">{todayLabel()}</p>
         </div>
-        <Link href="/pair-chip" aria-label="Bottles and tags" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
+        <Link href="/pair-chip" data-tour="tags" aria-label="Bottles and tags" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
       </header>
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}
 
-      <section className="mt-4 flex flex-col items-center">
+      <section data-tour="dial" className="mt-4 flex flex-col items-center">
         <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal}>
           <Label className="mb-1">Hydration</Label>
           <p className="num text-[76px] font-bold leading-[0.9]">{fmtOz(todayOz)}</p>
@@ -187,7 +187,7 @@ export default function TodayPage() {
         </Card>
       </section>
 
-      <section className="mt-4 grid grid-cols-[1fr_1fr_auto] gap-3">
+      <section data-tour="quick" className="mt-4 grid grid-cols-[1fr_1fr_auto] gap-3">
         <Button variant="hydro" size="lg" loading={busy === settings.bottle_size_oz} onClick={() => quickLog(settings.bottle_size_oz)}>
           <Icon name="bottle" size={18} /> +{fmtOz(settings.bottle_size_oz)} oz
         </Button>
@@ -198,7 +198,7 @@ export default function TodayPage() {
       <InstallPrompt />
 
       {(
-        <Link href="/coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/25 bg-hydro/[0.06] p-4 active:scale-[0.99]">
+        <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/25 bg-hydro/[0.06] p-4 active:scale-[0.99]">
           <Moji name={tip?.moji ?? "sparkle"} size={30} />
           <span className="min-w-0 flex-1">
             <span className="caps block text-[10px] text-hydro">Coach</span>
@@ -209,7 +209,7 @@ export default function TodayPage() {
         </Link>
       )}
 
-      <SmartGoal base={settings.daily_goal_oz} adjustments={overview.today_adjustments ?? []} today={overview.today} onChange={load} />
+      <div data-tour="goal"><SmartGoal base={settings.daily_goal_oz} adjustments={overview.today_adjustments ?? []} today={overview.today} onChange={load} /></div>
 
       <SectionHeader title="Today's plan" />
       <Card className="p-5">

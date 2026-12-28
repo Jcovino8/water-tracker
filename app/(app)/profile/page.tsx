@@ -1,5 +1,6 @@
 "use client";
 
+import { startTour } from "@/components/app-tour";
 import { useCallback, useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import {
@@ -94,6 +95,7 @@ export default function ProfilePage() {
           }} />
         </div>
         <ListRow icon="mail" title="Email" value={<span className="block max-w-[180px] truncate">{email}</span>} />
+        <ListRow icon="star" title="Take the app tour" onClick={startTour} />
         <ListRow icon="drop" title="Replay intro" href="/welcome" />
       </ListGroup>
 

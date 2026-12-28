@@ -8,6 +8,7 @@ import { flushPendingAvatar } from "@/lib/avatar";
 import { syncTimezone } from "@/lib/tally";
 import { registerServiceWorker } from "@/components/install-prompt";
 import { Icon, IconName, Toaster } from "@/components/ui";
+import { AppTour } from "@/components/app-tour";
 
 const SessionContext = createContext<{ userId: string; email: string } | null>(null);
 export function useSession() {
@@ -50,6 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <SessionContext.Provider value={session}>
       <Toaster />
+      {session && <AppTour userId={session.userId} />}
       <div className="mx-auto min-h-dvh w-full max-w-[480px] px-5 pb-[calc(96px+env(safe-area-inset-bottom))]">
         {session ? children : <BootSplash />}
       </div>
@@ -60,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             const center = t.href === "/manual-log";
             return (
               <li key={t.href} className="flex-1">
-                <Link href={t.href} aria-current={active ? "page" : undefined} className="flex flex-col items-center gap-1 py-1">
+                <Link href={t.href} data-tour={`nav-${t.label.toLowerCase()}`} aria-current={active ? "page" : undefined} className="flex flex-col items-center gap-1 py-1">
                   {center ? (
                     <span className={`-mt-5 grid h-14 w-14 place-items-center rounded-full shadow-[0_8px_30px_rgba(47,211,240,0.35)] transition active:scale-95 ${active ? "bg-white text-black" : "bg-hydro text-black"}`}>
                       <Icon name="plus" size={26} stroke={2.6} />
