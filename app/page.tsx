@@ -13,7 +13,6 @@ import { browserSupabase } from "@/lib/supabase-browser";
 
 const defaultDailyGoalOz = 96;
 const defaultBottleSizeOz = 25;
-const commonBottleSizes = [16.9, 20, 25];
 const earliestHistoryMonth = "2026-08";
 const trackerTimeZone = "America/New_York";
 
@@ -37,24 +36,6 @@ type TrackerSettings = {
   favoriteDrinks: FavoriteDrink[];
 };
 
-type TrackerSettingsApiResponse = {
-  dailyGoalOz?: number;
-  bottleSizeOz?: number;
-  favoriteDrinks?: FavoriteDrink[] | null;
-  daily_goal_oz?: number;
-  bottle_size_oz?: number;
-  favorite_drinks?: FavoriteDrink[] | null;
-  updatedAt?: string;
-  updated_at?: string;
-};
-
-type ProfileApiResponse = {
-  profile?: {
-    display_name?: string | null;
-    username?: string | null;
-  } | null;
-};
-
 type SnapshotMode = "7-day" | "monthly";
 
 type TrendDay = {
@@ -72,12 +53,6 @@ type CalendarDay = {
   ounces: number;
   isToday: boolean;
   isCurrentMonth: boolean;
-};
-
-type ManualLogOverride = {
-  amountOz?: number;
-  bottleName?: string;
-  clearCustomDrink?: boolean;
 };
 
 
@@ -352,14 +327,6 @@ function buildChartTicks(maxValue: number): {
   return { top, ticks };
 }
 
-function slugifyDrinkKey(name: string, amountOz: number): string {
-  return `${name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")}-${String(amountOz).replace(".", "-")}`;
-}
-
 async function authorizedFetch(
   path: string,
   accessToken: string,
@@ -380,16 +347,10 @@ export default function Home() {
   const [userId, setUserId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState("");
 
-  const [manualAmountOz, setManualAmountOz] = useState(
-    String(defaultBottleSizeOz),
-  );
-  const [manualDrinkName, setManualDrinkName] = useState("");
 
   const [isLoading, setIsLoading] = useState(true);
-  const [isSavingEntry, setIsSavingEntry] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
-  const [isSavingFavorite, setIsSavingFavorite] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState("");
@@ -472,7 +433,6 @@ export default function Home() {
 
   useEffect(() => {
     let isMounted = true;
-    let loadingTimeout: number | undefined;
 
     async function initializeDashboard(): Promise<void> {
       try {
@@ -513,7 +473,7 @@ export default function Home() {
       }
     }
 
-    loadingTimeout = window.setTimeout(() => {
+    const loadingTimeout = window.setTimeout(() => {
       if (!isMounted) return;
 
       setErrorMessage(
@@ -732,200 +692,6 @@ export default function Home() {
           ? `You are averaging ${snapshotAverageOz} oz per day, ${formatOunces(snapshotAverageOz - settings.dailyGoalOz)} oz above target.`
           : `Your 7-day average is ${snapshotAverageOz} oz, ${formatOunces(settings.dailyGoalOz - snapshotAverageOz)} oz below target.`;
 
-  const manualAmount = Number(manualAmountOz);
-  const trimmedManualDrinkName = manualDrinkName.trim();
-
-  const canLogManualAmount =
-    Number.isFinite(manualAmount) &&
-    manualAmount >= 0.1 &&
-    manualAmount <= 512;
-
-  const quickLogSizes = useMemo(() => {
-    const sizeButtons = Array.from(
-      new Set([...commonBottleSizes, settings.bottleSizeOz]),
-    )
-      .sort((a, b) => a - b)
-      .map((size) => ({
-        type: "size" as const,
-        key: `size-${size}`,
-        label: `${formatOunces(size)} oz${
-          size === settings.bottleSizeOz ? " · My bottle" : ""
-        }`,
-        amountOz: size,
-      }));
-
-    const favoriteButtons = settings.favoriteDrinks.map((drink) => ({
-      type: "favorite-drink" as const,
-      key: `favorite-${drink.key}`,
-      label: `${drink.name} · ${formatOunces(drink.amountOz)} oz`,
-      amountOz: drink.amountOz,
-      drinkName: drink.name,
-      drinkKey: drink.key,
-    }));
-
-    return [...sizeButtons, ...favoriteButtons];
-  }, [settings.bottleSizeOz, settings.favoriteDrinks]);
-
-  async function persistFavoriteDrinks(
-    nextFavoriteDrinks: FavoriteDrink[],
-  ): Promise<void> {
-    if (!accessToken || isSavingFavorite) return;
-
-    setIsSavingFavorite(true);
-    setErrorMessage("");
-    setStatusMessage("");
-
-    try {
-      const response = await authorizedFetch(
-        "/api/tracker-settings",
-        accessToken,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            dailyGoalOz: settings.dailyGoalOz,
-            bottleSizeOz: settings.bottleSizeOz,
-            favoriteDrinks: nextFavoriteDrinks,
-          }),
-        },
-      );
-
-      const data = await readResponseBody(response);
-
-      if (!response.ok) {
-        throw new Error(
-          responseError(data, "Unable to save favorite drinks."),
-        );
-      }
-
-      const updatedSettings = normalizeSettings(data.settings);
-
-      setSettings(updatedSettings);
-      setDraftSettings(updatedSettings);
-      setStatusMessage(
-        nextFavoriteDrinks.length > settings.favoriteDrinks.length
-          ? "Drink added to favorites."
-          : nextFavoriteDrinks.length < settings.favoriteDrinks.length
-            ? "Favorite drink removed."
-            : "Favorite drinks updated.",
-      );
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Could not save favorite drinks.",
-      );
-    } finally {
-      setIsSavingFavorite(false);
-    }
-  }
-
-  async function removeFavoriteDrink(drinkKey: string): Promise<void> {
-    await persistFavoriteDrinks(
-      settings.favoriteDrinks.filter((drink) => drink.key !== drinkKey),
-    );
-  }
-
-  async function logManualBottle(
-    override?: ManualLogOverride,
-  ): Promise<void> {
-    if (isSavingEntry) return;
-
-    const amountToLog = override?.amountOz ?? manualAmount;
-
-    const bottleName =
-      override?.bottleName ??
-      (trimmedManualDrinkName || "Manual entry");
-
-    if (
-      !accessToken ||
-      !Number.isFinite(amountToLog) ||
-      amountToLog < 0.1 ||
-      amountToLog > 512
-    ) {
-      setErrorMessage("Enter an amount between 0.1 and 512 oz.");
-      return;
-    }
-
-    setIsSavingEntry(true);
-    setErrorMessage("");
-    setStatusMessage("");
-
-    try {
-      const response = await authorizedFetch(
-        "/api/water-log",
-        accessToken,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            amountOz: amountToLog,
-            source: "manual",
-            bottleName,
-          }),
-        },
-      );
-
-      const data = await readResponseBody(response);
-
-      if (!response.ok) {
-        throw new Error(
-          responseError(data, "Unable to save water entry."),
-        );
-      }
-
-      setStatusMessage("Hydration logged.");
-
-      if (override?.clearCustomDrink) {
-        setManualDrinkName("");
-      }
-
-      try {
-        await loadDashboardData(accessToken, {
-          mode: snapshotMode,
-          monthKey: selectedMonthKey,
-        });
-      } catch {
-        setErrorMessage(
-          "Your entry was saved, but the dashboard could not refresh. Refresh the page before logging it again.",
-        );
-      }
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Could not save hydration entry.",
-      );
-    } finally {
-      setIsSavingEntry(false);
-    }
-  }
-
-  async function favoriteTypedDrink(): Promise<void> {
-    if (!trimmedManualDrinkName || !canLogManualAmount) {
-      setErrorMessage(
-        "Enter a drink name and a valid ounce amount to favorite it.",
-      );
-      return;
-    }
-
-    const roundedAmount = Number(manualAmount.toFixed(1));
-
-    const nextFavorite: FavoriteDrink = {
-      key: slugifyDrinkKey(trimmedManualDrinkName, roundedAmount),
-      name: trimmedManualDrinkName,
-      amountOz: roundedAmount,
-    };
-
-    await persistFavoriteDrinks([
-      ...settings.favoriteDrinks.filter(
-        (drink) => drink.key !== nextFavorite.key,
-      ),
-      nextFavorite,
-    ]);
-  }
-
-  
 
   async function deleteEntry(entryId: string): Promise<void> {
     if (!accessToken || isDeleting) return;
@@ -1025,7 +791,6 @@ export default function Home() {
 
       setSettings(updatedSettings);
       setDraftSettings(updatedSettings);
-      setManualAmountOz(String(updatedSettings.bottleSizeOz));
       setIsSettingsOpen(false);
       setStatusMessage("Tracker settings saved.");
     } catch (error) {

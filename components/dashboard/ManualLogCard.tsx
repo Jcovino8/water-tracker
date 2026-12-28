@@ -2,11 +2,6 @@
 
 import { useMemo, useState } from "react";
 
-type FavoriteDrink = {
-  key: string;
-  name: string;
-  amountOz: number;
-};
 
 type QuickLogItem =
   | {
@@ -399,11 +394,6 @@ export default function ManualLogCard({
       ? `Water with ${selectedDrinkName}`
       : undefined;
 
-  const logDisabled =
-    isSavingEntry ||
-    !accessToken ||
-    !canLogManualAmount ||
-    (selectedDrinkIsMixIn && mixInMode === "attach");
 
   return (
     <section className="mt-5 rounded-2xl border border-cyan-300/15 bg-[#111720] p-5 transition-[min-height] duration-200 ease-out sm:p-6">
