@@ -94,3 +94,4 @@ body::after {
 body[data-scene="trends"] { --scene: url("/bg-trends.jpg"); }
 body[data-scene="crew"] { --scene: url("/bg-crew.jpg"); }
 body[data-scene="profile"] { --scene: url("/bg-profile.jpg"); }
+body[data-scene="log"] { --scene: url("/bg-log.jpg"); }

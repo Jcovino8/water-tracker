@@ -34,6 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Background scene per tab (purely visual)
   useEffect(() => {
     const scene = pathname.startsWith("/trends") ? "trends"
+      : pathname.startsWith("/manual-log") ? "log"
       : pathname.startsWith("/social") || pathname.startsWith("/groups") ? "crew"
       : pathname.startsWith("/profile") || pathname.startsWith("/achievements") || pathname.startsWith("/level") ? "profile"
       : "";
