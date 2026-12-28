@@ -10,9 +10,9 @@ const numeric = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "Tally",
+  title: "Fathom",
   description: "Sip. Tap. Track. Hydration you'll actually keep up with.",
-  appleWebApp: { capable: true, title: "Tally", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Fathom", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 

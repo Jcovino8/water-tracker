@@ -26,7 +26,7 @@ async function drawCard(): Promise<Blob> {
   const sans = "Inter, -apple-system, sans-serif";
   g.textAlign = "center";
   g.fillStyle = "#2FD3F0"; g.font = `700 44px ${cond}`;
-  g.fillText("TALLY", W / 2, 130);
+  g.fillText("FATHOM", W / 2, 130);
   g.fillStyle = "#fff"; g.font = `800 320px ${cond}`;
   g.fillText(String(o.current_streak), W / 2, 560);
   g.fillStyle = "rgba(255,255,255,0.6)"; g.font = `600 48px ${sans}`;
@@ -58,7 +58,7 @@ export function ShareButton() {
       const blob = await drawCard();
       const file = new File([blob], "tally-week.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: "My hydration week on Tally" });
+        await navigator.share({ files: [file], text: "My hydration week on Fathom" });
       } else {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob); a.download = file.name; a.click();

@@ -89,7 +89,7 @@ export default function ProfilePage() {
       <ListGroup>
         <ListRow icon="target" title="Goal & schedule" detail="Daily plan schedule" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
         <ListRow icon="bottle" title="Bottles" detail={primaryB ? `Primary: ${primaryB.name}` : "Logged each time you tap your tag"} value={bottles ? `${bottles.length} saved` : ""} onClick={() => setSheet("bottle")} />
-        <ListRow icon="tag" title="Tally tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
+        <ListRow icon="tag" title="Fathom tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
         <ListRow icon="trends" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
         <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} href="/level" />

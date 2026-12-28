@@ -66,7 +66,7 @@ export default function CoachPage() {
             </div>
             {support === "needs-install" && (
               <div className="mt-4 rounded-[14px] bg-surface-2 p-4 text-[14px] text-ink-2">
-                iPhone only allows notifications from apps on your Home Screen. In Safari tap <span className="text-ink">Share</span> › <span className="text-ink">Add to Home Screen</span>, then open Tally from the new icon and come back here.
+                iPhone only allows notifications from apps on your Home Screen. In Safari tap <span className="text-ink">Share</span> › <span className="text-ink">Add to Home Screen</span>, then open Fathom from the new icon and come back here.
               </div>
             )}
             {support === "unsupported" && <div className="mt-4"><Notice tone="info">This browser doesn&apos;t support notifications. Try Safari on iPhone or Chrome.</Notice></div>}

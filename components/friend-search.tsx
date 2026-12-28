@@ -44,9 +44,9 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
 
   async function invite() {
     const url = typeof window !== "undefined" ? window.location.origin : "";
-    const text = me ? `Add me on Tally, I'm @${me}` : "Join me on Tally";
+    const text = me ? `Add me on Fathom, I'm @${me}` : "Join me on Fathom";
     try {
-      if (navigator.share) await navigator.share({ title: "Tally", text, url });
+      if (navigator.share) await navigator.share({ title: "Fathom", text, url });
       else { await navigator.clipboard.writeText(`${text} ${url}`); toast("Invite copied"); }
     } catch { /* cancelled */ }
   }
@@ -68,7 +68,7 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
           <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
         ) : results.length === 0 ? (
           <p className="rounded-[16px] border border-dashed border-line px-4 py-5 text-center text-[14px] text-ink-3">
-            {term.length >= 2 ? `No one matches "${term}". Try part of their name, or send them an invite.` : "Suggestions show up once you join groups or have friends on Tally."}
+            {term.length >= 2 ? `No one matches "${term}". Try part of their name, or send them an invite.` : "Suggestions show up once you join groups or have friends on Fathom."}
           </p>
         ) : (
           <ul className="max-h-[46dvh] space-y-1 overflow-y-auto">
@@ -91,7 +91,7 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
           <span className="grid h-10 w-10 place-items-center rounded-full bg-hydro/15 text-hydro"><Icon name="mail" size={18} /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-semibold">Invite a friend</span>
-            <span className="block truncate text-[13px] text-ink-3">{me ? `Share a link with your username @${me}` : "Share a link to Tally"}</span>
+            <span className="block truncate text-[13px] text-ink-3">{me ? `Share a link with your username @${me}` : "Share a link to Fathom"}</span>
           </span>
           <Icon name="chevron" size={16} className="text-ink-3" />
         </button>

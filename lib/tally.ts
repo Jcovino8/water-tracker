@@ -161,7 +161,7 @@ export async function fetchProfile(): Promise<Profile> {
   return data as Profile;
 }
 
-/** Lifetime ounces logged by tapping a Tally tag (the only ounces that earn level points). */
+/** Lifetime ounces logged by tapping a Fathom tag (the only ounces that earn level points). */
 export async function fetchTapOz(): Promise<number> {
   const { data, error } = await sb.rpc("get_my_tap_oz");
   if (error) throw error;
@@ -381,7 +381,7 @@ export function buildAchievements(o: Overview): Achievement[] {
   const life = Math.round(o.lifetime_oz);
   return [
     a("first-log", "First Sip", "Log your first drink", "drop", o.total_logs, 1, 10),
-    a("first-tap", "Tap In", "Log with your Tally bottle", "tap", o.nfc_logs, 1, 10),
+    a("first-tap", "Tap In", "Log with your Fathom bottle", "tap", o.nfc_logs, 1, 10),
     a("first-goal", "Goal Getter", "Hit your daily goal", "star", o.goal_days, 1, 15),
     a("streak-3", "On a Roll", "3-day goal streak", "flame", o.best_streak, 3, 25),
     a("above", "Above & Beyond", "Beat your goal by 25%", "trophy", Math.round(best), Math.round(o.goal_oz * 1.25), 40),
@@ -530,7 +530,7 @@ export const minToHHMM = (m: number) => { const n = ((Math.round(m) % 1440) + 14
 export const providerName = (p: string | null | undefined) => (p === "whoop" ? "WHOOP" : p === "apple" ? "Apple Health" : p ?? "");
 
 // ---------------------------------------------------------------- Safety caps (mirrored in the database)
-/** Healthy kidneys clear only ~0.8-1.0 L/hour, so Tally never recommends extreme amounts. */
+/** Healthy kidneys clear only ~0.8-1.0 L/hour, so Fathom never recommends extreme amounts. */
 export const MAX_BASE_GOAL_OZ = 160;
 export const MAX_ADJUST_OZ = 48;
 export const MAX_DAILY_GOAL_OZ = 192;

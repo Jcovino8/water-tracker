@@ -238,7 +238,7 @@ export function CoachScreen({ lines, thinking }: { lines: ChatLine[]; thinking: 
   );
 }
 
-/* ---------------------------------------------------------------- Tally push notification (real coach copy) */
+/* ---------------------------------------------------------------- Fathom push notification (real coach copy) */
 
 export function TallyPush({ title, body, time = "now" }: { title: string; body: string; time?: string }) {
   return (

@@ -52,7 +52,7 @@ export function BottleSizeSheet({ open, onClose, current, onSaved }: { open: boo
       <div className="space-y-4">
         <div className="flex items-center gap-3 rounded-[16px] bg-surface-2 p-3">
           <Moji name="tap" size={30} />
-          <p className="text-[14px] text-ink-2">Each tap of your Tally tag logs one full bottle. Got a new bottle? Update it here.</p>
+          <p className="text-[14px] text-ink-2">Each tap of your Fathom tag logs one full bottle. Got a new bottle? Update it here.</p>
         </div>
         <BottleSizePicker value={value} onChange={setValue} />
         {err && <Notice>{err}</Notice>}

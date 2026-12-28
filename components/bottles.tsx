@@ -23,7 +23,7 @@ type Editing = { id: string | null; name: string; size: string; primary: boolean
 
 /**
  * Pick, add, rename, resize and delete bottles. Tapping a bottle makes it the primary:
- * the Today quick-add button and every Tally tag tap use the primary's size.
+ * the Today quick-add button and every Fathom tag tap use the primary's size.
  */
 export function BottlesSheet({ open, onClose, bottles }: { open: boolean; onClose: () => void; bottles: Bottle[] | null }) {
   const [edit, setEdit] = useState<Editing | null>(null);

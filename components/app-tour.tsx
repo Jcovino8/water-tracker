@@ -10,10 +10,10 @@ import { haptic } from "@/components/ui";
 type Step = { target?: string; moji: MojiName; title: string; body: string };
 
 const STEPS: Step[] = [
-  { moji: "drop", title: "Welcome to Tally", body: "A 40-second tour of everything that helps you hit your water goal. You can skip any time." },
+  { moji: "drop", title: "Welcome to Fathom", body: "A 40-second tour of everything that helps you hit your water goal. You can skip any time." },
   { target: "dial", moji: "target", title: "Your day at a glance", body: "The ring fills as you drink. The small marker shows where you should be by now, so you know if you're on pace." },
   { target: "quick", moji: "bottle", title: "Log in one tap", body: "Add a full bottle or a few ounces. The pencil lets you enter any amount. It works offline too and syncs later." },
-  { target: "tags", moji: "tap", title: "Tap your bottle", body: "Stick your Tally tag on your bottle and pair it here. Each tap logs one full bottle, sized to your bottle. Change the size any time in Profile." },
+  { target: "tags", moji: "tap", title: "Tap your bottle", body: "Stick your Fathom tag on your bottle and pair it here. Each tap logs one full bottle, sized to your bottle. Change the size any time in Profile." },
   { target: "goal", moji: "flame", title: "A goal that adapts", body: "Add a workout, drinks or a hot day and your goal goes up to match. It goes back to normal tomorrow." },
   { target: "coach", moji: "sparkle", title: "Your coach", body: "Learns when you usually fall behind, sends reminders at the right time, and answers questions about your hydration." },
   { target: "nav-trends", moji: "up", title: "Trends", body: "Your streaks, weekly patterns and the times of day you drink most." },
@@ -87,7 +87,7 @@ export function AppTour({ userId }: { userId: string }) {
   const hole = rect && { x: rect.left - PAD, y: rect.top - PAD, w: rect.width + PAD * 2, h: rect.height + PAD * 2 };
   const cardBelow = hole ? hole.y + hole.h / 2 < vh / 2 : false;
   const title = i === 0 && returning ? "Welcome back" : step.title;
-  const body = i === 0 && returning ? "It's been a while, and Tally has grown. Here's a quick look at what's new and where everything lives." : step.body;
+  const body = i === 0 && returning ? "It's been a while, and Fathom has grown. Here's a quick look at what's new and where everything lives." : step.body;
 
   return (
     <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label="App tour">

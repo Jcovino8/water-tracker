@@ -49,7 +49,7 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
         <div>
           <Moji name="hourglass" size={72} className="mx-auto" />
           <p className="mt-4 text-[16px]">{state.message}</p>
-          <Button className="mt-6" onClick={() => router.replace("/")}>Open Tally</Button>
+          <Button className="mt-6" onClick={() => router.replace("/")}>Open Fathom</Button>
         </div>
       )}
     </div>

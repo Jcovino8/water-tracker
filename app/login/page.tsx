@@ -4,6 +4,7 @@ import { FormEvent, use, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { hasSeenOnboarding } from "@/lib/onboarding";
 import { defaultGoalOz } from "@/lib/tally";
+import { FathomMark } from "@/components/fathom-logo";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -254,7 +255,7 @@ export default function LoginPage({
     }
 
     if (!validBottle(bottleSize)) {
-      setErrorMessage("Pick your bottle size so your Tally tag logs the right amount.");
+      setErrorMessage("Pick your bottle size so your Fathom tag logs the right amount.");
       setIsSubmitting(false);
       return;
     }
@@ -356,10 +357,10 @@ export default function LoginPage({
       <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(47,211,240,0.18),transparent_65%)]" />
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pb-10 pt-[max(env(safe-area-inset-top),48px)]">
         <div className="flex flex-col items-center text-center">
-          <span className="grid h-16 w-16 place-items-center rounded-[20px] bg-hydro text-black shadow-[0_10px_40px_rgba(47,211,240,0.45)]">
-            <Icon name="drop" size={30} stroke={2.4} />
+          <span className="grid h-16 w-16 place-items-center rounded-[20px] border border-white/10 bg-black shadow-[0_10px_40px_rgba(47,211,240,0.35)]">
+            <FathomMark size={44} />
           </span>
-          <h1 className="num mt-5 text-[44px] font-bold uppercase leading-none tracking-[0.08em]">Tally</h1>
+          <h1 className="num mt-5 text-[44px] font-bold uppercase leading-none tracking-[0.08em]">Fathom</h1>
           <p className="mt-2 text-[15px] text-ink-2">{mode === "login" ? "Welcome back. Let's get you hydrated." : "Create your account in under a minute."}</p>
         </div>
 
@@ -404,7 +405,7 @@ export default function LoginPage({
                 <Moji name="bottle" size={32} />
                 <div>
                   <p className="text-[15px] font-semibold">Your bottle</p>
-                  <p className="mt-0.5 text-[13px] text-ink-3">Your Tally tag logs one full bottle every time you tap it. You can change this any time.</p>
+                  <p className="mt-0.5 text-[13px] text-ink-3">Your Fathom tag logs one full bottle every time you tap it. You can change this any time.</p>
                 </div>
               </div>
               <div className="mt-4"><BottleSizePicker value={bottleSize} onChange={setBottleSize} /></div>
@@ -441,7 +442,7 @@ export default function LoginPage({
           </form>
         )}
 
-        <Link href="/welcome" className="mt-8 text-center text-[14px] text-ink-3 hover:text-ink-2">New here? See how Tally works</Link>
+        <Link href="/welcome" className="mt-8 text-center text-[14px] text-ink-3 hover:text-ink-2">New here? See how Fathom works</Link>
       </div>
     </main>
   );

@@ -1,6 +1,6 @@
 import type { Achievement } from "@/lib/tally";
 
-// Levels: points come from achievements (harder = more) plus ounces logged by tapping a Tally tag.
+// Levels: points come from achievements (harder = more) plus ounces logged by tapping a Fathom tag.
 // Manual entries never earn points. Unlike Garmin (where most people stall at level 3–4 for good),
 // the curve is gentle and open-ended: a new user hits level 2 on day one, about 4 after a solid first
 // week, around 10 after a consistent month, and there's always another level to chase.

@@ -128,7 +128,7 @@ export default function NfcTapPage({
         setState({
           kind: "rejected",
           title: "No connection",
-          message: "We couldn't reach Tally. Check your connection and tap again.",
+          message: "We couldn't reach Fathom. Check your connection and tap again.",
         });
       }
     }
@@ -198,7 +198,7 @@ export default function NfcTapPage({
         )}
 
         {state.kind !== "working" && (
-          <Link href="/" className="mt-10 flex h-14 items-center justify-center rounded-full bg-white text-[16px] font-semibold text-black active:scale-[0.98]">Open Tally</Link>
+          <Link href="/" className="mt-10 flex h-14 items-center justify-center rounded-full bg-white text-[16px] font-semibold text-black active:scale-[0.98]">Open Fathom</Link>
         )}
       </section>
     </main>

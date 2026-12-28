@@ -44,7 +44,7 @@ function contextBlock(name: string, settings: Record<string, unknown>, o: Overvi
   ].join("\n");
 }
 
-const SYSTEM = `You are Tally Coach, a friendly, concise hydration coach inside the Tally app.
+const SYSTEM = `You are Fathom Coach, a friendly, concise hydration coach inside the Fathom app.
 Rules:
 - Answer using ONLY the user's data provided. Quote real numbers. Never invent data.
 - Keep replies under 90 words, plain text, no markdown headers, no tables. Short sentences. At most 3 bullet points using "- ".

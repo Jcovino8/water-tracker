@@ -255,11 +255,11 @@ export function Benefits() {
 
 export function Reality() {
   const headline = "Most of us aren't even close.";
-  const kicker = "Four Tally bottles a day gets you there.";
+  const kicker = "Four Fathom bottles a day gets you there.";
 
   const rows = [
     { label: "Average US adult, all day", oz: AVERAGE_OZ, color: "from-rose-300 to-rose-500", glow: false },
-    { label: "Four Tally bottles", oz: GOAL_OZ, color: "from-emerald-300 to-emerald-500", glow: true },
+    { label: "Four Fathom bottles", oz: GOAL_OZ, color: "from-emerald-300 to-emerald-500", glow: true },
   ];
 
   return (
@@ -499,7 +499,7 @@ export function NotificationHell({ onDone, onNext }: SceneProps) {
           exit={{ opacity: 0, y: -14 }}
           className={`${display} mt-3 text-[10vw] font-extrabold leading-[0.95] tracking-[-0.04em] text-white sm:text-6xl`}
         >
-          {cleared ? "Tally only speaks up when it matters." : "Every other water app: nag, nag, nag."}
+          {cleared ? "Fathom only speaks up when it matters." : "Every other water app: nag, nag, nag."}
         </motion.h2>
       </AnimatePresence>
 
@@ -605,21 +605,21 @@ export function TapTheCap({ onDone, onNext }: SceneProps) {
 
   return (
     <div className="relative flex h-full flex-col items-center px-6 pt-6 text-center">
-      <Eyebrow>Meet Tally</Eyebrow>
+      <Eyebrow>Meet Fathom</Eyebrow>
       <h2 className={`${display} mt-2 text-[12vw] font-extrabold leading-[0.9] tracking-[-0.05em] text-white sm:text-6xl`}>
         <KineticLine text="Sip. Tap. Track." delay={0.1} stagger={0.14} />
       </h2>
       <AnimatePresence mode="wait">
         <motion.p key={done ? "done" : oz === 0 ? "start" : "going"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
           className="mt-2 h-6 text-[15px] text-white/70">
-          {done ? "Goal hit. A whole day, in four taps." : oz === 0 ? "Tap your phone to the Tally tag. Try it." : "Logged. No typing, no menus. Again."}
+          {done ? "Goal hit. A whole day, in four taps." : oz === 0 ? "Tap your phone to the Fathom tag. Try it." : "Logged. No typing, no menus. Again."}
         </motion.p>
       </AnimatePresence>
 
       <div role="button" tabIndex={0} onClick={tap} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") tap(e as unknown as React.MouseEvent); }}
-        aria-label={`Tap your phone to the Tally tag to log ${BOTTLE_OZ} ounces`}
+        aria-label={`Tap your phone to the Fathom tag to log ${BOTTLE_OZ} ounces`}
         className="relative mt-2 w-full flex-1 cursor-pointer touch-manipulation outline-none">
-        {/* Bottle with the Tally tag */}
+        {/* Bottle with the Fathom tag */}
         <div className="absolute bottom-[6%] right-[4%] flex flex-col items-center">
           <div className="h-7 w-14 rounded-t-lg rounded-b-sm bg-gradient-to-b from-slate-200 to-slate-400" />
           <div className="relative -mt-0.5 h-[150px] w-[78px] overflow-hidden rounded-b-[26px] rounded-t-[16px] border-[3px] border-white/35 bg-white/[0.05]">
@@ -634,7 +634,7 @@ export function TapTheCap({ onDone, onNext }: SceneProps) {
               ))}
             </AnimatePresence>
           </div>
-          <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/50">Tally tag</span>
+          <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/50">Fathom tag</span>
         </div>
 
         {/* The real app, on a phone that moves to the tag */}

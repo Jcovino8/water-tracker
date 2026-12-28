@@ -63,7 +63,7 @@ export default function LevelPage() {
           <SectionHeader title="How to earn" />
           <Card className="space-y-3 p-4 text-[14px] text-ink-2">
             <p className="flex items-start gap-3"><Moji name="trophy" size={24} /><span><span className="font-semibold text-ink">Unlock achievements.</span> Quick wins are worth 10 to 40 pts. Long streaks and big lifetime totals are worth up to 2,000.</span></p>
-            <p className="flex items-start gap-3"><Moji name="tap" size={24} /><span><span className="font-semibold text-ink">Tap your Tally tag.</span> Every 100 oz you log by tapping earns {TAP_POINTS_PER_100_OZ} pts. Manual entries don&apos;t count toward points, so levels stay honest.</span></p>
+            <p className="flex items-start gap-3"><Moji name="tap" size={24} /><span><span className="font-semibold text-ink">Tap your Fathom tag.</span> Every 100 oz you log by tapping earns {TAP_POINTS_PER_100_OZ} pts. Manual entries don&apos;t count toward points, so levels stay honest.</span></p>
           </Card>
 
           {nextUp.length > 0 && (

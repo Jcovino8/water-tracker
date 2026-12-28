@@ -141,7 +141,7 @@ function AppleSheet({ open, onClose, hasToken }: { open: boolean; onClose: () =>
   return (
     <Sheet open={open} onClose={onClose} title="Apple Health">
       <div className="space-y-4 text-[14px]">
-        <p className="text-ink-2">Apple doesn&apos;t let web apps read Health directly, so a Shortcut on your iPhone sends today&apos;s totals to Tally.</p>
+        <p className="text-ink-2">Apple doesn&apos;t let web apps read Health directly, so a Shortcut on your iPhone sends today&apos;s totals to Fathom.</p>
         {!token ? (
           <>
             {hasToken && <Notice>Creating a new key stops the old one from working.</Notice>}
@@ -153,7 +153,7 @@ function AppleSheet({ open, onClose, hasToken }: { open: boolean; onClose: () =>
             <Copy label="URL" value={INGEST_URL} />
             <Copy label="Your key (shown once)" value={token} />
             <ol className="list-decimal space-y-2 pl-5 text-ink-2">
-              <li>Open Shortcuts, tap +, name it &quot;Tally Sync&quot;.</li>
+              <li>Open Shortcuts, tap +, name it &quot;Fathom Sync&quot;.</li>
               <li>Add <b>Find Health Samples</b>: type Exercise Minutes, start date is today. Then <b>Calculate Statistics</b> → Sum.</li>
               <li>Repeat for <b>Active Energy</b> (Sum) and optionally <b>Sleep</b> from last night (Sum, in hours).</li>
               <li>Add <b>Get Contents of URL</b>: paste the URL, method POST, header <span className="font-mono">Authorization</span> = <span className="font-mono">Bearer</span> + your key, body JSON with the fields below.</li>

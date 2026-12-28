@@ -12,6 +12,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Burst, SourceLink } from "./fx";
 import { CoachScreen, CrewScreen, GoalScreen, GroupScreen, LevelScreen, LogScreen, PhoneScreen, TodayScreen, type BoardRow } from "./app-preview";
 import { BEAT, LOGO_BEAT } from "@/lib/hype-music";
+import { FathomMark } from "@/components/fathom-logo";
 
 export type Dir = "left" | "right" | "up" | "down" | "zoom";
 export type ShotProps = { b: number };
@@ -219,7 +220,7 @@ function Tap({ b }: ShotProps) {
           {/* eslint-disable-next-line @next/next/no-img-element -- static app icon */}
           <img src="/icons/icon-192.png" alt="" className="h-10 w-10 rounded-[10px]" />
           <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between"><span className="text-[14px] font-semibold">Tally</span><span className="text-[12px] text-black/50">now</span></div>
+            <div className="flex items-baseline justify-between"><span className="text-[14px] font-semibold">Fathom</span><span className="text-[12px] text-black/50">now</span></div>
             <p className="text-[14px] font-semibold leading-snug">Tag read · +{BOTTLE} oz</p>
             <p className="text-[13px] leading-snug text-black/70">{BOTTLE} of {GOAL} oz today. Nice start.</p>
           </div>
@@ -243,7 +244,7 @@ function Tap({ b }: ShotProps) {
 }
 
 const STEPS: { n: string; title: string; body: string }[] = [
-  { n: "1", title: "Stick a tag", body: "A Tally tag goes on your bottle. Set its size once." },
+  { n: "1", title: "Stick a tag", body: "A Fathom tag goes on your bottle. Set its size once." },
   { n: "2", title: "Tap after a refill", body: "Hold your phone to the tag. No app to open, works locked." },
   { n: "3", title: "Done", body: "The exact amount is logged and your day updates." },
 ];
@@ -391,11 +392,11 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
     <Center>
       <Burst key="finale" count={110} spread={380} seed={77} />
       <motion.div initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 12 }}
-        className="flex h-24 w-24 items-center justify-center rounded-[30px] bg-gradient-to-br from-cyan-200 to-cyan-500 shadow-[0_0_90px_rgba(34,211,238,0.7)]">
-        <svg viewBox="0 0 24 32" className="h-12 w-10 fill-[#04131a]"><path d="M12 0C9 6 2 14 2 21a10 10 0 0 0 20 0C22 14 15 6 12 0Z" /></svg>
+        className="flex h-24 w-24 items-center justify-center rounded-[30px] border border-white/10 bg-black shadow-[0_0_90px_rgba(34,211,238,0.6)]">
+        <FathomMark size={68} />
       </motion.div>
       <motion.h1 initial={{ scale: 2.2, opacity: 0, filter: "blur(16px)" }} animate={{ scale: 1, opacity: 1, filter: "blur(0px)" }} transition={{ ...spring, delay: 0.1 }}
-        className={`${hype} mt-6 text-[clamp(110px,40vw,240px)] normal-case text-white`}>tally</motion.h1>
+        className={`${hype} mt-6 text-[clamp(84px,30vw,200px)] normal-case text-white`}>fathom</motion.h1>
       <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5 }} className={`${H3} mt-2 text-cyan-300`}>Tap. Track. Thrive.</motion.p>
       <motion.div className="mt-10 w-full max-w-sm" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, type: "spring" }}>
         <Link href="/login?mode=signup" onClick={onFinish}

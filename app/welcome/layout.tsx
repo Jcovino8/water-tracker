@@ -10,7 +10,7 @@ const display = Bricolage_Grotesque({
 const hype = Anton({ subsets: ["latin"], variable: "--font-hype", weight: "400" });
 
 export const metadata: Metadata = {
-  title: "Welcome to Tally",
+  title: "Welcome to Fathom",
   description: "Sip. Tap. Track. The easiest way to actually drink enough water.",
 };
 

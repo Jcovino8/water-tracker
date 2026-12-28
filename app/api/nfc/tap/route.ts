@@ -10,7 +10,7 @@ const MESSAGES: Record<string, { status: number; message: string }> = {
   duplicate: { status: 200, message: "Already logged that refill a moment ago." },
   not_owner: { status: 403, message: "This bottle isn't linked to your account. Nothing was logged." },
   inactive: { status: 410, message: "This tag has been deactivated." },
-  unknown_tag: { status: 404, message: "This tag isn't registered with Tally." },
+  unknown_tag: { status: 404, message: "This tag isn't registered with Fathom." },
   proof_required: { status: 401, message: "Couldn't verify this tap. Tap the chip again." },
   invalid_proof: { status: 401, message: "Couldn't verify this tap. Tap the chip again." },
   replayed: { status: 401, message: "This link was already used. Tap the chip again to log." },

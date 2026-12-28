@@ -1,4 +1,4 @@
-/* Tally service worker.
+/* Fathom service worker.
    - Pages: network-first, falling back to the last cached copy so the app opens offline.
    - Build assets (/_next/static, icons): cache-first (they are content-hashed).
    - Everything else (Supabase API, other origins, /api, /nfc) is untouched.
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
-  const title = data.title || "Tally";
+  const title = data.title || "Fathom";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

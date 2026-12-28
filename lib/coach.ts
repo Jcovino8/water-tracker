@@ -37,10 +37,10 @@ function b64ToBytes(b64: string) {
 /** Must be called directly from a tap (iOS requirement). */
 export async function enableReminders() {
   const support = pushSupport();
-  if (support === "needs-install") throw new Error("Add Tally to your Home Screen first, then open it from the icon.");
+  if (support === "needs-install") throw new Error("Add Fathom to your Home Screen first, then open it from the icon.");
   if (support === "unsupported") throw new Error("This browser doesn't support notifications.");
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") throw new Error("Notifications are blocked. Allow them for Tally in Settings › Notifications.");
+  if (permission !== "granted") throw new Error("Notifications are blocked. Allow them for Fathom in Settings › Notifications.");
   const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
   await navigator.serviceWorker.ready;
   const { data: key, error: kErr } = await sb.rpc("get_vapid_public_key");

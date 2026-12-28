@@ -1,5 +1,5 @@
 /**
- * Tallymoji: Tally's custom emoji set.
+ * Tallymoji: Fathom's custom emoji set.
  * Design rules (see docs/tallymoji.md):
  *  - 32×32 grid, 2-unit safe margin, soft rounded geometry, no outlines
  *  - Each glyph = gradient body (light top-left → saturated bottom-right)

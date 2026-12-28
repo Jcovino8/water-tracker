@@ -97,7 +97,7 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
             </div>
           );
         })}
-        {atMax && <p className="mt-3 text-[12px] leading-snug text-ink-3">Today&apos;s goal is at the safe maximum. Your kidneys can only clear about 1 L of water an hour, so Tally won&apos;t push it higher.</p>}
+        {atMax && <p className="mt-3 text-[12px] leading-snug text-ink-3">Today&apos;s goal is at the safe maximum. Your kidneys can only clear about 1 L of water an hour, so Fathom won&apos;t push it higher.</p>}
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
           <Chip onClick={() => setSheet("alcohol")}><Moji name="moon" size={16} /> Alcohol</Chip>
@@ -133,7 +133,7 @@ function AlcoholSheet({ open, onClose, onSaved, left }: { open: boolean; onClose
           <button type="button" aria-label="More" onClick={() => setN(Math.min(Math.max(1, left), n + 1))} className="grid h-14 w-14 place-items-center rounded-full bg-surface-2"><Icon name="plus" size={22} /></button>
         </div>
         <p className="text-[14px] text-ink-2">Alcohol increases fluid loss. Adds <span className="num text-[17px] font-bold text-hydro">{n * 8} oz</span> of water to today&apos;s goal. These don&apos;t count as hydration.</p>
-        <p className="text-[12px] leading-snug text-ink-3">{left > 0 ? `Tally offsets up to ${MAX_ALCOHOL_DRINKS} drinks a day (${left} left today). Past that, extra water won't cancel out more alcohol and too much water can be harmful.` : `You've hit today's limit of ${MAX_ALCOHOL_DRINKS} drinks. Extra water won't cancel out more alcohol, so pace yourself and add electrolytes.`}</p>
+        <p className="text-[12px] leading-snug text-ink-3">{left > 0 ? `Fathom offsets up to ${MAX_ALCOHOL_DRINKS} drinks a day (${left} left today). Past that, extra water won't cancel out more alcohol and too much water can be harmful.` : `You've hit today's limit of ${MAX_ALCOHOL_DRINKS} drinks. Extra water won't cancel out more alcohol, so pace yourself and add electrolytes.`}</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={async () => {
           setBusy(true); setErr("");

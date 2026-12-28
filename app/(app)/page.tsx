@@ -208,7 +208,7 @@ export default function TodayPage() {
           <p className="num text-[17px] font-bold uppercase tracking-wider">Today</p>
           <p className="text-[12px] text-ink-3">{todayLabel()}</p>
         </div>
-        <Link href="/pair-chip" data-tour="tags" aria-label="Tally tag" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
+        <Link href="/pair-chip" data-tour="tags" aria-label="Fathom tag" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
       </header>
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
@@ -463,7 +463,7 @@ function CreatineRow({ settings, status, entries, onAnswer, onAdd }: {
     return (
       <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
         <Moji name="scoop" size={28} />
-        <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">Take creatine? Tally can track it with your water.</p>
+        <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">Take creatine? Fathom can track it with your water.</p>
         <button type="button" onClick={() => onAnswer(false)} className="h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold text-ink-3">No</button>
         <button type="button" onClick={() => onAnswer(true)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[13px] font-semibold">Yes</button>
       </div>

@@ -381,10 +381,10 @@ function Members({ detail, userId, onRemove, onLeave }: { detail: GroupDetail; u
     <div className="mt-5 space-y-5">
       <InviteFriends detail={detail} />
       <div className="rounded-[20px] border border-line bg-surface p-5 text-center">
-        <Label>Not on Tally yet? Share the code</Label>
+        <Label>Not on Fathom yet? Share the code</Label>
         <p className="num mt-2 text-[40px] font-bold tracking-[0.2em]">{g.join_code}</p>
         <Button variant="secondary" className="mt-3 w-full" onClick={async () => {
-          const text = `Join my Tally group "${g.name}" with code ${g.join_code}`;
+          const text = `Join my Fathom group "${g.name}" with code ${g.join_code}`;
           if (navigator.share) await navigator.share({ text }).catch(() => {});
           else { await navigator.clipboard.writeText(g.join_code); toast("Code copied"); }
         }}><Icon name="copy" size={16} /> Share invite</Button>

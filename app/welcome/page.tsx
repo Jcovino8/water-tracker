@@ -4,6 +4,7 @@
 // drives the picture), with beat-synced haptics, push transitions in every direction, and a Skip
 // button that jumps straight to the end card. No tap-through.
 
+import { FathomMark } from "@/components/fathom-logo";
 import { AnimatePresence, MotionConfig, motion, useAnimate } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FINALE_BEAT, Finale, SHOTS, hype, setHypeClock, type Dir } from "@/components/onboarding/hype";
@@ -202,10 +203,10 @@ function Gate({ onPlay }: { onPlay: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center px-8 text-center">
       <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }}
-        className="flex h-20 w-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-cyan-200 to-cyan-500 shadow-[0_0_70px_rgba(34,211,238,0.55)]">
-        <svg viewBox="0 0 24 32" className="h-10 w-8 fill-[#04131a]"><path d="M12 0C9 6 2 14 2 21a10 10 0 0 0 20 0C22 14 15 6 12 0Z" /></svg>
+        className="flex h-20 w-20 items-center justify-center rounded-[26px] border border-white/10 bg-black shadow-[0_0_70px_rgba(34,211,238,0.5)]">
+        <FathomMark size={56} />
       </motion.div>
-      <p className={`${hype} mt-6 text-[clamp(56px,18vw,110px)] normal-case`}>tally</p>
+      <p className={`${hype} mt-6 text-[clamp(56px,18vw,110px)] normal-case`}>fathom</p>
       <button type="button" disabled={busy} onClick={() => { setBusy(true); onPlay(); }}
         className="group relative mt-10 grid h-24 w-24 place-items-center rounded-full bg-white text-[#04131a] shadow-[0_0_60px_rgba(255,255,255,0.35)] transition active:scale-95">
         <motion.span className="absolute inset-0 rounded-full border-2 border-white" animate={{ scale: [1, 1.5], opacity: [0.7, 0] }} transition={{ duration: 1.4, repeat: Infinity }} />

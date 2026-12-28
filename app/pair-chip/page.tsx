@@ -203,7 +203,7 @@ export default function PairChipPage() {
 
         <SectionHeader title={`Your bottles · ${tags.filter((t) => t.is_active).length}`} />
         {tags.length === 0 ? (
-          <div className="rounded-[20px] border border-line bg-surface"><EmptyState moji="bottle" title="No bottles yet" body="Pair your Tally bottle above to log with a tap." /></div>
+          <div className="rounded-[20px] border border-line bg-surface"><EmptyState moji="bottle" title="No bottles yet" body="Pair your Fathom bottle above to log with a tap." /></div>
         ) : (
           <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
             {tags.map((tag) => (
