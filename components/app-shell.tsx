@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
-import { applySignupProfile } from "@/lib/onboarding";
+import { applySignupProfile, hasSeenOnboarding } from "@/lib/onboarding";
+import { syncHealthKit } from "@/lib/native";
 import { syncTimezone } from "@/lib/tally";
 import { fetchMyGroups } from "@/lib/groups";
 import { registerServiceWorker } from "@/components/install-prompt";
@@ -51,7 +52,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     browserSupabase.auth.getSession().then(({ data }) => {
       if (!alive) return;
       if (!data.session) {
-        window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        // First visit goes to the intro and onboarding; returning users get the login screen.
+        window.location.replace(hasSeenOnboarding() || window.location.pathname !== "/" ? `/login?next=${encodeURIComponent(window.location.pathname)}` : "/welcome");
         return;
       }
       setSession({ userId: data.session.user.id, email: data.session.user.email ?? "" });
@@ -59,6 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       syncTimezone();
       resyncPush().catch(() => {});
       applySignupProfile(data.session.user.created_at).catch(() => {});
+      syncHealthKit().catch(() => {});
       flushPendingAvatar(data.session.user.email ?? "").then((done) => { if (done) window.dispatchEvent(new Event("tally:avatar")); });
     });
     const { data: sub } = browserSupabase.auth.onAuthStateChange((event) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { haptic as hapticImpl } from "@/lib/feedback";
+import { isNative, nativeHaptic } from "@/lib/native";
 import { AnimatePresence, motion } from "motion/react";
 import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, useEffect, useId, useState } from "react";
 import { initials } from "@/lib/tally";
@@ -334,5 +335,6 @@ export function Toaster() {
 
 /** In-app haptic (works on iPhone too via the system switch tick). */
 export function haptic(ms: number | number[] = 12) {
+  if (isNative()) { void nativeHaptic(Array.isArray(ms) ? Math.max(...ms) : ms); return; }
   hapticImpl(ms);
 }

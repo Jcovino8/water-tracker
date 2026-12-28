@@ -172,7 +172,11 @@ async function syncUser(uid: string) {
 async function ingestApple(token: string, body: Record<string, unknown>) {
   const { data: c } = await admin.from("health_connections").select("user_id").eq("provider", "apple").eq("ingest_token_hash", await sha256(token)).maybeSingle();
   if (!c) return json({ ok: false, error: "Unknown token. Create a new one in Fathom → Profile → Health sync." }, 401);
-  const uid = c.user_id as string;
+  return json(await applyAppleDay(c.user_id as string, body));
+}
+
+/** Shared by the Shortcut ingest and the native iOS app (HealthKit). */
+async function applyAppleDay(uid: string, body: Record<string, unknown>) {
   const tz = await userTz(uid);
   const day = typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : localDay(new Date(), tz);
 
@@ -202,7 +206,7 @@ async function ingestApple(token: string, body: Record<string, unknown>) {
   }
   await admin.from("health_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("user_id", uid).eq("provider", "apple");
   await admin.rpc("refresh_dynamic_goal", { p_uid: uid });
-  return json({ ok: true, day, workouts, sleep: sleep ?? null, message: "Synced to Fathom" });
+  return { ok: true, day, workouts, sleep: sleep ?? null, message: "Synced to Fathom" };
 }
 
 // ---------------------------------------------------------------- router
@@ -261,6 +265,12 @@ Deno.serve(async (req) => {
     } catch (e) {
       return json({ error: (e as Error).message }, 503);
     }
+  }
+  if (body.action === "apple_native") {
+    // Native app read HealthKit directly. Make sure the Apple connection exists, then apply the day.
+    const { data: existing } = await admin.from("health_connections").select("user_id").eq("user_id", uid).eq("provider", "apple").maybeSingle();
+    if (!existing) await admin.from("health_connections").insert({ user_id: uid, provider: "apple" });
+    return json(await applyAppleDay(uid, body));
   }
   if (body.action === "sync") return json({ ok: true, results: await syncUser(uid) });
   if (body.action === "disconnect") {

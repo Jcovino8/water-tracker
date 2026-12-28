@@ -1,4 +1,5 @@
 import { track } from "@/lib/analytics";
+import { isNative, registerNativePush, resyncNativePush } from "@/lib/native";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 
 export type CoachSettings = { enabled: boolean; quiet_start: string; quiet_end: string; max_per_day: number };
@@ -7,6 +8,7 @@ export type PushSupport = "supported" | "needs-install" | "unsupported";
 const DEFAULTS: CoachSettings = { enabled: false, quiet_start: "21:30", quiet_end: "08:00", max_per_day: 4 };
 
 export function pushSupport(): PushSupport {
+  if (isNative()) return "supported";
   if (typeof window === "undefined") return "unsupported";
   const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1);
@@ -37,6 +39,11 @@ function b64ToBytes(b64: string) {
 
 /** Must be called directly from a tap (iOS requirement). */
 export async function enableReminders() {
+  if (isNative()) {
+    if (!(await registerNativePush())) throw new Error("Notifications are off for Fathom. Turn them on in Settings › Notifications › Fathom.");
+    track("notifications_enabled");
+    return;
+  }
   const support = pushSupport();
   if (support === "needs-install") throw new Error("Add Fathom to your Home Screen first, then open it from the icon.");
   if (support === "unsupported") throw new Error("This browser doesn't support notifications.");
@@ -62,6 +69,7 @@ export async function enableReminders() {
  * (app updates, storage cleanup), which otherwise leaves the server sending to a dead endpoint.
  */
 export async function resyncPush() {
+  if (isNative()) return resyncNativePush();
   if (pushSupport() !== "supported" || Notification.permission !== "granted") return;
   const reg = await navigator.serviceWorker.getRegistration("/");
   if (!reg) return;
@@ -79,6 +87,7 @@ export async function resyncPush() {
 
 export async function disableReminders() {
   await saveCoachSettings({ enabled: false });
+  if (isNative()) { await sb.from("push_subscriptions").delete().like("endpoint", "apns:%"); return; }
   const reg = await navigator.serviceWorker?.getRegistration("/");
   const sub = await reg?.pushManager.getSubscription();
   if (sub) {

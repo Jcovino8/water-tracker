@@ -1,5 +1,6 @@
 "use client";
 
+import { isNative } from "@/lib/native";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CoachSettings, disableReminders, enableReminders, fetchCoachSettings, pushSupport, PushSupport, saveCoachSettings, sendTestReminder } from "@/lib/coach";
@@ -28,6 +29,7 @@ export default function CoachPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- environment detection on mount
     setSupport(pushSupport());
     fetchCoachSettings().then(setS).catch((e) => setError(errorText(e)));
+    if (isNative()) { setHasDevice(true); return; }
     navigator.serviceWorker?.getRegistration("/").then((r) => r?.pushManager.getSubscription()).then((sub) => setHasDevice(!!sub)).catch(() => {});
   }, []);
 

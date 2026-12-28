@@ -1,5 +1,6 @@
 "use client";
 
+import { connectHealthKit, disconnectHealthKit, useIsNative } from "@/lib/native";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -12,7 +13,7 @@ const INGEST_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlxxncpqc
 
 const PROVIDERS: { id: HealthProvider; name: string; moji: MojiName; blurb: string; soon?: string }[] = [
   { id: "whoop", name: "WHOOP", moji: "bolt", blurb: "Workouts, strain, recovery and sleep. Syncs every hour." },
-  { id: "apple", name: "Apple Health", moji: "shield", blurb: "Exercise minutes, active energy and sleep, sent by an iPhone Shortcut." },
+  { id: "apple", name: "Apple Health", moji: "shield", blurb: "Exercise minutes, active energy and sleep from your iPhone and Apple Watch." },
 ];
 
 function ago(iso: string | null) {
@@ -26,6 +27,7 @@ export default function HealthPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [appleOpen, setAppleOpen] = useState(false);
+  const native = useIsNative();
 
   const load = useCallback(async () => {
     try { setConns(await fetchHealthConnections()); } catch (e) { setError(errorText(e)); setConns([]); }
@@ -76,10 +78,11 @@ export default function HealthPage() {
                 <div className="mt-4 flex gap-2">
                   {p.id === "whoop" && !c && <Button size="sm" loading={busy === "whoop"} onClick={() => run("whoop", connectWhoop)}>Connect WHOOP</Button>}
                   {p.id === "whoop" && c && <Button size="sm" variant="secondary" loading={busy === "sync"} onClick={() => run("sync", syncHealthNow, "Synced")}>Sync now</Button>}
-                  {p.id === "apple" && <Button size="sm" variant={c ? "secondary" : "primary"} onClick={() => setAppleOpen(true)}>{c ? "Setup guide" : "Set up"}</Button>}
+                  {p.id === "apple" && native && <Button size="sm" variant={c ? "secondary" : "primary"} loading={busy === "hk"} onClick={() => run("hk", async () => { const r = await connectHealthKit(); if (!r.ok) throw new Error(r.error || "Couldn't read Apple Health."); }, c ? "Synced" : "Apple Health connected")}>{c ? "Sync now" : "Connect Apple Health"}</Button>}
+                  {p.id === "apple" && !native && <Button size="sm" variant={c ? "secondary" : "primary"} onClick={() => setAppleOpen(true)}>{c ? "Setup guide" : "Set up"}</Button>}
                   {c && (
                     <button type="button" className="ml-auto text-[13px] text-ink-3 hover:text-bad"
-                      onClick={() => confirm(`Disconnect ${p.name}? Synced workouts are removed from today's goal.`) && run(`d-${p.id}`, () => disconnectHealth(p.id), `${p.name} disconnected`)}>
+                      onClick={() => confirm(`Disconnect ${p.name}? Synced workouts are removed from today's goal.`) && run(`d-${p.id}`, () => { if (p.id === "apple") disconnectHealthKit(); return disconnectHealth(p.id); }, `${p.name} disconnected`)}>
                       Disconnect
                     </button>
                   )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { scanTag, useIsNative } from "@/lib/native";
 import type { ReactNode } from "react";
 import { track } from "@/lib/analytics";
 
@@ -31,6 +32,7 @@ type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile:
 const RING = { water: "var(--hydro)", caffeine: "#F5A524", other: "#A78BFA" } as const;
 
 export default function TodayPage() {
+  const native = useIsNative();
   const [data, setData] = useState<Data | null>(null);
   const [schedule, setSchedule] = useState<Schedule>(DEFAULT_SCHEDULE);
   const [error, setError] = useState("");
@@ -290,17 +292,21 @@ export default function TodayPage() {
             <span className="min-w-0 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
             <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro">Add bottle<Icon name="chevron" size={14} /></span>
           </button>
-          <section data-tour="quick" className="mt-2 grid grid-cols-[1fr_1fr_auto] gap-3">
+          <section data-tour="quick" className={`mt-2 grid gap-3 ${native ? "grid-cols-[1fr_1fr_auto_auto]" : "grid-cols-[1fr_1fr_auto]"}`}>
             <Button variant="hydro" size="lg" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)}>
               <Icon name="bottle" size={18} /> +{fmtOz(quickOz)} oz
             </Button>
             <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
             <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
+            {native && (
+              <button type="button" aria-label="Scan your Fathom tag" onClick={async () => { const path = await scanTag(); if (path) window.location.href = path; }}
+                className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="tag" size={18} /></button>
+            )}
           </section>
         </>
       )}
 
-      <InstallPrompt />
+      {!native && <InstallPrompt />}
 
       {(
         <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">

@@ -1,0 +1,210 @@
+"use client";
+
+// Bridge to native iOS features when running inside the Capacitor app. Every export is a safe no-op on the web.
+// Plugins are imported lazily so the web bundle stays small.
+
+import { browserSupabase as sb } from "@/lib/supabase-browser";
+
+type CapWindow = Window & { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } };
+export function isNative(): boolean {
+  if (typeof window === "undefined") return false;
+  return !!(window as CapWindow).Capacitor?.isNativePlatform?.();
+}
+
+export const NATIVE_AUTH_REDIRECT = "fathom://auth/callback";
+
+/** One-time setup: status bar, deep links (OAuth return, Universal Links from tags), notification taps. */
+let started = false;
+export async function initNative() {
+  if (!isNative() || started) return;
+  started = true;
+  const [{ App }, { StatusBar, Style }, { Browser }] = await Promise.all([
+    import("@capacitor/app"), import("@capacitor/status-bar"), import("@capacitor/browser"),
+  ]);
+  StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+  App.addListener("appUrlOpen", async ({ url }) => {
+    try {
+      const u = new URL(url);
+      if (u.protocol === "fathom:") {
+        // OAuth return from the system browser (Google).
+        Browser.close().catch(() => {});
+        const code = u.searchParams.get("code");
+        if (code) await sb.auth.exchangeCodeForSession(code);
+        window.location.replace(u.searchParams.get("next") || "/");
+        return;
+      }
+      // Universal Link (e.g. a tag tap opening /nfc/<token>): stay in the app.
+      if (u.host === window.location.host) window.location.href = u.pathname + u.search;
+    } catch { /* ignore malformed */ }
+  });
+}
+
+/** Ask for notification permission and register this iPhone for APNs. Returns false if denied. */
+let pushStarted = false;
+export async function registerNativePush(): Promise<boolean> {
+  if (!isNative()) return false;
+  const { PushNotifications } = await import("@capacitor/push-notifications");
+  let perm = await PushNotifications.checkPermissions();
+  if (perm.receive === "prompt" || perm.receive === "prompt-with-rationale") perm = await PushNotifications.requestPermissions();
+  if (perm.receive !== "granted") return false;
+  if (!pushStarted) {
+    pushStarted = true;
+    PushNotifications.addListener("registration", async ({ value }) => {
+      await sb.rpc("save_push_subscription", { p_endpoint: `apns:${value}`, p_p256dh: "apns", p_auth: "apns", p_user_agent: "ios-native" });
+    });
+    PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
+      const url = (notification.data as { url?: string })?.url;
+      if (url && url.startsWith("/")) window.location.href = url;
+    });
+  }
+  await PushNotifications.register();
+  return true;
+}
+/** Re-register silently on launch if permission was already granted (tokens can rotate). */
+export async function resyncNativePush() {
+  if (!isNative()) return;
+  const { PushNotifications } = await import("@capacitor/push-notifications");
+  const perm = await PushNotifications.checkPermissions();
+  if (perm.receive === "granted") await registerNativePush();
+}
+
+export async function nativeHaptic(ms: number) {
+  if (!isNative()) return false;
+  const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
+  Haptics.impact({ style: ms >= 20 ? ImpactStyle.Heavy : ms >= 10 ? ImpactStyle.Medium : ImpactStyle.Light }).catch(() => {});
+  return true;
+}
+
+export async function nativeShare(opts: { title?: string; text?: string; url?: string }) {
+  if (!isNative()) return false;
+  const { Share } = await import("@capacitor/share");
+  await Share.share(opts).catch(() => {});
+  return true;
+}
+
+// ---------------------------------------------------------------- Sign in
+
+async function sha256hex(s: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Native Sign in with Apple sheet, exchanged for a Supabase session. */
+export async function nativeAppleSignIn(): Promise<{ error?: string }> {
+  const { SignInWithApple } = await import("@capacitor-community/apple-sign-in");
+  const raw = crypto.randomUUID() + crypto.randomUUID();
+  try {
+    const { response } = await SignInWithApple.authorize({
+      clientId: "com.fathom.hydration",
+      redirectURI: "https://wlxxncpqcejeeapxpxvf.supabase.co/auth/v1/callback",
+      scopes: "email name",
+      nonce: await sha256hex(raw),
+    });
+    const { error } = await sb.auth.signInWithIdToken({ provider: "apple", token: response.identityToken, nonce: raw });
+    if (error) return { error: error.message };
+    const name = [response.givenName, response.familyName].filter(Boolean).join(" ");
+    if (name) {
+      const { data } = await sb.auth.getUser();
+      if (data.user) await sb.from("profiles").update({ display_name: name }).eq("id", data.user.id).eq("display_name", "New User");
+    }
+    return {};
+  } catch (e) {
+    const msg = (e as Error).message || "";
+    return /cancel/i.test(msg) || msg.includes("1001") ? {} : { error: "Apple sign-in didn't finish. Try again." };
+  }
+}
+
+/** Google (and other web OAuth) in the system browser; Google blocks sign-in inside embedded web views. */
+export async function nativeOAuth(provider: "google", next: string): Promise<{ error?: string }> {
+  const { Browser } = await import("@capacitor/browser");
+  const { data, error } = await sb.auth.signInWithOAuth({
+    provider, options: { redirectTo: `${NATIVE_AUTH_REDIRECT}?next=${encodeURIComponent(next)}`, skipBrowserRedirect: true },
+  });
+  if (error || !data.url) return { error: error?.message ?? "Couldn't start sign-in." };
+  await Browser.open({ url: data.url, presentationStyle: "popover" });
+  return {};
+}
+
+// ---------------------------------------------------------------- Core NFC
+
+/** Scan a Fathom tag with the in-app reader. Resolves to the tag's app path (e.g. /nfc/<token>) or null. */
+export async function scanTag(): Promise<string | null> {
+  if (!isNative()) return null;
+  const { CapacitorNfc } = await import("@capgo/capacitor-nfc");
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v: string | null) => { if (done) return; done = true; CapacitorNfc.stopScanning().catch(() => {}); resolve(v); };
+    CapacitorNfc.addListener("nfcEvent", (ev) => {
+      for (const r of ev.tag.ndefMessage ?? []) {
+        // NDEF URI record: first payload byte is the URI prefix code.
+        const prefixes = ["", "http://www.", "https://www.", "http://", "https://"];
+        const p = r.payload ?? [];
+        const text = (prefixes[p[0]] ?? "") + new TextDecoder().decode(new Uint8Array(p.slice(1)));
+        try {
+          const u = new URL(text);
+          if (u.pathname.startsWith("/nfc/")) return finish(u.pathname + u.search);
+        } catch { /* not a URL */ }
+      }
+      finish(null);
+    });
+    CapacitorNfc.addListener("nfcSessionEnd", () => finish(null));
+    CapacitorNfc.startScanning({ invalidateAfterFirstRead: true, alertMessage: "Hold the top of your iPhone near your Fathom tag.", iosSessionType: "ndef" })
+      .catch(() => finish(null));
+  });
+}
+
+// ---------------------------------------------------------------- HealthKit
+
+const HK_KEY = "fathom_healthkit_on";
+export const healthKitConnected = () => { try { return localStorage.getItem(HK_KEY) === "1"; } catch { return false; } };
+
+export async function connectHealthKit(): Promise<{ ok: boolean; error?: string }> {
+  if (!isNative()) return { ok: false, error: "Open the Fathom app on your iPhone." };
+  const { Health } = await import("@capgo/capacitor-health");
+  const avail = await Health.isAvailable().catch(() => ({ available: false }));
+  if (!(avail as { available?: boolean }).available) return { ok: false, error: "Apple Health isn't available on this device." };
+  await Health.requestAuthorization({ read: ["exerciseTime", "calories", "sleep", "workouts"], write: ["dietaryWater"] });
+  try { localStorage.setItem(HK_KEY, "1"); } catch { /* ignore */ }
+  return syncHealthKit();
+}
+export function disconnectHealthKit() { try { localStorage.removeItem(HK_KEY); } catch { /* ignore */ } }
+
+/** Read today's exercise, active energy and last night's sleep, and send them to Fathom. */
+export async function syncHealthKit(): Promise<{ ok: boolean; error?: string }> {
+  if (!isNative() || !healthKitConnected()) return { ok: false };
+  const { Health } = await import("@capgo/capacitor-health");
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const now = new Date();
+  const sum = async (dataType: "exerciseTime" | "calories") => {
+    const r = await Health.queryAggregated({ dataType, startDate: start.toISOString(), endDate: now.toISOString(), bucket: "day", aggregation: "sum" }).catch(() => null);
+    return r?.samples?.reduce((a, s) => a + (s.value || 0), 0) ?? null;
+  };
+  const [minutes, kcal] = await Promise.all([sum("exerciseTime"), sum("calories")]);
+  // Sleep: asleep samples from 6 PM yesterday to now.
+  const sleepFrom = new Date(start.getTime() - 6 * 3600_000);
+  const sleep = await Health.readSamples({ dataType: "sleep", startDate: sleepFrom.toISOString(), endDate: now.toISOString(), limit: 500 }).catch(() => null);
+  let asleepMs = 0, bed: Date | null = null, wake: Date | null = null;
+  for (const s of sleep?.samples ?? []) {
+    const st = (s as { sleepState?: string }).sleepState ?? "";
+    if (/awake|inBed/i.test(st)) continue;
+    const a = new Date(s.startDate), b = new Date(s.endDate);
+    asleepMs += b.getTime() - a.getTime();
+    if (!bed || a < bed) bed = a;
+    if (!wake || b > wake) wake = b;
+  }
+  const hhmm = (d: Date | null) => (d ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : undefined);
+  const day = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
+  const { error } = await sb.functions.invoke("health-sync", {
+    body: {
+      action: "apple_native", date: day,
+      exercise_minutes: minutes, active_kcal: kcal,
+      sleep_hours: asleepMs ? asleepMs / 3600_000 : undefined, bed_time: hhmm(bed), wake_time: hhmm(wake),
+    },
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+import { useSyncExternalStore } from "react";
+const noop = () => () => {};
+/** Hydration-safe: false during SSR, true after hydration inside the iOS app. */
+export function useIsNative() { return useSyncExternalStore(noop, isNative, () => false); }

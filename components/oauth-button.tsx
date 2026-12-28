@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
+import { isNative, nativeAppleSignIn, nativeOAuth } from "@/lib/native";
 import { browserSupabase, supabaseUrl, supabasePublishableKey } from "@/lib/supabase-browser";
 
 // Which social providers are switched on in Supabase. Buttons stay hidden until enabled (no "coming soon"),
@@ -24,6 +25,13 @@ export function OAuthButton({ provider, nextPath, onError }: { provider: "google
   async function go() {
     setBusy(true);
     track("logged_in", { method: provider });
+    if (isNative()) {
+      const r = provider === "apple" ? await nativeAppleSignIn() : await nativeOAuth(provider, nextPath);
+      setBusy(false);
+      if (r.error) onError(r.error);
+      else if (provider === "apple") window.location.replace(nextPath);
+      return;
+    }
     const { error } = await browserSupabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` },

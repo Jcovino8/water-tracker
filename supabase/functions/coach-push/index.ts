@@ -34,6 +34,37 @@ function safeEqual(a: string, b: string) {
   return x === 0;
 }
 
+// ---------------------------------------------------------------- APNs (native iOS app)
+// Secrets in app_secrets: apns_key_p8 (contents of the .p8), apns_key_id, apns_team_id,
+// apns_bundle_id (default com.fathom.hydration), apns_env ("production" | "development").
+let apnsJwt: { token: string; at: number } | null = null;
+const b64url = (b: ArrayBuffer | Uint8Array | string) =>
+  btoa(typeof b === "string" ? b : String.fromCharCode(...new Uint8Array(b instanceof Uint8Array ? b : new Uint8Array(b))))
+    .replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+async function apnsToken(s: Record<string, string>) {
+  if (apnsJwt && Date.now() - apnsJwt.at < 45 * 60_000) return apnsJwt.token;
+  const pem = s.apns_key_p8.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const head = b64url(JSON.stringify({ alg: "ES256", kid: s.apns_key_id }));
+  const claims = b64url(JSON.stringify({ iss: s.apns_team_id, iat: Math.floor(Date.now() / 1000) }));
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${head}.${claims}`));
+  apnsJwt = { token: `${head}.${claims}.${b64url(sig)}`, at: Date.now() };
+  return apnsJwt.token;
+}
+async function sendApns(s: Record<string, string>, deviceToken: string, c: { title: string; body: string; url: string; tag: string }) {
+  const host = s.apns_env === "development" ? "api.sandbox.push.apple.com" : "api.push.apple.com";
+  const res = await fetch(`https://${host}/3/device/${deviceToken}`, {
+    method: "POST",
+    headers: {
+      authorization: `bearer ${await apnsToken(s)}`, "apns-topic": s.apns_bundle_id || "com.fathom.hydration",
+      "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": c.tag.slice(0, 64),
+    },
+    body: JSON.stringify({ aps: { alert: { title: c.title, body: c.body }, sound: "default", "thread-id": c.tag }, url: c.url }),
+  });
+  return res.status;
+}
+
 type Claim = { user_id: string; title: string; body: string; url: string; tag: string };
 
 async function deliver(claims: Claim[]) {
@@ -42,6 +73,17 @@ async function deliver(claims: Claim[]) {
     const { data: subs } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", c.user_id);
     let delivered = 0;
     for (const s of subs ?? []) {
+      // Native iOS devices are stored as "apns:<device token>".
+      if (s.endpoint.startsWith("apns:")) {
+        const sec = secrets ?? {};
+        if (!sec.apns_key_p8 || !sec.apns_key_id || !sec.apns_team_id) { failed++; continue; }
+        try {
+          const st = await sendApns(sec, s.endpoint.slice(5), c);
+          if (st === 200) { delivered++; sent++; } else failed++;
+          await admin.rpc("coach_mark_delivery", { p_endpoint: s.endpoint, p_ok: st === 200, p_gone: st === 410 });
+        } catch { failed++; }
+        continue;
+      }
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
