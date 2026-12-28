@@ -5,11 +5,10 @@ import { fetchBottles, primaryOf } from "@/lib/bottles";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
-import { Button, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Toggle, toast } from "@/components/ui";
+import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, DEFAULT_QUICK_AMOUNTS, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
+import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Toggle, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 
-const PRESETS = [8, 12, 16.9, 20, 32];
 
 export default function LogPage() {
   const router = useRouter();
@@ -22,6 +21,9 @@ export default function LogPage() {
   const [error, setError] = useState("");
   const bottles = useBottles();
   const [editOz, setEditOz] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [newOz, setNewOz] = useState("");
+  const [addErr, setAddErr] = useState("");
 
   useEffect(() => {
     fetchSettings()
@@ -51,30 +53,26 @@ export default function LogPage() {
     }
   }
 
-  async function updateFavorites(list: FavoriteDrink[]) {
+  const amounts = settings?.quick_amounts ?? DEFAULT_QUICK_AMOUNTS;
+  const missingDefaults = DEFAULT_QUICK_AMOUNTS.filter((v) => !amounts.includes(v));
+
+  async function updateAmounts(list: number[]) {
     if (!settings) return;
     const prev = settings;
-    setSettings({ ...settings, favorite_drinks: list });
-    try {
-      await saveSettings({ favorite_drinks: list });
-    } catch (e) {
-      setSettings(prev);
-      setError(errorText(e));
-    }
+    const next = [...new Set(list.map((v) => Math.round(v * 10) / 10))].sort((a, b) => a - b).slice(0, 16);
+    setSettings({ ...settings, quick_amounts: next });
+    try { await saveSettings({ quick_amounts: next }); }
+    catch (e) { setSettings(prev); setError(errorText(e)); }
   }
 
-  // Saved amounts live in tracker_settings.favorite_drinks and show up in the ounce bar.
-  const favs = settings?.favorite_drinks ?? [];
-  const savedOz = new Set(favs.map((f) => Math.round(f.amountOz * 10) / 10));
-  const ozBar = [...new Set([...PRESETS, ...savedOz])].sort((a, b) => a - b);
-  const canSave = amount > 0 && !ozBar.includes(amount) && favs.length < 12;
-
-  async function saveAmount() {
-    if (!settings || !canSave) return;
-    await updateFavorites([...favs, { key: `${Date.now()}`, name: `${fmtOz(amount, 1)} oz`, amountOz: amount }]);
-    haptic(); toast(`${fmtOz(amount, 1)} oz saved to your amounts`);
+  async function addAmount() {
+    const v = Math.round(Number(newOz) * 10) / 10;
+    if (!(v >= 1 && v <= 128)) return setAddErr("Enter an amount between 1 and 128 oz.");
+    if (amounts.includes(v)) { set(v); setAddOpen(false); return; }
+    if (amounts.length >= 16) return setAddErr("You can keep up to 16 amounts. Remove one first.");
+    await updateAmounts([...amounts, v]);
+    set(v); setAddOpen(false); haptic(); toast(`${fmtOz(v, 1)} oz added`);
   }
-
 
   return (
     <div className="flex min-h-[calc(100dvh-120px)] flex-col">
@@ -97,29 +95,32 @@ export default function LogPage() {
       />
 
       <div className="no-scrollbar -mx-5 mt-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pt-1.5">
-        {ozBar.map((p) => {
-          const saved = savedOz.has(p) && !PRESETS.includes(p);
+        {amounts.map((p) => {
           const on = amount === p && !name;
           return (
-            <button key={p} type="button"
-              onClick={() => (editOz && saved ? updateFavorites(favs.filter((f) => Math.round(f.amountOz * 10) / 10 !== p)) : set(p))}
-              className={`num relative flex h-12 w-[60px] shrink-0 snap-start flex-col items-center justify-center rounded-[14px] border transition active:scale-95 ${on ? "border-white bg-white text-black" : saved ? "border-hydro/40 bg-hydro/[0.08] text-ink" : "border-line bg-surface-2 text-ink"}`}>
+            <button key={p} type="button" aria-label={editOz ? `Remove ${fmtOz(p, 1)} oz` : `${fmtOz(p, 1)} oz`}
+              onClick={() => (editOz ? updateAmounts(amounts.filter((v) => v !== p)) : set(p))}
+              className={`num relative flex h-12 w-[60px] shrink-0 snap-start flex-col items-center justify-center rounded-[14px] border transition active:scale-95 ${on && !editOz ? "border-white bg-white text-black" : "border-line bg-surface-2 text-ink"}`}>
               <span className="text-[17px] font-bold leading-none">{fmtOz(p, 1)}</span>
-              <span className={`text-[10px] font-semibold ${on ? "text-black/60" : "text-ink-3"}`}>oz</span>
-              {editOz && saved && <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-bad text-white"><Icon name="close" size={11} /></span>}
+              <span className={`text-[10px] font-semibold ${on && !editOz ? "text-black/60" : "text-ink-3"}`}>oz</span>
+              {editOz && <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-bad text-white"><Icon name="close" size={11} /></span>}
             </button>
           );
         })}
-        {canSave && (
-          <button type="button" onClick={saveAmount}
-            className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border border-dashed border-white/25 px-3 text-[13px] font-semibold text-ink-2 active:scale-95">
-            <Icon name="plus" size={14} /> Save {fmtOz(amount, 1)}
+        {editOz && missingDefaults.length > 0 && (
+          <button type="button" onClick={() => { updateAmounts([...amounts, ...missingDefaults]); toast("Default amounts restored"); }}
+            className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border border-hydro/40 bg-hydro/[0.08] px-3 text-[13px] font-semibold text-hydro active:scale-95">
+            Restore defaults
           </button>
         )}
-        {savedOz.size > 0 && (
-          <button type="button" onClick={() => setEditOz((v) => !v)}
-            className="flex h-12 shrink-0 items-center rounded-[14px] px-3 text-[12px] font-semibold uppercase tracking-wide text-hydro">{editOz ? "Done" : "Edit"}</button>
+        {!editOz && (
+          <button type="button" aria-label="Add an amount" onClick={() => { setNewOz(amount && !amounts.includes(amount) ? String(amount) : ""); setAddErr(""); setAddOpen(true); }}
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border border-dashed border-white/25 text-ink-2 active:scale-95">
+            <Icon name="plus" size={18} />
+          </button>
         )}
+        <button type="button" onClick={() => setEditOz((v) => !v)}
+          className="flex h-12 shrink-0 items-center rounded-[14px] px-3 text-[12px] font-semibold uppercase tracking-wide text-hydro">{editOz ? "Done" : "Edit"}</button>
       </div>
       <div className="no-scrollbar -mx-5 mt-3 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5">
         {settings && (bottles?.length ? [...bottles].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)) : [{ id: "default", name: "My bottle", size_oz: settings.bottle_size_oz }]).map((b) => (
@@ -159,6 +160,17 @@ export default function LogPage() {
         </Button>
       </div>
 
+      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="Add an amount">
+        <form onSubmit={(e) => { e.preventDefault(); addAmount(); }} className="space-y-4">
+          <Field label="Ounces" type="number" inputMode="decimal" step="0.1" min={1} max={128} placeholder="e.g. 14" value={newOz} onChange={(e) => setNewOz(e.target.value)} autoFocus />
+          {addErr && <Notice>{addErr}</Notice>}
+          <Button type="submit" size="lg" className="w-full" disabled={!newOz}>Add {newOz ? `${newOz} oz` : ""}</Button>
+          {missingDefaults.length > 0 && (
+            <button type="button" onClick={() => { updateAmounts([...amounts, ...missingDefaults]); setAddOpen(false); toast("Default amounts restored"); }}
+              className="w-full text-center text-[14px] font-semibold text-hydro">Restore default amounts ({missingDefaults.map((v) => fmtOz(v, 1)).join(", ")} oz)</button>
+          )}
+        </form>
+      </Sheet>
     </div>
   );
 }

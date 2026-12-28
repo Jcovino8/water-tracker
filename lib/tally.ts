@@ -18,7 +18,9 @@ export type Settings = {
   favorite_drinks: FavoriteDrink[];
   takes_creatine: boolean | null; // null = not asked yet
   creatine_grams: number;
+  quick_amounts: number[];
 };
+export const DEFAULT_QUICK_AMOUNTS = [8, 12, 16.9, 20, 32];
 export type FavoriteDrink = { key: string; name: string; amountOz: number };
 
 export type Profile = {
@@ -136,7 +138,7 @@ export async function fetchSettings(): Promise<Settings> {
   const uid = await getUserId();
   const { data, error } = await sb
     .from("tracker_settings")
-    .select("daily_goal_oz, bottle_size_oz, wake_time, sleep_time, favorite_drinks, takes_creatine, creatine_grams")
+    .select("daily_goal_oz, bottle_size_oz, wake_time, sleep_time, favorite_drinks, takes_creatine, creatine_grams, quick_amounts")
     .eq("id", uid!)
     .maybeSingle();
   if (error) throw error;
@@ -148,6 +150,7 @@ export async function fetchSettings(): Promise<Settings> {
     favorite_drinks: Array.isArray(data?.favorite_drinks) ? (data!.favorite_drinks as FavoriteDrink[]) : [],
     takes_creatine: typeof data?.takes_creatine === "boolean" ? data.takes_creatine : null,
     creatine_grams: Number(data?.creatine_grams ?? 5),
+    quick_amounts: Array.isArray(data?.quick_amounts) ? (data!.quick_amounts as number[]).map(Number) : DEFAULT_QUICK_AMOUNTS,
   };
 }
 
@@ -320,6 +323,7 @@ export async function saveSettings(patch: Partial<Settings>) {
   if (patch.sleep_time) row.sleep_time = patch.sleep_time;
   if (patch.favorite_drinks) row.favorite_drinks = patch.favorite_drinks.slice(0, 12);
   if (typeof patch.takes_creatine === "boolean") row.takes_creatine = patch.takes_creatine;
+  if (patch.quick_amounts) row.quick_amounts = [...new Set(patch.quick_amounts.map((v) => Math.round(v * 10) / 10).filter((v) => v >= 1 && v <= 128))].sort((a, b) => a - b).slice(0, 16);
   const { error } = await sb.from("tracker_settings").upsert(row);
   if (error) throw error;
 }
