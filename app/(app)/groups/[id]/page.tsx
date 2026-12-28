@@ -11,6 +11,7 @@ import { Moji } from "@/components/tallymoji";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { useSession } from "@/components/app-shell";
 import { errorText, fmtOz, leaveGroup } from "@/lib/tally";
+import { pickFacts } from "@/lib/fun-facts";
 import {
   fetchGroup, fetchMessages, markGroupRead, removeGroupMember, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
   type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod,
@@ -184,6 +185,79 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
           </li>
         ))}
       </ol>
+
+      <GroupStats detail={detail} period={period} ranked={ranked} />
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- group stats + fun facts */
+
+function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: GroupPeriod; ranked: GroupMember[] }) {
+  const total = ranked.reduce((s, m) => s + Number(m.oz ?? 0), 0);
+  const facts = useMemo(() => pickFacts(total, ranked.length, `${detail.group.id}:${detail.today}:${period}`), [total, ranked.length, detail.group.id, detail.today, period]);
+  const [i, setI] = useState(0);
+  const [prevKey, setPrevKey] = useState(`${detail.group.id}:${period}`);
+  if (prevKey !== `${detail.group.id}:${period}`) { setPrevKey(`${detail.group.id}:${period}`); setI(0); }
+  if (!ranked.length) return null;
+
+  const hero = facts.length ? facts[i % facts.length] : null;
+  const more = facts.length > 1 ? [1, 2, 3].map((k) => facts[(i + k) % facts.length]).filter((f, k, a) => f !== hero && a.indexOf(f) === k) : [];
+  const avg = total / ranked.length;
+  const goalSlots = ranked.length * detail.days;
+  const hits = ranked.reduce((s, m) => s + (m.goal_days ?? 0), 0);
+  const top = ranked.reduce((a, m) => (Number(m.oz ?? 0) > Number(a.oz ?? 0) ? m : a), ranked[0]);
+  const topShare = total > 0 ? Math.round((Number(top.oz ?? 0) / total) * 100) : 0;
+  const gallons = total / 128;
+
+  return (
+    <section className="mt-8">
+      <p className="caps mb-2 text-[11px] text-ink-3">{PERIOD_LABEL[period]} · group stats</p>
+      <div className="overflow-hidden rounded-[24px] border border-line bg-gradient-to-br from-hydro/[0.12] via-surface to-surface p-5">
+        <Label>Together you drank</Label>
+        <p className="mt-1 flex items-baseline gap-2"><span className="num text-[44px] font-bold leading-none">{fmtOz(total)}</span><span className="text-[15px] font-semibold text-ink-2">oz</span></p>
+        <p className="mt-1 text-[13px] text-ink-3">{gallons >= 1 && <>{Math.round(gallons * 10) / 10} gallons · </>}{Math.round((total * 0.02957) * 10) / 10} liters</p>
+        {hero ? (
+          <AnimatePresence mode="wait">
+            <motion.button key={hero.key + i} type="button" onClick={() => setI((n) => n + 1)} aria-label="Show another fun fact"
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}
+              className="mt-4 flex w-full items-center gap-3 rounded-[18px] bg-black/30 p-3.5 text-left active:scale-[0.99]">
+              <span className="text-[34px] leading-none" aria-hidden>{hero.emoji}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-semibold leading-snug">That&apos;s {hero.text[0].toLowerCase() + hero.text.slice(1)}</span>
+                <span className="mt-0.5 block text-[12px] text-ink-3">{hero.detail ?? "Tap for another"}</span>
+              </span>
+              <Icon name="chevron" size={16} className="shrink-0 text-ink-3" />
+            </motion.button>
+          </AnimatePresence>
+        ) : (
+          <p className="mt-4 text-[14px] text-ink-2">Log some water and the fun facts start rolling in.</p>
+        )}
+        {more.length > 0 && (
+          <ul className="mt-3 space-y-2">
+            {more.map((f) => (
+              <li key={f.key} className="flex items-center gap-2.5 text-[13px] text-ink-2"><span className="text-[18px] leading-none" aria-hidden>{f.emoji}</span><span className="min-w-0 flex-1">{f.text}</span></li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <Stat label="Avg per member" value={`${fmtOz(avg)} oz`} />
+        <Stat label="Goal hit rate" value={goalSlots ? `${Math.round((hits / goalSlots) * 100)}%` : "–"} sub={`${hits} of ${goalSlots} member-days`} />
+        <Stat label="Bottles' worth" value={fmtOz(total / 16.9)} sub="16.9 oz bottles" />
+        <Stat label="Top hydrator" value={top.is_me ? "You" : top.display_name.split(" ")[0]} sub={total > 0 ? `${topShare}% of the group total` : "No logs yet"} />
+      </div>
+    </section>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-[20px] border border-line bg-surface p-4">
+      <Label>{label}</Label>
+      <p className="num mt-1 truncate text-[22px] font-bold leading-tight">{value}</p>
+      {sub && <p className="mt-0.5 truncate text-[12px] text-ink-3">{sub}</p>}
     </div>
   );
 }
