@@ -86,6 +86,7 @@ export default function ProfilePage() {
         ))}
       </Card>
 
+      <div data-tour="profile">
       <SectionHeader title="Hydration" />
       <ListGroup>
         <ListRow icon="target" title="Goal & schedule" detail="Daily plan schedule" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
@@ -95,6 +96,7 @@ export default function ProfilePage() {
         <ListRow icon="trends" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
         <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} href="/level" />
       </ListGroup>
+      </div>
 
       <SectionHeader title="Account" />
       <ListGroup>

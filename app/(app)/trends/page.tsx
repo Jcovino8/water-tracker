@@ -55,6 +55,7 @@ export default function TrendsPage() {
         <div className="mt-5 space-y-3"><Skeleton className="h-[300px]" /><div className="grid grid-cols-2 gap-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div></div>
       ) : (
         <>
+          <div data-tour="trends">
           <Card className="mt-5 p-5 glass-clear">
             <div className="flex items-end justify-between">
               <div>
@@ -71,6 +72,7 @@ export default function TrendsPage() {
             </div>
             {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} hover={hover} onHover={setHover} /> : <BarChart days={o.daily} goal={o.goal_oz} hover={hover} onHover={setHover} />}
           </Card>
+          </div>
 
           <section className="mt-3 grid grid-cols-2 gap-3">
             <Card className="flex items-center gap-4 p-4">

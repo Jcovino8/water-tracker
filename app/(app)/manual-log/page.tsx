@@ -79,7 +79,7 @@ export default function LogPage() {
       <PageHeader title="Log a drink" subtitle="Manual entry" />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 
-      <section className="mt-6 flex items-center justify-between">
+      <section data-tour="log" className="mt-6 flex items-center justify-between">
         <button type="button" aria-label="Decrease" onClick={() => set(amount - 1, name)} className="grid h-16 w-16 place-items-center rounded-full bg-surface-2 active:scale-95"><Icon name="minus" size={26} /></button>
         <div className="text-center">
           <p className="num text-[96px] font-bold leading-[0.85]">{fmtOz(amount, 1)}</p>

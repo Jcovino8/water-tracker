@@ -7,19 +7,19 @@ import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { haptic } from "@/components/ui";
 
-type Step = { target?: string; moji: MojiName; title: string; body: string };
+type Step = { route: string; target?: string; moji: MojiName; title: string; body: string };
 
+// One stop per tab, in nav order. Keep this at 10 steps or fewer.
 const STEPS: Step[] = [
-  { moji: "drop", title: "Welcome to Fathom", body: "A 40-second tour of everything that helps you hit your water goal. You can skip any time." },
-  { target: "dial", moji: "target", title: "Your day at a glance", body: "The ring fills as you drink. The small marker shows where you should be by now, so you know if you're on pace." },
-  { target: "quick", moji: "bottle", title: "Log in one tap", body: "Add a full bottle or a few ounces. The pencil lets you enter any amount. It works offline too and syncs later." },
-  { target: "tags", moji: "tap", title: "Tap your bottle", body: "Stick your Fathom tag on your bottle and pair it here. Each tap logs one full bottle, sized to your bottle. Change the size any time in Profile." },
-  { target: "goal", moji: "flame", title: "A goal that adapts", body: "Add a workout, drinks or a hot day and your goal goes up to match. It goes back to normal tomorrow." },
-  { target: "coach", moji: "sparkle", title: "Your coach", body: "Learns when you usually fall behind, sends reminders at the right time, and answers questions about your hydration." },
-  { target: "nav-trends", moji: "up", title: "Trends", body: "Your streaks, weekly patterns and the times of day you drink most." },
-  { target: "nav-crew", moji: "crew", title: "Crew", body: "Add friends, join groups, start challenges and send a nudge when someone's falling behind." },
-  { target: "nav-profile", moji: "shield", title: "Profile", body: "Set your goal, bottle size, reminders and privacy. You can replay this tour from here." },
-  { moji: "rocket", title: "You're all set", body: "Log your first drink and start your streak today." },
+  { route: "/", moji: "drop", title: "Welcome to Fathom", body: "A quick tour of each tab. You can skip any time." },
+  { route: "/", target: "dial", moji: "target", title: "Today", body: "The ring fills as you drink, and the marker shows where you should be by now. Log a bottle in one tap below it." },
+  { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, hot days, short sleep and caffeine raise today's goal. The breakdown shows exactly why." },
+  { route: "/", target: "coach", moji: "sparkle", title: "Your coach", body: "Ask anything, get reminders at the right time, or tell it what you drank and it fills in your logs." },
+  { route: "/trends", target: "trends", moji: "up", title: "Trends", body: "Your streaks, weekly patterns and the times of day you drink most." },
+  { route: "/manual-log", target: "log", moji: "bottle", title: "Log", body: "Enter any amount and drink type. Have a Fathom tag? Tap your bottle instead and it logs automatically." },
+  { route: "/social", target: "crew", moji: "crew", title: "Crew", body: "See how you stack up with friends, join groups, start challenges and nudge anyone falling behind." },
+  { route: "/profile", target: "profile", moji: "shield", title: "Profile", body: "Set your goal, bottles, coach and health sync. You can replay this tour from here." },
+  { route: "/", moji: "rocket", title: "You're all set", body: "Log your first drink and start your streak today." },
 ];
 
 const PAD = 8;
@@ -47,9 +47,10 @@ export function AppTour({ userId }: { userId: string }) {
     return () => { alive = false; window.removeEventListener("tally:tour", manual); };
   }, [userId]);
 
-  useEffect(() => { if (open && pathname !== "/") router.push("/"); }, [open, pathname, router]);
-
   const step = STEPS[i];
+
+  // Each step lives on its own tab; move there as the tour advances.
+  useEffect(() => { if (open && step && pathname !== step.route) router.push(step.route); }, [open, step, pathname, router]);
 
   const measure = useCallback(() => {
     if (!step?.target) { setRect(null); return; }
@@ -63,8 +64,9 @@ export function AppTour({ userId }: { userId: string }) {
     let tries = 0, timer: ReturnType<typeof setTimeout>;
     const find = () => {
       const el = step.target ? document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`) : null;
-      if (step.target && !el && tries++ < 30) { timer = setTimeout(find, 100); return; }
-      if (el && !step.target!.startsWith("nav-")) el.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (step.target && (!el || pathname !== step.route) && tries++ < 50) { timer = setTimeout(find, 100); return; }
+      if (!step.target) window.scrollTo({ top: 0, behavior: "smooth" });
+      if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
       timer = setTimeout(measure, el ? 380 : 0);
     };
     find();
@@ -75,11 +77,14 @@ export function AppTour({ userId }: { userId: string }) {
 
   async function finish() {
     setOpen(false);
+    if (pathname !== "/") router.push("/");
     window.scrollTo({ top: 0, behavior: "smooth" });
     await sb.rpc("complete_tour");
   }
-  const next = () => { haptic(); if (i >= STEPS.length - 1) finish(); else setI(i + 1); };
-  const back = () => { haptic(); setI(Math.max(0, i - 1)); };
+  // Changing tabs: drop the old spotlight so it doesn't hover over the previous page while the next one loads.
+  const go = (k: number) => { if (STEPS[k].route !== step.route) setRect(null); setI(k); };
+  const next = () => { haptic(); if (i >= STEPS.length - 1) finish(); else go(i + 1); };
+  const back = () => { haptic(); go(Math.max(0, i - 1)); };
 
   if (!open || !step) return null;
 

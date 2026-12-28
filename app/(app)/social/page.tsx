@@ -89,7 +89,7 @@ export default function CrewPage() {
 
           <Segmented className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
 
-          <ol className="mt-4 space-y-2">
+          <ol data-tour="crew" className="mt-4 space-y-2">
             {crew.leaderboard.map((p, i) => (
               <li key={p.id}>
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
