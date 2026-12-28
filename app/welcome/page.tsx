@@ -6,8 +6,8 @@
 
 import { AnimatePresence, MotionConfig, motion, useAnimate } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FINALE_BEAT, Finale, SHOTS, hype, type Dir } from "@/components/onboarding/hype";
-import { BEAT, HAPTICS, TOTAL_BEATS, renderTrack } from "@/lib/hype-music";
+import { FINALE_BEAT, Finale, SHOTS, hype, setHypeClock, type Dir } from "@/components/onboarding/hype";
+import { BEAT, DROP_END, HAPTICS, TOTAL_BEATS, renderTrack } from "@/lib/hype-music";
 import { haptic, setSoundEnabled, sfx, soundEnabled } from "@/lib/feedback";
 import { ONBOARDING_SEEN_KEY } from "@/lib/onboarding";
 
@@ -33,6 +33,15 @@ export default function WelcomePage() {
   const now = useCallback(() => {
     const c = clock.current;
     return c.perf || !audio.current ? (performance.now() / 1000 - c.t0) : audio.current.ctx.currentTime - c.t0;
+  }, []);
+
+  // Real footage in the tap shot follows the same clock as the music.
+  useEffect(() => { setHypeClock(now); }, [now]);
+
+  // Warm up the tap footage so it's ready by the drop.
+  useEffect(() => {
+    const v = document.createElement("video");
+    v.preload = "auto"; v.muted = true; v.src = "/intro/tap-real.mp4"; v.load();
   }, []);
 
   const stopAudio = useCallback(() => {
@@ -116,7 +125,7 @@ export default function WelcomePage() {
   const whole = Math.floor(beat);
   useEffect(() => {
     if (mode !== "playing" || !stage.current || beat !== whole) return;
-    const drop = whole >= 40 && whole < 84;
+    const drop = whole >= 40 && whole < DROP_END;
     const build = whole >= 12 && whole < 36;
     if (!drop && !build) return;
     const s = whole % 4 === 0 ? (drop ? 1.045 : 1.025) : drop ? 1.018 : 1.008;
@@ -125,7 +134,7 @@ export default function WelcomePage() {
 
   const shotIndex = (() => { let i = 0; SHOTS.forEach((s, k) => { if (beat >= s.start) i = k; }); return i; })();
   const shot = SHOTS[shotIndex];
-  const flash = mode === "playing" && beat === whole && whole >= 40 && whole < 84;
+  const flash = mode === "playing" && beat === whole && whole >= 40 && whole < DROP_END;
   const progress = Math.max(0, Math.min(1, beat / FINALE_BEAT));
 
   return (

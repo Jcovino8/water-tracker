@@ -30,9 +30,10 @@ export function PhoneScreen({ children, tabs = true, activeTab = "Today", classN
   }, []);
   return (
     <div ref={box} className={`relative flex h-full w-full items-center justify-center ${className}`}>
-      <div className="relative shrink-0 rounded-[52px] border-[6px] border-[#2a2f36] bg-black shadow-[0_30px_90px_rgba(0,0,0,0.7)]"
-        style={{ width: W * scale + 12, height: H * scale + 12 }}>
-        <div className="absolute left-0 top-0 origin-top-left overflow-hidden rounded-[46px] bg-black text-ink" style={{ width: W, height: H, transform: `scale(${scale})` }}>
+      {/* Bezel radius tracks the scaled screen radius so the screen's corners sit exactly inside the frame. */}
+      <div className="relative shrink-0 overflow-hidden border-[6px] border-[#2a2f36] bg-black shadow-[0_30px_90px_rgba(0,0,0,0.7)] ring-1 ring-white/10"
+        style={{ width: W * scale + 12, height: H * scale + 12, borderRadius: 54 * scale + 6 }}>
+        <div className="absolute left-0 top-0 origin-top-left overflow-hidden bg-black text-ink" style={{ width: W, height: H, transform: `scale(${scale})`, borderRadius: 54 }}>
           {/* status bar + island */}
           <div className="flex h-[54px] items-center justify-between px-8 pt-2 text-[16px] font-semibold">
             <span>9:41</span>
@@ -250,6 +251,152 @@ export function TallyPush({ title, body, time = "now" }: { title: string; body: 
           <p className="text-[13px] leading-snug text-white/85">{body}</p>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Extra screens for the intro walkthrough */
+
+const DRINK_CHIPS: { label: string; oz: number; color: string }[] = [
+  { label: "Water", oz: 16, color: "var(--hydro)" }, { label: "Coffee", oz: 12, color: "#F5A524" }, { label: "Tea", oz: 10, color: "#F5A524" },
+  { label: "Sparkling", oz: 12, color: "#A78BFA" }, { label: "Juice", oz: 8, color: "#A78BFA" }, { label: "Electrolytes", oz: 20, color: "#A78BFA" },
+];
+/** Manual log: pick a drink, see it land in the ring in its own color. */
+export function LogScreen({ picked }: { picked: number }) {
+  const water = 50, coffee = picked >= 1 ? 12 : 0;
+  return (
+    <div>
+      <PageHeader title="Log a drink" subtitle="Anything you drink counts" />
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
+        {DRINK_CHIPS.map((d, i) => (
+          <div key={d.label} className={`rounded-[18px] border px-3 py-3 ${i === 1 && picked >= 1 ? "border-amber-300/60 bg-amber-300/10" : "border-line bg-surface"}`}>
+            <span className="block h-2.5 w-2.5 rounded-full" style={{ background: d.color }} />
+            <span className="mt-2 block text-[14px] font-semibold">{d.label}</span>
+            <span className="num block text-[13px] text-ink-3">{d.oz} oz</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-6 flex justify-center">
+        <Dial value={(water + coffee) / 100} size={200} stroke={14} segments={[{ value: water / 100, color: "var(--hydro)" }, { value: coffee / 100, color: "#F5A524" }]}>
+          <p className="num text-[54px] font-bold leading-none">{water + coffee}</p>
+          <p className="num text-[13px] uppercase tracking-wider text-ink-2">of 100 oz</p>
+        </Dial>
+      </div>
+      <div className="mt-4 flex justify-center gap-4 text-[12px] text-ink-3">
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-hydro" /> Water</span>
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" /> Coffee & tea</span>
+      </div>
+      <div className="mt-5 flex items-center justify-center gap-2">
+        <span className="flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1.5 text-[13px] font-semibold text-amber-200"><Moji name="bolt" size={16} /> + Electrolytes</span>
+        <span className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] font-semibold text-ink-2"><Moji name="scoop" size={16} /> + Creatine</span>
+      </div>
+    </div>
+  );
+}
+
+/** Smart goal: base + synced adjustments + a plan built around real wake/bed times. */
+export function GoalScreen({ step }: { step: number }) {
+  const rows = [
+    { moji: "bolt" as MojiName, text: "Run · 45 min · from WHOOP", oz: 16 },
+    { moji: "sunrise" as MojiName, text: "Hot day · 91°F", oz: 8 },
+  ].slice(0, step);
+  const total = 100 + rows.reduce((s, r) => s + r.oz, 0);
+  return (
+    <div>
+      <PageHeader title="Today" subtitle="Monday, Dec 28" />
+      <SectionHeader title="Today's goal" action={<span className="num text-[15px] font-bold">{total} oz</span>} />
+      <Card className="p-4">
+        <div className="flex items-center justify-between text-[14px]"><span className="text-ink-2">Base goal</span><span className="num font-semibold">100 oz</span></div>
+        <AnimatePresence initial={false}>
+          {rows.map((r) => (
+            <motion.div key={r.text} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="mt-2.5 flex items-center gap-2.5 text-[14px]">
+              <Moji name={r.moji} size={20} /><span className="flex-1 text-ink-2">{r.text}</span><span className="num font-semibold text-hydro">+{r.oz}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </Card>
+      <SectionHeader title="Today's plan" />
+      <Card className="p-4">
+        <p className="text-[15px] font-medium">On pace. Next bottle by 11:30 AM.</p>
+        <p className="mt-2 text-[12px] text-ink-3"><span className="font-semibold text-good">WHOOP connected</span> · up at 6:42 AM · bed ~10:45 PM</p>
+        <ol className="mt-4 grid grid-cols-4 gap-2 text-center">
+          {[["31", "9:40 AM"], ["62", "1:10 PM"], ["93", "4:45 PM"], [String(total), "9:45 PM"]].map(([oz, t], i) => (
+            <li key={t} className="flex flex-col items-center">
+              {i === 0 ? <Moji name="check" size={32} /> : <span className={`grid h-8 w-8 place-items-center rounded-full border-2 ${i === 1 ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}><span className="num text-[13px] font-bold">{i + 1}</span></span>}
+              <span className="num mt-1.5 text-[16px] font-bold">{oz}</span><span className="text-[11px] text-ink-3">{t}</span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+    </div>
+  );
+}
+
+/** A group: chat preview, weekly leaderboard and a fun stat. */
+export function GroupScreen({ step }: { step: number }) {
+  const rows = [{ n: "Priya Shah", p: 112 }, { n: "Alex Rivera", p: 104, me: true }, { n: "Sam Carter", p: 91 }, { n: "Marcus Lee", p: 77 }];
+  return (
+    <div>
+      <div className="-mx-5 h-[120px] bg-[radial-gradient(ellipse_at_30%_20%,#0e7490,#0b1220_70%)] px-5 pt-14">
+        <p className="num text-[26px] font-bold uppercase leading-none">Office League</p>
+        <p className="mt-1 text-[12px] text-white/70">8 members · resets Monday</p>
+      </div>
+      <Segmented className="mt-3" value="board" onChange={() => {}} options={[{ value: "board", label: "Leaderboard" }, { value: "chat", label: "Chat · 3" }, { value: "m", label: "Members" }]} />
+      <ol className="mt-3 space-y-1.5">
+        {rows.map((r, i) => (
+          <li key={r.n} className={`flex items-center gap-3 rounded-[16px] border px-3 py-2 ${r.me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
+            {i === 0 ? <Moji name="crown" size={22} /> : <span className="num w-[22px] text-center text-[16px] font-bold text-ink-3">{i + 1}</span>}
+            <Avatar name={r.n} size={32} /><span className="flex-1 truncate text-[14px] font-semibold">{r.n}</span>
+            <span className="num text-[14px] font-bold" style={{ color: r.p >= 100 ? "var(--good)" : "var(--hydro)" }}>{r.p}%</span>
+          </li>
+        ))}
+      </ol>
+      <AnimatePresence>
+        {step >= 1 && (
+          <motion.div key="chat" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-3 flex items-end gap-2">
+            <Avatar name="Priya Shah" size={28} />
+            <p className="rounded-[18px] rounded-bl-md bg-surface-2 px-3.5 py-2 text-[14px]">Who&apos;s catching me this week? 👀</p>
+          </motion.div>
+        )}
+        {step >= 2 && (
+          <motion.div key="fact" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-3 flex items-center gap-3 rounded-[18px] bg-hydro/10 p-3">
+            <span className="text-[28px] leading-none" aria-hidden>♨️</span>
+            <span className="text-[14px] font-semibold">That&apos;s 2.4 hot tubs of water this month</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Levels, streaks and smart reminders. */
+export function LevelScreen({ step }: { step: number }) {
+  const pts = step >= 1 ? 412 : 380;
+  return (
+    <div>
+      <PageHeader title="Your level" subtitle="Taps and achievements earn points" />
+      <div className="mt-5 flex flex-col items-center">
+        <Dial value={step >= 1 ? 0.82 : 0.66} size={180} stroke={12} color="#A78BFA">
+          <p className="num text-[13px] uppercase tracking-wider text-ink-3">Level</p>
+          <p className="num text-[60px] font-bold leading-none">7</p>
+          <p className="text-[14px] font-semibold text-violet-300">River</p>
+        </Dial>
+        <p className="num mt-2 text-[13px] text-ink-3">{pts} / 500 pts to Lake</p>
+      </div>
+      <div className="mt-5 grid grid-cols-4 gap-2">
+        {(["flame", "trophy", "hundred", "crown"] as MojiName[]).map((m, i) => (
+          <div key={m} className={`flex flex-col items-center rounded-[16px] border border-line bg-surface py-3 ${i === 3 && step < 1 ? "opacity-30" : ""}`}>
+            <Moji name={m} size={30} /><span className="mt-1 text-[11px] text-ink-3">{["12-day streak", "First 100", "100 oz day", "Weekly #1"][i]}</span>
+          </div>
+        ))}
+      </div>
+      <AnimatePresence>
+        {step >= 2 && (
+          <motion.div key="push" initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} className="mt-5">
+            <TallyPush title="Your dry spell is starting" body="You usually go quiet from 2 PM. Finish your bottle before it hits." />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
