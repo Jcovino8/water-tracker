@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { WeeklyReset } from "@/components/weekly-reset";
 import { fetchMyGroups, type GroupSummary } from "@/lib/groups";
 import {
   createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, removeFriendship, respondFriendRequest, sendFriendRequest,
@@ -59,6 +60,7 @@ export default function CrewPage() {
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
         {tab === "friends" ? "You vs. your friends, head to head. Tap someone to nudge them." : tab === "groups" ? "Teams with their own chat and weekly leaderboard." : "Time-boxed races against friends."}
       </p>
+      {tab === "groups" && myGroups && myGroups.length > 0 && <WeeklyReset groups={myGroups} />}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!crew ? (
