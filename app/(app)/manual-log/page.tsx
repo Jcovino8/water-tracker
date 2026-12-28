@@ -97,13 +97,21 @@ export default function LogPage() {
         className="mt-8 w-full accent-[var(--hydro)]"
       />
 
-      <div className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5">
+      <div className="mt-6 grid grid-cols-5 gap-2">
+        {PRESETS.map((p) => (
+          <button key={p} type="button" onClick={() => set(p)}
+            className={`num flex h-12 flex-col items-center justify-center rounded-[14px] border transition active:scale-95 ${amount === p && !name ? "border-white bg-white text-black" : "border-line bg-surface-2 text-ink"}`}>
+            <span className="text-[17px] font-bold leading-none">{fmtOz(p, 1)}</span>
+            <span className={`text-[10px] font-semibold ${amount === p && !name ? "text-black/60" : "text-ink-3"}`}>oz</span>
+          </button>
+        ))}
+      </div>
+      <div className="no-scrollbar -mx-5 mt-3 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5">
         {settings && (bottles?.length ? [...bottles].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)) : [{ id: "default", name: "My bottle", size_oz: settings.bottle_size_oz }]).map((b) => (
           <Chip key={b.id} active={amount === b.size_oz && name === b.name} onClick={() => set(b.size_oz, b.name)}>
             <Moji name="bottle" size={18} /> {b.name} · {fmtOz(b.size_oz)}
           </Chip>
         ))}
-        {PRESETS.map((p) => <Chip key={p} active={amount === p && !name} onClick={() => set(p)}>{fmtOz(p, 1)} oz</Chip>)}
       </div>
 
       <SectionHeader title="Favorites" action={favs.length ? <button type="button" onClick={() => setEditFavs((v) => !v)} className="caps text-[11px] text-hydro">{editFavs ? "Done" : "Edit"}</button> : undefined} />
