@@ -4,12 +4,13 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Button, EmptyState, Field, Icon, Notice, PageHeader, SectionHeader, Toaster, Toggle, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
+import { BottleSizeSheet } from "@/components/bottle-size";
 import { browserSupabase } from "@/lib/supabase-browser";
 
 type Tag = {
   id: string;
   label: string;
-  default_amount_oz: number;
+  default_amount_oz: number | null;
   is_active: boolean;
   sdm_enabled: boolean;
   last_scanned_at: string | null;
@@ -24,7 +25,8 @@ export default function PairChipPage() {
   const [secureAvailable, setSecureAvailable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [label, setLabel] = useState("My bottle");
-  const [amountOz, setAmountOz] = useState("25");
+  const [bottleOz, setBottleOz] = useState<number | null>(null);
+  const [bottleSheet, setBottleSheet] = useState(false);
   const [secureUid, setSecureUid] = useState("");
   const [lockTag, setLockTag] = useState(true);
   const [newTag, setNewTag] = useState<NewTag | null>(null);
@@ -56,6 +58,8 @@ export default function PairChipPage() {
         return;
       }
       setAccessToken(session.access_token);
+      browserSupabase.from("tracker_settings").select("bottle_size_oz").eq("id", session.user.id).maybeSingle()
+        .then(({ data }) => setBottleOz(data?.bottle_size_oz ?? 25));
       try {
         await loadTags(session.access_token);
       } catch (error) {
@@ -75,7 +79,7 @@ export default function PairChipPage() {
       const response = await fetch("/api/nfc/tags", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({ label, amountOz: Number(amountOz), secureChipUid: secureUid || undefined }),
+        body: JSON.stringify({ label, secureChipUid: secureUid || undefined }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Unable to register this bottle.");
@@ -151,12 +155,13 @@ export default function PairChipPage() {
           {errorMessage && <Notice>{errorMessage}</Notice>}
         </div>
 
+        <BottleRow oz={bottleOz} onEdit={() => setBottleSheet(true)} />
+
         {!newTag ? (
           <>
             <SectionHeader title="Pair a new bottle" />
             <form onSubmit={registerBottle} className="space-y-4 rounded-[20px] border border-line bg-surface p-4">
               <Field label="Bottle name" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
-              <Field label="Ounces per tap" type="number" min={1} max={200} step={0.1} inputMode="decimal" value={amountOz} onChange={(e) => setAmountOz(e.target.value)} hint="Logged each time you tap after finishing a refill." />
               {secureAvailable && (
                 <Field label="NTAG 424 chip UID (optional)" value={secureUid} onChange={(e) => setSecureUid(e.target.value)} placeholder="04DE5F1EACC040" hint="Enables tamper-proof taps." />
               )}
@@ -206,7 +211,7 @@ export default function PairChipPage() {
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2"><Moji name="bottle" size={24} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2 truncate text-[15px] font-semibold">{tag.label}{tag.sdm_enabled && <span className="caps rounded bg-good/15 px-1.5 py-0.5 text-[9px] text-good">Secure</span>}</span>
-                  <span className="block truncate text-[13px] text-ink-3">{tag.default_amount_oz} oz · {tag.last_scanned_at ? `last tap ${new Date(tag.last_scanned_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "never tapped"}</span>
+                  <span className="block truncate text-[13px] text-ink-3">{tag.default_amount_oz ?? bottleOz ?? "–"} oz per tap · {tag.last_scanned_at ? `last tap ${new Date(tag.last_scanned_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "never tapped"}</span>
                 </span>
                 {tag.is_active ? (
                   <button type="button" onClick={() => confirm(`Deactivate ${tag.label}? Taps will stop logging.`) && deactivate(tag)} className="text-[13px] font-medium text-bad">Deactivate</button>
@@ -216,6 +221,23 @@ export default function PairChipPage() {
           </div>
         )}
       </div>
+      {bottleOz !== null && (
+        <BottleSizeSheet key={bottleOz} open={bottleSheet} onClose={() => setBottleSheet(false)} current={bottleOz}
+          onSaved={(oz) => { setBottleOz(oz); toast(`Taps now log ${oz} oz`); }} />
+      )}
     </main>
+  );
+}
+
+function BottleRow({ oz, onEdit }: { oz: number | null; onEdit: () => void }) {
+  return (
+    <button type="button" onClick={onEdit} className="mt-5 flex w-full items-center gap-3 rounded-[20px] border border-hydro/30 bg-hydro/[0.06] p-4 text-left active:scale-[0.99]">
+      <Moji name="tap" size={34} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">Each tap logs {oz ?? "…"} oz</span>
+        <span className="block text-[13px] text-ink-3">Your bottle size. Tap to change it.</span>
+      </span>
+      <Icon name="chevron" size={16} className="text-ink-3" />
+    </button>
   );
 }

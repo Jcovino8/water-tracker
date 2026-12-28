@@ -1,6 +1,7 @@
 "use client";
 
 import { startTour } from "@/components/app-tour";
+import { BottleSizeSheet } from "@/components/bottle-size";
 import { useCallback, useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import {
@@ -22,7 +23,7 @@ export default function ProfilePage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | "goal" | "profile">(null);
+  const [sheet, setSheet] = useState<null | "goal" | "profile" | "bottle">(null);
 
   const load = useCallback(async () => {
     try {
@@ -78,7 +79,8 @@ export default function ProfilePage() {
       <SectionHeader title="Hydration" />
       <ListGroup>
         <ListRow icon="target" title="Goal & schedule" detail={`${fmtClock(settings.wake_time)} – ${fmtClock(settings.sleep_time)}`} value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
-        <ListRow icon="tag" title="Bottles & tags" detail="Pair your Tally bottle" href="/pair-chip" />
+        <ListRow icon="drop" title="Bottle size" detail="Logged each time you tap your tag" value={`${settings.bottle_size_oz} oz`} onClick={() => setSheet("bottle")} />
+        <ListRow icon="tag" title="Tally tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
         <ListRow icon="trends" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
         <ListRow icon="trophy" title="Achievements" value={`${unlocked}/12`} href="/achievements" />
@@ -108,6 +110,8 @@ export default function ProfilePage() {
 
       <GoalSheet open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} weight={profile.weight_lbs}
         onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
+      <BottleSizeSheet key={`b${settings.bottle_size_oz}`} open={sheet === "bottle"} onClose={() => setSheet(null)} current={settings.bottle_size_oz}
+        onSaved={(oz) => { setSettings({ ...settings, bottle_size_oz: oz }); toast(`Taps now log ${oz} oz`); }} />
       <ProfileSheet open={sheet === "profile"} onClose={() => setSheet(null)} profile={profile}
         onSaved={(p) => { setProfile(p); toast("Profile saved"); }} />
     </div>
@@ -116,7 +120,6 @@ export default function ProfilePage() {
 
 function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean; onClose: () => void; settings: Settings; weight: number | null; onSaved: (s: Settings) => void }) {
   const [goal, setGoal] = useState(String(settings.daily_goal_oz));
-  const [bottle, setBottle] = useState(String(settings.bottle_size_oz));
   const [wake, setWake] = useState(settings.wake_time);
   const [sleep, setSleep] = useState(settings.sleep_time);
   const [err, setErr] = useState("");
@@ -124,13 +127,12 @@ function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean
   const recommended = weight ? Math.round(Number(weight) / 2 / 4) * 4 : null;
 
   async function save() {
-    const g = Number(goal), b = Number(bottle);
+    const g = Number(goal);
     if (!(g >= 16 && g <= 512)) return setErr("Goal must be between 16 and 512 oz.");
-    if (!(b >= 4 && b <= 128)) return setErr("Bottle size must be between 4 and 128 oz.");
     setBusy(true); setErr("");
     try {
-      await saveSettings({ daily_goal_oz: g, bottle_size_oz: b, wake_time: wake, sleep_time: sleep });
-      onSaved({ ...settings, daily_goal_oz: Math.round(g), bottle_size_oz: Math.round(b), wake_time: wake, sleep_time: sleep });
+      await saveSettings({ daily_goal_oz: g, wake_time: wake, sleep_time: sleep });
+      onSaved({ ...settings, daily_goal_oz: Math.round(g), wake_time: wake, sleep_time: sleep });
       onClose();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
@@ -140,7 +142,6 @@ function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean
       <div className="space-y-4">
         <Field label="Daily goal (oz)" type="number" inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)}
           hint={recommended ? <>Recommended for you: <button type="button" className="font-semibold text-hydro" onClick={() => setGoal(String(recommended))}>{recommended} oz</button> (half your body weight)</> : undefined} />
-        <Field label="Bottle size (oz)" type="number" inputMode="numeric" value={bottle} onChange={(e) => setBottle(e.target.value)} hint="Used for one-tap logging and bottle taps." />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Wake up" type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
           <Field label="Bedtime" type="time" value={sleep} onChange={(e) => setSleep(e.target.value)} />

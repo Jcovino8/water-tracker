@@ -146,7 +146,7 @@ export default function TodayPage() {
           <p className="num text-[17px] font-bold uppercase tracking-wider">Today</p>
           <p className="text-[12px] text-ink-3">{todayLabel()}</p>
         </div>
-        <Link href="/pair-chip" data-tour="tags" aria-label="Bottles and tags" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
+        <Link href="/pair-chip" data-tour="tags" aria-label="Tally tag" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
       </header>
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}

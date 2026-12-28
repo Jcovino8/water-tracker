@@ -39,8 +39,9 @@ export async function POST(request: Request) {
   };
 
   const label = String(body.label ?? "").trim().slice(0, 60) || "My bottle";
-  const amountOz = Number(body.amountOz);
-  if (!Number.isFinite(amountOz) || amountOz <= 0 || amountOz > 200) {
+  // No amount = the tag follows the owner's bottle size (Profile → Bottle size).
+  const amountOz = body.amountOz == null || body.amountOz === "" ? null : Number(body.amountOz);
+  if (amountOz !== null && (!Number.isFinite(amountOz) || amountOz <= 0 || amountOz > 200)) {
     return NextResponse.json({ error: "Bottle size must be between 1 and 200 oz." }, { status: 400 });
   }
 
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
       user_id: user.id,
       label,
       token_hash: sha256(rawToken),
-      default_amount_oz: Number(amountOz.toFixed(1)),
+      default_amount_oz: amountOz === null ? null : Number(amountOz.toFixed(1)),
       is_active: true,
       chip_uid: chipUid,
       sdm_enabled: chipUid !== null,

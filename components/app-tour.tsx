@@ -13,7 +13,7 @@ const STEPS: Step[] = [
   { moji: "drop", title: "Welcome to Tally", body: "A 40-second tour of everything that helps you hit your water goal. You can skip any time." },
   { target: "dial", moji: "target", title: "Your day at a glance", body: "The ring fills as you drink. The small marker shows where you should be by now, so you know if you're on pace." },
   { target: "quick", moji: "bottle", title: "Log in one tap", body: "Add a full bottle or a few ounces. The pencil lets you enter any amount. It works offline too and syncs later." },
-  { target: "tags", moji: "tap", title: "Tap your bottle", body: "Pair a Tally NFC tag here. Then just tap your phone to the bottle to log it, no app needed." },
+  { target: "tags", moji: "tap", title: "Tap your bottle", body: "Stick your Tally tag on your bottle and pair it here. Each tap logs one full bottle, sized to your bottle. Change the size any time in Profile." },
   { target: "goal", moji: "flame", title: "A goal that adapts", body: "Add a workout, drinks or a hot day and your goal goes up to match. It goes back to normal tomorrow." },
   { target: "coach", moji: "sparkle", title: "Your coach", body: "Learns when you usually fall behind, sends reminders at the right time, and answers questions about your hydration." },
   { target: "nav-trends", moji: "up", title: "Trends", body: "Your streaks, weekly patterns and the times of day you drink most." },

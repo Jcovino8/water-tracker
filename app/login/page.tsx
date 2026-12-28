@@ -6,7 +6,9 @@ import { hasSeenOnboarding } from "@/lib/onboarding";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button, Field, Icon, Notice, Segmented } from "@/components/ui";
+import { Moji } from "@/components/tallymoji";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { BottleSizePicker, validBottle } from "@/components/bottle-size";
 import { stashPendingAvatar } from "@/lib/avatar";
 
 type AuthMode = "login" | "signup";
@@ -51,6 +53,7 @@ export default function LoginPage({
   const [heightFeet, setHeightFeet] = useState("");
   const [heightInches, setHeightInches] = useState("");
   const [weightLbs, setWeightLbs] = useState("");
+  const [bottleSize, setBottleSize] = useState("");
   const [avatarBlob, setAvatarBlob] = useState<Blob | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
@@ -248,6 +251,12 @@ export default function LoginPage({
       return;
     }
 
+    if (!validBottle(bottleSize)) {
+      setErrorMessage("Pick your bottle size so your Tally tag logs the right amount.");
+      setIsSubmitting(false);
+      return;
+    }
+
     // Uploaded automatically on first sign-in (see AppShell), since confirmation-required
     // sign-ups have no session yet.
     if (avatarBlob) await stashPendingAvatar(avatarBlob, signupEmail);
@@ -263,6 +272,7 @@ export default function LoginPage({
           gender,
           height_inches: Number(totalHeightInches.toFixed(2)),
           weight_lbs: Number(parsedWeight.toFixed(2)),
+          bottle_size_oz: Math.round(Number(bottleSize)),
         },
       },
     });
@@ -379,6 +389,17 @@ export default function LoginPage({
               error={signupPassword && !signupPasswordIsValid ? "At least 8 characters." : undefined} />
             <PasswordField label="Confirm password" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password"
               error={confirmPassword && !signupPasswordsMatch ? "Passwords don't match." : undefined} />
+
+            <div className="rounded-[20px] border border-hydro/30 bg-hydro/[0.05] p-4">
+              <div className="flex items-start gap-3">
+                <Moji name="bottle" size={32} />
+                <div>
+                  <p className="text-[15px] font-semibold">Your bottle</p>
+                  <p className="mt-0.5 text-[13px] text-ink-3">Your Tally tag logs one full bottle every time you tap it. You can change this any time.</p>
+                </div>
+              </div>
+              <div className="mt-4"><BottleSizePicker value={bottleSize} onChange={setBottleSize} /></div>
+            </div>
 
             <div className="rounded-[20px] border border-line bg-surface p-4">
               <p className="text-[15px] font-semibold">Personalize your goal</p>
