@@ -6,12 +6,8 @@ URL="${1:-https://water-tracker-blush.vercel.app}"
 if [ ! -d /Applications/Xcode.app ]; then
   echo "Xcode isn't installed yet. Opening the App Store page..."; open "macappstore://apps.apple.com/app/id497799835"; exit 1
 fi
-if [ "$(xcode-select -p)" != "/Applications/Xcode.app/Contents/Developer" ]; then
-  echo "Pointing developer tools at Xcode (asks for your password once)..."
-  sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-  sudo xcodebuild -license accept
-  xcodebuild -runFirstLaunch
-fi
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+xcodebuild -runFirstLaunch >/dev/null 2>&1 || true
 if ! xcrun simctl list runtimes | grep -q "iOS"; then
   echo "Downloading the iOS simulator runtime (several GB, one time)..."
   xcodebuild -downloadPlatform iOS
@@ -19,7 +15,8 @@ fi
 DEVICE=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+ Pro \(" | grep -v Max | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
 [ -z "$DEVICE" ] && DEVICE=$(xcrun simctl list devices available | grep iPhone | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
 xcrun simctl boot "$DEVICE" 2>/dev/null || true
-open -a Simulator
+# Xcode 27+ ships DeviceHub; older versions ship Simulator
+if [ -d /Applications/Xcode.app/Contents/Applications/DeviceHub.app ]; then open /Applications/Xcode.app/Contents/Applications/DeviceHub.app; else open -a Simulator; fi
 xcrun simctl bootstatus "$DEVICE" -b >/dev/null
 xcrun simctl openurl "$DEVICE" "$URL"
 echo "Opened $URL on the simulator."
