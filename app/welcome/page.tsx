@@ -1,282 +1,209 @@
 "use client";
 
-import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useTransform, type MotionValue } from "motion/react";
-import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
-import { Aurora, display } from "@/components/onboarding/fx";
-import {
-  ColdOpen,
-  Crew,
-  Coach,
-  Progress,
-  Finale,
-  NotificationHell,
-  Reality,
-  Shortfall,
-  Effects,
-  Benefits,
-  TapTheCap,
-  type OnboardingData,
-  type SceneProps,
-} from "@/components/onboarding/scenes";
-import { ONBOARDING_SEEN_KEY } from "@/lib/onboarding";
+// The welcome "hype video". Plays once on a fixed timeline locked to the soundtrack (the audio clock
+// drives the picture), with beat-synced haptics, push transitions in every direction, and a Skip
+// button that jumps straight to the end card. No tap-through.
+
+import { AnimatePresence, MotionConfig, motion, useAnimate } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FINALE_BEAT, Finale, SHOTS, hype, type Dir } from "@/components/onboarding/hype";
+import { BEAT, HAPTICS, TOTAL_BEATS, renderTrack } from "@/lib/hype-music";
 import { haptic, setSoundEnabled, sfx, soundEnabled } from "@/lib/feedback";
+import { ONBOARDING_SEEN_KEY } from "@/lib/onboarding";
 
-type Scene = {
-  id: string;
-  Component: ComponentType<SceneProps>;
-  /** Seconds before auto-advancing. Omit for interactive scenes. */
-  duration?: number;
-  aurora: [string, string, string];
-};
+const LOOKAHEAD = 0.12; // seconds: visuals lead audio slightly so springs land on the beat
+const offset = (d: Dir, sign: 1 | -1) =>
+  d === "left" ? { x: `${-100 * sign}%` } : d === "right" ? { x: `${100 * sign}%` } : d === "up" ? { y: `${100 * sign}%` } : d === "down" ? { y: `${-100 * sign}%` } : { scale: sign === 1 ? 1.8 : 0.6, opacity: 0 };
 
-const SCENES: Scene[] = [
-  { id: "cold-open", Component: ColdOpen, duration: 5.5, aurora: ["#0e7490", "#1e3a8a", "#155e75"] },
-  { id: "shortfall", Component: Shortfall, duration: 6.5, aurora: ["#9f1239", "#1e3a8a", "#155e75"] },
-  { id: "reality", Component: Reality, duration: 6.5, aurora: ["#9f1239", "#0e7490", "#4c1d95"] },
-  { id: "effects", Component: Effects, duration: 8.5, aurora: ["#7f1d1d", "#4c1d95", "#1e293b"] },
-  { id: "benefits", Component: Benefits, duration: 8.5, aurora: ["#047857", "#0e7490", "#1d4ed8"] },
-  { id: "nags", Component: NotificationHell, aurora: ["#9a3412", "#831843", "#1e293b"] },
-  { id: "cap", Component: TapTheCap, aurora: ["#0891b2", "#0d9488", "#1d4ed8"] },
-  { id: "progress", Component: Progress, duration: 8, aurora: ["#047857", "#7e22ce", "#0e7490"] },
-  { id: "coach", Component: Coach, duration: 7.5, aurora: ["#0e7490", "#7e22ce", "#1d4ed8"] },
-  { id: "crew", Component: Crew, duration: 7, aurora: ["#a16207", "#7e22ce", "#0e7490"] },
-  { id: "finale", Component: Finale, aurora: ["#06b6d4", "#10b981", "#3b82f6"] },
-];
-
-function ProgressSegment({ state, progress }: { state: "done" | "active" | "todo"; progress: MotionValue<number> }) {
-  const width = useTransform(progress, (value) => `${value * 100}%`);
-  return (
-    <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20">
-      {state === "done" && <div className="h-full w-full bg-white" />}
-      {state === "active" && <motion.div className="h-full bg-white" style={{ width }} />}
-    </div>
-  );
-}
+type Mode = "gate" | "playing" | "end";
 
 export default function WelcomePage() {
-  const [index, setIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
-  const [ready, setReady] = useState<Record<string, boolean>>({});
-  const [data, setData] = useState<OnboardingData>({ ozToday: 0 });
+  const [mode, setMode] = useState<Mode>("gate");
+  const [beat, setBeat] = useState(-1);
   const [sound, setSound] = useState(true);
+  const [stage, animateStage] = useAnimate();
+  const audio = useRef<{ ctx: AudioContext; src: AudioBufferSourceNode; gain: GainNode } | null>(null);
+  const clock = useRef<{ t0: number; perf: boolean }>({ t0: 0, perf: false });
+  const raf = useRef(0);
+  const lastHaptic = useRef(-1);
+
   // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preference after mount
-  useEffect(() => { setSound(soundEnabled()); }, []);
-  // Soft swipe sound on every scene change (after the first user gesture unlocks audio).
-  const firstScene = useRef(true);
-  useEffect(() => {
-    if (firstScene.current) { firstScene.current = false; return; }
-    sfx("whoosh");
-  }, [index]);
-  const progress = useMotionValue(0);
-  const controlsRef = useRef<ReturnType<typeof animate> | null>(null);
-  const holdTimer = useRef<number | null>(null);
-  const held = useRef(false);
+  useEffect(() => { setSound(soundEnabled()); void renderTrack(); }, []);
 
-  const scene = SCENES[index];
-  const isLast = index === SCENES.length - 1;
-  const canAdvance = scene.duration !== undefined || ready[scene.id];
+  const now = useCallback(() => {
+    const c = clock.current;
+    return c.perf || !audio.current ? (performance.now() / 1000 - c.t0) : audio.current.ctx.currentTime - c.t0;
+  }, []);
 
-  const go = useCallback(
-    (delta: number) => {
-      setIndex((current) => {
-        const next = Math.max(0, Math.min(current + delta, SCENES.length - 1));
-        if (next !== current) setDirection(delta);
-        return next;
-      });
-    },
-    [],
-  );
+  const stopAudio = useCallback(() => {
+    cancelAnimationFrame(raf.current);
+    const a = audio.current;
+    if (a) { try { a.src.stop(); } catch { /* already stopped */ } void a.ctx.close(); audio.current = null; }
+    try { navigator.vibrate?.(0); } catch { /* unsupported */ }
+  }, []);
 
-  const next = useCallback(() => {
-    if (canAdvance) go(1);
-  }, [canAdvance, go]);
 
-  // Drive the story timer for passive scenes.
-  useEffect(() => {
-    controlsRef.current?.stop();
-    progress.set(0);
-
-    if (scene.duration === undefined) {
-      if (index === SCENES.length - 1) animate(progress, 1, { duration: 0.6 });
-      return;
+  async function play() {
+    haptic(15);
+    lastHaptic.current = -1;
+    setBeat(-1);
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const buffer = await renderTrack();
+    if (AC && buffer) {
+      // Music should play even with the ringer switch on silent, like any video.
+      try { (navigator as unknown as { audioSession?: { type: string } }).audioSession!.type = "playback"; } catch { /* unsupported */ }
+      const ctx = new AC();
+      await ctx.resume();
+      const gain = ctx.createGain(); gain.gain.value = sound ? 1 : 0; gain.connect(ctx.destination);
+      const src = ctx.createBufferSource(); src.buffer = buffer; src.connect(gain);
+      const at = ctx.currentTime + 0.08;
+      src.start(at);
+      audio.current = { ctx, src, gain };
+      clock.current = { t0: at, perf: false };
+    } else {
+      clock.current = { t0: performance.now() / 1000, perf: true };
     }
-
-    const controls = animate(progress, 1, {
-      duration: scene.duration,
-      ease: "linear",
-      onComplete: () => go(1),
-    });
-    controlsRef.current = controls;
-    return () => controls.stop();
-  }, [index, scene.duration, progress, go]);
-
-  const markReady = useCallback(() => {
-    setReady((current) => ({ ...current, [scene.id]: true }));
-    if (scene.duration === undefined) animate(progress, 1, { duration: 0.5 });
-  }, [scene.id, scene.duration, progress]);
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "ArrowRight") next();
-      if (event.key === "ArrowLeft") go(-1);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [next, go]);
+    setMode("playing");
+    const loop = () => {
+      const t = now() + LOOKAHEAD;
+      const b = Math.floor((t / BEAT) * 2) / 2;
+      setBeat((prev) => (prev === b ? prev : b));
+      const real = now() / BEAT;
+      for (const h of HAPTICS) if (h.beat > lastHaptic.current && h.beat <= real) { haptic(h.pattern); lastHaptic.current = h.beat; }
+      if (b >= FINALE_BEAT) setMode("end");
+      if (real < TOTAL_BEATS + 4) raf.current = requestAnimationFrame(loop);
+      else stopAudio();
+    };
+    raf.current = requestAnimationFrame(loop);
+  }
 
   function markSeen() {
-    try {
-      window.localStorage.setItem(ONBOARDING_SEEN_KEY, "1");
-    } catch {
-      // Storage disabled: onboarding just shows again next time.
+    try { window.localStorage.setItem(ONBOARDING_SEEN_KEY, "1"); } catch { /* storage disabled */ }
+  }
+
+  function skip() {
+    stopAudio();
+    markSeen();
+    setMode("end");
+    sfx("success");
+    haptic([40, 40, 60]);
+  }
+
+  function toggleSound() {
+    const next = !sound;
+    setSound(next);
+    setSoundEnabled(next);
+    const a = audio.current;
+    if (a) a.gain.gain.setTargetAtTime(next ? 1 : 0, a.ctx.currentTime, 0.05);
+  }
+
+  // Pause with the tab: suspending the audio clock freezes the picture too.
+  useEffect(() => {
+    function onVis() {
+      const a = audio.current;
+      if (!a) return;
+      if (document.hidden) void a.ctx.suspend(); else void a.ctx.resume();
     }
-  }
+    document.addEventListener("visibilitychange", onVis);
+    return () => { document.removeEventListener("visibilitychange", onVis); stopAudio(); };
+  }, [stopAudio]);
 
-  // Instagram-style: hold anywhere to pause, tap left/right to navigate.
-  function onPointerDown() {
-    held.current = false;
-    holdTimer.current = window.setTimeout(() => {
-      held.current = true;
-      controlsRef.current?.pause();
-    }, 220);
-  }
+  useEffect(() => {
+    if (mode === "end") markSeen();
+  }, [mode]);
 
-  function onPointerUp() {
-    if (holdTimer.current) window.clearTimeout(holdTimer.current);
-    if (held.current) controlsRef.current?.play();
-  }
+  // Camera kick on every beat of the drop; bigger on the downbeat.
+  const whole = Math.floor(beat);
+  useEffect(() => {
+    if (mode !== "playing" || !stage.current || beat !== whole) return;
+    const drop = whole >= 32 && whole < 76;
+    const build = whole >= 8 && whole < 28;
+    if (!drop && !build) return;
+    const s = whole % 4 === 0 ? (drop ? 1.045 : 1.025) : drop ? 1.018 : 1.008;
+    void animateStage(stage.current, { scale: [s, 1] }, { duration: 0.28, ease: [0.2, 0.8, 0.3, 1] });
+  }, [whole, beat, mode, stage, animateStage]);
 
-  function onTapZone(event: React.MouseEvent<HTMLElement>) {
-    if (held.current) return;
-    if (scene.duration === undefined) return; // Interactive scenes own their taps.
-    const ratio = event.clientX / window.innerWidth;
-    haptic(8); // tap-to-advance tick (vibrates on iPhone too)
-    if (ratio < 0.3) go(-1);
-    else next();
-  }
-
-  const { Component } = scene;
+  const shotIndex = (() => { let i = 0; SHOTS.forEach((s, k) => { if (beat >= s.start) i = k; }); return i; })();
+  const shot = SHOTS[shotIndex];
+  const flash = mode === "playing" && beat === whole && whole >= 32 && whole < 76;
+  const progress = Math.max(0, Math.min(1, beat / FINALE_BEAT));
 
   return (
     <MotionConfig reducedMotion="user">
-      <main
-        className="relative h-[100dvh] w-full overflow-hidden bg-[#05070a] text-white select-none"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onClick={onTapZone}
-      >
-        <AnimatePresence>
-          <motion.div
-            key={scene.id + "-aurora"}
-            className="absolute inset-0"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1.2 }}
-          >
-            <Aurora colors={scene.aurora} />
-          </motion.div>
-        </AnimatePresence>
+      <main className="relative h-[100dvh] w-full overflow-hidden bg-black text-white select-none">
+        {/* Background color for the current shot */}
+        <motion.div className="absolute inset-0" animate={{ backgroundColor: mode === "end" ? "#03141a" : mode === "gate" ? "#05070a" : shot.bg }} transition={{ duration: 0.25 }} />
+        <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay [background-image:radial-gradient(rgba(255,255,255,0.9)_1px,transparent_1px)] [background-size:3px_3px]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.55))]" />
 
-        <div className="relative z-10 mx-auto flex h-full max-w-md flex-col">
-          <header className="px-4 pt-[max(env(safe-area-inset-top),14px)]">
-            <div className="flex gap-1">
-              {SCENES.map((item, itemIndex) => (
-                <ProgressSegment
-                  key={item.id}
-                  progress={progress}
-                  state={itemIndex < index ? "done" : itemIndex === index ? "active" : "todo"}
-                />
-              ))}
-            </div>
-            <div className="mt-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-200 to-cyan-500">
-                  <svg viewBox="0 0 24 32" className="h-4 w-3 fill-[#04131a]">
-                    <path d="M12 0C9 6 2 14 2 21a10 10 0 0 0 20 0C22 14 15 6 12 0Z" />
-                  </svg>
-                </span>
-                <span className={`${display} text-lg font-extrabold tracking-tight`}>tally</span>
-              </div>
-              <div className="flex items-center gap-4 text-sm font-semibold text-white/60">
-                <button
-                  type="button"
-                  aria-label={sound ? "Mute sounds" : "Turn sounds on"}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    const next = !sound;
-                    setSoundEnabled(next);
-                    setSound(next);
-                    if (next) sfx("pop");
-                  }}
-                  className="grid h-8 w-8 place-items-center rounded-full bg-white/10 hover:text-white"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d="M11 5 6 9H3v6h3l5 4V5z" />
-                    {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
-                  </svg>
-                </button>
-                {index > 0 && !isLast && scene.duration === undefined && (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      go(-1);
-                    }}
-                    className="hover:text-white"
-                  >
-                    Back
-                  </button>
-                )}
-                {!isLast && (
-                  <Link
-                    href="/login?mode=signup"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      markSeen();
-                    }}
-                    className="hover:text-white"
-                  >
-                    Skip
-                  </Link>
-                )}
-              </div>
-            </div>
-          </header>
+        <div ref={stage} className="relative z-10 mx-auto h-full max-w-md">
+          {mode === "gate" && <Gate onPlay={play} />}
 
-          <div className="relative flex-1">
-            <AnimatePresence mode="popLayout" custom={direction} initial={false}>
-              <motion.section
-                key={scene.id}
-                custom={direction}
-                className="absolute inset-0"
-                initial={{ opacity: 0, x: direction * 60, scale: 0.96, filter: "blur(10px)" }}
-                animate={{ opacity: 1, x: 0, scale: 1, filter: "blur(0px)" }}
-                exit={{ opacity: 0, x: direction * -60, scale: 1.04, filter: "blur(10px)" }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                aria-live="polite"
-              >
-                <Component data={data} setData={setData} onDone={markReady} onNext={() => go(1)} onFinish={markSeen} />
+          {mode === "playing" && (
+            <AnimatePresence initial={false} custom={shot.from}>
+              <motion.section key={shot.id} custom={shot.from} className="absolute inset-0 pt-[max(env(safe-area-inset-top),56px)] pb-8"
+                variants={{
+                  enter: (d: Dir) => ({ ...offset(d, 1), filter: "blur(6px)" }),
+                  center: { x: 0, y: 0, scale: 1, opacity: 1, filter: "blur(0px)" },
+                  exit: (d: Dir) => ({ ...offset(d, -1), filter: "blur(6px)" }),
+                }}
+                initial="enter" animate="center" exit="exit"
+                transition={{ duration: 0.38, ease: [0.83, 0, 0.17, 1] }}>
+                <shot.Component b={beat - shot.start} />
               </motion.section>
             </AnimatePresence>
-          </div>
+          )}
 
-
-          {scene.duration !== undefined && (
-            <motion.p
-              key={scene.id + "-hint"}
-              className="pointer-events-none pb-[max(env(safe-area-inset-bottom),16px)] text-center text-xs font-medium text-white/40"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1.5 }}
-            >
-              Tap to continue · Hold to pause
-            </motion.p>
+          {mode === "end" && (
+            <motion.section className="absolute inset-0 pt-[max(env(safe-area-inset-top),56px)] pb-[max(env(safe-area-inset-bottom),24px)]"
+              initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.4, ease: [0.2, 0.9, 0.3, 1] }}>
+              <Finale onFinish={markSeen} onReplay={() => { setMode("gate"); }} />
+            </motion.section>
           )}
         </div>
+
+        {/* Beat flash */}
+        <AnimatePresence>
+          {flash && <motion.div key={whole} className="pointer-events-none absolute inset-0 z-20 bg-white" initial={{ opacity: whole % 4 === 0 ? 0.14 : 0.06 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} />}
+        </AnimatePresence>
+
+        {/* Chrome: progress, sound, skip */}
+        {mode === "playing" && (
+          <div className="absolute inset-x-0 top-0 z-30 mx-auto max-w-md px-4 pt-[max(env(safe-area-inset-top),12px)]">
+            <div className="h-[3px] overflow-hidden rounded-full bg-white/20"><div className="h-full bg-white" style={{ width: `${progress * 100}%` }} /></div>
+            <div className="mt-3 flex items-center justify-between">
+              <button type="button" onClick={toggleSound} aria-label={sound ? "Mute music" : "Turn music on"}
+                className="grid h-9 w-9 place-items-center rounded-full bg-black/30 text-white/80 backdrop-blur hover:text-white">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M11 5 6 9H3v6h3l5 4V5z" />
+                  {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
+                </svg>
+              </button>
+              <button type="button" onClick={skip} className="rounded-full bg-black/30 px-4 py-2 text-sm font-bold text-white/85 backdrop-blur hover:text-white">Skip</button>
+            </div>
+          </div>
+        )}
       </main>
     </MotionConfig>
+  );
+}
+
+function Gate({ onPlay }: { onPlay: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex h-full flex-col items-center justify-center px-8 text-center">
+      <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18 }}
+        className="flex h-20 w-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-cyan-200 to-cyan-500 shadow-[0_0_70px_rgba(34,211,238,0.55)]">
+        <svg viewBox="0 0 24 32" className="h-10 w-8 fill-[#04131a]"><path d="M12 0C9 6 2 14 2 21a10 10 0 0 0 20 0C22 14 15 6 12 0Z" /></svg>
+      </motion.div>
+      <p className={`${hype} mt-6 text-[clamp(56px,18vw,110px)] normal-case`}>tally</p>
+      <button type="button" disabled={busy} onClick={() => { setBusy(true); onPlay(); }}
+        className="group relative mt-10 grid h-24 w-24 place-items-center rounded-full bg-white text-[#04131a] shadow-[0_0_60px_rgba(255,255,255,0.35)] transition active:scale-95">
+        <motion.span className="absolute inset-0 rounded-full border-2 border-white" animate={{ scale: [1, 1.5], opacity: [0.7, 0] }} transition={{ duration: 1.4, repeat: Infinity }} />
+        <svg width="34" height="34" viewBox="0 0 24 24" className="ml-1 fill-current" aria-hidden><path d="M7 4.5v15l13-7.5z" /></svg>
+        <span className="sr-only">Play intro</span>
+      </button>
+      <p className="mt-6 text-sm font-semibold text-white/60">Sound on. 40 seconds.</p>
+    </div>
   );
 }

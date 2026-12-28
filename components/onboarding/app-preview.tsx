@@ -20,8 +20,8 @@ export function PhoneScreen({ children, tabs = true, activeTab = "Today", classN
     const el = box.current;
     if (!el) return;
     const fit = () => {
-      const r = el.getBoundingClientRect();
-      setScale(Math.min((r.width - 12) / W, (r.height - 12) / H));
+      // offset* ignores CSS transforms, so a parent mid-zoom/slide doesn't skew the fit.
+      setScale(Math.min((el.offsetWidth - 12) / W, (el.offsetHeight - 12) / H));
     };
     fit();
     const ro = new ResizeObserver(fit);
