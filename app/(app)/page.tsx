@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { track } from "@/lib/analytics";
 
 import { FathomMark } from "@/components/fathom-logo";
@@ -249,30 +250,19 @@ export default function TodayPage() {
         <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-ink" /> where you should be by now</p>
       </section>
 
-      <section className="mt-6 grid grid-cols-3 gap-3">
-        <Card className="flex flex-col items-center px-2 py-4">
-          <Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={64} stroke={6} color={toneColor}>
-            <Moji name={paceMoji} size={28} />
-          </Dial>
-          <p className="num mt-2 text-[22px] font-bold leading-none" style={{ color: toneColor }}>
-            {s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}
-          </p>
-          <Label className="mt-1 text-center">{paceLabel}</Label>
-        </Card>
-        <Card className="flex flex-col items-center px-2 py-4">
-          <Dial value={Math.min(1, streak / 7)} size={64} stroke={6} color="var(--warn)">
-            <Moji name="flame" size={28} gray={!streak} />
-          </Dial>
-          <p className="num mt-2 text-[22px] font-bold leading-none">{streak}</p>
-          <Label className="mt-1">Day streak</Label>
-        </Card>
-        <Card className="flex flex-col items-center px-2 py-4">
-          <Dial value={weekAvg / goal} size={64} stroke={6} color="var(--hydro)">
-            <Moji name="wave" size={28} />
-          </Dial>
-          <p className="num mt-2 text-[22px] font-bold leading-none">{fmtOz(weekAvg)}</p>
-          <Label className="mt-1">7-day avg</Label>
-        </Card>
+      <section className="mt-6 grid grid-cols-3 gap-2.5">
+        <StatTile color={toneColor} caption="Today's pace"
+          dial={<Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={58} stroke={5} color={toneColor}><Moji name={paceMoji} size={26} /></Dial>}
+          value={<>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
+          sub={({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
+        <StatTile color="var(--warn)" caption="Streak"
+          dial={<Dial value={Math.min(1, streak / 7)} size={58} stroke={5} color="var(--warn)"><Moji name="flame" size={26} gray={!streak} /></Dial>}
+          value={<>{streak}<small> {streak === 1 ? "day" : "days"}</small></>}
+          sub={streak ? "Goal hit in a row" : "Hit today's goal to start"} />
+        <StatTile color="var(--hydro)" caption="7-day average"
+          dial={<Dial value={Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
+          value={<>{fmtOz(weekAvg)}<small> oz</small></>}
+          sub={`${Math.round((weekAvg / Math.max(1, goal)) * 100)}% of daily goal`} />
       </section>
 
       {(bottles?.length ?? 0) > 1 ? (
@@ -542,6 +532,19 @@ function AmountEditor({ entry, onSaved }: { entry: Entry; onSaved: (amountOz: nu
       {valid && n !== start && (
         <Button size="lg" className="mt-4 w-full" loading={busy} onClick={save}>Save {fmtOz(n, 1)} oz</Button>
       )}
+    </div>
+  );
+}
+
+/** Tinted, labelled stat tile for the row under the main ring. */
+function StatTile({ color, caption, dial, value, sub }: { color: string; caption: string; dial: ReactNode; value: ReactNode; sub: string }) {
+  return (
+    <div className="flex flex-col items-center rounded-[20px] border px-2 pb-3.5 pt-3 text-center shadow-[0_6px_20px_rgba(35,38,58,0.08)] backdrop-blur-xl"
+      style={{ borderColor: `color-mix(in srgb, ${color} 30%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${color} 16%, rgba(255,255,255,0.85)), rgba(255,255,255,0.72))` }}>
+      <p className="caps text-[10px] font-semibold" style={{ color }}>{caption}</p>
+      <div className="mt-2">{dial}</div>
+      <p className="num mt-2 text-[24px] font-bold leading-none text-ink [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-ink-2">{value}</p>
+      <p className="mt-1.5 text-[11px] font-medium leading-tight text-ink-2">{sub}</p>
     </div>
   );
 }
