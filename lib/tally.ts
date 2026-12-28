@@ -43,7 +43,7 @@ export type Entry = {
 };
 
 export type DayTotal = { date: string; oz: number; logs: number; goal: number };
-export type Adjustment = { id: string; kind: "heat" | "workout" | "alcohol"; oz: number; detail: { high_f?: number; minutes?: number; intensity?: string; activity?: string; drinks?: number } };
+export type Adjustment = { id: string; kind: "heat" | "workout" | "alcohol" | "recovery" | "catchup" | "caffeine"; oz: number; detail: { high_f?: number; minutes?: number; intensity?: string; activity?: string; drinks?: number; source?: string; recovery?: number; sleep_hours?: number; yesterday_oz?: number; yesterday_goal?: number; servings?: number; dismissed?: boolean } };
 export type Overview = {
   today: string;
   goal_oz: number;
@@ -176,7 +176,18 @@ export async function fetchCrew(days = 1, groupId: string | null = null): Promis
 
 // ---------------------------------------------------------------- writes
 // ---------------------------------------------------------------- offline outbox
-type Pending = { id: string; amount_oz: number; bottle_name: string; electrolytes: boolean; created_at: string; user_id: string };
+type Pending = { id: string; amount_oz: number; bottle_name: string; electrolytes: boolean; created_at: string; user_id: string; drink_type?: DrinkType };
+
+// Drink types: hydration counts at a per-drink rate (the server applies the same factors).
+export type DrinkType = "water" | "sparkling" | "electrolyte" | "tea" | "coffee" | "juice" | "milk" | "soda" | "sports" | "energy";
+export const DRINKS: { type: DrinkType; label: string; factor: number }[] = [
+  { type: "water", label: "Water", factor: 1 }, { type: "sparkling", label: "Sparkling", factor: 1 },
+  { type: "electrolyte", label: "Electrolytes", factor: 1 }, { type: "sports", label: "Sports drink", factor: 1 },
+  { type: "tea", label: "Tea", factor: 0.9 }, { type: "coffee", label: "Coffee", factor: 0.8 },
+  { type: "milk", label: "Milk", factor: 1 }, { type: "juice", label: "Juice", factor: 0.9 },
+  { type: "soda", label: "Soda", factor: 0.85 }, { type: "energy", label: "Energy drink", factor: 0.7 },
+];
+export const drinkFactor = (t?: DrinkType) => DRINKS.find((d) => d.type === t)?.factor ?? 1;
 const OUTBOX = "tally_outbox";
 const readOutbox = (): Pending[] => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch { return []; } };
 const writeOutbox = (items: Pending[]) => { localStorage.setItem(OUTBOX, JSON.stringify(items)); window.dispatchEvent(new Event("tally:outbox")); };
@@ -187,7 +198,7 @@ const isNetworkError = (e: unknown) =>
 /** Entries logged offline that haven't reached the server yet (for the current user). */
 export function pendingEntries(uid: string): Entry[] {
   return readOutbox().filter((p) => p.user_id === uid).map((p) => ({
-    id: p.id, amount_oz: p.amount_oz, source: "manual", bottle_name: p.bottle_name, created_at: p.created_at,
+    id: p.id, amount_oz: Math.round(p.amount_oz * drinkFactor(p.drink_type) * 10) / 10, source: "manual", bottle_name: p.bottle_name, created_at: p.created_at,
     additions: p.electrolytes ? [{ id: p.id + "-e", addition_name: "Electrolytes" }] : [], pending: true,
   }));
 }
@@ -195,7 +206,7 @@ export function pendingEntries(uid: string): Entry[] {
 async function pushEntry(p: Pending) {
   // Client-generated id makes retries idempotent.
   const { error } = await sb.from("water_entries").upsert(
-    { id: p.id, user_id: p.user_id, amount_oz: p.amount_oz, source: "manual", bottle_name: p.bottle_name, created_at: p.created_at },
+    { id: p.id, user_id: p.user_id, amount_oz: p.amount_oz, source: "manual", bottle_name: p.bottle_name, created_at: p.created_at, drink_type: p.drink_type ?? "water" },
     { onConflict: "id", ignoreDuplicates: true },
   );
   if (error) throw error;
@@ -228,13 +239,13 @@ export function flushOutbox(): Promise<number> {
   return flushing;
 }
 
-export async function logWater(amountOz: number, opts: { bottleName?: string; electrolytes?: boolean } = {}): Promise<{ id: string; queued: boolean }> {
+export async function logWater(amountOz: number, opts: { bottleName?: string; electrolytes?: boolean; drinkType?: DrinkType } = {}): Promise<{ id: string; queued: boolean }> {
   const uid = await getUserId();
   if (!uid) throw new Error("You're signed out.");
   const amount = Math.round(amountOz * 10) / 10;
   if (!(amount > 0 && amount <= 256)) throw new Error("Amount must be between 0.1 and 256 oz.");
   const p: Pending = { id: crypto.randomUUID(), user_id: uid, amount_oz: amount, bottle_name: opts.bottleName?.slice(0, 80) || "Water",
-    electrolytes: !!opts.electrolytes, created_at: new Date().toISOString() };
+    electrolytes: !!opts.electrolytes, created_at: new Date().toISOString(), drink_type: opts.drinkType ?? "water" };
   if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); return { id: p.id, queued: true }; }
   try {
     await pushEntry(p);
@@ -327,8 +338,41 @@ export async function addAdjustment(kind: Adjustment["kind"], value: number, det
   return r.oz ?? 0;
 }
 export async function removeAdjustment(id: string) {
-  const { error } = await sb.from("daily_adjustments").delete().eq("id", id);
+  const { error } = await sb.rpc("dismiss_adjustment", { p_id: id });
   if (error) throw error;
+}
+/** Recompute today's automatic adjustments (synced workouts, recovery, catch-up, caffeine). */
+export async function refreshMyGoal() {
+  await sb.rpc("refresh_my_goal");
+}
+
+// ---------------------------------------------------------------- connected health
+export type HealthProvider = "whoop" | "apple" | "fitbit" | "garmin";
+export type HealthConnection = { provider: HealthProvider; last_sync_at: string | null; last_error: string | null; connected_at: string; has_token: boolean };
+export async function fetchHealthConnections(): Promise<HealthConnection[]> {
+  const { data, error } = await sb.rpc("get_health_connections");
+  if (error) throw error;
+  return (data ?? []) as HealthConnection[];
+}
+async function healthFn(body: Record<string, unknown>) {
+  const { data, error } = await sb.functions.invoke("health-sync", { body });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const msg = ctx ? (await ctx.json().catch(() => null))?.error : null;
+    throw new Error(msg || "Couldn't reach the sync service.");
+  }
+  return data as Record<string, unknown>;
+}
+export async function connectWhoop() {
+  const r = await healthFn({ action: "start", provider: "whoop" });
+  window.location.href = String(r.url);
+}
+export const syncHealthNow = () => healthFn({ action: "sync" });
+export const disconnectHealth = (provider: HealthProvider) => healthFn({ action: "disconnect", provider });
+export async function createAppleToken(): Promise<string> {
+  const { data, error } = await sb.rpc("create_apple_ingest_token");
+  if (error) throw error;
+  return data as string;
 }
 
 export function discardPending(id: string) {

@@ -1,0 +1,167 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import {
+  connectWhoop, createAppleToken, disconnectHealth, errorText, fetchHealthConnections, HealthConnection, HealthProvider, syncHealthNow,
+} from "@/lib/tally";
+import { Moji, MojiName } from "@/components/tallymoji";
+import { Button, Card, Icon, Notice, PageHeader, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+
+const INGEST_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlxxncpqcejeeapxpxvf.supabase.co"}/functions/v1/health-sync`;
+
+const PROVIDERS: { id: HealthProvider; name: string; moji: MojiName; blurb: string; soon?: string }[] = [
+  { id: "whoop", name: "WHOOP", moji: "bolt", blurb: "Workouts, strain, recovery and sleep. Syncs every hour." },
+  { id: "apple", name: "Apple Health", moji: "shield", blurb: "Exercise minutes, active energy and sleep, sent by an iPhone Shortcut." },
+  { id: "fitbit", name: "Fitbit & Pixel Watch", moji: "wave", blurb: "Via the new Google Health API.", soon: "Coming soon" },
+  { id: "garmin", name: "Garmin", moji: "target", blurb: "Via the Garmin Connect developer program.", soon: "Coming soon" },
+];
+
+function ago(iso: string | null) {
+  if (!iso) return "Not synced yet";
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  return m < 1 ? "Synced just now" : m < 60 ? `Synced ${m} min ago` : m < 1440 ? `Synced ${Math.round(m / 60)} h ago` : `Synced ${Math.round(m / 1440)} d ago`;
+}
+
+export default function HealthPage() {
+  const [conns, setConns] = useState<HealthConnection[] | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [appleOpen, setAppleOpen] = useState(false);
+
+  const load = useCallback(async () => {
+    try { setConns(await fetchHealthConnections()); } catch (e) { setError(errorText(e)); setConns([]); }
+  }, []);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("connected") === "whoop") toast("WHOOP connected");
+    const err = q.get("error");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the OAuth result
+    if (err) setError(err === "denied" ? "WHOOP access wasn't granted." : err === "expired" ? "That link expired. Try connecting again." : "Couldn't connect WHOOP. Try again.");
+    if (q.size) window.history.replaceState(null, "", "/health");
+    load();
+  }, [load]);
+
+  const conn = (p: HealthProvider) => conns?.find((c) => c.provider === p);
+
+  async function run(key: string, fn: () => Promise<unknown>, ok?: string) {
+    setBusy(key); setError("");
+    try { await fn(); if (ok) toast(ok); await load(); } catch (e) { setError(errorText(e)); } finally { setBusy(null); }
+  }
+
+  return (
+    <div>
+      <PageHeader title="Health sync" subtitle="Connected apps"
+        right={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="chevron" size={18} className="rotate-180" /></Link>} />
+
+      <p className="mt-3 text-[14px] leading-relaxed text-ink-2">Connect a wearable and your daily goal adjusts by itself for workouts, recovery and sleep.</p>
+      {error && <div className="mt-4"><Notice>{error}</Notice></div>}
+
+      <div className="mt-5 space-y-3">
+        {conns === null ? <><Skeleton className="h-28" /><Skeleton className="h-28" /></> : PROVIDERS.map((p) => {
+          const c = conn(p.id);
+          return (
+            <Card key={p.id} className="p-4">
+              <div className="flex items-start gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-surface-2"><Moji name={p.moji} size={26} /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="text-[16px] font-semibold">{p.name}</p>
+                    {c && <span className="rounded-full bg-good/15 px-2 py-0.5 text-[11px] font-semibold text-good">Connected</span>}
+                    {p.soon && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-ink-3">{p.soon}</span>}
+                  </div>
+                  <p className="mt-0.5 text-[13px] text-ink-3">{c ? (c.last_error ? c.last_error : ago(c.last_sync_at)) : p.blurb}</p>
+                </div>
+              </div>
+              {!p.soon && (
+                <div className="mt-4 flex gap-2">
+                  {p.id === "whoop" && !c && <Button size="sm" loading={busy === "whoop"} onClick={() => run("whoop", connectWhoop)}>Connect WHOOP</Button>}
+                  {p.id === "whoop" && c && <Button size="sm" variant="secondary" loading={busy === "sync"} onClick={() => run("sync", syncHealthNow, "Synced")}>Sync now</Button>}
+                  {p.id === "apple" && <Button size="sm" variant={c ? "secondary" : "primary"} onClick={() => setAppleOpen(true)}>{c ? "Setup guide" : "Set up"}</Button>}
+                  {c && (
+                    <button type="button" className="ml-auto text-[13px] text-ink-3 hover:text-bad"
+                      onClick={() => confirm(`Disconnect ${p.name}? Synced workouts are removed from today's goal.`) && run(`d-${p.id}`, () => disconnectHealth(p.id), `${p.name} disconnected`)}>
+                      Disconnect
+                    </button>
+                  )}
+                </div>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+
+      <SectionHeader title="How your goal adapts" />
+      <Card className="divide-y divide-line p-0">
+        {[
+          ["bolt", "Workouts", "+8, 12 or 16 oz per 30 minutes for light, moderate or hard effort. Synced or logged by hand."],
+          ["shield", "Recovery & sleep", "+8 oz when recovery is under 34% or you slept less than 6 hours."],
+          ["up", "Yesterday", "Fell more than 20% short? A quarter of the gap is added back, up to 16 oz."],
+          ["bolt", "Caffeine", "+8 oz for each coffee or energy drink after your second."],
+          ["moon", "Alcohol", "+8 oz per drink."],
+          ["sunrise", "Heat", "+8 to 24 oz on days above 80°F, if you turn it on."],
+          ["drop", "Other drinks", "Coffee counts 80%, tea and juice 90%, soda 85%, energy drinks 70%."],
+        ].map(([m, t, b]) => (
+          <div key={t} className="flex gap-3 px-4 py-3">
+            <Moji name={m as MojiName} size={22} />
+            <span><span className="block text-[14px] font-semibold">{t}</span><span className="block text-[13px] leading-snug text-ink-3">{b}</span></span>
+          </div>
+        ))}
+      </Card>
+      <p className="mt-3 text-center text-[12px] text-ink-3">Tap × on any adjustment on Today to remove it for the day.</p>
+
+      <AppleSheet open={appleOpen} onClose={() => { setAppleOpen(false); load(); }} hasToken={!!conn("apple")} />
+    </div>
+  );
+}
+
+function Copy({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="caps text-[10px] text-ink-3">{label}</p>
+      <button type="button" onClick={async () => { await navigator.clipboard.writeText(value).catch(() => {}); toast("Copied"); }}
+        className="mt-1 flex w-full items-center gap-2 rounded-[12px] bg-surface-2 px-3 py-2.5 text-left">
+        <span className="num min-w-0 flex-1 truncate font-mono text-[12px]">{value}</span><Icon name="copy" size={15} className="text-hydro" />
+      </button>
+    </div>
+  );
+}
+
+function AppleSheet({ open, onClose, hasToken }: { open: boolean; onClose: () => void; hasToken: boolean }) {
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function make() {
+    setBusy(true); setErr("");
+    try { setToken(await createAppleToken()); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+  const body = `{"exercise_minutes": <Exercise Minutes>, "active_kcal": <Active Energy>, "sleep_hours": <Sleep>}`;
+  return (
+    <Sheet open={open} onClose={onClose} title="Apple Health">
+      <div className="space-y-4 text-[14px]">
+        <p className="text-ink-2">Apple doesn&apos;t let web apps read Health directly, so a Shortcut on your iPhone sends today&apos;s totals to Tally.</p>
+        {!token ? (
+          <>
+            {hasToken && <Notice>Creating a new key stops the old one from working.</Notice>}
+            <Button className="w-full" loading={busy} onClick={make}>{hasToken ? "Create a new key" : "Create my key"}</Button>
+            {err && <Notice>{err}</Notice>}
+          </>
+        ) : (
+          <>
+            <Copy label="URL" value={INGEST_URL} />
+            <Copy label="Your key (shown once)" value={token} />
+            <ol className="list-decimal space-y-2 pl-5 text-ink-2">
+              <li>Open Shortcuts, tap +, name it &quot;Tally Sync&quot;.</li>
+              <li>Add <b>Find Health Samples</b>: type Exercise Minutes, start date is today. Then <b>Calculate Statistics</b> → Sum.</li>
+              <li>Repeat for <b>Active Energy</b> (Sum) and optionally <b>Sleep</b> from last night (Sum, in hours).</li>
+              <li>Add <b>Get Contents of URL</b>: paste the URL, method POST, header <span className="font-mono">Authorization</span> = <span className="font-mono">Bearer</span> + your key, body JSON with the fields below.</li>
+              <li>In Automation, run it every few hours (Time of Day) or when you close the Fitness app.</li>
+            </ol>
+            <Copy label="JSON body" value={body} />
+          </>
+        )}
+      </div>
+    </Sheet>
+  );
+}

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
   deleteEntry, Entry, fetchOverview, fetchProfile, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
-  logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText,
+  logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
 import { Avatar, Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -34,6 +34,7 @@ export default function TodayPage() {
 
   const load = useCallback(async () => {
     try {
+      await refreshMyGoal().catch(() => {});
       const [settings, overview, entries, profile] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile()]);
       const next = { settings, overview, entries, profile };
       setData(next);

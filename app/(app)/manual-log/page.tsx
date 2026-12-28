@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
+import { DRINKS, DrinkType, drinkFactor, errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
 import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Toggle, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 
@@ -14,6 +14,7 @@ export default function LogPage() {
   const [amount, setAmount] = useState(0);
   const [name, setName] = useState("");
   const [electrolytes, setElectrolytes] = useState(false);
+  const [drink, setDrink] = useState<DrinkType>("water");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [favOpen, setFavOpen] = useState(false);
@@ -36,9 +37,11 @@ export default function LogPage() {
     setSaving(true);
     setError("");
     try {
-      const r = await logWater(amount, { bottleName: name || undefined, electrolytes });
+      const label = drink === "water" ? name || undefined : DRINKS.find((d) => d.type === drink)!.label;
+      const r = await logWater(amount, { bottleName: label, electrolytes, drinkType: drink });
       haptic(20);
-      toast(r.queued ? `+${fmtOz(amount, 1)} oz saved offline` : `+${fmtOz(amount, 1)} oz logged`);
+      const oz = fmtOz(amount * drinkFactor(drink), 1);
+      toast(r.queued ? `+${oz} oz saved offline` : `+${oz} oz logged`);
       router.push("/");
     } catch (e) {
       setError(errorText(e));
@@ -111,6 +114,16 @@ export default function LogPage() {
         <Chip onClick={() => { setFavName(name && name !== "My bottle" ? name : ""); setFavOpen(true); }} dashed><Icon name="plus" size={14} /> Save {fmtOz(amount, 1)} oz</Chip>
       </div>
 
+      <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[12px] text-ink-3">Counts {Math.round(drinkFactor(drink) * 100)}% · {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
+      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+        {DRINKS.map((d) => (
+          <button key={d.type} type="button" onClick={() => { setDrink(d.type); haptic(6); }}
+            className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${drink === d.type ? "bg-white text-black" : "border border-line bg-surface-2 text-ink-2"}`}>
+            {d.label}
+          </button>
+        ))}
+      </div>
+
       <div className="mt-6 flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
         <span className="flex items-center gap-3">
           <Moji name="bolt" size={32} />
@@ -121,7 +134,7 @@ export default function LogPage() {
 
       <div className="sticky bottom-[calc(92px+env(safe-area-inset-bottom))] mt-auto pt-6">
         <Button variant="primary" size="lg" className="w-full" disabled={!amount || !settings} loading={saving} onClick={submit}>
-          Log {fmtOz(amount, 1)} oz
+          Log {fmtOz(amount, 1)} oz{drink !== "water" ? ` ${DRINKS.find((d) => d.type === drink)!.label.toLowerCase()}` : ""}
         </Button>
       </div>
 

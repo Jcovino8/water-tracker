@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { addAdjustment, Adjustment, errorText, fmtOz, removeAdjustment } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -7,10 +8,17 @@ import { Button, Card, Field, Icon, Label, Notice, SectionHeader, Segmented, She
 
 const WEATHER_KEY = "tally_weather"; // { lat, lon, day } — coarse location stays on this device
 
-const label = (a: Adjustment): { moji: MojiName; text: string } =>
-  a.kind === "heat" ? { moji: "sunrise", text: `Heat · ${a.detail.high_f}°F high` }
-    : a.kind === "workout" ? { moji: "bolt", text: `${a.detail.activity ?? "Workout"} · ${a.detail.minutes} min ${a.detail.intensity}` }
-      : { moji: "moon", text: `${a.detail.drinks} alcoholic ${a.detail.drinks === 1 ? "drink" : "drinks"}` };
+const label = (a: Adjustment): { moji: MojiName; text: string } => {
+  const d = a.detail;
+  switch (a.kind) {
+    case "heat": return { moji: "sunrise", text: `Heat · ${d.high_f}°F high` };
+    case "workout": return { moji: "bolt", text: `${d.activity ?? "Workout"} · ${d.minutes} min ${d.intensity}` };
+    case "alcohol": return { moji: "moon", text: `${d.drinks} alcoholic ${d.drinks === 1 ? "drink" : "drinks"}` };
+    case "recovery": return { moji: "shield", text: d.recovery != null && d.recovery < 34 ? `Low recovery · ${d.recovery}%` : `Short sleep · ${d.sleep_hours} h` };
+    case "catchup": return { moji: "up", text: `Catch-up · ${d.yesterday_oz} of ${d.yesterday_goal} oz yesterday` };
+    case "caffeine": return { moji: "bolt", text: `Caffeine · ${d.servings} coffees or energy drinks` };
+  }
+};
 
 async function forecastHighF(lat: number, lon: number) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max&temperature_unit=fahrenheit&timezone=auto&forecast_days=1`;
@@ -83,8 +91,9 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
           <Chip onClick={() => setSheet("workout")}><Moji name="bolt" size={16} /> Workout</Chip>
-          <Chip onClick={() => setSheet("alcohol")}><Moji name="moon" size={16} /> Drinks</Chip>
+          <Chip onClick={() => setSheet("alcohol")}><Moji name="moon" size={16} /> Alcohol</Chip>
           {!weatherOn && <Chip onClick={enableWeather}><Moji name="sunrise" size={16} /> Adjust for heat</Chip>}
+          <Link href="/health" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line px-3.5 text-[13px] font-medium text-ink-2"><Moji name="wave" size={16} /> Sync wearable</Link>
         </div>
       </Card>
 

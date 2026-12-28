@@ -1,0 +1,263 @@
+// health-sync: wearable connections for Tally.
+//  POST {action:"start", provider:"whoop"}   (user JWT)  -> {url} to begin OAuth
+//  GET  ?code=&state=                          (WHOOP redirect) -> stores tokens, syncs, redirects to the app
+//  POST {action:"sync"}                        (user JWT)  -> sync this user's providers now
+//  POST {action:"disconnect", provider}        (user JWT)
+//  POST {action:"cron"}                        (x-coach-secret) -> hourly sync for everyone connected
+//  POST Apple Health payload                   (Authorization: Bearer tly_...) -> from an iOS Shortcut
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const APP_URL = Deno.env.get("APP_URL") ?? "https://water-tracker-blush.vercel.app";
+const REDIRECT_URI = `${SUPABASE_URL}/functions/v1/health-sync`;
+const WHOOP = { auth: "https://api.prod.whoop.com/oauth/oauth2/auth", token: "https://api.prod.whoop.com/oauth/oauth2/token", api: "https://api.prod.whoop.com/developer" };
+const WHOOP_SCOPES = "offline read:workout read:recovery read:sleep";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info, x-coach-secret",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const redirect = (path: string) => new Response(null, { status: 302, headers: { Location: `${APP_URL}${path}` } });
+
+let secrets: Record<string, string> | null = null;
+async function secret(key: string) {
+  const env = Deno.env.get(key.toUpperCase());
+  if (env) return env;
+  if (!secrets) {
+    const { data } = await admin.from("app_secrets").select("key, value");
+    secrets = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+  }
+  return secrets[key] ?? "";
+}
+function safeEqual(a: string, b: string) {
+  if (!a || !b || a.length !== b.length) return false;
+  let x = 0;
+  for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+async function sha256(s: string) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const num = (v: unknown) => { const n = parseFloat(String(v ?? "").replace(/[^0-9.\-]/g, "")); return Number.isFinite(n) ? n : null; };
+async function userTz(uid: string) {
+  const { data } = await admin.from("profiles").select("timezone").eq("id", uid).maybeSingle();
+  return data?.timezone || "America/New_York";
+}
+const localDay = (iso: string | Date, tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
+
+async function userFromJwt(req: Request) {
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data } = await admin.auth.getUser(token);
+  return data.user?.id ?? null;
+}
+
+// ---------------------------------------------------------------- WHOOP
+async function whoopCreds() {
+  const id = await secret("whoop_client_id"), sec = await secret("whoop_client_secret");
+  if (!id || !sec) throw new Error("WHOOP isn't set up yet. Add WHOOP_CLIENT_ID and WHOOP_CLIENT_SECRET.");
+  return { id, sec };
+}
+
+async function whoopToken(params: Record<string, string>) {
+  const { id, sec } = await whoopCreds();
+  const res = await fetch(WHOOP.token, {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ ...params, client_id: id, client_secret: sec }),
+  });
+  if (!res.ok) throw new Error(`WHOOP token error ${res.status}`);
+  return await res.json() as { access_token: string; refresh_token?: string; expires_in: number };
+}
+
+async function whoopAccess(uid: string) {
+  const { data: c } = await admin.from("health_connections").select("*").eq("user_id", uid).eq("provider", "whoop").single();
+  if (!c?.refresh_token) throw new Error("Not connected");
+  if (c.access_token && c.expires_at && new Date(c.expires_at).getTime() > Date.now() + 5 * 60_000) return c.access_token as string;
+  const t = await whoopToken({ grant_type: "refresh_token", refresh_token: c.refresh_token, scope: "offline" });
+  await admin.from("health_connections").update({
+    access_token: t.access_token, refresh_token: t.refresh_token ?? c.refresh_token,
+    expires_at: new Date(Date.now() + t.expires_in * 1000).toISOString(),
+  }).eq("user_id", uid).eq("provider", "whoop");
+  return t.access_token;
+}
+
+async function whoopGet(token: string, path: string, start: string) {
+  const out: Record<string, unknown>[] = [];
+  let next: string | undefined;
+  for (let page = 0; page < 4; page++) {
+    const q = new URLSearchParams({ start, limit: "25", ...(next ? { nextToken: next } : {}) });
+    const res = await fetch(`${WHOOP.api}${path}?${q}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401) throw new Error("WHOOP access was revoked. Reconnect to keep syncing.");
+    if (!res.ok) throw new Error(`WHOOP ${path} ${res.status}`);
+    const body = await res.json();
+    out.push(...(body.records ?? []));
+    next = body.next_token;
+    if (!next) break;
+  }
+  return out;
+}
+
+async function syncWhoop(uid: string) {
+  const token = await whoopAccess(uid);
+  const tz = await userTz(uid);
+  const start = new Date(Date.now() - 3 * 86400_000).toISOString();
+
+  const workouts = await whoopGet(token, "/v2/activity/workout", start);
+  const wRows = workouts.filter((w) => w.score_state === "SCORED" || w.score).map((w) => {
+    const s = (w.score ?? {}) as Record<string, number>;
+    const minutes = (new Date(w.end as string).getTime() - new Date(w.start as string).getTime()) / 60000;
+    const strain = s.strain ?? null;
+    return {
+      user_id: uid, provider: "whoop", external_id: String(w.id), started_at: w.start as string,
+      minutes: Math.max(0, Math.min(1440, Math.round(minutes))),
+      sport: String(w.sport_name ?? "Workout").replace(/[-_]/g, " ").replace(/\b\w/g, (m) => m.toUpperCase()).slice(0, 40),
+      intensity: strain == null ? "moderate" : strain >= 14 ? "hard" : strain >= 8 ? "moderate" : "light",
+      avg_hr: s.average_heart_rate ?? null, strain, kilojoules: s.kilojoule ?? null,
+    };
+  });
+  if (wRows.length) await admin.from("health_workouts").upsert(wRows, { onConflict: "user_id,provider,external_id" });
+
+  const daily = new Map<string, { recovery_score?: number; sleep_hours?: number; resting_hr?: number }>();
+  for (const r of await whoopGet(token, "/v2/recovery", start)) {
+    const s = r.score as Record<string, number> | undefined;
+    if (!s) continue;
+    const d = localDay(r.created_at as string, tz);
+    daily.set(d, { ...daily.get(d), recovery_score: s.recovery_score, resting_hr: s.resting_heart_rate });
+  }
+  for (const r of await whoopGet(token, "/v2/activity/sleep", start)) {
+    if (r.nap) continue;
+    const st = ((r.score as Record<string, unknown> | undefined)?.stage_summary ?? {}) as Record<string, number>;
+    if (!st.total_in_bed_time_milli) continue;
+    const d = localDay(r.end as string, tz);
+    const hours = Math.round(((st.total_in_bed_time_milli - (st.total_awake_time_milli ?? 0)) / 3_600_000) * 10) / 10;
+    daily.set(d, { ...daily.get(d), sleep_hours: hours });
+  }
+  const dRows = [...daily].map(([local_day, v]) => ({ user_id: uid, provider: "whoop", local_day, ...v }));
+  if (dRows.length) await admin.from("health_daily").upsert(dRows, { onConflict: "user_id,provider,local_day" });
+  return { workouts: wRows.length, days: dRows.length };
+}
+
+async function syncUser(uid: string) {
+  const { data: conns } = await admin.from("health_connections").select("provider").eq("user_id", uid);
+  const results: Record<string, unknown> = {};
+  for (const c of conns ?? []) {
+    if (c.provider !== "whoop") continue; // Apple pushes to us; others not live yet
+    try {
+      results.whoop = await syncWhoop(uid);
+      await admin.from("health_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("user_id", uid).eq("provider", "whoop");
+    } catch (e) {
+      results.whoop = { error: (e as Error).message };
+      await admin.from("health_connections").update({ last_error: (e as Error).message.slice(0, 200) }).eq("user_id", uid).eq("provider", "whoop");
+    }
+  }
+  await admin.rpc("refresh_dynamic_goal", { p_uid: uid });
+  return results;
+}
+
+// ---------------------------------------------------------------- Apple Health (iOS Shortcut)
+async function ingestApple(token: string, body: Record<string, unknown>) {
+  const { data: c } = await admin.from("health_connections").select("user_id").eq("provider", "apple").eq("ingest_token_hash", await sha256(token)).maybeSingle();
+  if (!c) return json({ ok: false, error: "Unknown token. Create a new one in Tally → Profile → Health sync." }, 401);
+  const uid = c.user_id as string;
+  const tz = await userTz(uid);
+  const day = typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : localDay(new Date(), tz);
+
+  const minutes = num(body.exercise_minutes);
+  const kcal = num(body.active_kcal);
+  const sleep = num(body.sleep_hours);
+  let workouts = 0;
+  if (minutes != null && minutes >= 5 && minutes <= 600) {
+    const perMin = kcal != null && minutes > 0 ? kcal / minutes : null;
+    await admin.from("health_workouts").upsert({
+      user_id: uid, provider: "apple", external_id: `exercise-${day}`, started_at: new Date(`${day}T12:00:00Z`).toISOString(),
+      minutes: Math.round(minutes), sport: "Apple Health exercise",
+      intensity: perMin == null ? "moderate" : perMin >= 10 ? "hard" : perMin >= 6 ? "moderate" : "light",
+      kilojoules: kcal != null ? Math.round(kcal * 4.184) : null,
+    }, { onConflict: "user_id,provider,external_id" });
+    workouts = 1;
+  }
+  if (sleep != null && sleep > 0 && sleep < 16) {
+    await admin.from("health_daily").upsert({ user_id: uid, provider: "apple", local_day: day, sleep_hours: Math.round(sleep * 10) / 10 }, { onConflict: "user_id,provider,local_day" });
+  }
+  await admin.from("health_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("user_id", uid).eq("provider", "apple");
+  await admin.rpc("refresh_dynamic_goal", { p_uid: uid });
+  return json({ ok: true, day, workouts, sleep: sleep ?? null, message: "Synced to Tally" });
+}
+
+// ---------------------------------------------------------------- router
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const url = new URL(req.url);
+
+  // OAuth callback from WHOOP
+  if (req.method === "GET") {
+    const state = url.searchParams.get("state") ?? "";
+    const code = url.searchParams.get("code");
+    if (url.searchParams.get("error")) return redirect("/health?error=denied");
+    const { data: st } = await admin.from("health_oauth_states").delete().eq("state", state).select().maybeSingle();
+    if (!st || !code || Date.now() - new Date(st.created_at).getTime() > 15 * 60_000) return redirect("/health?error=expired");
+    try {
+      const t = await whoopToken({ grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI });
+      await admin.from("health_connections").upsert({
+        user_id: st.user_id, provider: "whoop", access_token: t.access_token, refresh_token: t.refresh_token ?? null,
+        expires_at: new Date(Date.now() + t.expires_in * 1000).toISOString(), last_error: null,
+      }, { onConflict: "user_id,provider" });
+      await syncUser(st.user_id);
+      return redirect("/health?connected=whoop");
+    } catch {
+      return redirect("/health?error=whoop");
+    }
+  }
+
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const auth = req.headers.get("authorization") ?? "";
+  const body = await req.json().catch(() => ({})) as Record<string, unknown>;
+
+  // Apple Health Shortcut
+  const bearer = auth.replace(/^Bearer\s+/i, "");
+  if (bearer.startsWith("tly_")) return ingestApple(bearer, body);
+
+  if (body.action === "cron") {
+    if (!safeEqual(req.headers.get("x-coach-secret") ?? "", await secret("coach_cron_secret"))) return json({ error: "Forbidden" }, 403);
+    const { data } = await admin.from("health_connections").select("user_id").eq("provider", "whoop");
+    let n = 0;
+    for (const r of data ?? []) { await syncUser(r.user_id); n++; }
+    return json({ ok: true, synced: n });
+  }
+
+  const uid = await userFromJwt(req);
+  if (!uid) return json({ error: "Sign in again." }, 401);
+
+  if (body.action === "start") {
+    if (body.provider !== "whoop") return json({ error: "That service isn't available yet." }, 400);
+    try {
+      const { id } = await whoopCreds();
+      const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+      await admin.from("health_oauth_states").delete().lt("created_at", new Date(Date.now() - 3600_000).toISOString());
+      await admin.from("health_oauth_states").insert({ state, user_id: uid, provider: "whoop" });
+      const q = new URLSearchParams({ response_type: "code", client_id: id, redirect_uri: REDIRECT_URI, scope: WHOOP_SCOPES, state });
+      return json({ url: `${WHOOP.auth}?${q}` });
+    } catch (e) {
+      return json({ error: (e as Error).message }, 503);
+    }
+  }
+  if (body.action === "sync") return json({ ok: true, results: await syncUser(uid) });
+  if (body.action === "disconnect") {
+    if (body.provider === "whoop") {
+      try { await fetch(`${WHOOP.api}/v2/user/access`, { method: "DELETE", headers: { Authorization: `Bearer ${await whoopAccess(uid)}` } }); } catch { /* already revoked */ }
+    }
+    const p = String(body.provider);
+    await admin.from("health_connections").delete().eq("user_id", uid).eq("provider", p);
+    await admin.from("health_workouts").delete().eq("user_id", uid).eq("provider", p);
+    await admin.from("health_daily").delete().eq("user_id", uid).eq("provider", p);
+    await admin.from("daily_adjustments").delete().eq("user_id", uid).eq("source", p);
+    await admin.rpc("refresh_dynamic_goal", { p_uid: uid });
+    return json({ ok: true });
+  }
+  return json({ error: "Unknown action" }, 400);
+});
