@@ -137,7 +137,7 @@ function AppleSheet({ open, onClose, hasToken }: { open: boolean; onClose: () =>
     setBusy(true); setErr("");
     try { setToken(await createAppleToken()); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
-  const body = `{"exercise_minutes": <Exercise Minutes>, "active_kcal": <Active Energy>, "sleep_hours": <Sleep>}`;
+  const body = `{"exercise_minutes": <Exercise Minutes>, "active_kcal": <Active Energy>, "sleep_hours": <Sleep>, "wake_time": "<Wake HH:MM>", "bed_time": "<Bedtime HH:MM>"}`;
   return (
     <Sheet open={open} onClose={onClose} title="Apple Health">
       <div className="space-y-4 text-[14px]">

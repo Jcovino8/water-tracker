@@ -482,3 +482,15 @@ export async function nudgeFriend(friendId: string) {
   await sb.functions.invoke("coach-push", { body: { action: "nudge", id: r.id } }).catch(() => {});
   return r;
 }
+
+// ---------------------------------------------------------------- Sleep-aware schedule
+export type Schedule = { source: string | null; tailored: boolean; woke_today?: boolean; wake_minute: number; bed_minute: number; usual_wake_minute?: number | null; nights?: number };
+export const DEFAULT_SCHEDULE: Schedule = { source: null, tailored: false, wake_minute: 420, bed_minute: 1380 };
+/** Wearable-derived wake/bed times, or the fixed 7 AM – 11 PM schedule without one. */
+export async function fetchSchedule(): Promise<Schedule> {
+  const { data, error } = await sb.rpc("get_my_schedule");
+  if (error || !data) return DEFAULT_SCHEDULE;
+  return data as Schedule;
+}
+export const minToHHMM = (m: number) => { const n = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`; };
+export const providerName = (p: string | null | undefined) => (p === "whoop" ? "WHOOP" : p === "apple" ? "Apple Health" : p ?? "");

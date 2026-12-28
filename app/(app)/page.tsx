@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  buildAchievements, drinkInfo, deleteEntry, setEntryElectrolytes, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
+  buildAchievements, drinkInfo, deleteEntry, setEntryElectrolytes, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
@@ -23,6 +23,7 @@ const RING = { water: "var(--hydro)", caffeine: "#F5A524", other: "#A78BFA" } as
 
 export default function TodayPage() {
   const [data, setData] = useState<Data | null>(null);
+  const [schedule, setSchedule] = useState<Schedule>(DEFAULT_SCHEDULE);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<number | null>(null);
   const [selected, setSelected] = useState<Entry | null>(null);
@@ -41,7 +42,8 @@ export default function TodayPage() {
   const load = useCallback(async () => {
     try {
       await refreshMyGoal().catch(() => {});
-      const [settings, overview, entries, profile] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile()]);
+      const [settings, overview, entries, profile, schedule] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile(), fetchSchedule()]);
+      setSchedule(schedule);
       fetchTapOz().then(setTapOz).catch(() => {});
       const next = { settings, overview, entries, profile };
       setData(next);
@@ -93,11 +95,13 @@ export default function TodayPage() {
   const pace = useMemo(() => {
     if (!data) return null;
     const goal = data.overview.today_goal_oz ?? data.settings.daily_goal_oz;
-    const { wake_time, sleep_time, bottle_size_oz } = data.settings;
+    const { bottle_size_oz } = data.settings;
+    // Fixed 7 AM – 11 PM without a wearable; tailored to real wake/bed times with one.
+    const wake_time = minToHHMM(schedule.wake_minute), sleep_time = minToHHMM(schedule.bed_minute);
     const plan = buildHydrationPlan({ dailyGoalOz: goal, wakeTime: wake_time, sleepTime: sleep_time });
     const status = getPaceStatus({ plan, currentOz: todayOz, dailyGoalOz: goal, now, wakeTime: wake_time, sleepTime: sleep_time, bottleSizeOz: bottle_size_oz });
     return { plan, status };
-  }, [data, todayOz, now]);
+  }, [data, todayOz, now, schedule]);
 
   async function quickLog(oz: number) {
     setBusy(oz);
@@ -257,6 +261,7 @@ export default function TodayPage() {
       <Card className="p-5">
         <p className="text-[15px] font-medium">{s.message}</p>
         {s.suggestion && <p className="mt-1 text-[14px] text-ink-2">{s.suggestion}</p>}
+        <ScheduleNote schedule={schedule} />
         <ol className="mt-5 grid grid-cols-4 gap-2">
           {pace.plan.checkpoints.map((c, i) => {
             const met = todayOz >= c.targetOz;
@@ -357,5 +362,22 @@ export default function TodayPage() {
         )}
       </Sheet>
     </div>
+  );
+}
+
+function ScheduleNote({ schedule }: { schedule: Schedule }) {
+  const clock = (m: number) => { const n = ((m % 1440) + 1440) % 1440, h = Math.floor(n / 60); return `${h % 12 || 12}:${String(n % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+  if (!schedule.source) return (
+    <Link href="/health" className="mt-3 block text-[12px] leading-snug text-ink-3">
+      Standard 7 AM – 11 PM plan · <span className="font-semibold text-hydro">Connect a wearable to tailor it</span>
+    </Link>
+  );
+  const who = providerName(schedule.source);
+  return (
+    <p className="mt-3 text-[12px] leading-snug text-ink-3">
+      {schedule.tailored
+        ? <>{schedule.woke_today ? "Up" : "Usually up"} at {clock(schedule.wake_minute)} · bed ~{clock(schedule.bed_minute)} · from {who}</>
+        : <>Learning your sleep from {who}. Using 7 AM – 11 PM for now.</>}
+    </p>
   );
 }

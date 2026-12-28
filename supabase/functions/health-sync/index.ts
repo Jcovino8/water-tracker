@@ -49,6 +49,14 @@ async function userTz(uid: string) {
   return data?.timezone || "America/New_York";
 }
 const localDay = (iso: string | Date, tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
+/** Minutes after local midnight. */
+const localMinute = (iso: string | Date, tz: string) => {
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
+  return Number(p.find((x) => x.type === "hour")?.value ?? 0) * 60 + Number(p.find((x) => x.type === "minute")?.value ?? 0);
+};
+/** Bedtime as minutes from the previous evening's midnight (after-midnight bedtimes become >= 1440). */
+const bedMinute = (m: number) => (m < 16 * 60 ? m + 1440 : m);
+const hhmmToMin = (v: unknown) => (typeof v === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(v) ? Number(v.split(":")[0]) * 60 + Number(v.split(":")[1]) : null);
 
 async function userFromJwt(req: Request) {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -122,7 +130,7 @@ async function syncWhoop(uid: string) {
   });
   if (wRows.length) await admin.from("health_workouts").upsert(wRows, { onConflict: "user_id,provider,external_id" });
 
-  const daily = new Map<string, { recovery_score?: number; sleep_hours?: number; resting_hr?: number }>();
+  const daily = new Map<string, { recovery_score?: number; sleep_hours?: number; resting_hr?: number; wake_minute?: number; bed_minute?: number }>();
   for (const r of await whoopGet(token, "/v2/recovery", start)) {
     const s = r.score as Record<string, number> | undefined;
     if (!s) continue;
@@ -135,7 +143,8 @@ async function syncWhoop(uid: string) {
     if (!st.total_in_bed_time_milli) continue;
     const d = localDay(r.end as string, tz);
     const hours = Math.round(((st.total_in_bed_time_milli - (st.total_awake_time_milli ?? 0)) / 3_600_000) * 10) / 10;
-    daily.set(d, { ...daily.get(d), sleep_hours: hours });
+    const bed = bedMinute(localMinute(r.start as string, tz));
+    daily.set(d, { ...daily.get(d), sleep_hours: hours, wake_minute: localMinute(r.end as string, tz), ...(bed <= 2160 ? { bed_minute: bed } : {}) });
   }
   const dRows = [...daily].map(([local_day, v]) => ({ user_id: uid, provider: "whoop", local_day, ...v }));
   if (dRows.length) await admin.from("health_daily").upsert(dRows, { onConflict: "user_id,provider,local_day" });
@@ -170,6 +179,9 @@ async function ingestApple(token: string, body: Record<string, unknown>) {
   const minutes = num(body.exercise_minutes);
   const kcal = num(body.active_kcal);
   const sleep = num(body.sleep_hours);
+  const wake = hhmmToMin(body.wake_time);
+  const bedRaw = hhmmToMin(body.bed_time);
+  const bed = bedRaw == null ? null : bedMinute(bedRaw);
   let workouts = 0;
   if (minutes != null && minutes >= 5 && minutes <= 600) {
     const perMin = kcal != null && minutes > 0 ? kcal / minutes : null;
@@ -181,8 +193,12 @@ async function ingestApple(token: string, body: Record<string, unknown>) {
     }, { onConflict: "user_id,provider,external_id" });
     workouts = 1;
   }
-  if (sleep != null && sleep > 0 && sleep < 16) {
-    await admin.from("health_daily").upsert({ user_id: uid, provider: "apple", local_day: day, sleep_hours: Math.round(sleep * 10) / 10 }, { onConflict: "user_id,provider,local_day" });
+  const dayRow: Record<string, unknown> = {};
+  if (sleep != null && sleep > 0 && sleep < 16) dayRow.sleep_hours = Math.round(sleep * 10) / 10;
+  if (wake != null) dayRow.wake_minute = wake;
+  if (bed != null && bed <= 2160) dayRow.bed_minute = bed;
+  if (Object.keys(dayRow).length) {
+    await admin.from("health_daily").upsert({ user_id: uid, provider: "apple", local_day: day, ...dayRow }, { onConflict: "user_id,provider,local_day" });
   }
   await admin.from("health_connections").update({ last_sync_at: new Date().toISOString(), last_error: null }).eq("user_id", uid).eq("provider", "apple");
   await admin.rpc("refresh_dynamic_goal", { p_uid: uid });

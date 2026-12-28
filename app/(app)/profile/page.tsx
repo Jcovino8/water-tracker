@@ -14,11 +14,6 @@ import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
 
-const fmtClock = (t: string) => {
-  const [h, m] = t.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
-};
-
 export default function ProfilePage() {
   const { email } = useSession();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -87,7 +82,7 @@ export default function ProfilePage() {
 
       <SectionHeader title="Hydration" />
       <ListGroup>
-        <ListRow icon="target" title="Goal & schedule" detail={`${fmtClock(settings.wake_time)} – ${fmtClock(settings.sleep_time)}`} value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
+        <ListRow icon="target" title="Goal & schedule" detail="Daily plan schedule" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
         <ListRow icon="drop" title="Bottle size" detail="Logged each time you tap your tag" value={`${settings.bottle_size_oz} oz`} onClick={() => setSheet("bottle")} />
         <ListRow icon="tag" title="Tally tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
@@ -130,8 +125,6 @@ export default function ProfilePage() {
 
 function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean; onClose: () => void; settings: Settings; weight: number | null; onSaved: (s: Settings) => void }) {
   const [goal, setGoal] = useState(String(settings.daily_goal_oz));
-  const [wake, setWake] = useState(settings.wake_time);
-  const [sleep, setSleep] = useState(settings.sleep_time);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const recommended = weight ? Math.round(Number(weight) / 2 / 4) * 4 : null;
@@ -141,8 +134,8 @@ function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean
     if (!(g >= 16 && g <= 512)) return setErr("Goal must be between 16 and 512 oz.");
     setBusy(true); setErr("");
     try {
-      await saveSettings({ daily_goal_oz: g, wake_time: wake, sleep_time: sleep });
-      onSaved({ ...settings, daily_goal_oz: Math.round(g), wake_time: wake, sleep_time: sleep });
+      await saveSettings({ daily_goal_oz: g });
+      onSaved({ ...settings, daily_goal_oz: Math.round(g) });
       onClose();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
@@ -152,11 +145,7 @@ function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean
       <div className="space-y-4">
         <Field label="Daily goal (oz)" type="number" inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)}
           hint={recommended ? <>Recommended for you: <button type="button" className="font-semibold text-hydro" onClick={() => setGoal(String(recommended))}>{recommended} oz</button> (half your body weight)</> : undefined} />
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Wake up" type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
-          <Field label="Bedtime" type="time" value={sleep} onChange={(e) => setSleep(e.target.value)} />
-        </div>
-        <p className="text-[13px] text-ink-3">Your daily plan front-loads drinking earlier in the day and wraps up an hour before bed.</p>
+        <p className="text-[13px] text-ink-3">Your daily plan runs 7 AM – 11 PM. Connect WHOOP or Apple Health and it adapts to when you actually wake up and usually go to bed. It front-loads drinking earlier and wraps up an hour before bed.</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={save}>Save</Button>
       </div>
