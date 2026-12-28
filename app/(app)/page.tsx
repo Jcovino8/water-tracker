@@ -1,0 +1,245 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
+import {
+  deleteEntry, Entry, fetchOverview, fetchProfile, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
+  logWater, nowInTZ, Overview, Profile, Settings, todayLabel, errorText,
+} from "@/lib/tally";
+import { Avatar, Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+
+type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
+
+export default function TodayPage() {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<number | null>(null);
+  const [selected, setSelected] = useState<Entry | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [now, setNow] = useState(() => nowInTZ());
+
+  const load = useCallback(async () => {
+    try {
+      const [settings, overview, entries, profile] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile()]);
+      setData({ settings, overview, entries, profile });
+      setError("");
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
+    load();
+    const onVis = () => { if (document.visibilityState === "visible") { load(); setNow(nowInTZ()); } };
+    document.addEventListener("visibilitychange", onVis);
+    const tick = setInterval(() => setNow(nowInTZ()), 60_000);
+    return () => { document.removeEventListener("visibilitychange", onVis); clearInterval(tick); };
+  }, [load]);
+
+  const todayOz = useMemo(() => data?.entries.reduce((s, e) => s + Number(e.amount_oz), 0) ?? 0, [data]);
+
+  const pace = useMemo(() => {
+    if (!data) return null;
+    const { daily_goal_oz: goal, wake_time, sleep_time, bottle_size_oz } = data.settings;
+    const plan = buildHydrationPlan({ dailyGoalOz: goal, wakeTime: wake_time, sleepTime: sleep_time });
+    const status = getPaceStatus({ plan, currentOz: todayOz, dailyGoalOz: goal, now, wakeTime: wake_time, sleepTime: sleep_time, bottleSizeOz: bottle_size_oz });
+    return { plan, status };
+  }, [data, todayOz, now]);
+
+  async function quickLog(oz: number) {
+    setBusy(oz);
+    try {
+      await logWater(oz, { bottleName: oz === data?.settings.bottle_size_oz ? "My bottle" : undefined });
+      haptic();
+      toast(`+${fmtOz(oz, 1)} oz logged`);
+      await load();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function removeSelected() {
+    if (!selected) return;
+    setDeleting(true);
+    try {
+      await deleteEntry(selected.id);
+      toast("Entry deleted");
+      setSelected(null);
+      await load();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  if (!data || !pace) {
+    return (
+      <div className="space-y-4 pt-16">
+        {error ? <Notice>{error}</Notice> : null}
+        <Skeleton className="mx-auto h-[260px] w-[260px] !rounded-full" />
+        <div className="grid grid-cols-3 gap-3"><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /></div>
+        <Skeleton className="h-40" />
+      </div>
+    );
+  }
+
+  const { settings, overview, entries, profile } = data;
+  const goal = settings.daily_goal_oz;
+  const progress = todayOz / goal;
+  const s = pace.status;
+  const paceTone =
+    s.state === "goal-complete" || s.state === "ahead" || s.state === "on-pace" ? "good"
+      : s.state === "behind" ? (s.deltaOz > -settings.bottle_size_oz ? "warn" : "bad") : "hydro";
+  const toneColor = { good: "var(--good)", warn: "var(--warn)", bad: "var(--bad)", hydro: "var(--hydro)" }[paceTone];
+  const paceLabel = { good: s.state === "goal-complete" ? "Goal hit" : s.state === "ahead" ? "Ahead" : "On pace", warn: "Slightly behind", bad: "Behind", hydro: s.state === "before-window" ? "Not started" : "Day done" }[paceTone];
+  const last7 = overview.daily;
+  const weekAvg = last7.reduce((a, d) => a + d.oz, 0) / Math.max(1, last7.length);
+  const streak = overview.current_streak;
+
+  return (
+    <div>
+      <header className="flex items-center justify-between pb-2 pt-[max(env(safe-area-inset-top),16px)]">
+        <Link href="/profile" aria-label="Profile"><Avatar name={profile.display_name} url={profile.avatar_url} size={38} /></Link>
+        <div className="text-center">
+          <p className="num text-[17px] font-bold uppercase tracking-wider">Today</p>
+          <p className="text-[12px] text-ink-3">{todayLabel()}</p>
+        </div>
+        <Link href="/pair-chip" aria-label="Bottles and tags" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
+      </header>
+
+      {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+
+      <section className="mt-4 flex flex-col items-center">
+        <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal}>
+          <Label className="mb-1">Hydration</Label>
+          <p className="num text-[76px] font-bold leading-[0.9]">{fmtOz(todayOz)}</p>
+          <p className="num mt-1 text-[17px] font-semibold uppercase tracking-wider text-ink-2">of {fmtOz(goal)} oz</p>
+          <p className="num mt-2 text-[15px] font-semibold text-hydro">{Math.round(progress * 100)}%</p>
+        </Dial>
+        <p className="mt-3 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-white" /> where you should be by now</p>
+      </section>
+
+      <section className="mt-6 grid grid-cols-3 gap-3">
+        <Card className="flex flex-col items-center px-2 py-4">
+          <Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={64} stroke={6} color={toneColor}>
+            <Icon name="clock" size={18} className="text-ink-2" />
+          </Dial>
+          <p className="num mt-2 text-[22px] font-bold leading-none" style={{ color: toneColor }}>
+            {s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}
+          </p>
+          <Label className="mt-1 text-center">{paceLabel}</Label>
+        </Card>
+        <Card className="flex flex-col items-center px-2 py-4">
+          <Dial value={Math.min(1, streak / 7)} size={64} stroke={6} color="var(--warn)">
+            <Icon name="flame" size={18} className={streak ? "text-warn" : "text-ink-3"} />
+          </Dial>
+          <p className="num mt-2 text-[22px] font-bold leading-none">{streak}</p>
+          <Label className="mt-1">Day streak</Label>
+        </Card>
+        <Card className="flex flex-col items-center px-2 py-4">
+          <Dial value={weekAvg / goal} size={64} stroke={6} color="var(--hydro)">
+            <Icon name="trends" size={18} className="text-ink-2" />
+          </Dial>
+          <p className="num mt-2 text-[22px] font-bold leading-none">{fmtOz(weekAvg)}</p>
+          <Label className="mt-1">7-day avg</Label>
+        </Card>
+      </section>
+
+      <section className="mt-4 grid grid-cols-[1fr_1fr_auto] gap-3">
+        <Button variant="hydro" size="lg" loading={busy === settings.bottle_size_oz} onClick={() => quickLog(settings.bottle_size_oz)}>
+          <Icon name="bottle" size={18} /> +{fmtOz(settings.bottle_size_oz)} oz
+        </Button>
+        <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
+        <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
+      </section>
+
+      <SectionHeader title="Today's plan" />
+      <Card className="p-5">
+        <p className="text-[15px] font-medium">{s.message}</p>
+        {s.suggestion && <p className="mt-1 text-[14px] text-ink-2">{s.suggestion}</p>}
+        <ol className="mt-5 grid grid-cols-4 gap-2">
+          {pace.plan.checkpoints.map((c, i) => {
+            const met = todayOz >= c.targetOz;
+            const prevMet = i === 0 || todayOz >= pace.plan.checkpoints[i - 1].targetOz;
+            const current = !met && prevMet;
+            return (
+              <li key={c.time} className="flex flex-col items-center text-center">
+                <span className={`grid h-9 w-9 place-items-center rounded-full border-2 ${met ? "border-good bg-good text-black" : current ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}>
+                  {met ? <Icon name="check" size={16} stroke={3} /> : <span className="num text-[14px] font-bold">{i + 1}</span>}
+                </span>
+                <span className="num mt-2 text-[17px] font-bold leading-none">{fmtOz(c.targetOz)}</span>
+                <span className="mt-1 text-[11px] text-ink-3">{c.label.replace(":00", "")}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
+
+      <SectionHeader title="This week" action={<Link href="/trends" className="caps text-[11px] text-hydro">Trends</Link>} />
+      <Link href="/trends" className="block rounded-[20px] border border-line bg-surface px-4 pb-4 pt-5 active:scale-[0.99]">
+        <div className="flex h-28 items-end gap-2">
+          {last7.map((d, i) => {
+            const isToday = i === last7.length - 1;
+            const oz = isToday ? todayOz : d.oz;
+            const h = Math.max(4, Math.min(1, oz / goal) * 100);
+            return (
+              <div key={d.date} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                <div className="relative w-full flex-1">
+                  <div className="absolute inset-x-0 bottom-0 rounded-md transition-all" style={{ height: `${h}%`, background: oz >= goal ? "var(--good)" : isToday ? "var(--hydro)" : "rgba(47,211,240,0.35)" }} />
+                </div>
+                <span className={`caps text-[10px] ${isToday ? "text-ink" : "text-ink-3"}`}>{fmtDay(d.date, { weekday: "narrow" })}</span>
+              </div>
+            );
+          })}
+        </div>
+      </Link>
+
+      <SectionHeader title="Activity" action={<span className="caps text-[11px] text-ink-3">{entries.length} {entries.length === 1 ? "log" : "logs"}</span>} />
+      {entries.length === 0 ? (
+        <Card className="px-5 py-8 text-center">
+          <p className="text-[15px] font-medium">Nothing logged yet today</p>
+          <p className="mt-1 text-[14px] text-ink-2">Tap your bottle or use the buttons above.</p>
+        </Card>
+      ) : (
+        <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
+          {entries.map((e) => (
+            <button key={e.id} type="button" onClick={() => setSelected(e)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-white/5">
+              <span className={`grid h-10 w-10 place-items-center rounded-full ${e.source === "nfc" ? "bg-hydro/15 text-hydro" : "bg-surface-3 text-ink-2"}`}>
+                <Icon name={e.source === "nfc" ? "tag" : "drop"} size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
+                <span className="block text-[13px] text-ink-3">
+                  {fmtTime(e.created_at)}{e.additions?.length ? " · with electrolytes" : ""}
+                </span>
+              </span>
+              <span className="num text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[13px] text-ink-3">oz</span></span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <Sheet open={!!selected} onClose={() => setSelected(null)} title="Entry">
+        {selected && (
+          <div className="space-y-5">
+            <div className="flex items-end justify-between rounded-[20px] bg-surface-2 p-5">
+              <div>
+                <Label>{selected.source === "nfc" ? "Bottle tap" : "Manual"}</Label>
+                <p className="mt-1 text-[14px] text-ink-2">{fmtTime(selected.created_at)}</p>
+              </div>
+              <p className="num text-[44px] font-bold leading-none">{fmtOz(Number(selected.amount_oz), 1)}<span className="text-[18px] text-ink-3"> oz</span></p>
+            </div>
+            <Button variant="danger" size="lg" className="w-full" loading={deleting} onClick={removeSelected}>
+              <Icon name="trash" size={18} /> Delete entry
+            </Button>
+          </div>
+        )}
+      </Sheet>
+    </div>
+  );
+}

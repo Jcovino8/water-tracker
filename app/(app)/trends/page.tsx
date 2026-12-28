@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview } from "@/lib/tally";
+import { Card, Dial, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
+
+type Range = "7" | "30" | "90";
+
+export default function TrendsPage() {
+  const [range, setRange] = useState<Range>("7");
+  const [data, setData] = useState<Record<string, Overview>>({});
+  const [error, setError] = useState("");
+  const [hover, setHover] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (data[range]) return;
+    fetchOverview(Number(range))
+      .then((o) => setData((d) => ({ ...d, [range]: o })))
+      .catch((e) => setError(errorText(e)));
+  }, [range, data]);
+
+  const o = data[range];
+
+  const stats = useMemo(() => {
+    if (!o) return null;
+    const days = o.daily;
+    const total = days.reduce((a, d) => a + d.oz, 0);
+    const logged = days.filter((d) => d.oz > 0);
+    const hit = days.filter((d) => d.oz >= o.goal_oz).length;
+    const avg = total / days.length;
+    const best = days.reduce((b, d) => (d.oz > b.oz ? d : b), days[0]);
+    const byWeekday = Array.from({ length: 7 }, () => ({ sum: 0, n: 0 }));
+    days.forEach((d) => { const w = new Date(`${d.date}T12:00:00`).getDay(); byWeekday[w].sum += d.oz; byWeekday[w].n += 1; });
+    const wd = byWeekday.map((x, i) => ({ i, avg: x.n ? x.sum / x.n : 0 }));
+    const strongest = [...wd].sort((a, b) => b.avg - a.avg)[0];
+    const weakest = [...wd].filter((x) => byWeekday[x.i].n).sort((a, b) => a.avg - b.avg)[0];
+    // Compare to the previous half of the window for a direction signal
+    const half = Math.floor(days.length / 2);
+    const recent = days.slice(half).reduce((a, d) => a + d.oz, 0) / Math.max(1, days.length - half);
+    const earlier = days.slice(0, half).reduce((a, d) => a + d.oz, 0) / Math.max(1, half);
+    return { total, avg, hit, best, logged: logged.length, strongest, weakest, change: earlier ? (recent - earlier) / earlier : 0 };
+  }, [o]);
+
+  const names = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+
+  return (
+    <div>
+      <PageHeader title="Trends" subtitle="Hydration history" />
+      <Segmented className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "1 week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />
+      {error && <div className="mt-4"><Notice>{error}</Notice></div>}
+
+      {!o || !stats ? (
+        <div className="mt-5 space-y-3"><Skeleton className="h-[300px]" /><div className="grid grid-cols-2 gap-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div></div>
+      ) : (
+        <>
+          <Card className="mt-5 p-5">
+            <div className="flex items-end justify-between">
+              <div>
+                <Label>{hover != null ? fmtDay(o.daily[hover].date) : "Daily average"}</Label>
+                <p className="num mt-1 text-[48px] font-bold leading-none">
+                  {fmtOz(hover != null ? o.daily[hover].oz : stats.avg)}<span className="ml-1 text-[18px] text-ink-3">oz</span>
+                </p>
+              </div>
+              {hover == null && stats.change !== 0 && (
+                <span className={`num rounded-full px-2.5 py-1 text-[14px] font-semibold ${stats.change > 0 ? "bg-good/15 text-good" : "bg-bad/15 text-bad"}`}>
+                  {stats.change > 0 ? "▲" : "▼"} {Math.abs(Math.round(stats.change * 100))}%
+                </span>
+              )}
+            </div>
+            <BarChart days={o.daily} goal={o.goal_oz} hover={hover} onHover={setHover} />
+          </Card>
+
+          <section className="mt-3 grid grid-cols-2 gap-3">
+            <Card className="flex items-center gap-4 p-4">
+              <Dial value={stats.hit / o.daily.length} size={56} stroke={6} color="var(--good)"><span className="num text-[15px] font-bold">{Math.round((stats.hit / o.daily.length) * 100)}%</span></Dial>
+              <div><p className="num text-[26px] font-bold leading-none">{stats.hit}<span className="text-[15px] text-ink-3">/{o.daily.length}</span></p><Label className="mt-1">Goal days</Label></div>
+            </Card>
+            <Card className="p-4">
+              <p className="num text-[26px] font-bold leading-none">{fmtGal(stats.total)}<span className="ml-1 text-[15px] text-ink-3">gal</span></p>
+              <Label className="mt-1">Total · {fmtOz(stats.total)} oz</Label>
+            </Card>
+            <Card className="p-4">
+              <p className="num text-[26px] font-bold leading-none">{fmtOz(stats.best.oz)}<span className="ml-1 text-[15px] text-ink-3">oz</span></p>
+              <Label className="mt-1">Best · {fmtDay(stats.best.date, { month: "short", day: "numeric" })}</Label>
+            </Card>
+            <Card className="p-4">
+              <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[15px] text-ink-3">days</span></p>
+              <Label className="mt-1">Streak · best {o.best_streak}</Label>
+            </Card>
+          </section>
+
+          <SectionHeader title="Insights" />
+          <Card className="divide-y divide-line">
+            <Insight tone="hydro" title={stats.logged === o.daily.length ? "You logged every day" : `You logged on ${stats.logged} of ${o.daily.length} days`}
+              body={stats.logged === o.daily.length ? "Consistency is the whole game. Keep it going." : "Days with no logs drag your average down the most."} />
+            {o.daily.length >= 7 && stats.strongest.avg > 0 && (
+              <Insight tone="good" title={`${names[stats.strongest.i]} are your strongest`} body={`You average ${fmtOz(stats.strongest.avg)} oz on ${names[stats.strongest.i]}.`} />
+            )}
+            {o.daily.length >= 7 && stats.weakest && stats.weakest.i !== stats.strongest.i && (
+              <Insight tone="warn" title={`${names[stats.weakest.i]} need work`} body={`Only ${fmtOz(stats.weakest.avg)} oz on average. Set a reminder or keep your bottle in sight.`} />
+            )}
+            <Insight tone="hydro" title={stats.avg >= o.goal_oz ? "Averaging above goal" : `${fmtOz(o.goal_oz - stats.avg)} oz short per day`}
+              body={stats.avg >= o.goal_oz ? "Your daily average beats your goal. Consider raising it." : `That's about ${Math.max(1, Math.round((o.goal_oz - stats.avg) / 8))} extra glasses a day to close the gap.`} />
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Insight({ tone, title, body }: { tone: "good" | "warn" | "hydro"; title: string; body: string }) {
+  return (
+    <div className="flex gap-3 px-4 py-4">
+      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: `var(--${tone})` }} />
+      <div><p className="text-[15px] font-medium">{title}</p><p className="mt-0.5 text-[14px] text-ink-2">{body}</p></div>
+    </div>
+  );
+}
+
+function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: number }[]; goal: number; hover: number | null; onHover: (i: number | null) => void }) {
+  const max = Math.max(goal * 1.15, ...days.map((d) => d.oz));
+  const goalPct = (goal / max) * 100;
+  const n = days.length;
+  const gap = n > 40 ? 1 : n > 10 ? 3 : 8;
+  const labelEvery = n <= 7 ? 1 : n <= 30 ? 7 : 30;
+  return (
+    <div className="mt-6">
+      <div className="relative h-[180px]" onPointerLeave={() => onHover(null)}>
+        <div className="absolute inset-x-0 border-t border-dashed border-white/30" style={{ bottom: `${goalPct}%` }}>
+          <span className="caps absolute -top-5 right-0 text-[10px] text-ink-2">Goal {fmtOz(goal)}</span>
+        </div>
+        <div className="absolute inset-0 flex items-end" style={{ gap }}>
+          {days.map((d, i) => (
+            <button
+              key={d.date} type="button" aria-label={`${fmtDay(d.date)}: ${fmtOz(d.oz)} oz`}
+              onPointerEnter={() => onHover(i)} onClick={() => onHover(hover === i ? null : i)}
+              className="flex h-full flex-1 items-end"
+            >
+              <span className="block w-full rounded-t-[4px] transition-all duration-300"
+                style={{
+                  height: `${Math.max(d.oz ? 2 : 0.5, (d.oz / max) * 100)}%`,
+                  background: d.oz >= goal ? "var(--good)" : "var(--hydro)",
+                  opacity: hover == null || hover === i ? (d.oz >= goal ? 1 : 0.8) : 0.3,
+                }} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-2 flex" style={{ gap }}>
+        {days.map((d, i) => (
+          <span key={d.date} className="caps flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-ink-3">
+            {(n - 1 - i) % labelEvery === 0 ? (n <= 7 ? fmtDay(d.date, { weekday: "short" }) : fmtDay(d.date, { month: "short", day: "numeric" })) : ""}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}

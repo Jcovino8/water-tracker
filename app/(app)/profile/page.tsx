@@ -1,0 +1,189 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { browserSupabase } from "@/lib/supabase-browser";
+import {
+  buildAchievements, errorText, fetchOverview, fetchProfile, fetchSettings, fmtGal, Overview, Profile, saveProfile, saveSettings, Settings,
+} from "@/lib/tally";
+import { useSession } from "@/components/app-shell";
+import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
+
+const fmtClock = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+};
+
+export default function ProfilePage() {
+  const { email } = useSession();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [error, setError] = useState("");
+  const [sheet, setSheet] = useState<null | "goal" | "profile">(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [p, s, o] = await Promise.all([fetchProfile(), fetchSettings(), fetchOverview(1)]);
+      setProfile(p); setSettings(s); setOverview(o);
+    } catch (e) { setError(errorText(e)); }
+  }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
+  useEffect(() => { load(); }, [load]);
+
+  if (!profile || !settings || !overview) {
+    return <div className="space-y-4 pt-16">{error && <Notice>{error}</Notice>}<Skeleton className="h-28" /><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
+  }
+
+  const unlocked = buildAchievements(overview).filter((a) => a.unlocked).length;
+  const since = new Date(profile.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+
+  return (
+    <div>
+      <PageHeader title="Profile" />
+      {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+
+      <section className="mt-4 flex items-center gap-4">
+        <Avatar name={profile.display_name} url={profile.avatar_url} size={72} ring />
+        <div className="min-w-0">
+          <p className="truncate text-[22px] font-bold">{profile.display_name}</p>
+          <p className="truncate text-[14px] text-ink-2">@{profile.username} · since {since}</p>
+        </div>
+      </section>
+      {profile.bio && <p className="mt-4 text-[15px] text-ink-2">{profile.bio}</p>}
+
+      <Card className="mt-5 grid grid-cols-3 divide-x divide-line py-4">
+        {[
+          { v: fmtGal(overview.lifetime_oz), u: "gal", l: "Lifetime" },
+          { v: overview.best_streak, u: "days", l: "Best streak" },
+          { v: overview.goal_days, u: "", l: "Goal days" },
+        ].map((s) => (
+          <div key={s.l} className="text-center">
+            <p className="num text-[28px] font-bold leading-none">{s.v}<span className="ml-1 text-[14px] text-ink-3">{s.u}</span></p>
+            <Label className="mt-1.5">{s.l}</Label>
+          </div>
+        ))}
+      </Card>
+
+      <SectionHeader title="Hydration" />
+      <ListGroup>
+        <ListRow icon="target" title="Goal & schedule" detail={`${fmtClock(settings.wake_time)} – ${fmtClock(settings.sleep_time)}`} value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
+        <ListRow icon="tag" title="Bottles & tags" detail="Pair your Tally bottle" href="/pair-chip" />
+        <ListRow icon="trophy" title="Achievements" value={`${unlocked}/12`} href="/achievements" />
+      </ListGroup>
+
+      <SectionHeader title="Account" />
+      <ListGroup>
+        <ListRow icon="edit" title="Edit profile" detail="Name, username, bio, body" onClick={() => setSheet("profile")} />
+        <div className="flex items-center gap-3 px-4 py-3.5">
+          <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Icon name="eye" size={18} /></span>
+          <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">Share totals with friends</span><span className="block text-[13px] text-ink-3">Shown on leaderboards</span></span>
+          <Toggle label="Share totals with friends" checked={profile.friends_can_view_summary} onChange={async (v) => {
+            setProfile({ ...profile, friends_can_view_summary: v });
+            try { await saveProfile({ friends_can_view_summary: v }); } catch (e) { setError(errorText(e)); setProfile(profile); }
+          }} />
+        </div>
+        <ListRow icon="mail" title="Email" value={<span className="block max-w-[180px] truncate">{email}</span>} />
+        <ListRow icon="drop" title="Replay intro" href="/welcome" />
+      </ListGroup>
+
+      <div className="mt-6">
+        <ListGroup>
+          <ListRow icon="logout" title="Sign out" danger onClick={async () => { await browserSupabase.auth.signOut(); window.location.replace("/login"); }} />
+        </ListGroup>
+      </div>
+
+      <GoalSheet open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} weight={profile.weight_lbs}
+        onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
+      <ProfileSheet open={sheet === "profile"} onClose={() => setSheet(null)} profile={profile}
+        onSaved={(p) => { setProfile(p); toast("Profile saved"); }} />
+    </div>
+  );
+}
+
+function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean; onClose: () => void; settings: Settings; weight: number | null; onSaved: (s: Settings) => void }) {
+  const [goal, setGoal] = useState(String(settings.daily_goal_oz));
+  const [bottle, setBottle] = useState(String(settings.bottle_size_oz));
+  const [wake, setWake] = useState(settings.wake_time);
+  const [sleep, setSleep] = useState(settings.sleep_time);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const recommended = weight ? Math.round(Number(weight) / 2 / 4) * 4 : null;
+
+  async function save() {
+    const g = Number(goal), b = Number(bottle);
+    if (!(g >= 16 && g <= 512)) return setErr("Goal must be between 16 and 512 oz.");
+    if (!(b >= 4 && b <= 128)) return setErr("Bottle size must be between 4 and 128 oz.");
+    setBusy(true); setErr("");
+    try {
+      await saveSettings({ daily_goal_oz: g, bottle_size_oz: b, wake_time: wake, sleep_time: sleep });
+      onSaved({ ...settings, daily_goal_oz: Math.round(g), bottle_size_oz: Math.round(b), wake_time: wake, sleep_time: sleep });
+      onClose();
+    } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Goal & schedule">
+      <div className="space-y-4">
+        <Field label="Daily goal (oz)" type="number" inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)}
+          hint={recommended ? <>Recommended for you: <button type="button" className="font-semibold text-hydro" onClick={() => setGoal(String(recommended))}>{recommended} oz</button> (half your body weight)</> : undefined} />
+        <Field label="Bottle size (oz)" type="number" inputMode="numeric" value={bottle} onChange={(e) => setBottle(e.target.value)} hint="Used for one-tap logging and bottle taps." />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Wake up" type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
+          <Field label="Bedtime" type="time" value={sleep} onChange={(e) => setSleep(e.target.value)} />
+        </div>
+        <p className="text-[13px] text-ink-3">Your daily plan front-loads drinking earlier in the day and wraps up an hour before bed.</p>
+        {err && <Notice>{err}</Notice>}
+        <Button size="lg" className="w-full" loading={busy} onClick={save}>Save</Button>
+      </div>
+    </Sheet>
+  );
+}
+
+function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onClose: () => void; profile: Profile; onSaved: (p: Profile) => void }) {
+  const [name, setName] = useState(profile.display_name);
+  const [username, setUsername] = useState(profile.username ?? "");
+  const [bio, setBio] = useState(profile.bio ?? "");
+  const [weight, setWeight] = useState(profile.weight_lbs ? String(profile.weight_lbs) : "");
+  const [ft, setFt] = useState(profile.height_inches ? String(Math.floor(Number(profile.height_inches) / 12)) : "");
+  const [inch, setInch] = useState(profile.height_inches ? String(Math.round(Number(profile.height_inches) % 12)) : "");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    const u = username.toLowerCase();
+    if (!name.trim()) return setErr("Enter your name.");
+    if (!/^[a-z0-9_]{3,24}$/.test(u)) return setErr("Usernames need 3-24 lowercase letters, numbers, or underscores.");
+    const w = weight ? Number(weight) : null;
+    if (w != null && !(w >= 60 && w <= 700)) return setErr("Enter a weight between 60 and 700 lb.");
+    const h = ft ? Number(ft) * 12 + Number(inch || 0) : null;
+    if (h != null && !(h >= 36 && h <= 107)) return setErr("Enter a valid height.");
+    setBusy(true); setErr("");
+    try {
+      if (u !== profile.username) {
+        const { data } = await browserSupabase.rpc("is_username_available", { candidate: u });
+        if (data === false) { setBusy(false); return setErr("That username is taken."); }
+      }
+      const patch = { display_name: name.trim().slice(0, 60), username: u, bio: bio.trim().slice(0, 160), weight_lbs: w, height_inches: h };
+      await saveProfile(patch);
+      onSaved({ ...profile, ...patch });
+      onClose();
+    } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Edit profile">
+      <div className="space-y-4">
+        <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+        <Field label="Username" value={username} autoCapitalize="off" autoCorrect="off" maxLength={24} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} hint="Friends add you with this." />
+        <Field label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} placeholder="Optional" />
+        <div className="grid grid-cols-3 gap-3">
+          <Field label="Height ft" type="number" inputMode="numeric" value={ft} onChange={(e) => setFt(e.target.value)} />
+          <Field label="in" type="number" inputMode="numeric" value={inch} onChange={(e) => setInch(e.target.value)} />
+          <Field label="Weight lb" type="number" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
+        </div>
+        {err && <Notice>{err}</Notice>}
+        <Button size="lg" className="w-full" loading={busy} onClick={save}>Save</Button>
+      </div>
+    </Sheet>
+  );
+}

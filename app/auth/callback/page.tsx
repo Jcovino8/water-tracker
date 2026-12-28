@@ -4,6 +4,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { browserSupabase } from "@/lib/supabase-browser";
+import { AuthFrame } from "@/components/auth-frame";
+import { Button } from "@/components/ui";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -90,23 +92,14 @@ export default function AuthCallbackPage() {
     };
   }, [router]);
 
+  const pending = message === "Signing you in…";
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 text-slate-900">
-      <section className="w-full max-w-md rounded-3xl bg-white p-7 text-center shadow-sm ring-1 ring-slate-200">
-        <p className="text-lg font-semibold">Water Tracker</p>
-
-        <p className="mt-4 text-slate-600">{message}</p>
-
-        {message !== "Signing you in…" && (
-          <button
-            type="button"
-            onClick={() => router.replace("/login")}
-            className="mt-6 rounded-xl bg-sky-600 px-4 py-3 font-bold text-white transition hover:bg-sky-700"
-          >
-            Return to sign in
-          </button>
-        )}
-      </section>
-    </main>
+    <AuthFrame title={pending ? "Signing in" : "Link problem"} subtitle={message}>
+      {pending ? (
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-hydro" />
+      ) : (
+        <Button size="lg" className="w-full" onClick={() => router.replace("/login")}>Return to log in</Button>
+      )}
+    </AuthFrame>
   );
 }

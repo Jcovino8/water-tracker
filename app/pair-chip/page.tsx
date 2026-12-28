@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import TopNav from "@/components/top-nav";
+import { Button, EmptyState, Field, Icon, Notice, PageHeader, SectionHeader, Toaster, Toggle, toast } from "@/components/ui";
 import { browserSupabase } from "@/lib/supabase-browser";
 
 type Tag = {
@@ -16,10 +16,6 @@ type Tag = {
 };
 
 type NewTag = { tapUrl: string; secureTapUrlTemplate: string | null; label: string };
-
-const card = "rounded-2xl border border-white/10 bg-[#111720] p-5 sm:p-6";
-const input =
-  "mt-2 w-full rounded-xl border border-white/10 bg-[#0b0e13] px-4 py-3 text-white outline-none placeholder:text-slate-600 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/20";
 
 export default function PairChipPage() {
   const [accessToken, setAccessToken] = useState("");
@@ -116,7 +112,7 @@ export default function PairChipPage() {
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      setMessage("Copied.");
+      toast("Link copied");
     } catch {
       setErrorMessage("Couldn't copy. Select and copy it manually.");
     }
@@ -134,184 +130,90 @@ export default function PairChipPage() {
   }
 
   if (isLoading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#0b0e13] text-slate-400">
-        Loading your bottles...
-      </main>
-    );
+    return <main className="grid min-h-dvh place-items-center bg-black"><div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-hydro" /></main>;
   }
 
   return (
-    <main className="min-h-screen bg-[#0b0e13] px-4 py-6 text-slate-100 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-3xl">
-        <TopNav />
+    <main className="min-h-dvh bg-black text-ink">
+      <Toaster />
+      <div className="mx-auto w-full max-w-[480px] px-5 pb-16">
+        <PageHeader title="Bottles" subtitle="NFC tags"
+          left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
 
-        <section className={`mt-6 ${card}`}>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">Bottle setup</p>
-              <h1 className="mt-2 text-2xl font-semibold text-white">Pair a Tally tag</h1>
-              <p className="mt-1 text-sm text-slate-400">
-                Each tag is linked to your account only. A tap logs water only when it&apos;s your phone, signed in
-                to your account, tapping your tag. Anyone else who taps it gets &quot;Not your bottle&quot; and nothing
-                is logged.
-              </p>
-            </div>
-            <Link href="/profile" className="shrink-0 text-sm font-medium text-cyan-300 hover:text-cyan-200">
-              Back to profile
-            </Link>
-          </div>
-        </section>
+        <div className="mt-4 flex gap-3 rounded-[20px] border border-line bg-surface p-4">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-good/15 text-good"><Icon name="shield" size={18} /></span>
+          <p className="text-[14px] text-ink-2">Tags are locked to your account. A tap only logs when your signed-in phone taps your own tag. Anyone else sees &ldquo;Not your bottle&rdquo; and nothing is logged.</p>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {message && <Notice tone="good">{message}</Notice>}
+          {errorMessage && <Notice>{errorMessage}</Notice>}
+        </div>
 
         {!newTag ? (
-          <form onSubmit={registerBottle} className={`mt-4 ${card} grid gap-4`}>
-            <h2 className="text-lg font-semibold text-white">1. Register the bottle</h2>
-            <label className="block text-sm text-slate-300">
-              Bottle name
-              <input value={label} onChange={(event) => setLabel(event.target.value)} maxLength={60} className={input} />
-            </label>
-            <label className="block text-sm text-slate-300">
-              Ounces per refill
-              <input
-                type="number"
-                min={1}
-                max={200}
-                step={0.1}
-                value={amountOz}
-                onChange={(event) => setAmountOz(event.target.value)}
-                className={input}
-              />
-            </label>
-            {secureAvailable && (
-              <label className="block text-sm text-slate-300">
-                NTAG 424 DNA chip UID (optional, for tamper-proof taps)
-                <input
-                  value={secureUid}
-                  onChange={(event) => setSecureUid(event.target.value)}
-                  placeholder="04DE5F1EACC040"
-                  className={`${input} font-mono`}
-                />
-              </label>
-            )}
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-xl bg-cyan-300 px-4 py-3 font-bold text-[#071015] hover:bg-cyan-200 disabled:opacity-60"
-            >
-              {busy ? "Registering..." : "Register bottle"}
-            </button>
-          </form>
+          <>
+            <SectionHeader title="Pair a new bottle" />
+            <form onSubmit={registerBottle} className="space-y-4 rounded-[20px] border border-line bg-surface p-4">
+              <Field label="Bottle name" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
+              <Field label="Ounces per tap" type="number" min={1} max={200} step={0.1} inputMode="decimal" value={amountOz} onChange={(e) => setAmountOz(e.target.value)} hint="Logged each time you tap after finishing a refill." />
+              {secureAvailable && (
+                <Field label="NTAG 424 chip UID (optional)" value={secureUid} onChange={(e) => setSecureUid(e.target.value)} placeholder="04DE5F1EACC040" hint="Enables tamper-proof taps." />
+              )}
+              <Button type="submit" size="lg" className="w-full" loading={busy}>Register bottle</Button>
+            </form>
+          </>
         ) : (
-          <section className={`mt-4 ${card} grid gap-4`}>
-            <h2 className="text-lg font-semibold text-white">2. Write &quot;{newTag.label}&quot; to the tag</h2>
-            <p className="text-sm text-slate-400">
-              This link is shown once. It&apos;s the tag&apos;s secret, so only write it to your own tag and don&apos;t share it.
-            </p>
-            <div className="break-all rounded-xl bg-[#0b0e13] p-3 font-mono text-xs text-slate-300">
-              {newTag.secureTapUrlTemplate ?? newTag.tapUrl}
-            </div>
-
-            {newTag.secureTapUrlTemplate ? (
-              <p className="text-sm text-slate-400">
-                Program this URL into your NTAG 424 DNA with SDM enabled: encrypted PICC data (UID + read counter)
-                mirrored into <code>picc_data</code>, and the SDM MAC mirrored into <code>cmac</code> with the MAC input
-                offset equal to the MAC offset. Use the chip keys from <code>scripts/nfc-derive-key.mjs</code>.
-              </p>
-            ) : webNfc ? (
-              <>
-                <label className="flex items-center gap-2 text-sm text-slate-300">
-                  <input type="checkbox" checked={lockTag} onChange={(event) => setLockTag(event.target.checked)} />
-                  Lock the tag after writing so nobody can overwrite it (permanent)
-                </label>
-                <button
-                  type="button"
-                  onClick={writeTag}
-                  disabled={busy}
-                  className="rounded-xl bg-cyan-300 px-4 py-3 font-bold text-[#071015] hover:bg-cyan-200 disabled:opacity-60"
-                >
-                  {busy ? "Waiting for tag..." : "Write to tag"}
-                </button>
-              </>
-            ) : (
-              <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-400">
-                <li>Copy the link above.</li>
-                <li>Open the free NFC Tools app, then go to Write, Add a record, URL, and paste the link.</li>
-                <li>Tap Write and hold your phone to the tag.</li>
-                <li>Optional: in NFC Tools, go to Other, then Lock tag, so nobody can overwrite it.</li>
-              </ol>
-            )}
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => copy(newTag.secureTapUrlTemplate ?? newTag.tapUrl)}
-                className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/5"
-              >
-                Copy link
-              </button>
-              <button
-                type="button"
-                onClick={() => setNewTag(null)}
-                className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/5"
-              >
-                Done
-              </button>
-            </div>
-          </section>
-        )}
-
-        {message && (
-          <p className="mt-4 rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-3 text-sm text-emerald-200">
-            {message}
-          </p>
-        )}
-        {errorMessage && (
-          <p className="mt-4 rounded-xl border border-red-300/20 bg-red-300/10 px-4 py-3 text-sm text-red-200">
-            {errorMessage}
-          </p>
-        )}
-
-        <section className={`mt-4 ${card}`}>
-          <h2 className="text-lg font-semibold text-white">Your bottles</h2>
-          {tags.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-400">No bottles paired yet.</p>
-          ) : (
-            <ul className="mt-3 grid gap-2">
-              {tags.map((tag) => (
-                <li
-                  key={tag.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0b0e13] px-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-white">
-                      {tag.label}{" "}
-                      {tag.sdm_enabled && (
-                        <span className="ml-1 rounded bg-cyan-300/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-cyan-200">
-                          Secure chip
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {tag.default_amount_oz} oz per tap ·{" "}
-                      {tag.last_scanned_at ? `last tap ${new Date(tag.last_scanned_at).toLocaleString()}` : "never tapped"}
-                    </p>
+          <>
+            <SectionHeader title={`Write “${newTag.label}” to the tag`} />
+            <div className="space-y-4 rounded-[20px] border border-line bg-surface p-4">
+              <p className="text-[14px] text-ink-2">This link is shown once. It&apos;s the tag&apos;s secret, so only write it to your own tag.</p>
+              <div className="break-all rounded-[14px] bg-surface-2 p-3 font-mono text-[12px] text-ink-2">{newTag.secureTapUrlTemplate ?? newTag.tapUrl}</div>
+              {newTag.secureTapUrlTemplate ? (
+                <p className="text-[14px] text-ink-2">
+                  Program this URL into your NTAG 424 DNA with SDM enabled: encrypted PICC data mirrored into <code>picc_data</code> and the SDM MAC into <code>cmac</code>. Use the chip keys from <code>scripts/nfc-derive-key.mjs</code>.
+                </p>
+              ) : webNfc ? (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[14px] text-ink-2">Lock tag after writing (permanent)</span>
+                    <Toggle checked={lockTag} onChange={setLockTag} label="Lock tag after writing" />
                   </div>
-                  {tag.is_active ? (
-                    <button
-                      type="button"
-                      onClick={() => deactivate(tag)}
-                      className="shrink-0 text-sm font-medium text-red-300 hover:text-red-200"
-                    >
-                      Deactivate
-                    </button>
-                  ) : (
-                    <span className="shrink-0 text-sm text-slate-500">Deactivated</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                  <Button size="lg" variant="hydro" className="w-full" loading={busy} onClick={writeTag}><Icon name="tag" size={18} /> Write to tag</Button>
+                </>
+              ) : (
+                <ol className="space-y-3">
+                  {["Copy the link above.", "Open the free NFC Tools app → Write → Add a record → URL, and paste it.", "Tap Write and hold your phone to the tag.", "Optional: Other → Lock tag, so nobody can overwrite it."].map((s, i) => (
+                    <li key={s} className="flex gap-3 text-[14px] text-ink-2"><span className="num grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-3 text-[13px] font-bold text-ink">{i + 1}</span>{s}</li>
+                  ))}
+                </ol>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="secondary" onClick={() => copy(newTag.secureTapUrlTemplate ?? newTag.tapUrl)}><Icon name="copy" size={16} /> Copy link</Button>
+                <Button onClick={() => setNewTag(null)}>Done</Button>
+              </div>
+            </div>
+          </>
+        )}
+
+        <SectionHeader title={`Your bottles · ${tags.filter((t) => t.is_active).length}`} />
+        {tags.length === 0 ? (
+          <div className="rounded-[20px] border border-line bg-surface"><EmptyState icon="bottle" title="No bottles yet" body="Pair your Tally bottle above to log with a tap." /></div>
+        ) : (
+          <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
+            {tags.map((tag) => (
+              <div key={tag.id} className={`flex items-center gap-3 px-4 py-3.5 ${tag.is_active ? "" : "opacity-50"}`}>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro/15 text-hydro"><Icon name="bottle" size={18} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 truncate text-[15px] font-semibold">{tag.label}{tag.sdm_enabled && <span className="caps rounded bg-good/15 px-1.5 py-0.5 text-[9px] text-good">Secure</span>}</span>
+                  <span className="block truncate text-[13px] text-ink-3">{tag.default_amount_oz} oz · {tag.last_scanned_at ? `last tap ${new Date(tag.last_scanned_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "never tapped"}</span>
+                </span>
+                {tag.is_active ? (
+                  <button type="button" onClick={() => confirm(`Deactivate ${tag.label}? Taps will stop logging.`) && deactivate(tag)} className="text-[13px] font-medium text-bad">Deactivate</button>
+                ) : <span className="text-[13px] text-ink-3">Off</span>}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </main>
   );
