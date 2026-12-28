@@ -1,0 +1,75 @@
+import { browserSupabase as sb } from "@/lib/supabase-browser";
+
+export type CoachSettings = { enabled: boolean; quiet_start: string; quiet_end: string; max_per_day: number };
+export type PushSupport = "supported" | "needs-install" | "unsupported";
+
+const DEFAULTS: CoachSettings = { enabled: false, quiet_start: "21:30", quiet_end: "08:00", max_per_day: 4 };
+
+export function pushSupport(): PushSupport {
+  if (typeof window === "undefined") return "unsupported";
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Mac") && navigator.maxTouchPoints > 1);
+  if (ios && !standalone) return "needs-install"; // iOS only allows push from Home Screen apps
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "unsupported";
+  return "supported";
+}
+
+export async function fetchCoachSettings(): Promise<CoachSettings> {
+  const { data: s } = await sb.auth.getSession();
+  const { data, error } = await sb.from("coach_settings").select("enabled, quiet_start, quiet_end, max_per_day").eq("user_id", s.session!.user.id).maybeSingle();
+  if (error) throw error;
+  if (!data) return DEFAULTS;
+  return { ...data, quiet_start: data.quiet_start.slice(0, 5), quiet_end: data.quiet_end.slice(0, 5) };
+}
+
+export async function saveCoachSettings(patch: Partial<CoachSettings>) {
+  const { data: s } = await sb.auth.getSession();
+  const { error } = await sb.from("coach_settings").upsert({ user_id: s.session!.user.id, ...patch, updated_at: new Date().toISOString() });
+  if (error) throw error;
+}
+
+function b64ToBytes(b64: string) {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+/** Must be called directly from a tap (iOS requirement). */
+export async function enableReminders() {
+  const support = pushSupport();
+  if (support === "needs-install") throw new Error("Add Tally to your Home Screen first, then open it from the icon.");
+  if (support === "unsupported") throw new Error("This browser doesn't support notifications.");
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") throw new Error("Notifications are blocked. Allow them for Tally in Settings › Notifications.");
+  const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+  await navigator.serviceWorker.ready;
+  const { data: key, error: kErr } = await sb.rpc("get_vapid_public_key");
+  if (kErr || !key) throw new Error("Reminders aren't available right now.");
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key as string) });
+  const j = sub.toJSON();
+  const { error } = await sb.rpc("save_push_subscription", {
+    p_endpoint: j.endpoint, p_p256dh: j.keys?.p256dh, p_auth: j.keys?.auth, p_user_agent: navigator.userAgent,
+  });
+  if (error) throw error;
+}
+
+export async function disableReminders() {
+  await saveCoachSettings({ enabled: false });
+  const reg = await navigator.serviceWorker?.getRegistration("/");
+  const sub = await reg?.pushManager.getSubscription();
+  if (sub) {
+    await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+    await sub.unsubscribe().catch(() => {});
+  }
+}
+
+export async function sendTestReminder() {
+  const { data, error } = await sb.functions.invoke("coach-push", { body: { action: "test" } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const msg = ctx ? (await ctx.json().catch(() => null))?.error : null;
+    throw new Error(msg || "Couldn't send a test notification.");
+  }
+  return data;
+}

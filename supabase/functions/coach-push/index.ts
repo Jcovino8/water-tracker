@@ -1,0 +1,100 @@
+// coach-push: delivers coach reminders via Web Push.
+// - Cron mode: called every 15 min by pg_cron with header x-coach-secret.
+// - Test mode: called by a signed-in user (Bearer JWT) with {"action":"test"}.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  auth: { persistSession: false },
+});
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+let secrets: Record<string, string> | null = null;
+async function getSecrets() {
+  if (secrets) return secrets;
+  const { data, error } = await admin.from("app_secrets").select("key, value");
+  if (error) throw error;
+  secrets = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+  webpush.setVapidDetails("mailto:support@tally.app", secrets.vapid_public_key, secrets.vapid_private_key);
+  return secrets;
+}
+
+function safeEqual(a: string, b: string) {
+  if (!a || !b || a.length !== b.length) return false;
+  let x = 0;
+  for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+
+type Claim = { user_id: string; title: string; body: string; url: string; tag: string };
+
+async function deliver(claims: Claim[]) {
+  let sent = 0, failed = 0;
+  for (const c of claims) {
+    const { data: subs } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", c.user_id);
+    let delivered = 0;
+    for (const s of subs ?? []) {
+      try {
+        await webpush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          JSON.stringify({ title: c.title, body: c.body, url: c.url, tag: c.tag }),
+          { TTL: 60 * 60, urgency: "normal" },
+        );
+        delivered++; sent++;
+        await admin.rpc("coach_mark_delivery", { p_endpoint: s.endpoint, p_ok: true, p_gone: false });
+      } catch (e) {
+        failed++;
+        const code = (e as { statusCode?: number }).statusCode ?? 0;
+        await admin.rpc("coach_mark_delivery", { p_endpoint: s.endpoint, p_ok: false, p_gone: code === 404 || code === 410 });
+      }
+    }
+    if (delivered) {
+      await admin.from("coach_notifications").update({ delivered }).eq("user_id", c.user_id).eq("title", c.title)
+        .gte("sent_at", new Date(Date.now() - 5 * 60_000).toISOString());
+    }
+  }
+  return { claimed: claims.length, sent, failed };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  try {
+    const s = await getSecrets();
+
+    const cronSecret = req.headers.get("x-coach-secret") ?? "";
+    if (cronSecret) {
+      if (!safeEqual(cronSecret, s.coach_cron_secret)) return json({ error: "Forbidden" }, 403);
+      const { data, error } = await admin.rpc("coach_claim_notifications", { p_force_user: null });
+      if (error) throw error;
+      return json(await deliver((data ?? []) as Claim[]));
+    }
+
+    // Test mode: verify the caller's own session.
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: u, error: uErr } = await admin.auth.getUser(token);
+    if (uErr || !u.user) return json({ error: "Sign in again." }, 401);
+    const body = await req.json().catch(() => ({}));
+    if (body.action !== "test") return json({ error: "Unsupported action." }, 400);
+    // Rate limit tests: 5 per hour.
+    const { count } = await admin.from("coach_notifications").select("id", { count: "exact", head: true })
+      .eq("user_id", u.user.id).eq("kind", "test").gte("sent_at", new Date(Date.now() - 3600_000).toISOString());
+    if ((count ?? 0) >= 5) return json({ error: "Too many test notifications. Try again later." }, 429);
+    const { data, error } = await admin.rpc("coach_claim_notifications", { p_force_user: u.user.id });
+    if (error) throw error;
+    const result = await deliver((data ?? []) as Claim[]);
+    if (!result.sent) return json({ error: "No active device. Turn reminders off and on again.", ...result }, 409);
+    return json(result);
+  } catch (e) {
+    console.error(e);
+    return json({ error: "Something went wrong." }, 500);
+  }
+});
