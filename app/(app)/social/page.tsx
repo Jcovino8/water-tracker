@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { WeeklyReset } from "@/components/weekly-reset";
+import { FriendSearchSheet } from "@/components/friend-search";
 import { fetchMyGroups, type GroupSummary } from "@/lib/groups";
 import {
-  createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, removeFriendship, respondFriendRequest, sendFriendRequest,
+  createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, removeFriendship, respondFriendRequest,
 } from "@/lib/tally";
 import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
@@ -193,13 +194,7 @@ export default function CrewPage() {
         })()}
       </Sheet>
 
-      <AddFriendSheet open={sheet === "add"} onClose={() => setSheet(null)} onSend={async (u) => {
-        const r = await sendFriendRequest(u);
-        if (!r.ok) return r.error || "Couldn't send request.";
-        toast(r.status === "accepted" ? "You're now friends" : "Request sent");
-        await load();
-        return null;
-      }} />
+      <FriendSearchSheet open={sheet === "add"} onClose={() => setSheet(null)} onChanged={() => { void load(); }} />
 
       <FormSheet open={sheet === "create"} onClose={() => setSheet(null)} title="New group" label="Group name" placeholder="e.g. Office Hydration League" cta="Create group" maxLength={40}
         onSubmit={async (v) => { const r = await createGroup(v); if (!r.ok) return r.error || "Couldn't create group."; toast(`Created · code ${r.join_code}`); await load(); loadGroups(); setTab("groups"); return null; }} />
@@ -208,13 +203,6 @@ export default function CrewPage() {
         onSubmit={async (v) => { const r = await joinGroup(v); if (!r.ok) return r.error || "Couldn't join."; toast(`Joined ${r.name}`); await load(); loadGroups(); return null; }} />
 
     </div>
-  );
-}
-
-function AddFriendSheet({ open, onClose, onSend }: { open: boolean; onClose: () => void; onSend: (u: string) => Promise<string | null> }) {
-  return (
-    <FormSheet open={open} onClose={onClose} title="Add friend" label="Username" placeholder="their_username" cta="Send request" maxLength={24}
-      normalize={(v) => v.toLowerCase().replace(/[^a-z0-9_]/g, "")} onSubmit={onSend} />
   );
 }
 
