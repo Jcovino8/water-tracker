@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { motion } from "motion/react";
-import { Icon, toast } from "@/components/ui";
+import { Avatar, Dial, Icon, toast } from "@/components/ui";
 import { feedback } from "@/lib/feedback";
 import { checkLevelUp, type LevelInfo } from "@/lib/levels";
 
@@ -59,4 +59,21 @@ export function useLevelUp(info: LevelInfo | null) {
     const up = checkLevelUp(level);
     if (up) { toast(`Level up! You're Level ${up} · ${title}`); feedback("success"); }
   }, [level, title]);
+}
+
+/** Profile photo wrapped in a ring that fills toward the next level, with the level number badge. */
+export function AvatarLevel({ name, url, info, size = 38 }: { name: string; url: string | null; info: LevelInfo | null; size?: number }) {
+  const ring = size + 10;
+  return (
+    <span className="relative inline-grid place-items-center" style={{ width: ring, height: ring }}>
+      <Dial value={info?.progress ?? 0} size={ring} stroke={3} color="var(--hydro)" track="rgba(255,255,255,0.1)">
+        <Avatar name={name} url={url} size={size} />
+      </Dial>
+      {info && (
+        <motion.span className="absolute -bottom-1 -right-1.5" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 400, damping: 18 }}>
+          <LevelBadge level={info.level} size={22} />
+        </motion.span>
+      )}
+    </span>
+  );
 }

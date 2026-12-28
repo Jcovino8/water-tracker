@@ -4,15 +4,17 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  deleteEntry, Entry, fetchOverview, fetchProfile, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
+  buildAchievements, deleteEntry, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
-import { Avatar, Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
 import { SmartGoal } from "@/components/smart-goal";
 import { useSession } from "@/components/app-shell";
+import { AvatarLevel, useLevelUp } from "@/components/level";
+import { computeLevel } from "@/lib/levels";
 
 type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
 
@@ -27,6 +29,7 @@ export default function TodayPage() {
   const { userId } = useSession();
   const [pending, setPending] = useState<Entry[]>([]);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
+  const [tapOz, setTapOz] = useState<number | null>(null);
 
   useEffect(() => {
     fetchHabitProfile().then((p) => setTip(buildInsights(p)[0] ?? null)).catch(() => {});
@@ -36,6 +39,7 @@ export default function TodayPage() {
     try {
       await refreshMyGoal().catch(() => {});
       const [settings, overview, entries, profile] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile()]);
+      fetchTapOz().then(setTapOz).catch(() => {});
       const next = { settings, overview, entries, profile };
       setData(next);
       saveSnapshot(userId, next);
@@ -67,6 +71,9 @@ export default function TodayPage() {
     const tick = setInterval(() => setNow(nowInTZ()), 60_000);
     return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:avatar", load); clearInterval(tick); };
   }, [load]);
+
+  const level = useMemo(() => (data && tapOz !== null ? computeLevel(buildAchievements(data.overview), tapOz) : null), [data, tapOz]);
+  useLevelUp(level);
 
   const allEntries = useMemo(() => {
     const ids = new Set(data?.entries.map((e) => e.id));
@@ -141,7 +148,7 @@ export default function TodayPage() {
   return (
     <div>
       <header className="flex items-center justify-between pb-2 pt-[max(env(safe-area-inset-top),16px)]">
-        <Link href="/profile" aria-label="Profile"><Avatar name={profile.display_name} url={profile.avatar_url} size={38} /></Link>
+        <Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link>
         <div className="text-center">
           <p className="num text-[17px] font-bold uppercase tracking-wider">Today</p>
           <p className="text-[12px] text-ink-3">{todayLabel()}</p>
