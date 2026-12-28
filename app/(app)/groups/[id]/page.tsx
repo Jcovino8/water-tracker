@@ -2,6 +2,7 @@
 
 // A group, WHOOP-team style: cover photo, a live chat, period leaderboards and members.
 
+import { longPress, ReportSheet } from "@/components/report-sheet";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -278,6 +279,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
   setMessages: React.Dispatch<React.SetStateAction<GroupMessage[] | null>>; people: Map<string, GroupMember>;
 }) {
   const [input, setInput] = useState("");
+  const [reported, setReported] = useState<GroupMessage | null>(null);
   const [sending, setSending] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const count = messages?.length ?? 0;
@@ -348,7 +350,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
                       {!mine && (firstOfRun ? <Avatar name={name} url={who?.avatar_url} size={30} /> : <span className="w-[30px] shrink-0" />)}
                       <div className={`flex max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
                         {firstOfRun && !mine && <span className="mb-1 ml-1 text-[12px] font-semibold text-ink-3">{name.split(" ")[0]}</span>}
-                        <p className={`whitespace-pre-wrap break-words rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${mine ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"} ${m.pending ? "opacity-60" : ""}`}>{m.body}</p>
+                        <p {...(!mine && !m.pending ? longPress(() => setReported(m)) : {})} className={`select-none whitespace-pre-wrap break-words rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${mine ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"} ${m.pending ? "opacity-60" : ""}`}>{m.body}</p>
                         <span className={`mt-0.5 text-[11px] tabular-nums text-ink-3 ${mine ? "mr-1" : "ml-1"}`}>{m.pending ? "Sending…" : timeLabel(m.created_at)}</span>
                       </div>
                     </div>
@@ -360,6 +362,8 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
         )}
         <div ref={end} />
       </div>
+      <ReportSheet open={!!reported} onClose={() => setReported(null)} kind="message" targetMessageId={reported?.id} targetUserId={reported?.user_id ?? undefined}
+        context={{ group_id: groupId, body: reported?.body?.slice(0, 500) }} />
 
       <form onSubmit={onSubmit} className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
         <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} placeholder="Message the group…" aria-label="Message"

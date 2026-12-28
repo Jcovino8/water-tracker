@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportSheet } from "@/components/report-sheet";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { WeeklyReset } from "@/components/weekly-reset";
@@ -21,6 +22,7 @@ type Period = "1" | "7" | "30";
 export default function CrewPage() {
   const [tab, setTab] = useState<Tab>("friends");
   const [period, setPeriod] = useState<Period>("1");
+  const [reportUser, setReportUser] = useState<string | null>(null);
   const [person, setPerson] = useState<Crew["leaderboard"][number] | null>(null);
   const [crew, setCrew] = useState<Crew | null>(null);
   const [error, setError] = useState("");
@@ -215,10 +217,16 @@ export default function CrewPage() {
                   <Button variant="danger" className="w-full" onClick={async () => { if (confirm(`Remove ${f.display_name} as a friend?`) && await act(removeFriendship(f.friendship_id), "Friend removed")) setPerson(null); }}>Remove friend</Button>
                 </div>
               )}
+              {!person.is_me && (
+                <button type="button" onClick={() => setReportUser(person.id)} className="mt-4 flex items-center gap-1.5 text-[14px] font-medium text-ink-3">
+                  <Icon name="flag" size={14} /> Report {person.display_name.split(" ")[0]}
+                </button>
+              )}
             </div>
           );
         })()}
       </Sheet>
+      <ReportSheet open={!!reportUser} onClose={() => { setReportUser(null); setPerson(null); }} kind="user" targetUserId={reportUser ?? undefined} />
 
       <FriendSearchSheet open={sheet === "add"} onClose={() => setSheet(null)} onChanged={() => { void load(); }} />
 

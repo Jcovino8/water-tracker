@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { askCoach, ChatMessage, clearChat, errorText, fetchChat, tidyCoachText } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
+import { longPress, ReportSheet } from "@/components/report-sheet";
 import { Icon, Notice, PageHeader, Skeleton } from "@/components/ui";
 
 const STARTERS = [
@@ -16,6 +17,7 @@ const STARTERS = [
 export default function CoachChatPage() {
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [input, setInput] = useState("");
+  const [reported, setReported] = useState<ChatMessage | null>(null);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement>(null);
@@ -75,7 +77,7 @@ export default function CoachChatPage() {
           messages.map((m) => (
             <div key={m.id} className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
               {m.role === "assistant" && <Moji name="drop" size={24} className="mb-1" />}
-              <p className={`max-w-[82%] whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
+              <p {...(m.role === "assistant" ? longPress(() => setReported(m)) : {})} className={`max-w-[82%] select-none whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
             </div>
           ))
         )}
@@ -107,6 +109,7 @@ export default function CoachChatPage() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
       </form>
+      <ReportSheet open={!!reported} onClose={() => setReported(null)} kind="coach" context={{ reply: reported?.content?.slice(0, 1000), message_id: reported?.id }} />
       <p className="mt-2 text-center text-[11px] text-ink-3">General guidance, not medical advice.</p>
     </div>
   );

@@ -16,6 +16,7 @@ import { AchievementShowcase } from "@/components/achievement-badge";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { Moji } from "@/components/tallymoji";
+import { ReportSheet } from "@/components/report-sheet";
 import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
 
 export default function ProfilePage() {
@@ -27,7 +28,7 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const bottles = useBottles();
   const primaryB = bottles ? primaryOf(bottles) : null;
-  const [sheet, setSheet] = useState<null | "goal" | "profile" | "bottle">(null);
+  const [sheet, setSheet] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete">(null);
 
   const load = useCallback(async () => {
     try {
@@ -122,16 +123,20 @@ export default function ProfilePage() {
         <ListRow icon="mail" title="Email" value={<span className="block max-w-[180px] truncate">{email}</span>} />
         <ListRow icon="star" title="Take the app tour" onClick={startTour} />
         <ListRow icon="drop" title="Replay intro" href="/welcome" />
+        <ListRow icon="flag" title="Report a problem" detail="Bugs, wrong numbers or ideas" onClick={() => setSheet("report")} />
       </ListGroup>
 
       <div className="mt-6">
         <ListGroup>
           <ListRow icon="logout" title="Sign out" danger onClick={async () => { resetAnalytics(); await browserSupabase.auth.signOut(); window.location.replace("/login"); }} />
+          <ListRow icon="trash" title="Delete account" danger onClick={() => setSheet("delete")} />
         </ListGroup>
       </div>
 
       <GoalSheet open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs}
         onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
+      <ReportSheet open={sheet === "report"} onClose={() => setSheet(null)} kind="bug" />
+      <DeleteAccountSheet open={sheet === "delete"} onClose={() => setSheet(null)} />
       <BottlesSheet open={sheet === "bottle"} onClose={() => setSheet(null)} bottles={bottles} />
       <ProfileSheet open={sheet === "profile"} onClose={() => setSheet(null)} profile={profile}
         onSaved={(p) => { setProfile(p); toast("Profile saved"); }} />
@@ -223,6 +228,29 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={save}>Save</Button>
       </div>
+    </Sheet>
+  );
+}
+
+function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function del() {
+    setBusy(true); setErr("");
+    const { data, error } = await browserSupabase.functions.invoke("delete-account", { body: {} });
+    if (error || !(data as { ok?: boolean })?.ok) { setBusy(false); setErr("Couldn't delete your account. Try again in a minute."); return; }
+    resetAnalytics();
+    try { window.localStorage.clear(); } catch { /* storage disabled */ }
+    await browserSupabase.auth.signOut().catch(() => {});
+    window.location.replace("/get-started");
+  }
+  return (
+    <Sheet open={open} onClose={() => { setConfirm(""); setErr(""); onClose(); }} title="Delete account">
+      <p className="text-[15px] text-ink-2">This permanently deletes your account and everything in it: drinks, streaks, friends, groups, coach history and paired tags. It can&apos;t be undone.</p>
+      <div className="mt-4"><Field label='Type DELETE to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} autoCapitalize="characters" autoCorrect="off" placeholder="DELETE" /></div>
+      {err && <div className="mt-3"><Notice>{err}</Notice></div>}
+      <Button variant="danger" size="lg" className="mt-4 w-full" loading={busy} disabled={confirm.trim().toUpperCase() !== "DELETE"} onClick={del}>Delete my account</Button>
     </Sheet>
   );
 }

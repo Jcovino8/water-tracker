@@ -1,0 +1,72 @@
+"use client";
+
+import { useState } from "react";
+import { browserSupabase } from "@/lib/supabase-browser";
+import { Button, Field, Notice, Sheet, toast } from "@/components/ui";
+
+export type ReportKind = "user" | "message" | "coach" | "bug" | "other";
+
+const REASONS: Record<ReportKind, string[]> = {
+  user: ["Harassment or bullying", "Inappropriate name or photo", "Spam or fake account", "Something else"],
+  message: ["Harassment or bullying", "Hate or threats", "Spam", "Sexual content", "Something else"],
+  coach: ["Wrong or unsafe advice", "Logged the wrong thing", "Offensive reply", "Something else"],
+  bug: ["Something isn't working", "Tag or logging issue", "Wrong numbers", "Feature idea", "Something else"],
+  other: ["Something else"],
+};
+const TITLES: Record<ReportKind, string> = { user: "Report user", message: "Report message", coach: "Report coach reply", bug: "Report a problem", other: "Report" };
+
+export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId, context }: {
+  open: boolean; onClose: () => void; kind: ReportKind; targetUserId?: string; targetMessageId?: string; context?: Record<string, unknown>;
+}) {
+  const [reason, setReason] = useState("");
+  const [details, setDetails] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  function close() { setReason(""); setDetails(""); setError(""); onClose(); }
+
+  async function submit() {
+    if (!reason) return setError("Pick a reason.");
+    setBusy(true); setError("");
+    const { data: s } = await browserSupabase.auth.getSession();
+    const { error: err } = await browserSupabase.from("reports").insert({
+      reporter_id: s.session?.user.id, kind, reason, details: details.trim() || null,
+      target_user_id: targetUserId ?? null, target_message_id: targetMessageId ?? null,
+      context: { ...context, path: window.location.pathname, ua: navigator.userAgent.slice(0, 200) },
+    });
+    setBusy(false);
+    if (err) return setError(err.message);
+    toast(kind === "bug" ? "Thanks. We'll look into it." : "Report sent. Thanks for flagging it.");
+    close();
+  }
+
+  return (
+    <Sheet open={open} onClose={close} title={TITLES[kind]}>
+      <div className="space-y-2">
+        {REASONS[kind].map((r) => (
+          <button key={r} type="button" onClick={() => setReason(r)}
+            className={`flex h-12 w-full items-center rounded-[14px] border px-4 text-left text-[15px] font-medium transition ${reason === r ? "border-ink bg-ink text-white" : "border-line bg-surface-2"}`}>
+            {r}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4">
+        <Field label="Details (optional)" value={details} onChange={(e) => setDetails(e.target.value.slice(0, 2000))} placeholder={kind === "bug" ? "What happened?" : "Anything we should know?"} />
+      </div>
+      {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+      <Button size="lg" className="mt-4 w-full" loading={busy} onClick={submit}>Send report</Button>
+      {(kind === "user" || kind === "message") && <p className="mt-3 text-center text-[12px] text-ink-3">Reports are private. The person won&apos;t know you reported them.</p>}
+    </Sheet>
+  );
+}
+
+/** Press-and-hold (touch) or right-click (desktop) to trigger an action, e.g. opening a report sheet. */
+export function longPress(fn: () => void) {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => { if (t) clearTimeout(t); t = undefined; };
+  return {
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); fn(); },
+    onTouchStart: () => { cancel(); t = setTimeout(() => { t = undefined; fn(); }, 500); },
+    onTouchEnd: cancel, onTouchMove: cancel, onTouchCancel: cancel,
+  };
+}
