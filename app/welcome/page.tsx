@@ -48,8 +48,10 @@ export default function WelcomePage() {
 
   // Warm up the tap footage so it's ready by the drop.
   useEffect(() => {
-    const v = document.createElement("video");
-    v.preload = "auto"; v.muted = true; v.src = "/intro/tap-real.mp4"; v.load();
+    for (const src of ["/intro/ai-slump.mp4", "/intro/tap-real.mp4", "/intro/ai-gym-tap.mp4"]) {
+      const v = document.createElement("video");
+      v.preload = "auto"; v.muted = true; v.src = src; v.load();
+    }
   }, []);
 
   const stopAudio = useCallback(() => {
@@ -62,6 +64,8 @@ export default function WelcomePage() {
 
 
   async function play() {
+    // Dev only: /welcome?at=<beat> starts the cut at that beat, for reviewing a single scene.
+    const seekS = process.env.NODE_ENV !== "production" ? (Number(new URLSearchParams(location.search).get("at")) || 0) * BEAT : 0;
     track("intro_started");
     haptic(15);
     lastHaptic.current = -1;
@@ -77,11 +81,11 @@ export default function WelcomePage() {
       const gain = ctx.createGain(); gain.gain.value = sound ? 1 : 0; gain.connect(ctx.destination);
       const src = ctx.createBufferSource(); src.buffer = buffer; src.connect(gain);
       const at = ctx.currentTime + 0.08;
-      src.start(at);
+      src.start(at, seekS);
       audio.current = { ctx, src, gain };
-      clock.current = { t0: at, perf: false };
+      clock.current = { t0: at - seekS, perf: false };
     } else {
-      clock.current = { t0: performance.now() / 1000, perf: true };
+      clock.current = { t0: performance.now() / 1000 - seekS, perf: true };
     }
     setMode("playing");
     const loop = () => {

@@ -39,11 +39,11 @@ export const HAPTICS: { beat: number; pattern: number | number[] }[] = (() => {
   const out: { beat: number; pattern: number | number[] }[] = [];
   for (let b = 0; b < 12; b += 2) out.push({ beat: b, pattern: [14, 110, 8] }); // heartbeat
   for (let b = 12; b < 36; b++) out.push({ beat: b, pattern: b >= 17 && b < 23 ? 28 : 10 });
-  for (let b = 26; b < 32; b++) out.push({ beat: b + 0.5, pattern: [30, 30, 30] }); // nag buzz
+  for (let b = 31; b < 34; b++) out.push({ beat: b + 0.5, pattern: [30, 30, 30] }); // tedious logging buzz
   out.push({ beat: 40, pattern: [90, 40, 60] }); // the tap
   for (let b = 41; b < DROP_END; b++) out.push({ beat: b, pattern: b % 4 === 0 ? 22 : 10 });
   out.push({ beat: 57, pattern: [30, 50, 30, 50, 60] }); // ring closes
-  out.push({ beat: 85, pattern: [20, 40, 20] }); // you hit #1
+  out.push({ beat: 98, pattern: [20, 40, 20] }); // you hit #1
   for (let b = DROP_END; b < LOGO_BEAT; b += 0.5) out.push({ beat: b, pattern: 8 });
   out.push({ beat: LOGO_BEAT, pattern: [90, 50, 90, 50, 140] });
   return out.sort((a, b) => a.beat - b.beat);

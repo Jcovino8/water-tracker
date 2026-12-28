@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "@/lib/feedback";
 import { Burst, SourceLink } from "./fx";
-import { CoachScreen, CrewScreen, GoalScreen, PhoneScreen, TodayScreen, type BoardRow } from "./app-preview";
+import { CoachScreen, CrewScreen, GoalScreen, PhoneScreen, TodayScreen, TrendsScreen, type BoardRow } from "./app-preview";
 import { BEAT, LOGO_BEAT } from "@/lib/hype-music";
 import { FathomMark } from "@/components/fathom-logo";
 
@@ -83,26 +83,124 @@ const Center = ({ children, className = "" }: { children: ReactNode; className?:
   <div className={`relative flex h-full flex-col items-center justify-center px-6 text-center ${className}`}>{children}</div>
 );
 
+/* ---------------------------------------------------------------- Shared: real footage */
+
+/** A muted clip slaved to the audio clock: `offset` seconds into the file plays when the shot starts. */
+function Footage({ src, start, offset = 0, className = "" }: { src: string; start: number; offset?: number; className?: string }) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    let raf = 0;
+    const want = () => offset + (clockFn() - start * BEAT);
+    const sync = () => {
+      const t = want();
+      if (t >= 0 && v.duration && t < v.duration - 0.05) {
+        if (Math.abs(v.currentTime - t) > 0.12) v.currentTime = t;
+        if (v.paused) void v.play().catch(() => {});
+      } else if (!v.paused && v.duration && t >= v.duration - 0.05) v.pause(); // hold the last frame
+      raf = requestAnimationFrame(sync);
+    };
+    v.currentTime = Math.max(0, want());
+    raf = requestAnimationFrame(sync);
+    return () => { cancelAnimationFrame(raf); v.pause(); };
+  }, [start, offset]);
+  return <video ref={video} src={src} muted playsInline preload="auto" className={`absolute inset-0 h-full w-full object-cover ${className}`} />;
+}
+
+/** Full-bleed footage shot: video, a dark gradient for legibility, white type on top. */
+function FootageShot({ src, start, offset, children, cite, overlay }: { src: string; start: number; offset?: number; children: ReactNode; cite?: ReactNode; overlay?: ReactNode }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-black">
+      <Footage src={src} start={start} offset={offset} />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/40" />
+      {overlay}
+      <div className="absolute inset-x-0 bottom-[12%] z-10 px-6 text-center text-white">{children}</div>
+      {cite && <div className="absolute inset-x-0 bottom-4 z-20 text-center [&_a]:text-white/70">{cite}</div>}
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- Act 1: the problem */
 
-function Prevalence({ b }: ShotProps) {
+const SLUMP_START = 0;
+function Slump({ b }: ShotProps) {
+  const older = b >= 6;
   return (
-    <Center>
-      <Slam on={b >= 0} className={`${hype} text-[clamp(120px,44vw,280px)] text-ink`}><Echo text="1 in 3" /></Slam>
-      <Slam on={b >= 1.5} from="right" className={`${H2} text-hydro`}>adults</Slam>
-      <Slam on={b >= 2.5} from="left" className={`${H3} text-ink`}>live underhydrated.</Slam>
-      <Cite href="https://pubmed.ncbi.nlm.nih.gov/27401419/">NHANES, Ann Fam Med 2016</Cite>
+    <FootageShot src="/intro/ai-slump.mp4" start={SLUMP_START}
+      cite={older
+        ? <SourceLink href="https://pubmed.ncbi.nlm.nih.gov/32224908/">NHANES 2009–12, Nutrients 2020</SourceLink>
+        : <SourceLink href="https://pubmed.ncbi.nlm.nih.gov/27401419/">NHANES 2009–12, Ann Fam Med 2016</SourceLink>}>
+      <AnimatePresence mode="wait">
+        {!older ? (
+          <motion.div key="a" exit={{ opacity: 0, y: -30, transition: { duration: 0.18 } }}>
+            <Slam on={b >= 0.5} className={`${hype} text-[clamp(96px,34vw,220px)] drop-shadow-[0_6px_30px_rgba(0,0,0,0.5)]`}>1 in 3</Slam>
+            <Slam on={b >= 2} from="right" className={`${H3} mt-3 text-cyan-200`}>adults run low</Slam>
+            <Slam on={b >= 3} from="left" className={`${H3}`}>on water.</Slam>
+          </motion.div>
+        ) : (
+          <motion.div key="b">
+            <Slam on={b >= 6} from="up" className={`${H3} text-white/80`}>Past 50?</Slam>
+            <Slam on={b >= 7} className={`${hype} mt-1 whitespace-nowrap text-[clamp(72px,25vw,160px)] text-[#ff9aa5] drop-shadow-[0_6px_30px_rgba(0,0,0,0.5)]`}>7 in 10.</Slam>
+            <Slam on={b >= 9} from="right" className={`${H3} mt-3`}>Most never notice.</Slam>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </FootageShot>
+  );
+}
+
+/** Real coverage, quoted verbatim with outlet and date. */
+const HEADLINES: { outlet: string; date: string; title: string; href: string; tint: string }[] = [
+  { outlet: "CNN Health", date: "Jan 2, 2023", title: "Hydration can significantly impact your physical health, study finds", href: "https://www.cnn.com/2023/01/02/health/hydration-disease-aging-death-risk-study-wellness/index.html", tint: "#cc0000" },
+  { outlet: "National Institutes of Health", date: "Jan 2, 2023", title: "Good hydration linked to healthy aging", href: "https://www.nhlbi.nih.gov/news/2023/good-hydration-linked-healthy-aging", tint: "#20558a" },
+  { outlet: "Medical News Today", date: "2012", title: "Our moods affected by even mild dehydration", href: "https://www.medicalnewstoday.com/releases/241890", tint: "#0e7c6b" },
+];
+function Headlines({ b }: ShotProps) {
+  return (
+    <Center className="justify-start pt-[6vh]">
+      <Slam on={b >= 0} from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>And it&apos;s making news.</Slam>
+      <div className="relative mt-6 w-full max-w-sm">
+        {HEADLINES.map((h, i) => (
+          <motion.a key={h.href} href={h.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}
+            className="pointer-events-auto relative mb-3 block rounded-[18px] bg-white p-4 text-left shadow-[0_14px_40px_rgba(35,38,58,0.16)]"
+            initial={{ y: 120, opacity: 0, rotate: 0 }}
+            animate={b >= 0.5 + i * 1.5 ? { y: 0, opacity: 1, rotate: [-2.5, 1.5, -1][i] } : { y: 120, opacity: 0 }}
+            transition={spring}>
+            <div className="flex items-center gap-2">
+              <span className="h-3 w-3 rounded-sm" style={{ background: h.tint }} />
+              <span className="text-[12px] font-bold uppercase tracking-wide" style={{ color: h.tint }}>{h.outlet}</span>
+              <span className="ml-auto text-[11px] text-ink-3">{h.date}</span>
+            </div>
+            <p className="mt-1.5 font-serif text-[19px] font-semibold leading-snug text-[#15171c]">{h.title}</p>
+          </motion.a>
+        ))}
+      </div>
     </Center>
   );
 }
 
-const LINKED = ["Heart disease.", "Kidney disease.", "Stroke.", "Diabetes.", "Dementia."];
-function LongTerm({ b }: ShotProps) {
-  const i = Math.floor(b - 1);
+/* ---------------------------------------------------------------- Act 2: what it does to you */
+
+const LINKED = ["Heart failure.", "Stroke.", "Diabetes.", "Dementia."];
+function Effects({ b }: ShotProps) {
+  const fog = b >= 6;
+  if (fog) {
+    return (
+      <Center>
+        <Slam on from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Even ~1.5% low on water</Slam>
+        <Slam on={b >= 6.5} className={`${H1} text-[#c85660]`}>headaches,</Slam>
+        <Slam on={b >= 7.25} from="right" className={`${H1} text-ink`}>fatigue,</Slam>
+        <Slam on={b >= 8} from="left" className={`${H1} text-ink`}>fog.</Slam>
+        <Cite href="https://pubmed.ncbi.nlm.nih.gov/22190027/">Armstrong et al., J Nutr 2012</Cite>
+      </Center>
+    );
+  }
+  const i = Math.floor(b - 0.5);
   return (
     <Center>
-      <Slam on={b >= 0} from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Over time, it&apos;s linked to</Slam>
-      <div className="mt-4 h-[clamp(70px,22vw,150px)]">
+      <Slam on={b >= 0} from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Over the years, it&apos;s linked to</Slam>
+      <div className="mt-4 h-[clamp(90px,26vw,170px)]">
         <AnimatePresence mode="popLayout">
           {i >= 0 && i < LINKED.length && (
             <motion.div key={LINKED[i]} className={`${H2} ${i % 2 ? "text-[#c85660]" : "text-ink"}`}
@@ -119,75 +217,77 @@ function LongTerm({ b }: ShotProps) {
           )}
         </AnimatePresence>
       </div>
-      <Cite href="https://beta.nih.gov/news-and-media/news/good-hydration-linked-healthy-aging">NIH, eBioMedicine 2023</Cite>
+      <Cite href="https://pubmed.ncbi.nlm.nih.gov/36599719/">NIH study, eBioMedicine 2023 (15,752 adults, 25 yrs)</Cite>
     </Center>
   );
 }
 
-/** Must read in a glance: two short lines. */
-function TwoPercent({ b }: ShotProps) {
-  return (
-    <Center>
-      <Slam on={b >= 0} from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Just 2% low on water</Slam>
-      <Slam on={b >= 1} className={`${H1} text-[#c85660]`}>= tired</Slam>
-      <Slam on={b >= 2} from="right" className={`${H1} text-ink`}>&amp; foggy.</Slam>
-      <Cite href="https://pubmed.ncbi.nlm.nih.gov/22190027/">Armstrong et al., J Nutr</Cite>
-    </Center>
-  );
-}
+/* ---------------------------------------------------------------- Act 3: why it's hard */
 
-function NoWay({ b }: ShotProps) {
+const FACTORS = ["Your body", "Workouts", "Heat", "Sleep", "Coffee", "Alcohol"];
+function HowMuch({ b }: ShotProps) {
+  const myth = b >= 3.5;
   return (
     <Center>
-      <Slam on={b >= 0} from="left" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Yet there&apos;s no easy way</Slam>
-      <Slam on={b >= 1.5} from="right" className={`${H2} text-ink`}>to know how much</Slam>
-      <Slam on={b >= 3} className={`${H2} text-hydro`}>you drank today.</Slam>
-      <motion.div className={`${hype} mt-6 text-[clamp(80px,26vw,170px)] text-ink/15`} animate={b >= 3 ? { rotate: [0, -8, 8, 0] } : {}} transition={{ duration: 0.5 }}>? oz</motion.div>
+      <Slam on={b >= 0} from="left" className={`${H3} text-ink-2`}>So how much do</Slam>
+      <Slam on={b >= 0.75} className={`${H1} text-hydro`}>you need?</Slam>
+      <div className="mt-5 flex max-w-xs flex-wrap justify-center gap-2">
+        {FACTORS.map((f, k) => (
+          <motion.span key={f} className="rounded-full bg-white/70 px-3.5 py-1.5 text-[14px] font-semibold text-ink shadow-[0_6px_18px_rgba(35,38,58,0.08)]"
+            initial={{ scale: 0, opacity: 0 }} animate={b >= 1.25 + k * 0.33 ? { scale: 1, opacity: 1, rotate: [0, k % 2 ? 4 : -4, 0] } : { scale: 0, opacity: 0 }}
+            transition={spring}>{f}</motion.span>
+        ))}
+      </div>
+      <div className="relative mt-6 h-[clamp(60px,18vw,110px)]">
+        <Slam on={myth} from="down" className={`${H2} text-ink/30 line-through decoration-[#c85660] decoration-[6px]`}>8 glasses</Slam>
+      </div>
+      <Slam on={b >= 4.25} className={`${H3} text-[#c85660]`}>has no proof behind it.</Slam>
+      <Cite href="https://pubmed.ncbi.nlm.nih.gov/12376390/">Valtin, Am J Physiol 2002</Cite>
     </Center>
   );
 }
 
 const TYPE_STEPS = ["Open app", "Pick a cup", "Type 12 oz", "Save", "Repeat ×8"];
-function TypeEverything({ b }: ShotProps) {
-  const shown = Math.min(TYPE_STEPS.length, Math.max(0, Math.floor(b * 1.5) + 1));
-  const quit = b >= 4;
+/** Manual logging is tedious; smart bottles are heavy and need charging. */
+function Tedious({ b }: ShotProps) {
+  const bottle = b >= 2.5;
+  const shown = Math.min(TYPE_STEPS.length, Math.max(0, Math.floor(b * 2.2) + 1));
+  const charge = Math.max(0, 1 - Math.max(0, b - 3) / 1.6); // battery drains, then dies
   return (
     <Center>
-      <Slam on={b >= 0} from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Tracking apps make you</Slam>
-      <div className="mt-4 flex w-full max-w-xs flex-col gap-2">
-        {TYPE_STEPS.map((t, i) => (
-          <motion.div key={t} className="flex items-center gap-3 rounded-[16px] bg-white/65 px-4 py-2.5 text-left text-[16px] font-semibold text-ink shadow-[0_6px_20px_rgba(35,38,58,0.06)] backdrop-blur"
-            initial={{ x: i % 2 ? 120 : -120, opacity: 0 }} animate={quit ? { y: 40, opacity: 0.25, filter: "blur(2px)" } : i < shown ? { x: 0, opacity: 1 } : { x: i % 2 ? 120 : -120, opacity: 0 }} transition={spring}>
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-ink/10 text-[12px]">{i + 1}</span>{t}
+      <AnimatePresence mode="wait">
+        {!bottle ? (
+          <motion.div key="type" className="flex w-full flex-col items-center" exit={{ x: -300, opacity: 0, transition: { duration: 0.18 } }}>
+            <Slam on from="up" className={`${H3} text-ink-2`}>Log it by hand?</Slam>
+            <div className="mt-4 flex w-full max-w-xs flex-col gap-2">
+              {TYPE_STEPS.map((t, i) => (
+                <motion.div key={t} className="flex items-center gap-3 rounded-[16px] bg-white/65 px-4 py-2.5 text-left text-[16px] font-semibold text-ink shadow-[0_6px_20px_rgba(35,38,58,0.06)] backdrop-blur"
+                  initial={{ x: i % 2 ? 120 : -120, opacity: 0 }} animate={i < shown ? { x: 0, opacity: 1 } : { x: i % 2 ? 120 : -120, opacity: 0 }} transition={spring}>
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-ink/10 text-[12px]">{i + 1}</span>{t}
+                </motion.div>
+              ))}
+            </div>
+            <Slam on={b >= 1.75} className={`${H2} mt-4 text-[#c85660]`}>Every. Sip.</Slam>
           </motion.div>
-        ))}
-      </div>
-      <Slam on={quit} className={`${H2} absolute bottom-[14vh] text-[#c85660]`}>Every. Single. Sip.</Slam>
-    </Center>
-  );
-}
-
-const NAGS = ["💧 Drink water!", "Reminder: hydrate", "Did you drink yet?", "Time for water 💦", "You missed a log", "DRINK WATER"];
-function Nags({ b }: ShotProps) {
-  const ignored = b >= 4.5;
-  return (
-    <Center className="justify-start pt-[10vh]">
-      <div className="relative h-[52vh] w-full max-w-xs">
-        {NAGS.map((n, i) => (
-          <motion.div key={n} className="absolute inset-x-0 rounded-[20px] bg-white/60 px-4 py-3 text-left backdrop-blur-xl"
-            style={{ top: `${i * 17}%`, zIndex: i }}
-            initial={{ y: -300, opacity: 0, rotate: 0 }}
-            animate={ignored
-              ? { x: i % 2 ? 500 : -500, y: 200, rotate: i % 2 ? 40 : -40, opacity: 0 }
-              : b >= i * 0.7 ? { y: 0, opacity: 1, rotate: (i % 2 ? 1 : -1) * (2 + i) } : { y: -300, opacity: 0 }}
-            transition={ignored ? { duration: 0.45, delay: i * 0.03, ease: [0.5, 0, 0.9, 0.5] } : spring}>
-            <div className="flex items-center gap-2"><span className="h-5 w-5 rounded-md bg-hydro/40" /><span className="text-[12px] font-semibold text-ink-2">WATER APP · now</span></div>
-            <p className="mt-1 text-[15px] font-semibold text-ink">{n}</p>
+        ) : (
+          <motion.div key="bottle" className="flex flex-col items-center" initial={{ x: 300, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={spring}>
+            <Slam on from="up" className={`${H3} text-ink-2`}>Smart bottles?</Slam>
+            {/* bulky bottle with a draining battery */}
+            <div className="relative mt-4 h-[26vh] w-[17vh] rounded-[3vh] border-[1.2vh] border-ink/70 bg-white/40">
+              <div className="absolute -top-[3.2vh] left-1/2 h-[3vh] w-[8vh] -translate-x-1/2 rounded-t-[1vh] bg-ink/70" />
+              <div className="absolute inset-x-[2vh] bottom-[2vh] top-[40%] rounded-[1.4vh] border-[0.6vh] border-ink/60 p-[0.6vh]">
+                <motion.div className="absolute inset-x-[0.6vh] bottom-[0.6vh] rounded-[0.8vh]" animate={{ height: `calc(${charge * 100}% - 1.2vh)`, backgroundColor: charge > 0.35 ? "#22c55e" : "#ef4444" }} transition={{ duration: 0.2 }} />
+              </div>
+              {charge <= 0 && <motion.span className={`${hype} absolute inset-0 grid place-items-center text-[6vh] text-[#ef4444]`} initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring}>!</motion.span>}
+            </div>
+            <div className="mt-4 flex gap-2">
+              {["Heavy.", "Bulky.", "Needs charging."].map((t, k) => (
+                <Slam key={t} on={b >= 3 + k * 0.5} from={k % 2 ? "right" : "left"} className={`${hype} text-[clamp(24px,7vw,44px)] ${k === 2 ? "text-[#c85660]" : "text-ink"}`}>{t}</Slam>
+              ))}
+            </div>
           </motion.div>
-        ))}
-      </div>
-      <Slam on={b >= 1.5 && !ignored} from="down" className={`${H2} absolute bottom-[14vh] text-ink`}>Or they nag.</Slam>
-      <Slam on={ignored} className={`${H2} absolute bottom-[14vh] text-ink`}>You ignore them.</Slam>
+        )}
+      </AnimatePresence>
     </Center>
   );
 }
@@ -274,15 +374,15 @@ function Tap({ b }: ShotProps) {
 }
 
 const STEPS: { n: string; title: string; body: string }[] = [
-  { n: "1", title: "Stick a tag", body: "A Fathom tag goes on your bottle. Set its size once." },
-  { n: "2", title: "Tap after a refill", body: "Hold your phone to the tag. No app to open, works locked." },
-  { n: "3", title: "Done", body: "The exact amount is logged and your day updates." },
+  { n: "1", title: "Stick a tag", body: "A thin Fathom tag goes on the bottle you already own." },
+  { n: "2", title: "Tap your phone", body: "No battery, no charging. Your phone powers the tag." },
+  { n: "3", title: "Logged", body: "The right amount lands in your day instantly." },
 ];
 function Setup({ b }: ShotProps) {
   const shown = Math.min(3, Math.floor(b / 2) + 1);
   return (
     <div className="flex h-full flex-col justify-center px-6">
-      <Slam on={b >= 0} from="up" className={`${H3} text-hydro`}>How it works</Slam>
+      <Slam on={b >= 0} from="up" className={`${H3} text-hydro`}>Zero charging. Ever.</Slam>
       <div className="mt-6 space-y-4">
         {STEPS.map((st, i) => (
           <Slam key={st.n} on={i < shown} from={i % 2 ? "right" : "left"} className="flex items-center gap-4 rounded-[24px] bg-white/60 p-4 shadow-[0_8px_30px_rgba(35,38,58,0.08)] backdrop-blur">
@@ -361,7 +461,7 @@ function Coach({ b }: ShotProps) {
   );
 }
 function Crew({ b }: ShotProps) {
-  const climbed = b >= 4;
+  const climbed = b >= 3;
   const rows: BoardRow[] = [
     { id: "s", name: "Sam Carter", username: "samc", oz: 96, pct: 96 },
     { id: "p", name: "Priya Shah", username: "priya", oz: 88, pct: 88 },
@@ -372,6 +472,39 @@ function Crew({ b }: ShotProps) {
     <ScreenShot b={b} title={["Then beat", "your friends."]} accent="text-warn" how="Find friends by name, race them daily and nudge anyone who falls behind.">
       <PhoneScreen activeTab="Crew"><CrewScreen rows={rows} /></PhoneScreen>
       {climbed && <Burst key="top" count={50} spread={240} seed={9} colors={["#fcd34d", "#ffffff", "#67e8f9"]} />}
+    </ScreenShot>
+  );
+}
+
+/** Real use case: after a gym set. Footage plus the notification you'd get from the tap. */
+const GYM_START = 61;
+function GymTap({ b }: ShotProps) {
+  const pinged = b >= 2.5;
+  return (
+    <FootageShot src="/intro/ai-gym-tap.mp4" start={GYM_START} overlay={<>
+      <motion.div className="absolute inset-x-[4%] top-[calc(max(env(safe-area-inset-top),12px)+60px)] z-20 rounded-[22px] bg-[rgba(245,245,247,0.78)] p-3.5 text-left text-black shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-2xl"
+        initial={{ y: "-160%", opacity: 0 }} animate={pinged ? { y: 0, opacity: 1 } : { y: "-160%", opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 32 }}>
+        <div className="flex items-start gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static app icon */}
+          <img src="/icons/icon-192.png" alt="" className="h-10 w-10 rounded-[10px]" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between"><span className="text-[14px] font-semibold">Fathom</span><span className="text-[12px] text-black/50">now</span></div>
+            <p className="text-[14px] font-semibold leading-snug">Tag read · +24 oz</p>
+            <p className="text-[13px] leading-snug text-black/70">Workout synced. Goal raised 18 oz for today.</p>
+          </div>
+        </div>
+      </motion.div>
+    </>}>
+      <Slam on={b >= 0} from="left" className={`${H3} text-cyan-200`}>After the gym.</Slam>
+      <Slam on={b >= 1} from="right" className={`${H2} drop-shadow-[0_6px_30px_rgba(0,0,0,0.5)]`}>Drink. Tap. Go.</Slam>
+    </FootageShot>
+  );
+}
+
+function Trends({ b }: ShotProps) {
+  return (
+    <ScreenShot b={b} title={["See your", "patterns."]} accent="text-hydro" how="Streaks, weekly totals and the days you usually slip, all from your taps.">
+      <PhoneScreen activeTab="Trends"><TrendsScreen step={b >= 3.5 ? 2 : b >= 2 ? 1 : 0} /></PhoneScreen>
     </ScreenShot>
   );
 }
@@ -447,22 +580,24 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
   );
 }
 
-/** The whole cut. `start` is in beats (0.5 s each); see lib/hype-music.ts for the matching track. */
+/** The whole cut. `start` is in beats (~0.51 s each); see lib/hype-music.ts for the matching track.
+ *  Problem (0–17) → what it does (17–26) → why it's hard (26–39.5) → the tap (40) → Fathom (45–112). */
 const SHOTS_TAP_START = 39.5;
 export const SHOTS: Shot[] = [
-  { id: "prevalence", start: 0, from: "zoom", bg: "#e7e1f5", Component: Prevalence },
-  { id: "longterm", start: 6, from: "up", bg: "#f6e1e4", Component: LongTerm },
-  { id: "twopct", start: 14, from: "right", bg: "#fbe8dc", Component: TwoPercent },
-  { id: "noway", start: 18, from: "left", bg: "#e5e1f4", Component: NoWay },
-  { id: "typing", start: 24, from: "down", bg: "#f4dde6", Component: TypeEverything },
-  { id: "nags", start: 30, from: "right", bg: "#e5e1f4", Component: Nags },
+  { id: "slump", start: SLUMP_START, from: "zoom", bg: "#000000", Component: Slump },
+  { id: "headlines", start: 12, from: "up", bg: "#ece8f4", Component: Headlines },
+  { id: "effects", start: 17, from: "right", bg: "#f6e1e4", Component: Effects },
+  { id: "howmuch", start: 26, from: "left", bg: "#e5e1f4", Component: HowMuch },
+  { id: "tedious", start: 31, from: "down", bg: "#f4dde6", Component: Tedious },
   { id: "break", start: 36, from: "zoom", bg: "#dde9f3", Component: Break },
   { id: "tap", start: SHOTS_TAP_START, from: "zoom", bg: "#000000", Component: Tap },
   { id: "setup", start: 45, from: "right", bg: "#d9ebf3", Component: Setup },
   { id: "progress", start: 53, from: "up", bg: "#dcefea", Component: Progress },
-  { id: "goal", start: 61, from: "right", bg: "#dff0e4", Component: SmartGoal },
-  { id: "coach", start: 72, from: "left", bg: "#e8e2f6", Component: Coach },
-  { id: "crew", start: 86, from: "right", bg: "#fbecd6", Component: Crew },
+  { id: "gym", start: GYM_START, from: "zoom", bg: "#000000", Component: GymTap },
+  { id: "goal", start: 67, from: "right", bg: "#dff0e4", Component: SmartGoal },
+  { id: "trends", start: 75, from: "left", bg: "#dbeaf5", Component: Trends },
+  { id: "coach", start: 81, from: "right", bg: "#e8e2f6", Component: Coach },
+  { id: "crew", start: 95, from: "left", bg: "#fbecd6", Component: Crew },
   { id: "benefits", start: 102, from: "down", bg: "#dbefe5", Component: Benefits },
 ];
 export const FINALE_BEAT = LOGO_BEAT;

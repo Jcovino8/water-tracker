@@ -400,3 +400,40 @@ export function LevelScreen({ step }: { step: number }) {
     </div>
   );
 }
+
+/* ---------------------------------------------------------------- Trends (mirrors app/(app)/trends) */
+
+const TREND_WEEK = [
+  { d: "M", oz: 104 }, { d: "T", oz: 92 }, { d: "W", oz: 110 }, { d: "T", oz: 101 }, { d: "F", oz: 76 }, { d: "S", oz: 118 }, { d: "S", oz: 100 },
+];
+/** step 0: chart grows, 1: stats land, 2: insight card. */
+export function TrendsScreen({ step }: { step: number }) {
+  const stats: { label: string; value: string; moji: MojiName }[] = [
+    { label: "Streak", value: "12 days", moji: "flame" },
+    { label: "7-day avg", value: "100 oz", moji: "drop" },
+    { label: "Goal hit", value: "6 of 7", moji: "target" },
+    { label: "Best day", value: "118 oz", moji: "trophy" },
+  ];
+  return (
+    <div className="px-5 pb-4">
+      <PageHeader title="Trends" subtitle="Hydration history" />
+      <div className="mt-3"><WeekCard week={TREND_WEEK} goal={100} /></div>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        {stats.map((s, i) => (
+          <motion.div key={s.label} initial={{ opacity: 0, y: 16 }} animate={step >= 1 ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }} transition={{ delay: i * 0.08, type: "spring", stiffness: 300, damping: 24 }}>
+            <Card className="flex items-center gap-3 p-4">
+              <Moji name={s.moji} size={28} />
+              <div><Label>{s.label}</Label><p className="num text-[20px] font-bold leading-tight">{s.value}</p></div>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+      <motion.div className="mt-3" initial={{ opacity: 0, y: 16 }} animate={step >= 2 ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }} transition={{ type: "spring", stiffness: 300, damping: 24 }}>
+        <Card className="flex items-start gap-3 p-4">
+          <Moji name="hourglass" size={28} />
+          <p className="text-[14px] leading-snug"><span className="font-semibold">Fridays are your low day.</span> You average 24 oz less than the rest of the week.</p>
+        </Card>
+      </motion.div>
+    </div>
+  );
+}
