@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
+import { applySignupProfile } from "@/lib/onboarding";
 import { syncTimezone } from "@/lib/tally";
 import { fetchMyGroups } from "@/lib/groups";
 import { registerServiceWorker } from "@/components/install-prompt";
@@ -57,6 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       identify(data.session.user.id);
       syncTimezone();
       resyncPush().catch(() => {});
+      applySignupProfile(data.session.user.created_at).catch(() => {});
       flushPendingAvatar(data.session.user.email ?? "").then((done) => { if (done) window.dispatchEvent(new Event("tally:avatar")); });
     });
     const { data: sub } = browserSupabase.auth.onAuthStateChange((event) => {

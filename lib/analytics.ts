@@ -4,7 +4,7 @@ import posthog from "posthog-js";
 // We send the Supabase user id only: no email, name or health values beyond ounces and drink type.
 
 export type AnalyticsEvent =
-  | "intro_started" | "intro_skipped" | "intro_completed"
+  | "intro_started" | "intro_skipped" | "intro_completed" | "onboarding_started" | "onboarding_completed"
   | "signed_up" | "logged_in"
   | "tag_paired"
   | "water_logged" | "entry_amount_edited" | "goal_hit"

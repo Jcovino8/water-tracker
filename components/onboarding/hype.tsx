@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "@/lib/feedback";
 import { Burst, SourceLink } from "./fx";
 import { CoachScreen, CrewScreen, GoalScreen, PhoneScreen, TodayScreen, TrendsScreen, type BoardRow } from "./app-preview";
-import { BEAT, LOGO_BEAT } from "@/lib/hype-music";
+import { BEAT, DROP, LOGO_BEAT } from "@/lib/hype-music";
 import { FathomMark } from "@/components/fathom-logo";
 
 export type Dir = "left" | "right" | "up" | "down" | "zoom";
@@ -125,7 +125,7 @@ function FootageShot({ src, start, offset, children, cite, overlay }: { src: str
 
 const SLUMP_START = 0;
 function Slump({ b }: ShotProps) {
-  const older = b >= 6;
+  const older = b >= 8;
   return (
     <FootageShot src="/intro/ai-slump.mp4" start={SLUMP_START}
       cite={older
@@ -140,9 +140,9 @@ function Slump({ b }: ShotProps) {
           </motion.div>
         ) : (
           <motion.div key="b">
-            <Slam on={b >= 6} from="up" className={`${H3} text-white/80`}>Past 50?</Slam>
-            <Slam on={b >= 7} className={`${hype} mt-1 whitespace-nowrap text-[clamp(72px,25vw,160px)] text-[#ff9aa5] drop-shadow-[0_6px_30px_rgba(0,0,0,0.5)]`}>7 in 10.</Slam>
-            <Slam on={b >= 9} from="right" className={`${H3} mt-3`}>Most never notice.</Slam>
+            <Slam on={b >= 8} from="up" className={`${H3} text-white/80`}>Past 50?</Slam>
+            <Slam on={b >= 9} className={`${hype} mt-1 whitespace-nowrap text-[clamp(72px,25vw,160px)] text-[#ff9aa5] drop-shadow-[0_6px_30px_rgba(0,0,0,0.5)]`}>7 in 10.</Slam>
+            <Slam on={b >= 11} from="right" className={`${H3} mt-3`}>Most never notice.</Slam>
           </motion.div>
         )}
       </AnimatePresence>
@@ -165,7 +165,7 @@ function Headlines({ b }: ShotProps) {
           <motion.a key={h.href} href={h.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}
             className="pointer-events-auto relative mb-3 block rounded-[18px] bg-white p-4 text-left shadow-[0_14px_40px_rgba(35,38,58,0.16)]"
             initial={{ y: 120, opacity: 0, rotate: 0 }}
-            animate={b >= 0.5 + i * 1.5 ? { y: 0, opacity: 1, rotate: [-2.5, 1.5, -1][i] } : { y: 120, opacity: 0 }}
+            animate={b >= 0.5 + i * 2 ? { y: 0, opacity: 1, rotate: [-2.5, 1.5, -1][i] } : { y: 120, opacity: 0 }}
             transition={spring}>
             <div className="flex items-center gap-2">
               <span className="h-3 w-3 rounded-sm" style={{ background: h.tint }} />
@@ -184,19 +184,19 @@ function Headlines({ b }: ShotProps) {
 
 const LINKED = ["Heart failure.", "Stroke.", "Diabetes.", "Dementia."];
 function Effects({ b }: ShotProps) {
-  const fog = b >= 6;
+  const fog = b >= 9;
   if (fog) {
     return (
       <Center>
         <Slam on from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Even ~1.5% low on water</Slam>
-        <Slam on={b >= 6.5} className={`${H1} text-[#c85660]`}>headaches,</Slam>
-        <Slam on={b >= 7.25} from="right" className={`${H1} text-ink`}>fatigue,</Slam>
-        <Slam on={b >= 8} from="left" className={`${H1} text-ink`}>fog.</Slam>
+        <Slam on={b >= 9.75} className={`${H1} text-[#c85660]`}>headaches,</Slam>
+        <Slam on={b >= 10.75} from="right" className={`${H1} text-ink`}>fatigue,</Slam>
+        <Slam on={b >= 11.75} from="left" className={`${H1} text-ink`}>fog.</Slam>
         <Cite href="https://pubmed.ncbi.nlm.nih.gov/22190027/">Armstrong et al., J Nutr 2012</Cite>
       </Center>
     );
   }
-  const i = Math.floor(b - 0.5);
+  const i = Math.floor((b - 1) / 1.5);
   return (
     <Center>
       <Slam on={b >= 0} from="up" className={`${hype} text-[clamp(26px,7.5vw,50px)] text-ink-2`}>Over the years, it&apos;s linked to</Slam>
@@ -226,22 +226,22 @@ function Effects({ b }: ShotProps) {
 
 const FACTORS = ["Your body", "Workouts", "Heat", "Sleep", "Coffee", "Alcohol"];
 function HowMuch({ b }: ShotProps) {
-  const myth = b >= 3.5;
+  const myth = b >= 4.5;
   return (
     <Center>
       <Slam on={b >= 0} from="left" className={`${H3} text-ink-2`}>So how much do</Slam>
-      <Slam on={b >= 0.75} className={`${H1} text-hydro`}>you need?</Slam>
+      <Slam on={b >= 1} className={`${H1} text-hydro`}>you need?</Slam>
       <div className="mt-5 flex max-w-xs flex-wrap justify-center gap-2">
         {FACTORS.map((f, k) => (
           <motion.span key={f} className="rounded-full bg-white/70 px-3.5 py-1.5 text-[14px] font-semibold text-ink shadow-[0_6px_18px_rgba(35,38,58,0.08)]"
-            initial={{ scale: 0, opacity: 0 }} animate={b >= 1.25 + k * 0.33 ? { scale: 1, opacity: 1, rotate: [0, k % 2 ? 4 : -4, 0] } : { scale: 0, opacity: 0 }}
+            initial={{ scale: 0, opacity: 0 }} animate={b >= 1.75 + k * 0.4 ? { scale: 1, opacity: 1, rotate: [0, k % 2 ? 4 : -4, 0] } : { scale: 0, opacity: 0 }}
             transition={spring}>{f}</motion.span>
         ))}
       </div>
       <div className="relative mt-6 h-[clamp(60px,18vw,110px)]">
         <Slam on={myth} from="down" className={`${H2} text-ink/30 line-through decoration-[#c85660] decoration-[6px]`}>8 glasses</Slam>
       </div>
-      <Slam on={b >= 4.25} className={`${H3} text-[#c85660]`}>has no proof behind it.</Slam>
+      <Slam on={b >= 5.5} className={`${H3} text-[#c85660]`}>has no proof behind it.</Slam>
       <Cite href="https://pubmed.ncbi.nlm.nih.gov/12376390/">Valtin, Am J Physiol 2002</Cite>
     </Center>
   );
@@ -250,9 +250,9 @@ function HowMuch({ b }: ShotProps) {
 const TYPE_STEPS = ["Open app", "Pick a cup", "Type 12 oz", "Save", "Repeat ×8"];
 /** Manual logging is tedious; smart bottles are heavy and need charging. */
 function Tedious({ b }: ShotProps) {
-  const bottle = b >= 2.5;
-  const shown = Math.min(TYPE_STEPS.length, Math.max(0, Math.floor(b * 2.2) + 1));
-  const charge = Math.max(0, 1 - Math.max(0, b - 3) / 1.6); // battery drains, then dies
+  const bottle = b >= 4;
+  const shown = Math.min(TYPE_STEPS.length, Math.max(0, Math.floor(b * 1.6) + 1));
+  const charge = Math.max(0, 1 - Math.max(0, b - 5) / 2); // battery drains, then dies
   return (
     <Center>
       <AnimatePresence mode="wait">
@@ -267,7 +267,7 @@ function Tedious({ b }: ShotProps) {
                 </motion.div>
               ))}
             </div>
-            <Slam on={b >= 1.75} className={`${H2} mt-4 text-[#c85660]`}>Every. Sip.</Slam>
+            <Slam on={b >= 2.75} className={`${H2} mt-4 text-[#c85660]`}>Every. Sip.</Slam>
           </motion.div>
         ) : (
           <motion.div key="bottle" className="flex flex-col items-center" initial={{ x: 300, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={spring}>
@@ -282,7 +282,7 @@ function Tedious({ b }: ShotProps) {
             </div>
             <div className="mt-4 flex gap-2">
               {["Heavy.", "Bulky.", "Needs charging."].map((t, k) => (
-                <Slam key={t} on={b >= 3 + k * 0.5} from={k % 2 ? "right" : "left"} className={`${hype} text-[clamp(24px,7vw,44px)] ${k === 2 ? "text-[#c85660]" : "text-ink"}`}>{t}</Slam>
+                <Slam key={t} on={b >= 4.75 + k * 0.75} from={k % 2 ? "right" : "left"} className={`${hype} text-[clamp(24px,7vw,44px)] ${k === 2 ? "text-[#c85660]" : "text-ink"}`}>{t}</Slam>
               ))}
             </div>
           </motion.div>
@@ -312,7 +312,7 @@ function Break({ b }: ShotProps) {
 const BOTTLE = 25, GOAL = 100;
 /** Seconds into /intro/tap-real.mp4 where the phone touches the tag; that frame lands on the drop. */
 const CONTACT_S = 1.3;
-const TAP_BEAT = 40;
+const TAP_BEAT = DROP;
 
 // Real footage: a phone tapping the tag on a bottle in a kitchen. The video is slaved to the audio
 // clock so contact lands exactly on the drop; the lock-screen notification is overlaid on the hit.
@@ -453,10 +453,10 @@ function Coach({ b }: ShotProps) {
     { role: "user" as const, content: "When do I usually fall behind?" },
     { role: "assistant" as const, content: "Afternoons. You average 18 oz between noon and 4 PM, half your morning pace. A bottle at 1 PM keeps you on track." },
   ];
-  const shown = b >= 3.5 ? 2 : b >= 1 ? 1 : 0;
+  const shown = b >= 2.5 ? 2 : b >= 0.5 ? 1 : 0;
   return (
     <ScreenShot b={b} title={["A coach that", "knows you."]} accent="text-[#7c6cc4]" how="Ask anything. It learns your patterns and tells you when you usually slip.">
-      <PhoneScreen activeTab="Profile"><CoachScreen lines={lines.slice(0, shown)} thinking={b >= 1.5 && b < 3.5} /></PhoneScreen>
+      <PhoneScreen activeTab="Profile"><CoachScreen lines={lines.slice(0, shown)} thinking={b >= 1 && b < 2.5} /></PhoneScreen>
     </ScreenShot>
   );
 }
@@ -477,7 +477,7 @@ function Crew({ b }: ShotProps) {
 }
 
 /** Real use case: after a gym set. Footage plus the notification you'd get from the tap. */
-const GYM_START = 61;
+const GYM_START = 78;
 function GymTap({ b }: ShotProps) {
   const pinged = b >= 2.5;
   return (
@@ -564,7 +564,7 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
         className={`${hype} mt-6 text-[clamp(84px,30vw,200px)] normal-case text-ink`}>fathom</motion.h1>
       <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5 }} className={`${H3} mt-2 text-hydro`}>Sip. Tap. Track.</motion.p>
       <motion.div className="mt-10 w-full max-w-sm" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, type: "spring" }}>
-        <Link href="/login?mode=signup" onClick={onFinish}
+        <Link href="/get-started" onClick={onFinish}
           className="group relative block overflow-hidden rounded-2xl bg-ink py-5 text-xl font-extrabold text-white shadow-[0_20px_60px_rgba(35,38,58,0.25)] transition active:scale-[0.97]">
           <motion.span className="absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent"
             animate={{ x: ["-120%", "420%"] }} transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 0.8, ease: "easeInOut" }} />
@@ -581,23 +581,23 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
 }
 
 /** The whole cut. `start` is in beats (~0.51 s each); see lib/hype-music.ts for the matching track.
- *  Problem (0–17) → what it does (17–26) → why it's hard (26–39.5) → the tap (40) → Fathom (45–112). */
-const SHOTS_TAP_START = 39.5;
+ *  Problem (0–24) → what it does (24–37) → why it's hard (37–56.5) → the tap (57) → Fathom (62–123). */
+const SHOTS_TAP_START = DROP - 0.5;
 export const SHOTS: Shot[] = [
   { id: "slump", start: SLUMP_START, from: "zoom", bg: "#000000", Component: Slump },
-  { id: "headlines", start: 12, from: "up", bg: "#ece8f4", Component: Headlines },
-  { id: "effects", start: 17, from: "right", bg: "#f6e1e4", Component: Effects },
-  { id: "howmuch", start: 26, from: "left", bg: "#e5e1f4", Component: HowMuch },
-  { id: "tedious", start: 31, from: "down", bg: "#f4dde6", Component: Tedious },
-  { id: "break", start: 36, from: "zoom", bg: "#dde9f3", Component: Break },
+  { id: "headlines", start: 16, from: "up", bg: "#ece8f4", Component: Headlines },
+  { id: "effects", start: 24, from: "right", bg: "#f6e1e4", Component: Effects },
+  { id: "howmuch", start: 37, from: "left", bg: "#e5e1f4", Component: HowMuch },
+  { id: "tedious", start: 45, from: "down", bg: "#f4dde6", Component: Tedious },
+  { id: "break", start: 53, from: "zoom", bg: "#dde9f3", Component: Break },
   { id: "tap", start: SHOTS_TAP_START, from: "zoom", bg: "#000000", Component: Tap },
-  { id: "setup", start: 45, from: "right", bg: "#d9ebf3", Component: Setup },
-  { id: "progress", start: 53, from: "up", bg: "#dcefea", Component: Progress },
+  { id: "setup", start: 62, from: "right", bg: "#d9ebf3", Component: Setup },
+  { id: "progress", start: 70, from: "up", bg: "#dcefea", Component: Progress },
   { id: "gym", start: GYM_START, from: "zoom", bg: "#000000", Component: GymTap },
-  { id: "goal", start: 67, from: "right", bg: "#dff0e4", Component: SmartGoal },
-  { id: "trends", start: 75, from: "left", bg: "#dbeaf5", Component: Trends },
-  { id: "coach", start: 81, from: "right", bg: "#e8e2f6", Component: Coach },
-  { id: "crew", start: 95, from: "left", bg: "#fbecd6", Component: Crew },
-  { id: "benefits", start: 102, from: "down", bg: "#dbefe5", Component: Benefits },
+  { id: "goal", start: 84, from: "right", bg: "#dff0e4", Component: SmartGoal },
+  { id: "trends", start: 92, from: "left", bg: "#dbeaf5", Component: Trends },
+  { id: "coach", start: 98, from: "right", bg: "#e8e2f6", Component: Coach },
+  { id: "crew", start: 107, from: "left", bg: "#fbecd6", Component: Crew },
+  { id: "benefits", start: 113, from: "down", bg: "#dbefe5", Component: Benefits },
 ];
 export const FINALE_BEAT = LOGO_BEAT;

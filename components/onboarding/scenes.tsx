@@ -811,7 +811,7 @@ export function Finale({ onFinish }: SceneProps) {
         transition={{ delay: 1.4, type: "spring" }}
       >
         <Link
-          href="/login?mode=signup"
+          href="/get-started"
           onClick={(event) => {
             event.stopPropagation();
             onFinish();

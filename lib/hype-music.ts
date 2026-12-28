@@ -4,27 +4,31 @@
 // once with an OfflineAudioContext into a single buffer. The video's clock IS the audio clock, so every
 // cut and slam lands exactly on the beat, and pausing audio pauses the video.
 //
-// Structure (beats at ~117 BPM):
-//   0–12   intro: heartbeat + dark pad                (the problem, quiet and tense)
-//   12–36  build: four-on-the-floor, bass, claps     (stats, symptoms, nagging apps)
-//   36–40  breakdown: riser + snare roll, half-beat of silence
-//   40     IMPACT: the tap (real footage)
-//   40–108 drop: full beat, stabs, arps                (how it works, every feature, benefits)
-//   108–112 fill into silence
-//   112    IMPACT: logo (~57 s)
-//   112–128 outro pad
+// Structure (beats at ~117 BPM, ~0.51 s each):
+//   0–16    intro: heartbeat + dark pad            (the problem, on real footage)
+//   16–53   build: four-on-the-floor, bass, claps  (headlines, effects, why tracking is hard)
+//   53–57   breakdown: riser + snare roll, half-beat of silence
+//   57      IMPACT: the tap (real footage)
+//   57–119  drop: full beat, stabs, arps           (how it works, every feature, benefits)
+//   119–123 fill into silence
+//   123     IMPACT: logo (~63 s)
+//   123–139 outro pad
 
 export const BPM = (60 * 88) / 45; // ~117.3 BPM (tempo unchanged from the original cut)
 export const BEAT = 60 / BPM;
-export const DROP_END = 108;
-export const LOGO_BEAT = 112;
+// Section boundaries (beats). The opening is long enough to read; the drop is tighter.
+export const INTRO_END = 16;  // heartbeat intro: the problem
+export const BREAK_AT = 53;   // breakdown starts (riser + snare roll)
+export const DROP = 57;       // IMPACT: the tap
+export const DROP_END = 119;
+export const LOGO_BEAT = 123; // ~63 s, ~65 s with the outro
 export const TOTAL_BEATS = LOGO_BEAT + 16;
 const SR = 44100;
 const LENGTH_S = TOTAL_BEATS * BEAT + 3;
 
 /** Beats where a new shot starts (used for whooshes). Mirrors the shot list in components/onboarding/hype.tsx. */
-export const CUTS = [6, 12, 17, 26, 36, 45, 53, 61, 67, 75, 81, 87, 95, 102];
-const IMPACTS = [40, LOGO_BEAT];
+export const CUTS = [8, 16, 24, 37, 45, 53, 62, 70, 78, 84, 92, 98, 107, 113];
+const IMPACTS = [DROP, LOGO_BEAT];
 
 const CHORDS: { bass: number; tones: number[] }[] = [
   { bass: 55, tones: [220, 261.63, 329.63] }, // Am
@@ -37,13 +41,13 @@ const chordAt = (beat: number) => CHORDS[Math.floor(beat / 4) % 4];
 /** Haptic hits, by beat. ms number or vibrate pattern. */
 export const HAPTICS: { beat: number; pattern: number | number[] }[] = (() => {
   const out: { beat: number; pattern: number | number[] }[] = [];
-  for (let b = 0; b < 12; b += 2) out.push({ beat: b, pattern: [14, 110, 8] }); // heartbeat
-  for (let b = 12; b < 36; b++) out.push({ beat: b, pattern: b >= 17 && b < 23 ? 28 : 10 });
-  for (let b = 31; b < 34; b++) out.push({ beat: b + 0.5, pattern: [30, 30, 30] }); // tedious logging buzz
-  out.push({ beat: 40, pattern: [90, 40, 60] }); // the tap
-  for (let b = 41; b < DROP_END; b++) out.push({ beat: b, pattern: b % 4 === 0 ? 22 : 10 });
-  out.push({ beat: 57, pattern: [30, 50, 30, 50, 60] }); // ring closes
-  out.push({ beat: 98, pattern: [20, 40, 20] }); // you hit #1
+  for (let b = 0; b < INTRO_END; b += 2) out.push({ beat: b, pattern: [14, 110, 8] }); // heartbeat
+  for (let b = INTRO_END; b < BREAK_AT; b++) out.push({ beat: b, pattern: b >= 24 && b < 32 ? 28 : 10 });
+  for (let b = 46; b < 50; b++) out.push({ beat: b + 0.5, pattern: [30, 30, 30] }); // tedious logging buzz
+  out.push({ beat: DROP, pattern: [90, 40, 60] }); // the tap
+  for (let b = DROP + 1; b < DROP_END; b++) out.push({ beat: b, pattern: b % 4 === 0 ? 22 : 10 });
+  out.push({ beat: 74, pattern: [30, 50, 30, 50, 60] }); // ring closes
+  out.push({ beat: 110, pattern: [20, 40, 20] }); // you hit #1
   for (let b = DROP_END; b < LOGO_BEAT; b += 0.5) out.push({ beat: b, pattern: 8 });
   out.push({ beat: LOGO_BEAT, pattern: [90, 50, 90, 50, 140] });
   return out.sort((a, b) => a.beat - b.beat);
@@ -184,31 +188,30 @@ export function renderTrack(): Promise<AudioBuffer | null> {
     const duckAt = (b: number) => { const t = T(b); duck.gain.setValueAtTime(0.3, t); duck.gain.linearRampToValueAtTime(1, t + 0.22); };
 
     // Intro: heartbeat + dark pad.
-    for (let b = 0; b < 12; b += 2) { kick(c, master, T(b), 0.55); kick(c, master, T(b) + 0.2, 0.35); }
-    pad(c, duck, 0, chordAt(0).tones, T(4), 0.05, 500);
-    pad(c, duck, T(4), chordAt(4).tones, T(4), 0.055, 700);
-    pad(c, duck, T(8), chordAt(8).tones, T(4), 0.055, 900);
+    for (let b = 0; b < INTRO_END; b += 2) { kick(c, master, T(b), 0.55); kick(c, master, T(b) + 0.2, 0.35); }
+    for (let b = 0; b < INTRO_END; b += 4) pad(c, duck, T(b), chordAt(b).tones, T(4), 0.05 + Math.min(b, 8) * 0.0006, 500 + b * 40);
 
     // Build.
-    for (let b = 12; b < 36; b++) {
+    for (let b = INTRO_END; b < BREAK_AT; b++) {
       kick(c, master, T(b), 0.9); duckAt(b);
       hat(c, master, T(b + 0.5));
-      if (b >= 16 && b % 2 === 1) clap(c, master, T(b), 0.45);
+      if (b >= INTRO_END + 4 && b % 2 === 1) clap(c, master, T(b), 0.45);
       const ch = chordAt(b);
       bass(c, duck, T(b + 0.5), ch.bass, 0.2, 0.3, 380);
       if (b % 4 === 0) pad(c, duck, T(b), ch.tones, T(4), 0.045, 1200);
     }
-    for (let b = 26; b < 32; b++) ping(c, master, T(b + 0.5));
+    for (let b = 46; b < 50; b++) ping(c, master, T(b + 0.5));
 
     // Breakdown: riser + accelerating snare roll, then a half beat of silence.
-    riser(c, master, T(36), T(3.5));
-    pad(c, duck, T(36), CHORDS[3].tones, T(3.5), 0.05, 1800);
-    for (let b = 36; b < 38; b += 0.5) snare(c, master, T(b), 0.16);
-    for (let b = 38; b < 39; b += 0.25) snare(c, master, T(b), 0.22);
-    for (let b = 39; b < 39.5; b += 0.125) snare(c, master, T(b), 0.28);
+    const K = BREAK_AT;
+    riser(c, master, T(K), T(3.5));
+    pad(c, duck, T(K), CHORDS[3].tones, T(3.5), 0.05, 1800);
+    for (let b = K; b < K + 2; b += 0.5) snare(c, master, T(b), 0.16);
+    for (let b = K + 2; b < K + 3; b += 0.25) snare(c, master, T(b), 0.22);
+    for (let b = K + 3; b < K + 3.5; b += 0.125) snare(c, master, T(b), 0.28);
 
     // Drop.
-    for (let b = 40; b < DROP_END; b++) {
+    for (let b = DROP; b < DROP_END; b++) {
       kick(c, master, T(b), 1); duckAt(b);
       if (b % 2 === 1) clap(c, master, T(b), 0.55);
       for (let s = 0; s < 4; s++) hat(c, master, T(b + s / 4), s === 2 ? 0.2 : 0.09, s === 2 ? 0.09 : 0.03);
@@ -216,7 +219,7 @@ export function renderTrack(): Promise<AudioBuffer | null> {
       bass(c, duck, T(b + 0.5), ch.bass, 0.21, 0.36, 650);
       bass(c, duck, T(b + 0.75), ch.bass * 2, 0.1, 0.16, 900);
       if (b % 2 === 0) saws(c, duck, T(b + 0.5), ch.tones.map((f) => f * 2), 0.16, 0.035, 3200);
-      if (b >= 48) { // arp
+      if (b >= DROP + 8) { // arp
         const arp = [...ch.tones, ch.tones[1] * 2];
         for (let s = 0; s < 2; s++) {
           const o = c.createOscillator(); o.type = "square"; o.frequency.value = arp[(b * 2 + s) % 4] * 2;
@@ -234,7 +237,7 @@ export function renderTrack(): Promise<AudioBuffer | null> {
 
     // Impacts and transitions.
     IMPACTS.forEach((b) => impact(c, master, T(b)));
-    CUTS.forEach((b) => whoosh(c, master, T(b), 0.42, b < 36 ? 0.14 : 0.2));
+    CUTS.forEach((b) => whoosh(c, master, T(b), 0.42, b < BREAK_AT ? 0.14 : 0.2));
 
     // Outro: big held chord, then a soft pad with a slow pulse.
     const L = LOGO_BEAT;

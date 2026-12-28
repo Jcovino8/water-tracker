@@ -3,7 +3,7 @@
 import { track } from "@/lib/analytics";
 import { FormEvent, use, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { hasSeenOnboarding } from "@/lib/onboarding";
+import { hasSeenOnboarding, readSignupProfile } from "@/lib/onboarding";
 import { defaultGoalOz } from "@/lib/tally";
 import { FathomMark } from "@/components/fathom-logo";
 import { useRouter } from "next/navigation";
@@ -60,6 +60,20 @@ export default function LoginPage({
   const [bottleSize, setBottleSize] = useState("");
   const [avatarBlob, setAvatarBlob] = useState<Blob | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  // Answers from /get-started. When present, sign-up only asks for login details.
+  const [hasProfile, setHasProfile] = useState(false);
+  useEffect(() => {
+    const p = readSignupProfile();
+    if (!p) {
+      if (initialMode === "signup") router.replace(hasSeenOnboarding() ? "/get-started" : "/welcome");
+      return;
+    }
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time hydrate from localStorage */
+    setDisplayName(p.name); setGender(p.gender || "prefer_not_to_say"); setHeightFeet(p.heightFeet);
+    setHeightInches(p.heightInches || "0"); setWeightLbs(p.weightLbs); setBottleSize(p.bottleSize); setHasProfile(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [initialMode, router]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -333,8 +347,8 @@ export default function LoginPage({
   }
 
   function switchMode(next: AuthMode) {
-    if (next === "signup" && !hasSeenOnboarding()) {
-      router.push("/welcome");
+    if (next === "signup" && !hasProfile) {
+      router.push(hasSeenOnboarding() ? "/get-started" : "/welcome");
       return;
     }
     setMode(next);
@@ -342,7 +356,7 @@ export default function LoginPage({
     setErrorMessage("");
   }
 
-  const recommendedGoal = gender === "male" || gender === "female"
+  const recommendedGoal = hasProfile || gender === "male" || gender === "female"
     ? defaultGoalOz(gender, Number(heightFeet) * 12 + Number(heightInches || 0) || null, Number(weightLbs) || null)
     : null;
   const usernameHint =
@@ -377,6 +391,12 @@ export default function LoginPage({
           )}
         </div>
 
+        <div className="mt-4 space-y-3">
+          <OAuthButton provider="apple" nextPath={nextPath} onError={setErrorMessage} />
+          <OAuthButton provider="google" nextPath={nextPath} onError={setErrorMessage} />
+          <div className="flex items-center gap-3 pt-1 text-[12px] uppercase tracking-wider text-ink-3"><span className="h-px flex-1 bg-ink/10" />or with email<span className="h-px flex-1 bg-ink/10" /></div>
+        </div>
+
         {mode === "login" ? (
           <form className="mt-4 space-y-4" onSubmit={handleLogin}>
             <Field label="Email" type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com" />
@@ -393,7 +413,13 @@ export default function LoginPage({
                 onPick={(blob, preview) => { setAvatarBlob(blob); setAvatarPreview(preview); }} />
               <span className="text-[13px] text-ink-3">{avatarPreview ? "Looking good" : "Add a profile photo (optional)"}</span>
             </div>
-            <Field label="Name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" required placeholder="Jordan Smith" />
+            {hasProfile && (
+              <div className="flex items-center justify-between rounded-[18px] border border-hydro/30 bg-hydro/[0.06] px-4 py-3">
+                <p className="text-[14px] text-ink-2"><span className="font-semibold text-ink">{displayName}</span> · goal <span className="num font-bold text-ink">{recommendedGoal} oz</span> · {bottleSize} oz bottle</p>
+                <Link href="/get-started" className="text-[13px] font-semibold text-hydro">Edit</Link>
+              </div>
+            )}
+            {!hasProfile && <Field label="Name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} autoComplete="name" required placeholder="Jordan Smith" />}
             <Field label="Username" value={username} onChange={(e) => setUsername(normalizeUsername(e.target.value))} autoCapitalize="off" autoCorrect="off" required placeholder="jordan_smith"
               error={usernameStatus === "taken" ? "That username is taken." : usernameStatus === "invalid" ? "Use 3–24 letters, numbers, or underscores." : undefined}
               hint={usernameHint} />
@@ -403,6 +429,7 @@ export default function LoginPage({
             <PasswordField label="Confirm password" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password"
               error={confirmPassword && !signupPasswordsMatch ? "Passwords don't match." : undefined} />
 
+            {!hasProfile && <>
             <div className="rounded-[20px] border border-hydro/30 bg-hydro/[0.05] p-4">
               <div className="flex items-start gap-3">
                 <Moji name="bottle" size={32} />
@@ -439,6 +466,7 @@ export default function LoginPage({
                 </p>
               )}
             </div>
+            </>}
 
             <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>Create account</Button>
             <p className="text-center text-[12px] text-ink-3">We&apos;ll email you a link to confirm your address.</p>
@@ -456,5 +484,30 @@ function PasswordField({ label, value, onChange, autoComplete, error }: { label:
   return (
     <Field label={label} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} required error={error}
       right={<button type="button" onClick={() => setShow((s) => !s)} className="ml-2 text-[13px] font-medium text-ink-3">{show ? "Hide" : "Show"}</button>} />
+  );
+}
+
+function OAuthButton({ provider, nextPath, onError }: { provider: "google" | "apple"; nextPath: string; onError: (m: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true);
+    track("logged_in", { method: provider });
+    const { error } = await browserSupabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` },
+    });
+    if (error) { setBusy(false); onError(error.message.includes("not enabled") ? `${provider === "google" ? "Google" : "Apple"} sign-in isn't turned on yet.` : error.message); }
+  }
+  const apple = provider === "apple";
+  return (
+    <button type="button" onClick={go} disabled={busy}
+      className={`flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[16px] text-[16px] font-semibold transition active:scale-[0.99] disabled:opacity-60 ${apple ? "bg-black text-white" : "border border-line bg-white text-ink"}`}>
+      {apple ? (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.45a5.5 5.5 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.57-5.17 3.57-8.81z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.92l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.28v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.29 14.28a7.2 7.2 0 0 1 0-4.56v-3.1H1.28a12 12 0 0 0 0 10.76z"/><path fill="#EA4335" d="M12 4.77c1.76 0 3.34.6 4.58 1.8l3.44-3.44A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.28 6.62l4.01 3.1C6.23 6.88 8.88 4.77 12 4.77z"/></svg>
+      )}
+      Continue with {apple ? "Apple" : "Google"}
+    </button>
   );
 }
