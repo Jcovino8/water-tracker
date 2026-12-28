@@ -47,6 +47,7 @@ export async function deleteMessage(id: string) {
 }
 export async function markGroupRead(groupId: string) {
   await sb.rpc("mark_group_read", { p_group_id: groupId });
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("tally:groups-read"));
 }
 export async function updateGroup(groupId: string, patch: { name?: string; description?: string; photo_url?: string; clear_photo?: boolean }): Promise<Ok> {
   const { data, error } = await sb.rpc("update_social_group", {

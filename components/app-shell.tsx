@@ -6,6 +6,7 @@ import { createContext, ReactNode, useContext, useEffect, useState } from "react
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
 import { syncTimezone } from "@/lib/tally";
+import { fetchMyGroups } from "@/lib/groups";
 import { registerServiceWorker } from "@/components/install-prompt";
 import { Icon, IconName, Toaster } from "@/components/ui";
 import { AppTour } from "@/components/app-tour";
@@ -48,6 +49,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => { alive = false; sub.subscription.unsubscribe(); };
   }, []);
 
+  const crewUnread = useGroupUnread(!!session, pathname);
+
   return (
     <SessionContext.Provider value={session}>
       <Toaster />
@@ -58,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-black/85 backdrop-blur-xl">
         <ul className="mx-auto flex max-w-[480px] items-end justify-around px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2">
           {tabs.map((t) => {
-            const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
+            const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href) || (t.href === "/social" && pathname.startsWith("/groups"));
             const center = t.href === "/manual-log";
             return (
               <li key={t.href} className="flex-1">
@@ -68,7 +71,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <Icon name="plus" size={26} stroke={2.6} />
                     </span>
                   ) : (
-                    <Icon name={t.icon} size={22} className={active ? "text-ink" : "text-ink-3"} />
+                    <span className="relative">
+                      <Icon name={t.icon} size={22} className={active ? "text-ink" : "text-ink-3"} />
+                      {t.href === "/social" && crewUnread > 0 && <span aria-label={`${crewUnread} unread`} className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-hydro ring-2 ring-black" />}
+                    </span>
                   )}
                   <span className={`caps text-[10px] ${active ? "text-ink" : "text-ink-3"}`}>{t.label}</span>
                 </Link>
@@ -79,6 +85,24 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
     </SessionContext.Provider>
   );
+}
+
+/** Total unread group chat messages; refreshes on navigation, focus, new messages and when a chat is read. */
+function useGroupUnread(enabled: boolean, pathname: string) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () => { clearTimeout(timer); timer = setTimeout(() => fetchMyGroups().then((g) => { if (alive) setN(g.reduce((s, x) => s + x.unread, 0)); }).catch(() => {}), 300); };
+    load();
+    const ch = browserSupabase.channel("crew-unread").on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, load).subscribe();
+    const onVis = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("tally:groups-read", load);
+    return () => { alive = false; clearTimeout(timer); browserSupabase.removeChannel(ch); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:groups-read", load); };
+  }, [enabled, pathname]);
+  return n;
 }
 
 function BootSplash() {
