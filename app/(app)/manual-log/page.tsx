@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DRINKS, DrinkType, caffeineOffset, drinkFactor, drinkInfo, errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
+import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, FavoriteDrink, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
 import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Toggle, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 
@@ -41,8 +41,7 @@ export default function LogPage() {
       const r = await logWater(amount, { bottleName: label, electrolytes, drinkType: drink });
       haptic(20);
       const oz = fmtOz(amount * drinkFactor(drink), 1);
-      const bump = caffeineOffset(drink, amount);
-      toast(r.queued ? `+${oz} oz saved offline` : `+${oz} oz logged${bump ? ` · goal +${bump} oz for caffeine` : ""}`);
+      toast(r.queued ? `+${oz} oz saved offline` : `+${oz} oz logged`);
       router.push("/");
     } catch (e) {
       setError(errorText(e));
@@ -115,7 +114,7 @@ export default function LogPage() {
         <Chip onClick={() => { setFavName(name && name !== "My bottle" ? name : ""); setFavOpen(true); }} dashed><Icon name="plus" size={14} /> Save {fmtOz(amount, 1)} oz</Chip>
       </div>
 
-      <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[12px] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz{caffeineOffset(drink, amount) > 0 ? ` · goal +${caffeineOffset(drink, amount)} oz` : ""}</span> : undefined} />
+      <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[12px] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
         {DRINKS.map((d) => (
           <button key={d.type} type="button" onClick={() => { setDrink(d.type); haptic(6); }}

@@ -337,7 +337,7 @@ export default function LoginPage({
     setErrorMessage("");
   }
 
-  const recommendedGoal = Number.isFinite(parsedWeight) && parsedWeight >= 60 ? Math.round(parsedWeight / 2 / 4) * 4 : null;
+  const recommendedGoal = gender === "male" ? 100 : gender === "female" ? 75 : null;
   const usernameHint =
     usernameStatus === "available" ? <span className="text-good">@{normalizedUsername} is available</span>
       : usernameStatus === "checking" ? "Checking…"

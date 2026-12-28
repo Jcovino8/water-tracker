@@ -141,7 +141,7 @@ export async function fetchSettings(): Promise<Settings> {
     .maybeSingle();
   if (error) throw error;
   return {
-    daily_goal_oz: Number(data?.daily_goal_oz ?? 128),
+    daily_goal_oz: Number(data?.daily_goal_oz ?? 90),
     bottle_size_oz: Number(data?.bottle_size_oz ?? 25),
     wake_time: hhmm(data?.wake_time, "07:00"),
     sleep_time: hhmm(data?.sleep_time, "23:00"),
@@ -192,8 +192,7 @@ export async function fetchCrew(days = 1, groupId: string | null = null): Promis
 type Pending = { id: string; amount_oz: number; bottle_name: string; electrolytes: boolean; created_at: string; user_id: string; drink_type?: DrinkType };
 
 // Drink types. Research (Beverage Hydration Index, Maughan 2016; Killer 2014 on coffee) finds every one
-// of these hydrates about like water at normal volumes, so they all count in full. Caffeinated drinks
-// raise today's goal by a share of their volume instead (`caffeine`), computed server-side.
+// of these hydrates about like water at normal volumes, so they all count in full and don't change the goal.
 // `group` sets the ring color: water (blue), caffeinated (amber), other drinks (violet).
 export type DrinkType = "water" | "sparkling" | "electrolyte" | "tea" | "coffee" | "juice" | "milk" | "soda" | "sports" | "energy";
 export type DrinkGroup = "water" | "caffeine" | "other";
@@ -202,17 +201,16 @@ export const DRINKS: { type: DrinkType; label: string; factor: number; caffeine:
   { type: "sparkling", label: "Sparkling", factor: 1, caffeine: 0, group: "water", note: "Hydrates just like still water." },
   { type: "electrolyte", label: "Electrolytes", factor: 1, caffeine: 0, group: "other", note: "Sodium helps you hold on to fluid longer." },
   { type: "sports", label: "Sports drink", factor: 1, caffeine: 0, group: "other", note: "Hydrates like water. Best during long workouts." },
-  { type: "tea", label: "Tea", factor: 1, caffeine: 0.15, group: "caffeine", note: "Counts in full. A little caffeine nudges your goal up." },
-  { type: "coffee", label: "Coffee", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full, but caffeine raises today's goal a bit." },
+  { type: "tea", label: "Tea", factor: 1, caffeine: 0.15, group: "caffeine", note: "Counts in full. Moderate tea hydrates like water." },
+  { type: "coffee", label: "Coffee", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full. Moderate coffee hydrates like water." },
   { type: "milk", label: "Milk", factor: 1, caffeine: 0, group: "other", note: "One of the most hydrating drinks, thanks to protein and electrolytes." },
   { type: "juice", label: "Juice", factor: 1, caffeine: 0, group: "other", note: "Hydrates well, but it's high in sugar." },
-  { type: "soda", label: "Soda", factor: 1, caffeine: 0.1, group: "other", note: "Counts in full. Caffeinated sodas nudge your goal up." },
-  { type: "energy", label: "Energy drink", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full, but caffeine raises today's goal a bit." },
+  { type: "soda", label: "Soda", factor: 1, caffeine: 0.1, group: "other", note: "Counts in full, but it's high in sugar." },
+  { type: "energy", label: "Energy drink", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full. Go easy on the caffeine." },
 ];
 export const drinkFactor = (t?: DrinkType) => DRINKS.find((d) => d.type === t)?.factor ?? 1;
 export const drinkInfo = (t?: DrinkType | null) => DRINKS.find((d) => d.type === (t ?? "water")) ?? DRINKS[0];
 /** Extra oz a caffeinated drink adds to today's goal (mirrors the server). */
-export const caffeineOffset = (t: DrinkType, oz: number) => Math.round(oz * drinkInfo(t).caffeine);
 const OUTBOX = "tally_outbox";
 const readOutbox = (): Pending[] => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch { return []; } };
 const writeOutbox = (items: Pending[]) => { localStorage.setItem(OUTBOX, JSON.stringify(items)); window.dispatchEvent(new Event("tally:outbox")); };
@@ -420,7 +418,7 @@ export async function removeAdjustment(id: string) {
   const { error } = await sb.rpc("dismiss_adjustment", { p_id: id });
   if (error) throw error;
 }
-/** Recompute today's automatic adjustments (synced workouts, recovery, catch-up, caffeine). */
+/** Recompute today's automatic adjustments (synced workouts, recovery, catch-up). */
 export async function refreshMyGoal() {
   await sb.rpc("refresh_my_goal");
 }
@@ -533,3 +531,6 @@ export const MAX_BASE_GOAL_OZ = 160;
 export const MAX_ADJUST_OZ = 48;
 export const MAX_DAILY_GOAL_OZ = 192;
 export const MAX_ALCOHOL_DRINKS = 4;
+
+/** Default base goal from drinks only (National Academies AI minus ~20% from food). */
+export const defaultGoalOz = (gender: string | null | undefined) => (gender === "male" ? 100 : gender === "female" ? 75 : 90);

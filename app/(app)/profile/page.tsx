@@ -5,7 +5,7 @@ import { BottleSizeSheet } from "@/components/bottle-size";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import {
-  buildAchievements, errorText, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fmtGal, Overview, Profile, saveProfile, saveSettings, Settings,
+  buildAchievements, defaultGoalOz, errorText, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fmtGal, Overview, Profile, saveProfile, saveSettings, Settings,
 } from "@/lib/tally";
 import { useSession } from "@/components/app-shell";
 import { LevelCard, useLevelUp } from "@/components/level";
@@ -124,7 +124,7 @@ export default function ProfilePage() {
         </ListGroup>
       </div>
 
-      <GoalSheet open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} weight={profile.weight_lbs}
+      <GoalSheet open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender}
         onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
       <BottleSizeSheet key={`b${settings.bottle_size_oz}`} open={sheet === "bottle"} onClose={() => setSheet(null)} current={settings.bottle_size_oz}
         onSaved={(oz) => { setSettings({ ...settings, bottle_size_oz: oz }); toast(`Taps now log ${oz} oz`); }} />
@@ -134,11 +134,11 @@ export default function ProfilePage() {
   );
 }
 
-function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean; onClose: () => void; settings: Settings; weight: number | null; onSaved: (s: Settings) => void }) {
+function GoalSheet({ open, onClose, settings, gender, onSaved }: { open: boolean; onClose: () => void; settings: Settings; gender: string | null; onSaved: (s: Settings) => void }) {
   const [goal, setGoal] = useState(String(settings.daily_goal_oz));
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const recommended = weight ? Math.round(Number(weight) / 2 / 4) * 4 : null;
+  const recommended = defaultGoalOz(gender);
 
   async function save() {
     const g = Number(goal);
@@ -155,7 +155,7 @@ function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean
     <Sheet open={open} onClose={onClose} title="Goal & schedule">
       <div className="space-y-4">
         <Field label="Daily goal (oz)" type="number" inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)}
-          hint={recommended ? <>Recommended for you: <button type="button" className="font-semibold text-hydro" onClick={() => setGoal(String(recommended))}>{recommended} oz</button> (half your body weight)</> : undefined} />
+          hint={<>Recommended: <button type="button" className="font-semibold text-hydro" onClick={() => setGoal(String(recommended))}>{recommended} oz</button> {gender === "male" || gender === "female" ? "from drinks, based on National Academies guidance" : "(100 for men, 75 for women)"}. Workouts, heat and alcohol add to it.</>} />
         <p className="text-[13px] text-ink-3">Your daily plan runs 7 AM – 11 PM. Connect WHOOP or Apple Health and it adapts to when you actually wake up and usually go to bed. It front-loads drinking earlier and wraps up an hour before bed.</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={save}>Save</Button>
