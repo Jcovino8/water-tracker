@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
       if (cronBody.action === "notify") {
         // Deliver one social notification (friend request / accepted) queued by a database trigger.
         const { data: n } = await admin.from("coach_notifications").select("id, user_id, kind, title, body, url, delivered")
-          .eq("id", String(cronBody.id ?? "")).in("kind", ["friend_request", "friend_accepted"])
+          .eq("id", String(cronBody.id ?? "")).in("kind", ["friend_request", "friend_accepted", "group_invite"])
           .gte("sent_at", new Date(Date.now() - 5 * 60_000).toISOString()).maybeSingle();
         if (!n || n.delivered) return json({ error: "Nothing to deliver." }, 404);
         const r = await deliver([{ user_id: n.user_id, title: n.title, body: n.body, url: n.url, tag: `tally-${n.kind}` }]);

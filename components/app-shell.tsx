@@ -105,7 +105,8 @@ function useGroupUnread(enabled: boolean, pathname: string) {
     };
     load();
     const ch = browserSupabase.channel("crew-unread").on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, load)
-      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, load).subscribe();
+      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, load)
+      .on("postgres_changes", { event: "*", schema: "public", table: "group_invites" }, load).subscribe();
     const onVis = () => { if (document.visibilityState === "visible") load(); };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("tally:groups-read", load);

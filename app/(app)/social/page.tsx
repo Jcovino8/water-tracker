@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { WeeklyReset } from "@/components/weekly-reset";
 import { FriendSearchSheet } from "@/components/friend-search";
-import { fetchMyGroups, type GroupSummary } from "@/lib/groups";
+import { fetchGroupInvites, fetchMyGroups, respondGroupInvite, type GroupInvite, type GroupSummary } from "@/lib/groups";
+import { useRouter } from "next/navigation";
 import {
   createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, removeFriendship, respondFriendRequest,
 } from "@/lib/tally";
@@ -25,7 +26,12 @@ export default function CrewPage() {
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<null | "add" | "create" | "join">(null);
   const [myGroups, setMyGroups] = useState<GroupSummary[] | null>(null);
-  const loadGroups = useCallback(() => { fetchMyGroups().then(setMyGroups).catch(() => setMyGroups((g) => g ?? [])); }, []);
+  const [invites, setInvites] = useState<GroupInvite[]>([]);
+  const router = useRouter();
+  const loadGroups = useCallback(() => {
+    fetchMyGroups().then(setMyGroups).catch(() => setMyGroups((g) => g ?? []));
+    fetchGroupInvites().then(setInvites).catch(() => {});
+  }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- deep link (/social?tab=groups) + groups list
   useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "groups") setTab("groups"); loadGroups(); }, [loadGroups]);
 
@@ -56,7 +62,7 @@ export default function CrewPage() {
     <div>
       <PageHeader title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton />
         {tab === "groups" ? <IconButton name="plus" label="New group" onClick={() => setSheet("create")} /> : <IconButton name="plus" label="Add friend" onClick={() => setSheet("add")} />}</div>} />
-      <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups ? `Groups · ${unreadGroups}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
+      <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
       <p className="mt-3 flex items-center gap-2 text-[13px] text-ink-3">
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
         {tab === "friends" ? "You vs. your friends, head to head. Tap someone to nudge them." : tab === "groups" ? "Teams with their own chat and weekly leaderboard." : "Time-boxed races against friends."}
@@ -129,6 +135,26 @@ export default function CrewPage() {
         <ChallengesTab friends={crew.friends} />
       ) : (
         <>
+          {invites.length > 0 && (
+            <div className="mt-5 space-y-2">
+              {invites.map((inv) => (
+                <div key={inv.id} className="flex items-center gap-3 rounded-[20px] border border-hydro/40 bg-hydro/[0.06] px-4 py-3">
+                  <Avatar name={inv.name} url={inv.photo_url} size={44} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold">{inv.name}</span>
+                    <span className="block truncate text-[13px] text-ink-3">{inv.inviter} invited you · {inv.member_count} {inv.member_count === 1 ? "member" : "members"}</span>
+                  </span>
+                  <button type="button" onClick={async () => { setInvites((l) => l.filter((x) => x.id !== inv.id)); await respondGroupInvite(inv.id, false); }}
+                    className="h-9 shrink-0 rounded-full px-3 text-[13px] font-semibold text-ink-3">Decline</button>
+                  <button type="button" onClick={async () => {
+                    const r = await respondGroupInvite(inv.id, true);
+                    if (!r.ok) { toast(r.error || "Couldn't join."); loadGroups(); return; }
+                    toast(`Joined ${r.name}`); router.push(`/groups/${r.group_id}`);
+                  }} className="h-9 shrink-0 rounded-full bg-hydro px-4 text-[13px] font-bold text-black active:scale-95">Join</button>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <Button variant="primary" onClick={() => setSheet("create")}><Icon name="plus" size={18} /> New group</Button>
             <Button variant="secondary" onClick={() => setSheet("join")}>Join with code</Button>

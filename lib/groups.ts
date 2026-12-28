@@ -88,3 +88,23 @@ export function subscribeMessages(groupId: string, onInsert: (m: GroupMessage) =
     .subscribe();
   return () => { void sb.removeChannel(ch); };
 }
+
+// ---------------------------------------------------------------- in-app invites
+export type GroupInvite = { id: string; group_id: string; name: string; photo_url: string | null; member_count: number; inviter: string; inviter_avatar: string | null; created_at: string };
+const crewChanged = () => { if (typeof window !== "undefined") window.dispatchEvent(new Event("tally:groups-read")); };
+export async function inviteToGroup(groupId: string, userIds: string[]): Promise<Ok & { invited?: number }> {
+  const { data, error } = await sb.rpc("invite_to_group", { p_group_id: groupId, p_user_ids: userIds });
+  if (error) return { ok: false, error: error.message };
+  return data as Ok & { invited?: number };
+}
+export async function fetchGroupInvites(): Promise<GroupInvite[]> {
+  const { data, error } = await sb.rpc("get_my_group_invites");
+  if (error) return [];
+  return (data ?? []) as GroupInvite[];
+}
+export async function respondGroupInvite(id: string, accept: boolean): Promise<Ok & { group_id?: string; name?: string }> {
+  const { data, error } = await sb.rpc("respond_group_invite", { p_invite_id: id, p_accept: accept });
+  crewChanged();
+  if (error) return { ok: false, error: error.message };
+  return data as Ok & { group_id?: string; name?: string };
+}

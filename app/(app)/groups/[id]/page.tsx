@@ -10,10 +10,10 @@ import { Avatar, Button, Dial, Field, Icon, Label, Notice, Segmented, Sheet, Ske
 import { Moji } from "@/components/tallymoji";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { useSession } from "@/components/app-shell";
-import { errorText, fmtOz, leaveGroup } from "@/lib/tally";
+import { errorText, fetchCrew, fmtOz, leaveGroup, type CrewPerson } from "@/lib/tally";
 import { pickFacts } from "@/lib/fun-facts";
 import {
-  fetchGroup, fetchMessages, markGroupRead, removeGroupMember, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
+  fetchGroup, fetchMessages, inviteToGroup, markGroupRead, removeGroupMember, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
   type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod,
 } from "@/lib/groups";
 
@@ -379,8 +379,9 @@ function Members({ detail, userId, onRemove, onLeave }: { detail: GroupDetail; u
   const members = [...detail.members].sort((a, b) => (a.role === "owner" ? -1 : b.role === "owner" ? 1 : a.display_name.localeCompare(b.display_name)));
   return (
     <div className="mt-5 space-y-5">
-      <div className="rounded-[20px] border border-hydro/30 bg-hydro/[0.05] p-5 text-center">
-        <Label>Invite code</Label>
+      <InviteFriends detail={detail} />
+      <div className="rounded-[20px] border border-line bg-surface p-5 text-center">
+        <Label>Not on Tally yet? Share the code</Label>
         <p className="num mt-2 text-[40px] font-bold tracking-[0.2em]">{g.join_code}</p>
         <Button variant="secondary" className="mt-3 w-full" onClick={async () => {
           const text = `Join my Tally group "${g.name}" with code ${g.join_code}`;
@@ -407,6 +408,63 @@ function Members({ detail, userId, onRemove, onLeave }: { detail: GroupDetail; u
 
       <Button variant="danger" className="w-full" onClick={onLeave}>{g.is_owner ? "Delete group" : "Leave group"}</Button>
     </div>
+  );
+}
+
+/** Pick friends to invite in-app. They get a push and accept from their Groups tab. */
+function InviteFriends({ detail }: { detail: GroupDetail }) {
+  const [open, setOpen] = useState(false);
+  const [friends, setFriends] = useState<CrewPerson[] | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const memberIds = useMemo(() => new Set(detail.members.map((m) => m.id)), [detail.members]);
+  useEffect(() => {
+    if (!open) return;
+    fetchCrew(1).then((c) => setFriends(c.friends)).catch(() => setFriends([]));
+  }, [open]);
+  const list = (friends ?? []).filter((f) => !memberIds.has(f.id));
+  async function send() {
+    setBusy(true);
+    const r = await inviteToGroup(detail.group.id, picked);
+    setBusy(false);
+    if (!r.ok) return toast(r.error || "Couldn't send invites.");
+    haptic([10, 40, 14]);
+    toast(r.invited ? `Invited ${r.invited} ${r.invited === 1 ? "friend" : "friends"}` : "They've already been invited");
+    setPicked([]); setOpen(false);
+  }
+  return (
+    <>
+      <Button size="lg" className="w-full" onClick={() => setOpen(true)}><Icon name="plus" size={18} /> Invite friends</Button>
+      <Sheet open={open} onClose={() => { setOpen(false); setPicked([]); }} title={`Invite to ${detail.group.name}`}>
+        {friends === null ? <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
+          : list.length === 0 ? (
+            <p className="rounded-[16px] border border-dashed border-line px-4 py-6 text-center text-[14px] text-ink-3">
+              {friends.length ? "All your friends are already here." : "Add friends on the Crew tab first, then invite them here."}
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <ul className="max-h-[50dvh] space-y-1 overflow-y-auto">
+                {list.map((f) => {
+                  const on = picked.includes(f.id);
+                  return (
+                    <li key={f.id}>
+                      <button type="button" aria-pressed={on} onClick={() => setPicked((p) => (on ? p.filter((x) => x !== f.id) : [...p, f.id]))}
+                        className={`flex w-full items-center gap-3 rounded-[16px] px-2 py-2 text-left ${on ? "bg-hydro/10" : ""}`}>
+                        <Avatar name={f.display_name} url={f.avatar_url} size={42} />
+                        <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{f.display_name}</span>{f.username && <span className="block truncate text-[13px] text-ink-3">@{f.username}</span>}</span>
+                        <span className={`grid h-7 w-7 place-items-center rounded-full border-2 ${on ? "border-hydro bg-hydro text-black" : "border-line"}`}>{on && <Icon name="check" size={14} />}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <Button size="lg" className="w-full" loading={busy} disabled={!picked.length} onClick={send}>
+                {picked.length ? `Invite ${picked.length} ${picked.length === 1 ? "friend" : "friends"}` : "Pick friends to invite"}
+              </Button>
+            </div>
+          )}
+      </Sheet>
+    </>
   );
 }
 
