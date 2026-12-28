@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { askCoach, ChatMessage, clearChat, errorText, fetchChat } from "@/lib/tally";
+import { askCoach, ChatMessage, clearChat, errorText, fetchChat, tidyCoachText } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
 import { Icon, Notice, PageHeader, Skeleton } from "@/components/ui";
 
@@ -32,7 +32,7 @@ export default function CoachChatPage() {
     setThinking(true);
     try {
       const { reply } = await askCoach(q);
-      setMessages((m) => [...(m ?? []), { id: crypto.randomUUID(), role: "assistant", content: reply, created_at: new Date().toISOString() }]);
+      setMessages((m) => [...(m ?? []), { id: crypto.randomUUID(), role: "assistant", content: tidyCoachText(reply), created_at: new Date().toISOString() }]);
     } catch (e) {
       setError(errorText(e));
       setMessages((m) => (m ?? []).filter((x) => x.id !== mine.id));

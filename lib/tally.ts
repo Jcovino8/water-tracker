@@ -488,7 +488,25 @@ export type ChatMessage = { id: string; role: "user" | "assistant"; content: str
 export async function fetchChat(): Promise<ChatMessage[]> {
   const { data, error } = await sb.from("coach_messages").select("id, role, content, created_at").order("created_at", { ascending: false }).limit(40);
   if (error) throw error;
-  return ((data ?? []) as ChatMessage[]).reverse();
+  // Oldest first. Older rows can share a timestamp, so a question always goes before its answer.
+  return ((data ?? []) as ChatMessage[])
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => a.m.created_at.localeCompare(b.m.created_at)
+      || (a.m.role === b.m.role ? b.i - a.i : a.m.role === "user" ? -1 : 1))
+    .map(({ m }) => ({ ...m, content: m.role === "assistant" ? tidyCoachText(m.content) : m.content }));
+}
+
+/** Plain, friendly text: no markdown symbols or code-style names (also cleans older saved replies). */
+export function tidyCoachText(text: string) {
+  return text
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1").replace(/__([^_]+)__/g, "$1")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/^\s*[*•]\s+/gm, "- ")
+    .replace(/\b[a-z]+(?:_[a-z]+)+\b/g, (w) => w.replace(/_/g, " "))
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 export async function askCoach(message: string): Promise<{ reply: string; ai: boolean }> {
   track("coach_message_sent");
