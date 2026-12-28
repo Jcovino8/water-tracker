@@ -8,6 +8,7 @@ import {
   BrainFog,
   ColdOpen,
   Crew,
+  Progress,
   Finale,
   NotificationHell,
   PourCheck,
@@ -33,6 +34,7 @@ const SCENES: Scene[] = [
   { id: "fog", Component: BrainFog, aurora: ["#7f1d1d", "#4c1d95", "#1e293b"] },
   { id: "nags", Component: NotificationHell, aurora: ["#9a3412", "#831843", "#1e293b"] },
   { id: "cap", Component: TapTheCap, aurora: ["#0891b2", "#0d9488", "#1d4ed8"] },
+  { id: "progress", Component: Progress, duration: 8, aurora: ["#047857", "#7e22ce", "#0e7490"] },
   { id: "crew", Component: Crew, duration: 7, aurora: ["#a16207", "#7e22ce", "#0e7490"] },
   { id: "finale", Component: Finale, aurora: ["#06b6d4", "#10b981", "#3b82f6"] },
 ];

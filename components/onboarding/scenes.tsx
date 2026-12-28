@@ -796,7 +796,142 @@ export function TapTheCap({ onDone, onNext }: SceneProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 6. Crew: climb the leaderboard                                     */
+/* 6. Progress: trends and achievements                               */
+/* ------------------------------------------------------------------ */
+
+const WEEK = [
+  { day: "M", oz: 62 },
+  { day: "T", oz: 78 },
+  { day: "W", oz: 96 },
+  { day: "T", oz: 104 },
+  { day: "F", oz: 106 },
+  { day: "S", oz: 112 },
+  { day: "S", oz: 120 },
+];
+
+const BADGES = [
+  { title: "First log", from: "from-sky-300", to: "to-blue-500", glyph: "1" },
+  { title: "First goal day", from: "from-amber-200", to: "to-orange-500", glyph: "1st" },
+  { title: "1000 oz club", from: "from-fuchsia-300", to: "to-purple-600", glyph: "1k" },
+  { title: "Above and beyond", from: "from-emerald-200", to: "to-teal-500", glyph: "+" },
+];
+
+export function Progress() {
+  const chartMax = 130;
+  const goalPct = (GOAL_OZ / chartMax) * 100;
+
+  useEffect(() => {
+    const timers = BADGES.map((_, index) =>
+      window.setTimeout(() => haptic(14), 2600 + index * 450),
+    );
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+
+  return (
+    <div className="relative flex h-full flex-col justify-center px-7">
+      <Eyebrow>Watch it add up</Eyebrow>
+      <h2 className={`${display} mt-3 text-[11vw] font-extrabold leading-[0.95] tracking-[-0.04em] text-white sm:text-6xl`}>
+        <KineticLine text="See the trend. Earn the badges." delay={0.1} stagger={0.07} />
+      </h2>
+
+      {/* Weekly trend */}
+      <motion.div
+        className="mt-6 rounded-3xl border border-white/10 bg-white/[0.05] p-4 backdrop-blur"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4, type: "spring" }}
+      >
+        <div className="flex items-baseline justify-between">
+          <span className="text-sm font-semibold text-white/80">This week</span>
+          <motion.span
+            className="rounded-full bg-amber-300/15 px-2.5 py-1 text-xs font-bold text-amber-200"
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 2.1, type: "spring", stiffness: 400 }}
+          >
+            <CountUp to={4} delay={2.1} duration={0.6} />-day goal streak
+          </motion.span>
+        </div>
+        <div className="relative mt-4 h-32">
+          <motion.div
+            className="absolute inset-x-0 border-t-2 border-dashed border-white/30"
+            style={{ bottom: `${goalPct}%` }}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ delay: 0.6, duration: 0.6 }}
+          >
+            <span className="absolute -top-5 left-0 text-[10px] font-semibold uppercase tracking-wider text-white/50">
+              Goal {GOAL_OZ} oz
+            </span>
+          </motion.div>
+          <div className="absolute inset-0 flex items-end gap-2">
+            {WEEK.map((entry, index) => {
+              const hit = entry.oz >= GOAL_OZ;
+              return (
+                <div key={index} className="flex h-full flex-1 flex-col justify-end">
+                  <motion.div
+                    className={`w-full rounded-t-lg bg-gradient-to-t ${hit ? "from-emerald-500 to-emerald-300 shadow-[0_0_20px_rgba(110,231,183,0.5)]" : "from-cyan-600 to-cyan-300"}`}
+                    initial={{ height: 0 }}
+                    animate={{ height: `${(entry.oz / chartMax) * 100}%` }}
+                    transition={{ delay: 0.8 + index * 0.13, type: "spring", stiffness: 120, damping: 15 }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="mt-2 flex gap-2">
+          {WEEK.map((entry, index) => (
+            <span key={index} className="flex-1 text-center text-[11px] font-semibold text-white/50">
+              {entry.day}
+            </span>
+          ))}
+        </div>
+        <motion.p
+          className="mt-3 text-sm text-white/70"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.9 }}
+        >
+          Up <span className="font-bold text-emerald-300">+58 oz</span> a day since Monday
+        </motion.p>
+      </motion.div>
+
+      {/* Achievements */}
+      <div className="mt-4 grid grid-cols-4 gap-2">
+        {BADGES.map((badge, index) => (
+          <motion.div
+            key={badge.title}
+            className="relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] px-1.5 py-3"
+            initial={{ opacity: 0.35, scale: 0.92, filter: "grayscale(1)" }}
+            animate={{ opacity: 1, scale: [0.92, 1.08, 1], filter: "grayscale(0)" }}
+            transition={{ delay: 2.6 + index * 0.45, duration: 0.5 }}
+          >
+            <motion.span
+              className={`${display} flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${badge.from} ${badge.to} text-base font-extrabold text-black/70 shadow-lg`}
+              initial={{ rotate: -25 }}
+              animate={{ rotate: 0 }}
+              transition={{ delay: 2.6 + index * 0.45, type: "spring", stiffness: 300 }}
+            >
+              {badge.glyph}
+            </motion.span>
+            <span className="text-center text-[11px] font-bold leading-tight text-white">{badge.title}</span>
+            {/* Shine sweep on unlock */}
+            <motion.span
+              className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+              initial={{ x: "-150%" }}
+              animate={{ x: "350%" }}
+              transition={{ delay: 2.75 + index * 0.45, duration: 0.8 }}
+            />
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Crew: climb the leaderboard                                     */
 /* ------------------------------------------------------------------ */
 
 export function Crew() {
@@ -877,7 +1012,7 @@ export function Crew() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 7. Finale                                                          */
+/* 8. Finale                                                          */
 /* ------------------------------------------------------------------ */
 
 export function Finale({ data, onFinish }: SceneProps) {
