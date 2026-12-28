@@ -15,7 +15,7 @@ const PROFILE_KEY = "fathom_signup_profile";
 export function readSignupProfile(): SignupProfile | null {
   try {
     const p = JSON.parse(window.localStorage.getItem(PROFILE_KEY) || "null") as SignupProfile | null;
-    return p && p.name && p.heightFeet && p.weightLbs && p.bottleSize ? p : null;
+    return p && p.heightFeet && p.weightLbs && p.bottleSize ? p : null;
   } catch {
     return null;
   }
@@ -38,7 +38,7 @@ export async function applySignupProfile(userCreatedAt: string | undefined) {
   const { saveProfile, saveSettings, defaultGoalOz } = await import("@/lib/tally");
   const h = Number(p.heightFeet) * 12 + Number(p.heightInches || 0);
   const w = Number(p.weightLbs);
-  await saveProfile({ display_name: p.name, gender: p.gender, height_inches: h, weight_lbs: w });
+  await saveProfile({ ...(p.name ? { display_name: p.name } : {}), gender: p.gender, height_inches: h, weight_lbs: w });
   await saveSettings({ bottle_size_oz: Number(p.bottleSize), daily_goal_oz: defaultGoalOz(p.gender, h, w) });
   clearSignupProfile();
 }

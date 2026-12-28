@@ -568,7 +568,7 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
           className="group relative block overflow-hidden rounded-2xl bg-ink py-5 text-xl font-extrabold text-white shadow-[0_20px_60px_rgba(35,38,58,0.25)] transition active:scale-[0.97]">
           <motion.span className="absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent"
             animate={{ x: ["-120%", "420%"] }} transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 0.8, ease: "easeInOut" }} />
-          <span className="relative">Create my account</span>
+          <span className="relative">Get my goal</span>
         </Link>
         <p className="mt-4 text-[15px] text-ink-2">
           <Link href="/login" onClick={onFinish} className="font-semibold text-hydro">I already have an account</Link>

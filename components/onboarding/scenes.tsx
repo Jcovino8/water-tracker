@@ -823,7 +823,7 @@ export function Finale({ onFinish }: SceneProps) {
             animate={{ x: ["-120%", "420%"] }}
             transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 0.8, ease: "easeInOut" }}
           />
-          <span className="relative">Create my account</span>
+          <span className="relative">Get my goal</span>
         </Link>
         <p className="mt-4 text-sm text-white/50">
           Free, and takes under a minute.{" "}

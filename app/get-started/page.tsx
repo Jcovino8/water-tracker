@@ -1,20 +1,21 @@
 "use client";
 
-// Onboarding before the sign-up wall: a few quick questions, then the user's personal daily goal,
-// then "create your account" (which only asks for login details). Returning users can log in at any step.
+// Onboarding before the account: three quick screens, then the personal goal with one-tap account creation
+// right on that screen. Single-choice screens advance on tap; body stats come prefilled.
+// Happy path from the video: Get my goal -> gender -> Continue -> bottle -> Continue with Apple (5 taps).
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { track } from "@/lib/analytics";
+import { browserSupabase } from "@/lib/supabase-browser";
 import { defaultGoalOz } from "@/lib/tally";
 import { readSignupProfile, saveSignupProfile, type SignupProfile } from "@/lib/onboarding";
 import { FathomMark } from "@/components/fathom-logo";
-import { Button, Field, Icon, Notice } from "@/components/ui";
-import { Moji, type MojiName } from "@/components/tallymoji";
-import { BottleSizePicker, validBottle } from "@/components/bottle-size";
+import { Button, Field, haptic, Icon, Notice } from "@/components/ui";
+import { BOTTLE_PRESETS, validBottle } from "@/components/bottle-size";
+import { OAuthButton } from "@/components/oauth-button";
 
 const GENDERS = [
   { value: "male", label: "Male" },
@@ -22,55 +23,83 @@ const GENDERS = [
   { value: "nonbinary", label: "Non-binary" },
   { value: "prefer_not_to_say", label: "Prefer not to say" },
 ];
-
+// Typical adult values, prefilled so most people just confirm.
+const BODY: Record<string, [string, string, string]> = { male: ["5", "10", "175"], female: ["5", "4", "145"] };
 const EMPTY: SignupProfile = { name: "", gender: "", heightFeet: "", heightInches: "", weightLbs: "", bottleSize: "" };
-const STEPS: { moji: MojiName; title: string; sub: string }[] = [
-  { moji: "sparkle", title: "What should we call you?", sub: "This is how friends will see you." },
-  { moji: "target", title: "Which best describes you?", sub: "It helps us size your daily goal." },
-  { moji: "up", title: "Your height and weight", sub: "Bigger bodies need more water. Only you can see this." },
-  { moji: "bottle", title: "Your everyday bottle", sub: "Each tap of your Fathom tag logs one full bottle." },
-  { moji: "drop", title: "Your daily goal", sub: "" },
-];
+const TITLES = ["Which best describes you?", "Your height and weight", "Your everyday bottle", "Your daily goal"];
+const SUBS = ["We use this to size your daily goal.", "Prefilled with typical values. Adjust if needed.", "Each tap of your Fathom tag logs one full bottle.", ""];
+
+function usernameFrom(s: string) {
+  const base = s.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 18) || "fathom";
+  return (base.length < 3 ? base + "_fan" : base) + Math.floor(100 + Math.random() * 900);
+}
 
 export default function GetStartedPage() {
-  const router = useRouter();
   const [p, setP] = useState<SignupProfile>(() => (typeof window === "undefined" ? EMPTY : readSignupProfile() ?? EMPTY));
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [error, setError] = useState("");
-  const set = (k: keyof SignupProfile) => (v: string) => setP((x) => ({ ...x, [k]: v }));
+  const [customBottle, setCustomBottle] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState("");
 
   const feet = Number(p.heightFeet), inches = Number(p.heightInches || 0), weight = Number(p.weightLbs);
   const goal = defaultGoalOz(p.gender, feet * 12 + inches || null, weight || null);
   const bottles = validBottle(p.bottleSize) ? Math.ceil(goal / Number(p.bottleSize)) : null;
 
-  function check(): string {
-    if (step === 0 && !p.name.trim()) return "Enter your name.";
-    if (step === 1 && !p.gender) return "Pick one. \"Prefer not to say\" is fine.";
-    if (step === 2) {
-      if (!(feet >= 3 && feet <= 8) || !(inches >= 0 && inches <= 11)) return "Enter a valid height.";
-      if (!(weight >= 60 && weight <= 700)) return "Enter a valid weight in pounds.";
-    }
-    if (step === 3 && !validBottle(p.bottleSize)) return "Pick your bottle size.";
-    return "";
+  function go(to: number, next: SignupProfile = p) {
+    saveSignupProfile(next);
+    setError(""); setDir(to > step ? 1 : -1); setStep(to);
+    if (to === 3) track("onboarding_completed", { goal_oz: goal });
   }
-  function next() {
-    const e = check();
-    setError(e);
-    if (e) return;
-    saveSignupProfile({ ...p, name: p.name.trim() });
-    if (step === STEPS.length - 1) {
-      track("onboarding_completed", { goal_oz: goal });
-      router.push("/login?mode=signup");
-      return;
-    }
+  function pickGender(g: string) {
+    haptic(6);
+    const [f, i, w] = BODY[g] ?? ["5", "7", "160"];
+    const next = { ...p, gender: g, heightFeet: p.heightFeet || f, heightInches: p.heightInches || i, weightLbs: p.weightLbs || w };
+    setP(next);
     if (step === 0) track("onboarding_started");
-    setDir(1); setStep(step + 1);
+    setTimeout(() => go(1, next), 180);
   }
-  const back = () => { setError(""); setDir(-1); setStep(Math.max(0, step - 1)); };
+  function confirmBody() {
+    if (!(feet >= 3 && feet <= 8) || !(inches >= 0 && inches <= 11)) return setError("Enter a valid height.");
+    if (!(weight >= 60 && weight <= 700)) return setError("Enter a valid weight in pounds.");
+    go(2);
+  }
+  function pickBottle(v: string) {
+    haptic(6);
+    const next = { ...p, bottleSize: v };
+    setP(next);
+    setTimeout(() => go(3, next), 180);
+  }
 
-  const s = STEPS[step];
-  const first = p.name.trim().split(/\s+/)[0];
+  async function emailSignup(e: React.FormEvent) {
+    e.preventDefault();
+    if (!p.name.trim()) return setError("Enter your name.");
+    if (password.length < 8) return setError("Password needs at least 8 characters.");
+    setBusy(true); setError("");
+    const profile = { ...p, name: p.name.trim() };
+    saveSignupProfile(profile);
+    const h = feet * 12 + inches;
+    const { data, error: err } = await browserSupabase.auth.signUp({
+      email: email.trim(), password,
+      options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        data: { display_name: profile.name, username: usernameFrom(profile.name), gender: p.gender, height_inches: h, weight_lbs: weight, bottle_size_oz: Math.round(Number(p.bottleSize)) },
+      },
+    });
+    setBusy(false);
+    if (err) return setError(err.message);
+    track("signed_up", { gender: p.gender, bottle_oz: Math.round(Number(p.bottleSize)), confirmed: !!data.session });
+    if (data.session) { window.location.replace("/"); return; }
+    if (data.user && data.user.identities?.length === 0) return setError("That email already has an account. Tap Log in above.");
+    setSentTo(email.trim());
+  }
+
+  const back = () => go(Math.max(0, step - 1));
 
   return (
     <main className="relative min-h-dvh overflow-hidden text-ink">
@@ -78,66 +107,105 @@ export default function GetStartedPage() {
         <Image src="/bg-lake-v2.jpg" alt="" fill priority sizes="100vw" className="object-cover object-top" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(243,239,248,0.55)_0%,rgba(243,239,248,0.3)_40%,rgba(243,239,248,0.75)_75%,rgba(243,239,248,0.92)_100%)]" />
       </div>
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pb-[max(env(safe-area-inset-bottom),28px)] pt-[max(env(safe-area-inset-top),20px)]">
-        {/* Header: back, progress, log in */}
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pb-[max(env(safe-area-inset-bottom),24px)] pt-[max(env(safe-area-inset-top),20px)]">
         <div className="flex h-11 items-center gap-3">
-          <button type="button" onClick={step ? back : () => router.push("/welcome")} aria-label="Back"
-            className="grid h-10 w-10 place-items-center rounded-full bg-white/70 backdrop-blur"><Icon name="back" size={18} /></button>
-          <div className="flex flex-1 gap-1.5" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
-            {STEPS.map((_, k) => <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors ${k <= step ? "bg-hydro" : "bg-ink/15"}`} />)}
+          {step > 0 ? (
+            <button type="button" onClick={back} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/70 backdrop-blur"><Icon name="back" size={18} /></button>
+          ) : <span className="h-10 w-10 shrink-0" />}
+          <div className="flex flex-1 gap-1.5" aria-label={`Step ${step + 1} of 4`}>
+            {TITLES.map((_, k) => <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors ${k <= step ? "bg-hydro" : "bg-ink/15"}`} />)}
           </div>
-          <Link href="/login" className="rounded-full bg-white/70 px-3.5 py-2 text-[14px] font-semibold text-ink-2 backdrop-blur">Log in</Link>
+          <Link href="/login" className="shrink-0 rounded-full bg-white/70 px-3.5 py-2 text-[14px] font-semibold text-ink-2 backdrop-blur">Log in</Link>
         </div>
 
-        <div className="relative mt-8 flex-1">
-          <AnimatePresence mode="wait" custom={dir} initial={false}>
-            <motion.div key={step} custom={dir}
-              initial={{ opacity: 0, x: dir * 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -40 }}
-              transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}>
-              <Moji name={s.moji} size={52} />
-              <h1 className="mt-4 text-[30px] font-bold leading-tight">{step === 4 ? (first ? `${first}, here's your goal` : s.title) : s.title}</h1>
-              {s.sub && <p className="mt-2 text-[15px] text-ink-2">{s.sub}</p>}
+        <AnimatePresence mode="wait" custom={dir} initial={false}>
+          <motion.div key={step} className="mt-8 flex-1"
+            initial={{ opacity: 0, x: dir * 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -40 }}
+            transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}>
+            {step < 3 && <>
+              <h1 className="text-[30px] font-bold leading-tight">{TITLES[step]}</h1>
+              <p className="mt-2 text-[15px] text-ink-2">{SUBS[step]}</p>
+            </>}
 
-              <form className="mt-7 space-y-4" onSubmit={(e) => { e.preventDefault(); next(); }}>
-                {step === 0 && (
-                  <Field label="Name" value={p.name} onChange={(e) => set("name")(e.target.value)} autoComplete="name" autoFocus placeholder="Jordan Smith" />
-                )}
-                {step === 1 && (
-                  <div className="grid grid-cols-2 gap-3">
-                    {GENDERS.map((g) => (
-                      <button key={g.value} type="button" onClick={() => set("gender")(g.value)}
-                        className={`h-14 rounded-[16px] border text-[15px] font-semibold transition ${p.gender === g.value ? "border-ink bg-ink text-white" : "border-line bg-white/75 text-ink"}`}>
-                        {g.label}
+            <div className="mt-7 space-y-4">
+              {step === 0 && GENDERS.map((g) => (
+                <button key={g.value} type="button" onClick={() => pickGender(g.value)}
+                  className={`flex h-[58px] w-full items-center justify-between rounded-[18px] border px-5 text-[17px] font-semibold transition active:scale-[0.99] ${p.gender === g.value ? "border-ink bg-ink text-white" : "border-white/70 bg-white/80 text-ink backdrop-blur"}`}>
+                  {g.label}<Icon name="chevron" size={18} className="opacity-40" />
+                </button>
+              ))}
+
+              {step === 1 && (
+                <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); confirmBody(); }}>
+                  <div className="grid grid-cols-3 gap-3">
+                    <Field label="Height ft" type="number" inputMode="numeric" value={p.heightFeet} onFocus={(e) => e.target.select()} onChange={(e) => setP({ ...p, heightFeet: e.target.value })} />
+                    <Field label="in" type="number" inputMode="numeric" value={p.heightInches} onFocus={(e) => e.target.select()} onChange={(e) => setP({ ...p, heightInches: e.target.value })} />
+                    <Field label="Weight lb" type="number" inputMode="decimal" value={p.weightLbs} onFocus={(e) => e.target.select()} onChange={(e) => setP({ ...p, weightLbs: e.target.value })} />
+                  </div>
+                  <p className="text-[13px] text-ink-3">Only you can see this.</p>
+                  {error && <Notice>{error}</Notice>}
+                  <Button type="submit" size="lg" className="w-full">Continue</Button>
+                </form>
+              )}
+
+              {step === 2 && (
+                <>
+                  <div className="grid grid-cols-3 gap-3">
+                    {BOTTLE_PRESETS.map((b) => (
+                      <button key={b} type="button" onClick={() => pickBottle(String(b))}
+                        className={`flex h-[72px] flex-col items-center justify-center rounded-[18px] border transition active:scale-[0.98] ${Number(p.bottleSize) === b ? "border-hydro bg-hydro/15" : "border-white/70 bg-white/80 backdrop-blur"}`}>
+                        <span className="num text-[24px] font-bold leading-none">{b === 17 ? "16.9" : b}</span>
+                        <span className="text-[12px] text-ink-3">oz</span>
                       </button>
                     ))}
                   </div>
-                )}
-                {step === 2 && (
-                  <div className="grid grid-cols-3 gap-3">
-                    <Field label="Height ft" type="number" inputMode="numeric" value={p.heightFeet} onChange={(e) => set("heightFeet")(e.target.value)} placeholder="5" autoFocus />
-                    <Field label="in" type="number" inputMode="numeric" value={p.heightInches} onChange={(e) => set("heightInches")(e.target.value)} placeholder="10" />
-                    <Field label="Weight lb" type="number" inputMode="decimal" value={p.weightLbs} onChange={(e) => set("weightLbs")(e.target.value)} placeholder="170" />
-                  </div>
-                )}
-                {step === 3 && <BottleSizePicker value={p.bottleSize} onChange={set("bottleSize")} />}
-                {step === 4 && (
+                  {customBottle ? (
+                    <form className="flex items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (validBottle(p.bottleSize)) go(3); else setError("Enter 4 to 128 oz."); }}>
+                      <div className="flex-1"><Field label="Other size (oz)" type="number" inputMode="numeric" autoFocus value={p.bottleSize} onChange={(e) => setP({ ...p, bottleSize: e.target.value })} placeholder="28" /></div>
+                      <Button type="submit" size="lg">Next</Button>
+                    </form>
+                  ) : (
+                    <button type="button" onClick={() => setCustomBottle(true)} className="w-full py-2 text-center text-[15px] font-medium text-ink-2">Different size</button>
+                  )}
+                  {error && <Notice>{error}</Notice>}
+                </>
+              )}
+
+              {step === 3 && (
+                <>
                   <div className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur">
-                    <span className="mx-auto grid h-14 w-14 place-items-center rounded-[16px] bg-hydro/10"><FathomMark size={36} color="var(--hydro)" /></span>
-                    <p className="num mt-4 text-[64px] font-bold leading-none">{goal}<span className="ml-1 text-[24px] text-ink-2">oz</span></p>
-                    <p className="mt-2 text-[15px] text-ink-2">a day{bottles ? `, about ${bottles} of your ${p.bottleSize} oz bottles` : ""}.</p>
-                    <p className="mt-4 text-[13px] leading-snug text-ink-3">It adapts every day for workouts, heat, sleep and caffeine once you connect a wearable.</p>
+                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-[14px] bg-hydro/10"><FathomMark size={30} color="var(--hydro)" /></span>
+                    <p className="caps mt-3 text-[12px] text-ink-2">Your daily goal</p>
+                    <p className="num mt-1 text-[64px] font-bold leading-none">{goal}<span className="ml-1 text-[24px] text-ink-2">oz</span></p>
+                    <p className="mt-2 text-[15px] text-ink-2">{bottles ? `About ${bottles} of your ${p.bottleSize === "17" ? "16.9" : p.bottleSize} oz bottles.` : "a day"}</p>
                   </div>
-                )}
 
-                {error && <Notice>{error}</Notice>}
-                <Button type="submit" size="lg" className="w-full">{step === 4 ? "Create my account" : "Continue"}</Button>
-                {step === 4 && <p className="text-center text-[13px] text-ink-3">Free. Saves your goal and starts your streak.</p>}
-              </form>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        <p className="mt-6 text-center text-[14px] text-ink-3">Already have an account? <Link href="/login" className="font-semibold text-hydro">Log in</Link></p>
+                  {sentTo ? (
+                    <Notice tone="good">Almost done. Open the link we sent to {sentTo} and you&apos;re in.</Notice>
+                  ) : (
+                    <>
+                      <p className="pt-1 text-center text-[15px] font-semibold">Save your goal and start tracking</p>
+                      <OAuthButton provider="apple" nextPath="/" onError={setError} />
+                      <OAuthButton provider="google" nextPath="/" onError={setError} />
+                      {emailOpen ? (
+                        <form className="space-y-3" onSubmit={emailSignup}>
+                          <Field label="Name" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} autoComplete="name" autoFocus placeholder="Jordan Smith" />
+                          <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com" />
+                          <Field label="Password" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required placeholder="8+ characters"
+                            right={<button type="button" onClick={() => setShowPw((s) => !s)} className="ml-2 text-[13px] font-medium text-ink-3">{showPw ? "Hide" : "Show"}</button>} />
+                          <Button type="submit" size="lg" className="w-full" loading={busy}>Create account</Button>
+                        </form>
+                      ) : (
+                        <button type="button" onClick={() => setEmailOpen(true)} className="w-full py-2 text-center text-[15px] font-medium text-ink-2">Use email instead</button>
+                      )}
+                      {error && <Notice>{error}</Notice>}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </main>
   );
