@@ -199,6 +199,7 @@ export default function GetStartedPage() {
                         <button type="button" onClick={() => setEmailOpen(true)} className="w-full py-2 text-center text-[15px] font-medium text-ink-2">Use email instead</button>
                       )}
                       {error && <Notice>{error}</Notice>}
+                      <p className="pt-1 text-center text-[12px] leading-snug text-ink-3">By continuing you agree to the <Link href="/terms" className="underline">Terms of Use</Link>, including zero tolerance for abusive content, and the <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>
                     </>
                   )}
                 </>

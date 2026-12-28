@@ -1,30 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { browserSupabase, supabaseUrl, supabasePublishableKey } from "@/lib/supabase-browser";
 
+// Which social providers are switched on in Supabase. Buttons stay hidden until enabled (no "coming soon"),
+// and Google only shows when Apple does too (App Store guideline 4.8).
+let providersP: Promise<Record<string, boolean>> | null = null;
+function enabledProviders() {
+  providersP ??= fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabasePublishableKey } })
+    .then((r) => r.json()).then((c: { external?: Record<string, boolean> }) => c.external ?? {}).catch(() => ({}));
+  return providersP;
+}
+
 export function OAuthButton({ provider, nextPath, onError }: { provider: "google" | "apple"; nextPath: string; onError: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    enabledProviders().then((e) => { if (live) setOn(!!e.apple && (provider === "apple" || !!e[provider])); });
+    return () => { live = false; };
+  }, [provider]);
   async function go() {
     setBusy(true);
-    // If the provider isn't enabled in Supabase, the redirect lands on a raw JSON error page. Check first.
-    try {
-      const res = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabasePublishableKey } });
-      const cfg = (await res.json()) as { external?: Record<string, boolean> };
-      if (cfg.external && !cfg.external[provider]) {
-        setBusy(false);
-        onError(`${provider === "google" ? "Google" : "Apple"} sign-in is coming soon. Use email for now.`);
-        return;
-      }
-    } catch { /* fall through and try anyway */ }
     track("logged_in", { method: provider });
     const { error } = await browserSupabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` },
     });
-    if (error) { setBusy(false); onError(error.message.includes("not enabled") ? `${provider === "google" ? "Google" : "Apple"} sign-in isn't turned on yet.` : error.message); }
+    if (error) { setBusy(false); onError(error.message); }
   }
+  if (!on) return null;
   const apple = provider === "apple";
   return (
     <button type="button" onClick={go} disabled={busy}

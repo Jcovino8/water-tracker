@@ -1,6 +1,7 @@
 "use client";
 
 import { ReportSheet } from "@/components/report-sheet";
+import { useBlocked } from "@/lib/blocks";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { WeeklyReset } from "@/components/weekly-reset";
@@ -22,6 +23,7 @@ type Period = "1" | "7" | "30";
 export default function CrewPage() {
   const [tab, setTab] = useState<Tab>("friends");
   const [period, setPeriod] = useState<Period>("1");
+  const blocked = useBlocked();
   const [reportUser, setReportUser] = useState<string | null>(null);
   const [person, setPerson] = useState<Crew["leaderboard"][number] | null>(null);
   const [crew, setCrew] = useState<Crew | null>(null);
@@ -92,7 +94,7 @@ export default function CrewPage() {
           <Segmented className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
 
           <ol data-tour="crew" className="mt-4 space-y-2">
-            {crew.leaderboard.map((p, i) => (
+            {crew.leaderboard.filter((x) => !blocked.has(x.id)).map((p, i) => (
               <li key={p.id}>
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
                   className={`flex w-full items-center gap-3 rounded-[20px] border px-4 py-3 text-left transition enabled:active:scale-[0.99] ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>

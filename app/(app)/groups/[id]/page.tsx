@@ -3,6 +3,7 @@
 // A group, WHOOP-team style: cover photo, a live chat, period leaderboards and members.
 
 import { longPress, ReportSheet } from "@/components/report-sheet";
+import { useBlocked } from "@/lib/blocks";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -280,6 +281,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
 }) {
   const [input, setInput] = useState("");
   const [reported, setReported] = useState<GroupMessage | null>(null);
+  const blocked = useBlocked();
   const [sending, setSending] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const count = messages?.length ?? 0;
@@ -326,8 +328,8 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
           </div>
         ) : (
           <AnimatePresence initial={false}>
-            {messages.map((m, i) => {
-              const prev = messages[i - 1];
+            {messages.filter((x) => !x.user_id || !blocked.has(x.user_id)).map((m, i, list) => {
+              const prev = list[i - 1];
               const newDay = !prev || new Date(prev.created_at).toDateString() !== new Date(m.created_at).toDateString();
               const who = m.user_id ? people.get(m.user_id) : undefined;
               const name = who?.display_name ?? "Former member";

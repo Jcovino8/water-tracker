@@ -3,6 +3,7 @@
 // Add friends by searching names or usernames (partial and fuzzy matches), with suggestions.
 import { useEffect, useRef, useState } from "react";
 import { fetchProfile, searchPeople, sendFriendRequestTo, type PersonResult } from "@/lib/tally";
+import { useBlocked } from "@/lib/blocks";
 import { Avatar, Icon, Sheet, Skeleton, haptic, toast } from "@/components/ui";
 
 export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean; onClose: () => void; onChanged: () => void }) {
@@ -11,6 +12,7 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
   const [busy, setBusy] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const seq = useRef(0);
+  const blocked = useBlocked();
 
   useEffect(() => {
     if (!open) return;
@@ -72,7 +74,7 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
           </p>
         ) : (
           <ul className="max-h-[46dvh] space-y-1 overflow-y-auto">
-            {results.map((p) => (
+            {results.filter((x) => !blocked.has(x.id)).map((p) => (
               <li key={p.id} className="flex items-center gap-3 rounded-[16px] px-1 py-2">
                 <Avatar name={p.display_name} url={p.avatar_url} size={44} />
                 <span className="min-w-0 flex-1">

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
+import { blockUser } from "@/lib/blocks";
 import { Button, Field, Notice, Sheet, toast } from "@/components/ui";
 
 export type ReportKind = "user" | "message" | "coach" | "bug" | "other";
@@ -22,6 +23,7 @@ export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [alsoBlock, setAlsoBlock] = useState(true);
 
   function close() { setReason(""); setDetails(""); setError(""); onClose(); }
 
@@ -34,9 +36,10 @@ export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId
       target_user_id: targetUserId ?? null, target_message_id: targetMessageId ?? null,
       context: { ...context, path: window.location.pathname, ua: navigator.userAgent.slice(0, 200) },
     });
+    if (!err && alsoBlock && targetUserId && (kind === "user" || kind === "message")) await blockUser(targetUserId).catch(() => {});
     setBusy(false);
     if (err) return setError(err.message);
-    toast(kind === "bug" ? "Thanks. We'll look into it." : "Report sent. Thanks for flagging it.");
+    toast(alsoBlock && targetUserId && (kind === "user" || kind === "message") ? "Reported and blocked." : kind === "bug" ? "Thanks. We'll look into it." : "Report sent. Thanks for flagging it.");
     close();
   }
 
@@ -53,6 +56,12 @@ export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId
       <div className="mt-4">
         <Field label="Details (optional)" value={details} onChange={(e) => setDetails(e.target.value.slice(0, 2000))} placeholder={kind === "bug" ? "What happened?" : "Anything we should know?"} />
       </div>
+      {targetUserId && (kind === "user" || kind === "message") && (
+        <label className="mt-4 flex items-center gap-3 text-[15px]">
+          <input type="checkbox" checked={alsoBlock} onChange={(e) => setAlsoBlock(e.target.checked)} className="h-5 w-5 accent-[var(--hydro)]" />
+          Also block them. You won&apos;t see their messages and they can&apos;t add you.
+        </label>
+      )}
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       <Button size="lg" className="mt-4 w-full" loading={busy} onClick={submit}>Send report</Button>
       {(kind === "user" || kind === "message") && <p className="mt-3 text-center text-[12px] text-ink-3">Reports are private. The person won&apos;t know you reported them.</p>}

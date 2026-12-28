@@ -126,6 +126,13 @@ export default function ProfilePage() {
         <ListRow icon="flag" title="Report a problem" detail="Bugs, wrong numbers or ideas" onClick={() => setSheet("report")} />
       </ListGroup>
 
+      <SectionHeader title="About" />
+      <ListGroup>
+        <ListRow icon="mail" title="Support" href="/support" />
+        <ListRow icon="shield" title="Privacy Policy" href="/privacy" />
+        <ListRow icon="edit" title="Terms of Use" href="/terms" />
+      </ListGroup>
+
       <div className="mt-6">
         <ListGroup>
           <ListRow icon="logout" title="Sign out" danger onClick={async () => { resetAnalytics(); await browserSupabase.auth.signOut(); window.location.replace("/login"); }} />

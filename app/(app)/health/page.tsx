@@ -13,8 +13,6 @@ const INGEST_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlxxncpqc
 const PROVIDERS: { id: HealthProvider; name: string; moji: MojiName; blurb: string; soon?: string }[] = [
   { id: "whoop", name: "WHOOP", moji: "bolt", blurb: "Workouts, strain, recovery and sleep. Syncs every hour." },
   { id: "apple", name: "Apple Health", moji: "shield", blurb: "Exercise minutes, active energy and sleep, sent by an iPhone Shortcut." },
-  { id: "fitbit", name: "Fitbit & Pixel Watch", moji: "wave", blurb: "Via the new Google Health API.", soon: "Coming soon" },
-  { id: "garmin", name: "Garmin", moji: "target", blurb: "Via the Garmin Connect developer program.", soon: "Coming soon" },
 ];
 
 function ago(iso: string | null) {

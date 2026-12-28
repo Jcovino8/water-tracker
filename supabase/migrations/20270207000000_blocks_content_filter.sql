@@ -1,0 +1,4 @@
+-- Applied via Supabase migration "blocks_and_content_filter". See App Store guideline 1.2 (UGC):
+-- user blocking, objectionable-content filtering. Kept here for history; source of truth is the live DB.
+-- Tables: user_blocks. RPCs: block_user, unblock_user. Triggers: friendships_block_guard,
+-- group_messages_filter, profiles_filter (mask_objectionable).
