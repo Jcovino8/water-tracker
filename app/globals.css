@@ -76,7 +76,8 @@ input[type="number"] { -moz-appearance: textfield; }
 /* Pastel landscape backdrop */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: url("/bg-lake-v2.jpg") center top / cover no-repeat;
+  background: var(--scene, url("/bg-lake-v2.jpg")) center top / cover no-repeat;
+  transition: background-image 0.4s ease;
 }
 body::after {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -88,3 +89,8 @@ body::after {
   -webkit-backdrop-filter: blur(22px) saturate(1.2);
   backdrop-filter: blur(22px) saturate(1.2);
 }
+
+/* Per-tab scenes (set by AppShell via body[data-scene]) */
+body[data-scene="trends"] { --scene: url("/bg-trends.jpg"); }
+body[data-scene="crew"] { --scene: url("/bg-crew.jpg"); }
+body[data-scene="profile"] { --scene: url("/bg-profile.jpg"); }

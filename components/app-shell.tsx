@@ -31,6 +31,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [session, setSession] = useState<{ userId: string; email: string } | null>(null);
 
+  // Background scene per tab (purely visual)
+  useEffect(() => {
+    const scene = pathname.startsWith("/trends") ? "trends"
+      : pathname.startsWith("/social") || pathname.startsWith("/groups") ? "crew"
+      : pathname.startsWith("/profile") || pathname.startsWith("/achievements") || pathname.startsWith("/level") ? "profile"
+      : "";
+    if (scene) document.body.dataset.scene = scene; else delete document.body.dataset.scene;
+  }, [pathname]);
+
   useEffect(() => {
     let alive = true;
     registerServiceWorker();
