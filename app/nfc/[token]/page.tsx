@@ -4,13 +4,14 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { fetchOverview, fmtOz } from "@/lib/tally";
+import { fetchOverview, fmtOz, setEntryElectrolytes } from "@/lib/tally";
+import { haptic } from "@/lib/feedback";
 import { Dial } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 
 type TapState =
   | { kind: "working" }
-  | { kind: "logged"; amountOz: number; bottle: string }
+  | { kind: "logged"; amountOz: number; bottle: string; entryId: string | null }
   | { kind: "duplicate"; message: string }
   | { kind: "rejected"; title: string; message: string };
 
@@ -28,6 +29,18 @@ export default function NfcTapPage({
 
   const [state, setState] = useState<TapState>({ kind: "working" });
   const started = useRef(false);
+  const [electrolytes, setElectrolytes] = useState(false);
+  const [savingLytes, setSavingLytes] = useState(false);
+
+  async function toggleLytes(entryId: string) {
+    const next = !electrolytes;
+    setElectrolytes(next);
+    setSavingLytes(true);
+    haptic(next ? [12, 40, 12] : 8);
+    try { await setEntryElectrolytes(entryId, next); }
+    catch { setElectrolytes(!next); }
+    finally { setSavingLytes(false); }
+  }
   const [today, setToday] = useState<{ oz: number; goal: number } | null>(null);
 
   useEffect(() => {
@@ -70,7 +83,7 @@ export default function NfcTapPage({
         const data = (await response.json().catch(() => ({}))) as {
           status?: string;
           message?: string;
-          entry?: { amount_oz?: number; bottle_name?: string };
+          entry?: { id?: string; amount_oz?: number; bottle_name?: string };
         };
 
         if (data.status === "logged") {
@@ -79,6 +92,7 @@ export default function NfcTapPage({
             kind: "logged",
             amountOz: Number(data.entry?.amount_oz ?? 0),
             bottle: data.entry?.bottle_name ?? "your bottle",
+            entryId: data.entry?.id ?? null,
           });
           return;
         }
@@ -133,6 +147,13 @@ export default function NfcTapPage({
             <p className="mt-1 text-[15px] text-ink-2">
               {today ? (today.oz >= today.goal ? `Goal hit · ${fmtOz(today.oz)} oz today` : `${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today`) : "\u00a0"}
             </p>
+            {state.entryId && (
+              <button type="button" disabled={savingLytes} onClick={() => toggleLytes(state.entryId!)} aria-pressed={electrolytes}
+                className={`mx-auto mt-6 flex h-12 items-center gap-2.5 rounded-full border px-5 text-[15px] font-semibold transition active:scale-[0.97] ${electrolytes ? "border-amber-300/50 bg-amber-300/15 text-amber-200" : "border-line bg-surface-2 text-ink"}`}>
+                <Moji name="bolt" size={22} />
+                {electrolytes ? "Electrolytes added · Undo" : "Had electrolytes in it?"}
+              </button>
+            )}
           </motion.div>
         )}
 

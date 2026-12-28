@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  buildAchievements, drinkInfo, deleteEntry, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
+  buildAchievements, drinkInfo, deleteEntry, setEntryElectrolytes, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
-import { Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
@@ -110,6 +110,23 @@ export default function TodayPage() {
       setError(errorText(e));
     } finally {
       setBusy(null);
+    }
+  }
+
+  /** Attach/detach electrolytes on a logged drink (optimistic). */
+  async function toggleElectrolytes(entry: Entry, on: boolean) {
+    const patch = (e: Entry): Entry => (e.id === entry.id ? { ...e, additions: on ? [{ id: "local", addition_name: "Electrolytes" }] : [] } : e);
+    setData((d) => (d ? { ...d, entries: d.entries.map(patch) } : d));
+    setSelected((cur) => (cur && cur.id === entry.id ? patch(cur) : cur));
+    haptic(on ? [12, 40, 12] : 8);
+    try {
+      await setEntryElectrolytes(entry.id, on);
+      toast(on ? "Electrolytes added" : "Electrolytes removed");
+    } catch (err) {
+      const undo = (e: Entry): Entry => (e.id === entry.id ? { ...e, additions: entry.additions } : e);
+      setData((d) => (d ? { ...d, entries: d.entries.map(undo) } : d));
+      setSelected((cur) => (cur && cur.id === entry.id ? undo(cur) : cur));
+      toast(errorText(err));
     }
   }
 
@@ -288,16 +305,28 @@ export default function TodayPage() {
       ) : (
         <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
           {entries.map((e) => (
-            <button key={e.id} type="button" onClick={() => setSelected(e)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-white/5">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Moji name={e.source === "nfc" ? "tap" : e.additions?.length ? "bolt" : "drop"} size={24} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
-                <span className="block text-[13px] text-ink-3">
-                  {fmtTime(e.created_at)}{e.additions?.length ? " · with electrolytes" : ""}{e.pending ? " · waiting to sync" : ""}
+            <div key={e.id} className="flex items-center">
+              <button type="button" onClick={() => setSelected(e)} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left active:bg-white/5">
+                <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2">
+                  <Moji name={e.source === "nfc" ? "tap" : e.additions?.length ? "bolt" : "drop"} size={24} />
+                  {e.source === "nfc" && !!e.additions?.length && <span className="absolute -bottom-1 -right-1"><Moji name="bolt" size={16} /></span>}
                 </span>
-              </span>
-              <span className="num text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[13px] text-ink-3">oz</span></span>
-            </button>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
+                  <span className="block truncate text-[13px] text-ink-3">
+                    {fmtTime(e.created_at)}{e.additions?.length ? " · with electrolytes" : ""}{e.pending ? " · waiting to sync" : ""}
+                  </span>
+                </span>
+                <span className="num pr-1 text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[13px] text-ink-3">oz</span></span>
+              </button>
+              {!e.pending && (drinkInfo(e.drink_type).group === "water") && (
+                <button type="button" onClick={() => toggleElectrolytes(e, !e.additions?.length)}
+                  aria-label={e.additions?.length ? "Remove electrolytes" : "Add electrolytes"} aria-pressed={!!e.additions?.length}
+                  className={`mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-full border transition active:scale-90 ${e.additions?.length ? "border-amber-300/50 bg-amber-300/15 text-amber-300" : "border-line text-ink-3"}`}>
+                  <Icon name="bolt" size={16} />
+                </button>
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -312,6 +341,15 @@ export default function TodayPage() {
               </div>
               <p className="num text-[44px] font-bold leading-none">{fmtOz(Number(selected.amount_oz), 1)}<span className="text-[18px] text-ink-3"> oz</span></p>
             </div>
+            {!selected.pending && (
+              <div className="flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
+                <span className="flex items-center gap-3">
+                  <Moji name="bolt" size={30} />
+                  <span><span className="block text-[15px] font-medium">Electrolytes</span><span className="block text-[13px] text-ink-3">Mixed into this {selected.source === "nfc" ? "bottle" : "drink"}</span></span>
+                </span>
+                <Toggle label="Electrolytes" checked={!!selected.additions?.length} onChange={(v) => toggleElectrolytes(selected, v)} />
+              </div>
+            )}
             <Button variant="danger" size="lg" className="w-full" loading={deleting} onClick={removeSelected}>
               <Icon name="trash" size={18} /> Delete entry
             </Button>

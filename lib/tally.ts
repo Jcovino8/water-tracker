@@ -242,6 +242,14 @@ async function pushEntry(p: Pending) {
   }
 }
 
+/** Add or remove electrolytes on one of your logs (works for bottle taps too). */
+export async function setEntryElectrolytes(entryId: string, on: boolean) {
+  const { data, error } = await sb.rpc("set_entry_electrolytes", { p_entry_id: entryId, p_on: on });
+  if (error) throw error;
+  const r = data as { ok: boolean; error?: string };
+  if (!r.ok) throw new Error(r.error || "Couldn't update that log.");
+}
+
 let flushing: Promise<number> | null = null;
 /** Sends queued offline entries. Returns how many synced. */
 export function flushOutbox(): Promise<number> {

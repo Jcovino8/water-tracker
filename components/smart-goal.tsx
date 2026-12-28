@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { addAdjustment, Adjustment, errorText, fmtOz, removeAdjustment } from "@/lib/tally";
+import { addAdjustment, Adjustment, errorText, fetchHealthConnections, fmtOz, removeAdjustment } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
-import { Button, Card, Field, Icon, Label, Notice, SectionHeader, Segmented, Sheet, toast } from "@/components/ui";
+import { Button, Card, Icon, Label, Notice, SectionHeader, Sheet, toast } from "@/components/ui";
 
 const WEATHER_KEY = "tally_weather"; // { lat, lon, day } — coarse location stays on this device
 
@@ -31,7 +31,14 @@ async function forecastHighF(lat: number, lon: number) {
 }
 
 export function SmartGoal({ base, adjustments, today, onChange }: { base: number; adjustments: Adjustment[]; today: string; onChange: () => void }) {
-  const [sheet, setSheet] = useState<null | "workout" | "alcohol">(null);
+  const [sheet, setSheet] = useState<null | "alcohol">(null);
+  // Workouts only come from a connected wearable.
+  const [wearable, setWearable] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    fetchHealthConnections()
+      .then((c) => { const w = c.find((x) => x.has_token || x.provider === "apple"); setWearable(w ? (w.provider === "whoop" ? "WHOOP" : w.provider === "apple" ? "Apple Health" : w.provider) : null); })
+      .catch(() => setWearable(null));
+  }, []);
   const [error, setError] = useState("");
   const [weatherOn, setWeatherOn] = useState(false);
   const total = base + adjustments.reduce((s, a) => s + Number(a.oz), 0);
@@ -90,14 +97,13 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
         })}
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
-          <Chip onClick={() => setSheet("workout")}><Moji name="bolt" size={16} /> Workout</Chip>
           <Chip onClick={() => setSheet("alcohol")}><Moji name="moon" size={16} /> Alcohol</Chip>
           {!weatherOn && <Chip onClick={enableWeather}><Moji name="sunrise" size={16} /> Adjust for heat</Chip>}
-          <Link href="/health" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line px-3.5 text-[13px] font-medium text-ink-2"><Moji name="wave" size={16} /> Sync wearable</Link>
+          {wearable === null && <Link href="/health" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line px-3.5 text-[13px] font-medium text-ink-2"><Moji name="bolt" size={16} /> Connect a wearable for workouts</Link>}
         </div>
+        {wearable && <p className="mt-3 flex items-center gap-1.5 text-[12px] text-ink-3"><Moji name="bolt" size={14} /> Workouts sync automatically from {wearable}.</p>}
       </Card>
 
-      <WorkoutSheet open={sheet === "workout"} onClose={() => setSheet(null)} onSaved={(oz) => { toast(`+${oz} oz for your workout`); onChange(); }} />
       <AlcoholSheet open={sheet === "alcohol"} onClose={() => setSheet(null)} onSaved={(oz) => { toast(`+${oz} oz to offset`); onChange(); }} />
     </>
   );
@@ -108,43 +114,6 @@ function Chip({ children, onClick }: { children: React.ReactNode; onClick: () =>
     <button type="button" onClick={onClick} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface-2 px-3.5 text-[13px] font-medium active:scale-95">
       {children}
     </button>
-  );
-}
-
-function WorkoutSheet({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (oz: number) => void }) {
-  const [activity, setActivity] = useState("Run");
-  const [minutes, setMinutes] = useState("45");
-  const [intensity, setIntensity] = useState<"light" | "moderate" | "hard">("moderate");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const heat = activity === "Sauna" ? 10 : activity === "Steam room" ? 5 : 0; // oz per 15 min (matches the server's activity_oz)
-  const preview = heat ? Math.min(48, Math.round((Number(minutes) || 0) / 15 * heat))
-    : Math.min(64, Math.round((Number(minutes) || 0) / 30 * { light: 8, moderate: 12, hard: 16 }[intensity]));
-  return (
-    <Sheet open={open} onClose={onClose} title="Log a workout">
-      <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          {["Run", "Ride", "Gym", "Sports", "Sauna", "Steam room", "Other"].map((a) => (
-            <button key={a} type="button" onClick={() => setActivity(a)}
-              className={`h-9 rounded-full border px-3.5 text-[13px] font-medium ${activity === a ? "border-white bg-white text-black" : "border-line text-ink-2"}`}>{a}</button>
-          ))}
-        </div>
-        <Field label="Minutes" type="number" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-        {heat ? (
-          <p className="text-[13px] text-ink-3">{activity === "Sauna" ? "Dry sauna: about 10 oz per 15 minutes." : "Steam room: about 5 oz per 15 minutes (less sweat evaporates)."}</p>
-        ) : (
-          <div><Label className="mb-2">Intensity</Label>
-            <Segmented value={intensity} onChange={setIntensity} options={[{ value: "light", label: "Light" }, { value: "moderate", label: "Moderate" }, { value: "hard", label: "Hard" }]} /></div>
-        )}
-        <p className="text-[14px] text-ink-2">Adds <span className="num text-[17px] font-bold text-hydro">{preview} oz</span> to today&apos;s goal to replace sweat loss.</p>
-        {err && <Notice>{err}</Notice>}
-        <Button size="lg" className="w-full" loading={busy} onClick={async () => {
-          setBusy(true); setErr("");
-          try { const oz = await addAdjustment("workout", Number(minutes), { intensity, activity }); onSaved(oz); onClose(); }
-          catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
-        }}>Add workout</Button>
-      </div>
-    </Sheet>
   );
 }
 
