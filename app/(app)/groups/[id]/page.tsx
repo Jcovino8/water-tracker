@@ -78,9 +78,9 @@ export default function GroupPage() {
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black" />
-        <div className="absolute inset-x-5 top-[max(env(safe-area-inset-top),16px)] flex justify-between">
-          <Link href="/social?tab=groups" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-ink/60 backdrop-blur"><Icon name="back" size={18} /></Link>
-          {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 place-items-center rounded-full bg-ink/60 backdrop-blur"><Icon name="edit" size={17} /></button>}
+        <div className="absolute inset-x-5 top-[calc(env(safe-area-inset-top)+16px)] flex justify-between">
+          <Link href="/social?tab=groups" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-white/60 backdrop-blur"><Icon name="back" size={18} /></Link>
+          {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 place-items-center rounded-full bg-white/60 backdrop-blur"><Icon name="edit" size={17} /></button>}
         </div>
         <div className="absolute inset-x-5 bottom-4">
           <h1 className="num text-[34px] font-bold uppercase leading-none tracking-wide">{g.name}</h1>
@@ -221,7 +221,7 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
           <AnimatePresence mode="wait">
             <motion.button key={hero.key + i} type="button" onClick={() => setI((n) => n + 1)} aria-label="Show another fun fact"
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}
-              className="mt-4 flex w-full items-center gap-3 rounded-[18px] bg-ink/60 p-3.5 text-left active:scale-[0.99]">
+              className="mt-4 flex w-full items-center gap-3 rounded-[18px] bg-white/60 p-3.5 text-left active:scale-[0.99]">
               <span className="text-[34px] leading-none" aria-hidden>{hero.emoji}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold leading-snug">That&apos;s {hero.text[0].toLowerCase() + hero.text.slice(1)}</span>

@@ -216,7 +216,7 @@ export default function TodayPage() {
 
   return (
     <div>
-      <header className="flex items-center justify-between pb-2 pt-[max(env(safe-area-inset-top),16px)]">
+      <header className="flex items-center justify-between pb-3 pt-[calc(env(safe-area-inset-top)+20px)]">
         <Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link>
         <div className="flex flex-col items-center">
           <p className="flex items-center gap-1.5" aria-label="Fathom">

@@ -135,7 +135,7 @@ export function SectionHeader({ title, action }: { title: string; action?: React
 
 export function PageHeader({ title, subtitle, right, left }: { title: string; subtitle?: string; right?: ReactNode; left?: ReactNode }) {
   return (
-    <header className="flex items-center justify-between gap-3 pb-2 pt-[max(env(safe-area-inset-top),16px)]">
+    <header className="flex items-center justify-between gap-3 pb-3 pt-[calc(env(safe-area-inset-top)+20px)]">
       <div className="flex min-w-0 items-center gap-3">
         {left}
         <div className="min-w-0">
