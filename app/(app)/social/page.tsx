@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { fetchMyGroups, type GroupSummary } from "@/lib/groups";
 import {
-  createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, leaveGroup, removeFriendship, respondFriendRequest, sendFriendRequest,
+  createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, removeFriendship, respondFriendRequest, sendFriendRequest,
 } from "@/lib/tally";
-import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Label, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
+import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 import { ChallengesTab } from "@/components/challenges";
 import { ShareButton } from "@/components/share-card";
@@ -19,7 +21,11 @@ export default function CrewPage() {
   const [scope, setScope] = useState<string | null>(null);
   const [crew, setCrew] = useState<Crew | null>(null);
   const [error, setError] = useState("");
-  const [sheet, setSheet] = useState<null | "add" | "create" | "join" | { group: Crew["groups"][number] }>(null);
+  const [sheet, setSheet] = useState<null | "add" | "create" | "join">(null);
+  const [myGroups, setMyGroups] = useState<GroupSummary[] | null>(null);
+  const loadGroups = useCallback(() => { fetchMyGroups().then(setMyGroups).catch(() => setMyGroups((g) => g ?? [])); }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- deep link (/social?tab=groups) + groups list
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "groups") setTab("groups"); loadGroups(); }, [loadGroups]);
 
   const load = useCallback(async () => {
     try {
@@ -42,11 +48,12 @@ export default function CrewPage() {
   }
 
   const incoming = crew?.incoming.length ?? 0;
+  const unreadGroups = myGroups?.reduce((n, g) => n + g.unread, 0) ?? 0;
 
   return (
     <div>
       <PageHeader title="Crew" subtitle="Friends & groups" right={<div className="flex gap-2"><ShareButton /><IconButton name="plus" label="Add friend" onClick={() => setSheet("add")} /></div>} />
-      <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "board", label: "Board" }, { value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: "Groups" }, { value: "challenges", label: "Challenges" }]} />
+      <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "board", label: "Board" }, { value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups ? `Groups · ${unreadGroups}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!crew ? (
@@ -140,21 +147,31 @@ export default function CrewPage() {
             <Button variant="primary" onClick={() => setSheet("create")}><Icon name="plus" size={18} /> New group</Button>
             <Button variant="secondary" onClick={() => setSheet("join")}>Join with code</Button>
           </div>
-          {crew.groups.length === 0 ? (
-            <Card className="mt-5"><EmptyState moji="crew" title="No groups yet" body="Start one for your team, office, or family and compete on a shared leaderboard." /></Card>
+          {myGroups === null ? (
+            <div className="mt-5 space-y-2"><Skeleton className="h-[76px]" /><Skeleton className="h-[76px]" /></div>
+          ) : myGroups.length === 0 ? (
+            <Card className="mt-5"><EmptyState moji="crew" title="No groups yet" body="Start one for your team, office, or family. Chat, compete on weekly leaderboards and cheer each other on." /></Card>
           ) : (
             <div className="mt-5 space-y-2">
-              {crew.groups.map((g) => (
-                <Card key={g.id} className="p-4" onClick={() => setSheet({ group: g })}>
-                  <div className="flex items-center gap-3">
-                    <span className="num grid h-11 w-11 place-items-center rounded-[12px] bg-hydro/15 text-[18px] font-bold text-hydro">{g.name.slice(0, 2).toUpperCase()}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[16px] font-semibold">{g.name}</span>
-                      <span className="block text-[13px] text-ink-3">{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.is_owner ? " · Owner" : ""}</span>
+              {myGroups.map((g) => (
+                <Link key={g.id} href={`/groups/${g.id}`} className="flex items-center gap-3 rounded-[20px] border border-line bg-surface p-3.5 transition active:scale-[0.99]">
+                  {g.photo_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- user-uploaded storage image
+                    <img src={g.photo_url} alt="" className="h-12 w-12 shrink-0 rounded-[14px] object-cover" />
+                  ) : (
+                    <span className="num grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-hydro/15 text-[18px] font-bold text-hydro">{g.name.slice(0, 2).toUpperCase()}</span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-[16px] font-semibold">{g.name}</span>
+                      <span className="shrink-0 text-[12px] text-ink-3">{g.member_count} {g.member_count === 1 ? "member" : "members"}</span>
                     </span>
-                    <Icon name="chevron" size={16} className="text-ink-3" />
-                  </div>
-                </Card>
+                    <span className={`block truncate text-[13px] ${g.unread ? "font-medium text-ink" : "text-ink-3"}`}>
+                      {g.last_message ? `${g.last_message.is_me ? "You" : (g.last_message.name ?? "Someone").split(" ")[0]}${g.last_message.kind === "system" ? " " : ": "}${g.last_message.body}` : "No messages yet. Say hi."}
+                    </span>
+                  </span>
+                  {g.unread > 0 ? <span className="num grid h-6 min-w-6 place-items-center rounded-full bg-hydro px-1.5 text-[12px] font-bold text-black">{g.unread > 99 ? "99+" : g.unread}</span> : <Icon name="chevron" size={16} className="text-ink-3" />}
+                </Link>
               ))}
             </div>
           )}
@@ -170,32 +187,11 @@ export default function CrewPage() {
       }} />
 
       <FormSheet open={sheet === "create"} onClose={() => setSheet(null)} title="New group" label="Group name" placeholder="e.g. Office Hydration League" cta="Create group" maxLength={40}
-        onSubmit={async (v) => { const r = await createGroup(v); if (!r.ok) return r.error || "Couldn't create group."; toast(`Created · code ${r.join_code}`); await load(); setTab("groups"); return null; }} />
+        onSubmit={async (v) => { const r = await createGroup(v); if (!r.ok) return r.error || "Couldn't create group."; toast(`Created · code ${r.join_code}`); await load(); loadGroups(); setTab("groups"); return null; }} />
 
       <FormSheet open={sheet === "join"} onClose={() => setSheet(null)} title="Join a group" label="Invite code" placeholder="8-character code" cta="Join" maxLength={8} upper
-        onSubmit={async (v) => { const r = await joinGroup(v); if (!r.ok) return r.error || "Couldn't join."; toast(`Joined ${r.name}`); await load(); return null; }} />
+        onSubmit={async (v) => { const r = await joinGroup(v); if (!r.ok) return r.error || "Couldn't join."; toast(`Joined ${r.name}`); await load(); loadGroups(); return null; }} />
 
-      <Sheet open={typeof sheet === "object" && sheet !== null} onClose={() => setSheet(null)} title={typeof sheet === "object" && sheet ? sheet.group.name : ""}>
-        {typeof sheet === "object" && sheet && (
-          <div className="space-y-4">
-            {sheet.group.description && <p className="text-[15px] text-ink-2">{sheet.group.description}</p>}
-            <div className="rounded-[20px] bg-surface-2 p-5 text-center">
-              <Label>Invite code</Label>
-              <p className="num mt-2 text-[40px] font-bold tracking-[0.2em]">{sheet.group.join_code}</p>
-              <Button size="sm" variant="secondary" className="mt-3" onClick={async () => {
-                const text = `Join my Tally group "${sheet.group.name}" with code ${sheet.group.join_code}`;
-                if (navigator.share) await navigator.share({ text }).catch(() => {});
-                else { await navigator.clipboard.writeText(sheet.group.join_code); toast("Code copied"); }
-              }}><Icon name="copy" size={16} /> Share code</Button>
-            </div>
-            <Button size="lg" className="w-full" onClick={() => { setScope(sheet.group.id); setTab("board"); setSheet(null); }}>View leaderboard</Button>
-            <Button size="lg" variant="danger" className="w-full" onClick={async () => {
-              if (!confirm(sheet.group.is_owner ? "Delete this group for everyone?" : "Leave this group?")) return;
-              if (await act(leaveGroup(sheet.group.id), sheet.group.is_owner ? "Group deleted" : "Left group")) { if (scope === sheet.group.id) setScope(null); setSheet(null); }
-            }}>{sheet.group.is_owner ? "Delete group" : "Leave group"}</Button>
-          </div>
-        )}
-      </Sheet>
     </div>
   );
 }
