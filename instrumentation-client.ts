@@ -1,7 +1,9 @@
 import posthog from "posthog-js";
 
 // PostHog, proxied through /ingest (see next.config.ts) so ad blockers don't drop events.
-const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+// Project API key is public by design (it only allows sending events).
+export const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY || "phc_BXDYSGxQLbzQ94hgSUFhTDHiN8GPAGtszxudAqksBFc7";
+const key = POSTHOG_KEY;
 if (key) {
   try {
     posthog.init(key, {
@@ -11,6 +13,10 @@ if (key) {
       person_profiles: "identified_only",
       autocapture: false,              // explicit events only
       disable_session_recording: true,
+      disable_surveys: true,
+      capture_dead_clicks: false,
+      capture_performance: false,
+      capture_heatmaps: false,
       mask_all_text: true,
       respect_dnt: true,
     });

@@ -1,6 +1,6 @@
 import posthog from "posthog-js";
 
-// Product analytics (PostHog). No-ops until NEXT_PUBLIC_POSTHOG_KEY is set.
+// Product analytics (PostHog), initialized in instrumentation-client.ts.
 // We send the Supabase user id only: no email, name or health values beyond ounces and drink type.
 
 export type AnalyticsEvent =
@@ -14,7 +14,7 @@ export type AnalyticsEvent =
   | "coach_message_sent" | "notifications_enabled"
   | "health_connect_started" | "level_up";
 
-const ready = () => typeof window !== "undefined" && !!process.env.NEXT_PUBLIC_POSTHOG_KEY && posthog.__loaded;
+const ready = () => typeof window !== "undefined" && posthog.__loaded;
 
 export function track(event: AnalyticsEvent, props?: Record<string, string | number | boolean | null | undefined>) {
   try { if (ready()) posthog.capture(event, props); } catch { /* never break the app for analytics */ }
