@@ -131,7 +131,7 @@ function GoalSheet({ open, onClose, settings, weight, onSaved }: { open: boolean
 
   async function save() {
     const g = Number(goal);
-    if (!(g >= 16 && g <= 512)) return setErr("Goal must be between 16 and 512 oz.");
+    if (!(g >= 16 && g <= 160)) return setErr("Goal must be between 16 and 160 oz. Much more than that isn't a safe daily target.");
     setBusy(true); setErr("");
     try {
       await saveSettings({ daily_goal_oz: g });

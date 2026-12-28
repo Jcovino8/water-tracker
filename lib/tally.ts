@@ -294,7 +294,7 @@ export async function deleteEntry(id: string) {
 export async function saveSettings(patch: Partial<Settings>) {
   const uid = await getUserId();
   const row: Record<string, unknown> = { id: uid, updated_at: new Date().toISOString() };
-  if (patch.daily_goal_oz != null) row.daily_goal_oz = Math.round(Math.min(512, Math.max(16, patch.daily_goal_oz)));
+  if (patch.daily_goal_oz != null) row.daily_goal_oz = Math.round(Math.min(MAX_BASE_GOAL_OZ, Math.max(16, patch.daily_goal_oz)));
   if (patch.bottle_size_oz != null) row.bottle_size_oz = Math.round(Math.min(128, Math.max(4, patch.bottle_size_oz)));
   if (patch.wake_time) row.wake_time = patch.wake_time;
   if (patch.sleep_time) row.sleep_time = patch.sleep_time;
@@ -494,3 +494,10 @@ export async function fetchSchedule(): Promise<Schedule> {
 }
 export const minToHHMM = (m: number) => { const n = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`; };
 export const providerName = (p: string | null | undefined) => (p === "whoop" ? "WHOOP" : p === "apple" ? "Apple Health" : p ?? "");
+
+// ---------------------------------------------------------------- Safety caps (mirrored in the database)
+/** Healthy kidneys clear only ~0.8-1.0 L/hour, so Tally never recommends extreme amounts. */
+export const MAX_BASE_GOAL_OZ = 160;
+export const MAX_ADJUST_OZ = 48;
+export const MAX_DAILY_GOAL_OZ = 192;
+export const MAX_ALCOHOL_DRINKS = 4;

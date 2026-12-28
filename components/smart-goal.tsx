@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { addAdjustment, Adjustment, errorText, fetchHealthConnections, fmtOz, removeAdjustment } from "@/lib/tally";
+import { addAdjustment, Adjustment, MAX_ADJUST_OZ, MAX_ALCOHOL_DRINKS, MAX_DAILY_GOAL_OZ, errorText, fetchHealthConnections, fmtOz, removeAdjustment } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { Button, Card, Icon, Label, Notice, SectionHeader, Sheet, toast } from "@/components/ui";
 
@@ -43,6 +43,8 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
   const [weatherOn, setWeatherOn] = useState(false);
   const total = base + adjustments.reduce((s, a) => s + Number(a.oz), 0);
   const visible = adjustments.filter((a) => Number(a.oz) > 0);
+  const atMax = total - base >= Math.min(MAX_ADJUST_OZ, MAX_DAILY_GOAL_OZ - base) - 0.5;
+  const drinksToday = adjustments.filter((a) => a.kind === "alcohol" && Number(a.oz) > 0).reduce((s, a) => s + Number(a.detail?.drinks ?? 0), 0);
 
   // Refresh the heat adjustment once per day if the user opted in.
   useEffect(() => {
@@ -95,6 +97,7 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
             </div>
           );
         })}
+        {atMax && <p className="mt-3 text-[12px] leading-snug text-ink-3">Today&apos;s goal is at the safe maximum. Your kidneys can only clear about 1 L of water an hour, so Tally won&apos;t push it higher.</p>}
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
           <Chip onClick={() => setSheet("alcohol")}><Moji name="moon" size={16} /> Alcohol</Chip>
@@ -104,7 +107,7 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
         {wearable && <p className="mt-3 flex items-center gap-1.5 text-[12px] text-ink-3"><Moji name="bolt" size={14} /> Workouts sync automatically from {wearable}.</p>}
       </Card>
 
-      <AlcoholSheet open={sheet === "alcohol"} onClose={() => setSheet(null)} onSaved={(oz) => { toast(`+${oz} oz to offset`); onChange(); }} />
+      <AlcoholSheet left={Math.max(0, MAX_ALCOHOL_DRINKS - drinksToday)} open={sheet === "alcohol"} onClose={() => setSheet(null)} onSaved={(oz) => { toast(oz ? `+${oz} oz to offset` : "Goal is already at the safe maximum"); onChange(); }} />
     </>
   );
 }
@@ -117,7 +120,7 @@ function Chip({ children, onClick }: { children: React.ReactNode; onClick: () =>
   );
 }
 
-function AlcoholSheet({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: (oz: number) => void }) {
+function AlcoholSheet({ open, onClose, onSaved, left }: { open: boolean; onClose: () => void; onSaved: (oz: number) => void; left: number }) {
   const [n, setN] = useState(1);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -127,15 +130,16 @@ function AlcoholSheet({ open, onClose, onSaved }: { open: boolean; onClose: () =
         <div className="flex items-center justify-between">
           <button type="button" aria-label="Fewer" onClick={() => setN(Math.max(1, n - 1))} className="grid h-14 w-14 place-items-center rounded-full bg-surface-2"><Icon name="minus" size={22} /></button>
           <div className="text-center"><p className="num text-[64px] font-bold leading-none">{n}</p><Label className="mt-1">{n === 1 ? "Drink" : "Drinks"}</Label></div>
-          <button type="button" aria-label="More" onClick={() => setN(Math.min(6, n + 1))} className="grid h-14 w-14 place-items-center rounded-full bg-surface-2"><Icon name="plus" size={22} /></button>
+          <button type="button" aria-label="More" onClick={() => setN(Math.min(Math.max(1, left), n + 1))} className="grid h-14 w-14 place-items-center rounded-full bg-surface-2"><Icon name="plus" size={22} /></button>
         </div>
         <p className="text-[14px] text-ink-2">Alcohol increases fluid loss. Adds <span className="num text-[17px] font-bold text-hydro">{n * 8} oz</span> of water to today&apos;s goal. These don&apos;t count as hydration.</p>
+        <p className="text-[12px] leading-snug text-ink-3">{left > 0 ? `Tally offsets up to ${MAX_ALCOHOL_DRINKS} drinks a day (${left} left today). Past that, extra water won't cancel out more alcohol and too much water can be harmful.` : `You've hit today's limit of ${MAX_ALCOHOL_DRINKS} drinks. Extra water won't cancel out more alcohol, so pace yourself and add electrolytes.`}</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={async () => {
           setBusy(true); setErr("");
-          try { const oz = await addAdjustment("alcohol", n); onSaved(oz); onClose(); setN(1); }
+          try { const oz = await addAdjustment("alcohol", Math.min(n, Math.max(1, left))); onSaved(oz); onClose(); setN(1); }
           catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
-        }}>Add {n} {n === 1 ? "drink" : "drinks"}</Button>
+        }} disabled={left === 0}>Add {Math.min(n, Math.max(1, left))} {n === 1 ? "drink" : "drinks"}</Button>
       </div>
     </Sheet>
   );
