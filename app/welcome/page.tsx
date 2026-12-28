@@ -116,8 +116,8 @@ export default function WelcomePage() {
   const whole = Math.floor(beat);
   useEffect(() => {
     if (mode !== "playing" || !stage.current || beat !== whole) return;
-    const drop = whole >= 32 && whole < 76;
-    const build = whole >= 8 && whole < 28;
+    const drop = whole >= 40 && whole < 84;
+    const build = whole >= 12 && whole < 36;
     if (!drop && !build) return;
     const s = whole % 4 === 0 ? (drop ? 1.045 : 1.025) : drop ? 1.018 : 1.008;
     void animateStage(stage.current, { scale: [s, 1] }, { duration: 0.28, ease: [0.2, 0.8, 0.3, 1] });
@@ -125,7 +125,7 @@ export default function WelcomePage() {
 
   const shotIndex = (() => { let i = 0; SHOTS.forEach((s, k) => { if (beat >= s.start) i = k; }); return i; })();
   const shot = SHOTS[shotIndex];
-  const flash = mode === "playing" && beat === whole && whole >= 32 && whole < 76;
+  const flash = mode === "playing" && beat === whole && whole >= 40 && whole < 84;
   const progress = Math.max(0, Math.min(1, beat / FINALE_BEAT));
 
   return (
@@ -203,7 +203,7 @@ function Gate({ onPlay }: { onPlay: () => void }) {
         <svg width="34" height="34" viewBox="0 0 24 24" className="ml-1 fill-current" aria-hidden><path d="M7 4.5v15l13-7.5z" /></svg>
         <span className="sr-only">Play intro</span>
       </button>
-      <p className="mt-6 text-sm font-semibold text-white/60">Sound on. 40 seconds.</p>
+      <p className="mt-6 text-sm font-semibold text-white/60">Sound on. 45 seconds.</p>
     </div>
   );
 }

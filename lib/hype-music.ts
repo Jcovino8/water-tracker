@@ -4,25 +4,25 @@
 // once with an OfflineAudioContext into a single buffer. The video's clock IS the audio clock, so every
 // cut and slam lands exactly on the beat, and pausing audio pauses the video.
 //
-// Structure (beats; 1 beat = 0.5 s, 1 bar = 4 beats):
-//   0–8    intro: heartbeat + dark pad                (the problem, quiet and tense)
-//   8–28   build: four-on-the-floor, bass, claps     (stats, symptoms, nagging apps)
-//   28–32  breakdown: riser + snare roll, half-beat of silence
-//   32     IMPACT: the tap
-//   32–80  drop: full beat, stabs, arps                (tap, taglines, real app screens, benefits)
-//   76–80  fill into silence
-//   80     IMPACT: logo
-//   80–96  outro pad
+// Structure (beats at ~117 BPM; logo hits at 45 s):
+//   0–12   intro: heartbeat + dark pad                (the problem, quiet and tense)
+//   12–36  build: four-on-the-floor, bass, claps     (stats, symptoms, nagging apps)
+//   36–40  breakdown: riser + snare roll, half-beat of silence
+//   40     IMPACT: the tap
+//   40–84  drop: full beat, stabs, arps                (tap, taglines, real app screens, benefits)
+//   84–88  fill into silence
+//   88     IMPACT: logo
+//   88–104 outro pad
 
-export const BPM = 120;
+export const BPM = (60 * 88) / 45; // logo lands at exactly 45 s
 export const BEAT = 60 / BPM;
-export const TOTAL_BEATS = 96;
+export const TOTAL_BEATS = 104;
 const SR = 44100;
 const LENGTH_S = TOTAL_BEATS * BEAT + 3;
 
 /** Beats where a new shot starts (used for whooshes). Mirrors the shot list in components/onboarding/hype.tsx. */
-export const CUTS = [4, 8, 12, 20, 28, 40, 48, 56, 62, 70];
-const IMPACTS = [32, 80];
+export const CUTS = [6, 12, 17, 26, 36, 48, 56, 64, 70, 78];
+const IMPACTS = [40, 88];
 
 const CHORDS: { bass: number; tones: number[] }[] = [
   { bass: 55, tones: [220, 261.63, 329.63] }, // Am
@@ -35,16 +35,15 @@ const chordAt = (beat: number) => CHORDS[Math.floor(beat / 4) % 4];
 /** Haptic hits, by beat. ms number or vibrate pattern. */
 export const HAPTICS: { beat: number; pattern: number | number[] }[] = (() => {
   const out: { beat: number; pattern: number | number[] }[] = [];
-  for (let b = 0; b < 8; b += 2) out.push({ beat: b, pattern: [14, 110, 8] }); // heartbeat
-  for (let b = 8; b < 28; b++) out.push({ beat: b, pattern: b >= 12 && b < 18 ? 28 : 10 });
-  for (let b = 20; b < 26; b++) out.push({ beat: b + 0.5, pattern: [30, 30, 30] }); // nag buzz
-  out.push({ beat: 32, pattern: [70, 40, 90] });
-  out.push({ beat: 33, pattern: [40, 30, 40] });
-  for (let b = 34; b < 76; b++) out.push({ beat: b, pattern: b % 4 === 0 ? 22 : 10 });
-  out.push({ beat: 52, pattern: [30, 50, 30, 50, 60] }); // ring closes
-  out.push({ beat: 66, pattern: [20, 40, 20] }); // you hit #1
-  for (let b = 76; b < 80; b += 0.5) out.push({ beat: b, pattern: 8 });
-  out.push({ beat: 80, pattern: [90, 50, 90, 50, 140] });
+  for (let b = 0; b < 12; b += 2) out.push({ beat: b, pattern: [14, 110, 8] }); // heartbeat
+  for (let b = 12; b < 36; b++) out.push({ beat: b, pattern: b >= 17 && b < 23 ? 28 : 10 });
+  for (let b = 26; b < 32; b++) out.push({ beat: b + 0.5, pattern: [30, 30, 30] }); // nag buzz
+  out.push({ beat: 40, pattern: [90, 40, 60] }); // the tap
+  for (let b = 41; b < 84; b++) out.push({ beat: b, pattern: b % 4 === 0 ? 22 : 10 });
+  out.push({ beat: 60, pattern: [30, 50, 30, 50, 60] }); // ring closes
+  out.push({ beat: 74, pattern: [20, 40, 20] }); // you hit #1
+  for (let b = 84; b < 88; b += 0.5) out.push({ beat: b, pattern: 8 });
+  out.push({ beat: 88, pattern: [90, 50, 90, 50, 140] });
   return out.sort((a, b) => a.beat - b.beat);
 })();
 
@@ -183,30 +182,31 @@ export function renderTrack(): Promise<AudioBuffer | null> {
     const duckAt = (b: number) => { const t = T(b); duck.gain.setValueAtTime(0.3, t); duck.gain.linearRampToValueAtTime(1, t + 0.22); };
 
     // Intro: heartbeat + dark pad.
-    for (let b = 0; b < 8; b += 2) { kick(c, master, T(b), 0.55); kick(c, master, T(b) + 0.2, 0.35); }
+    for (let b = 0; b < 12; b += 2) { kick(c, master, T(b), 0.55); kick(c, master, T(b) + 0.2, 0.35); }
     pad(c, duck, 0, chordAt(0).tones, T(4), 0.05, 500);
-    pad(c, duck, T(4), chordAt(4).tones, T(4), 0.055, 800);
+    pad(c, duck, T(4), chordAt(4).tones, T(4), 0.055, 700);
+    pad(c, duck, T(8), chordAt(8).tones, T(4), 0.055, 900);
 
     // Build.
-    for (let b = 8; b < 28; b++) {
+    for (let b = 12; b < 36; b++) {
       kick(c, master, T(b), 0.9); duckAt(b);
       hat(c, master, T(b + 0.5));
-      if (b >= 12 && b % 2 === 1) clap(c, master, T(b), 0.45);
+      if (b >= 16 && b % 2 === 1) clap(c, master, T(b), 0.45);
       const ch = chordAt(b);
       bass(c, duck, T(b + 0.5), ch.bass, 0.2, 0.3, 380);
       if (b % 4 === 0) pad(c, duck, T(b), ch.tones, T(4), 0.045, 1200);
     }
-    for (let b = 20; b < 26; b++) ping(c, master, T(b + 0.5));
+    for (let b = 26; b < 32; b++) ping(c, master, T(b + 0.5));
 
     // Breakdown: riser + accelerating snare roll, then a half beat of silence.
-    riser(c, master, T(28), T(3.5));
-    pad(c, duck, T(28), CHORDS[3].tones, T(3.5), 0.05, 1800);
-    for (let b = 28; b < 30; b += 0.5) snare(c, master, T(b), 0.16);
-    for (let b = 30; b < 31; b += 0.25) snare(c, master, T(b), 0.22);
-    for (let b = 31; b < 31.5; b += 0.125) snare(c, master, T(b), 0.28);
+    riser(c, master, T(36), T(3.5));
+    pad(c, duck, T(36), CHORDS[3].tones, T(3.5), 0.05, 1800);
+    for (let b = 36; b < 38; b += 0.5) snare(c, master, T(b), 0.16);
+    for (let b = 38; b < 39; b += 0.25) snare(c, master, T(b), 0.22);
+    for (let b = 39; b < 39.5; b += 0.125) snare(c, master, T(b), 0.28);
 
     // Drop.
-    for (let b = 32; b < 76; b++) {
+    for (let b = 40; b < 84; b++) {
       kick(c, master, T(b), 1); duckAt(b);
       if (b % 2 === 1) clap(c, master, T(b), 0.55);
       for (let s = 0; s < 4; s++) hat(c, master, T(b + s / 4), s === 2 ? 0.2 : 0.09, s === 2 ? 0.09 : 0.03);
@@ -214,7 +214,7 @@ export function renderTrack(): Promise<AudioBuffer | null> {
       bass(c, duck, T(b + 0.5), ch.bass, 0.21, 0.36, 650);
       bass(c, duck, T(b + 0.75), ch.bass * 2, 0.1, 0.16, 900);
       if (b % 2 === 0) saws(c, duck, T(b + 0.5), ch.tones.map((f) => f * 2), 0.16, 0.035, 3200);
-      if (b >= 40) { // arp
+      if (b >= 48) { // arp
         const arp = [...ch.tones, ch.tones[1] * 2];
         for (let s = 0; s < 2; s++) {
           const o = c.createOscillator(); o.type = "square"; o.frequency.value = arp[(b * 2 + s) % 4] * 2;
@@ -226,19 +226,19 @@ export function renderTrack(): Promise<AudioBuffer | null> {
       if (b % 4 === 0) pad(c, duck, T(b), ch.tones, T(4), 0.03, 2400);
     }
     // Fill into the logo.
-    riser(c, master, T(76), T(3.5));
-    for (let b = 76; b < 79.5; b += 0.25) snare(c, master, T(b), 0.12 + (b - 76) * 0.05);
-    for (let b = 76; b < 79; b++) kick(c, master, T(b), 0.8);
+    riser(c, master, T(84), T(3.5));
+    for (let b = 84; b < 87.5; b += 0.25) snare(c, master, T(b), 0.12 + (b - 84) * 0.05);
+    for (let b = 84; b < 87; b++) kick(c, master, T(b), 0.8);
 
     // Impacts and transitions.
     IMPACTS.forEach((b) => impact(c, master, T(b)));
-    CUTS.forEach((b) => whoosh(c, master, T(b), 0.42, b < 28 ? 0.14 : 0.2));
+    CUTS.forEach((b) => whoosh(c, master, T(b), 0.42, b < 36 ? 0.14 : 0.2));
 
     // Outro: big held chord, then a soft pad with a slow pulse.
-    saws(c, master, T(80), [220, 261.63, 329.63, 440], 3.5, 0.06, 4000, 0.01);
-    pad(c, master, T(80), [220, 261.63, 329.63], T(8), 0.06, 1600);
-    pad(c, master, T(88), [174.61, 220, 261.63], T(8), 0.05, 1200);
-    for (let b = 82; b < 96; b += 2) kick(c, master, T(b), 0.5 - (b - 82) * 0.03);
+    saws(c, master, T(88), [220, 261.63, 329.63, 440], 3.5, 0.06, 4000, 0.01);
+    pad(c, master, T(88), [220, 261.63, 329.63], T(8), 0.06, 1600);
+    pad(c, master, T(96), [174.61, 220, 261.63], T(8), 0.05, 1200);
+    for (let b = 90; b < 104; b += 2) kick(c, master, T(b), 0.5 - (b - 90) * 0.03);
 
     return c.startRendering();
   })().catch(() => null);

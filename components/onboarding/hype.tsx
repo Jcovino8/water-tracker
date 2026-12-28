@@ -10,7 +10,7 @@ import { AnimatePresence, motion, type TargetAndTransition } from "motion/react"
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Burst, Liquid, SourceLink } from "./fx";
-import { CoachScreen, CrewScreen, NfcLoggedScreen, PhoneScreen, TodayScreen, type BoardRow } from "./app-preview";
+import { CoachScreen, CrewScreen, PhoneScreen, TodayScreen, type BoardRow } from "./app-preview";
 
 export type Dir = "left" | "right" | "up" | "down" | "zoom";
 export type ShotProps = { b: number };
@@ -66,8 +66,8 @@ function Open({ b }: ShotProps) {
   return (
     <Center>
       <Slam on={b >= 0} from="up" className={`${H3} text-white/70`}>Your body is</Slam>
-      <Slam on={b >= 1} className={`${hype} text-[clamp(110px,40vw,260px)] text-cyan-300`}><Echo text="60%" /></Slam>
-      <Slam on={b >= 2} from="down" className={`${H2} text-white`}>water.</Slam>
+      <Slam on={b >= 1.5} className={`${hype} text-[clamp(110px,40vw,260px)] text-cyan-300`}><Echo text="60%" /></Slam>
+      <Slam on={b >= 3} from="down" className={`${H2} text-white`}>water.</Slam>
       <Cite href="https://www.usgs.gov/special-topics/water-science-school/science/water-you-water-and-human-body">USGS Water Science School</Cite>
     </Center>
   );
@@ -77,11 +77,11 @@ function Empty({ b }: ShotProps) {
   return (
     <Center>
       <Slam on={b >= 0} from="left" className={`${H3} text-white/70`}>So why are you</Slam>
-      <Slam on={b >= 1} from="right" className={`${H1} text-white`}>running</Slam>
-      <Slam on={b >= 2} from="left" className={`${H1} text-white`}>on</Slam>
-      <Slam on={b >= 3} className={`${H1} text-rose-500`}><motion.span className="inline-block" animate={b >= 3 ? { x: [0, -8, 8, -5, 5, 0] } : {}} transition={{ duration: 0.35 }}>empty?</motion.span></Slam>
+      <Slam on={b >= 1.5} from="right" className={`${H1} text-white`}>running</Slam>
+      <Slam on={b >= 2.5} from="left" className={`${H1} text-white`}>on</Slam>
+      <Slam on={b >= 3.5} className={`${H1} text-rose-500`}><motion.span className="inline-block" animate={b >= 3.5 ? { x: [0, -8, 8, -5, 5, 0] } : {}} transition={{ duration: 0.35 }}>empty?</motion.span></Slam>
       <div className="absolute bottom-16 left-1/2 h-3 w-40 -translate-x-1/2 overflow-hidden rounded-full bg-white/10">
-        <motion.div className="h-full rounded-full bg-rose-500" initial={{ width: "90%" }} animate={{ width: b >= 3 ? "6%" : `${90 - Math.max(0, b) * 22}%` }} transition={{ duration: 0.4 }} />
+        <motion.div className="h-full rounded-full bg-rose-500" initial={{ width: "90%" }} animate={{ width: b >= 3.5 ? "6%" : `${90 - Math.max(0, b) * 20}%` }} transition={{ duration: 0.4 }} />
       </div>
     </Center>
   );
@@ -133,7 +133,7 @@ function Symptoms({ b }: ShotProps) {
 
 const NAGS = ["💧 Drink water!", "Reminder: hydrate", "Did you drink yet?", "Time for water 💦", "You missed a log", "DRINK WATER"];
 function Nags({ b }: ShotProps) {
-  const ignored = b >= 6;
+  const ignored = b >= 7;
   return (
     <Center className="justify-start pt-[10vh]">
       <div className="relative h-[52vh] w-full max-w-xs">
@@ -174,12 +174,13 @@ function Break({ b }: ShotProps) {
 /* ---------------------------------------------------------------- Act 2: the drop */
 
 const BOTTLE = 25, GOAL = 100;
+// Life-size: a 25 oz bottle (~26 cm) next to a phone (~15 cm). The phone stays asleep; the tap just
+// wakes the lock screen with the tag-read notification. The app itself is shown in the next shots.
 function Tap({ b }: ShotProps) {
-  const logged = b >= 0 && b < 3.5;
-  const oz = b >= 0 ? BOTTLE : 0;
+  const hit = b >= 0;
   return (
-    <div className="relative flex h-full flex-col items-center">
-      <div className="pointer-events-none absolute inset-x-0 top-[4%] z-30 text-center">
+    <div className="relative h-full">
+      <div className="pointer-events-none absolute inset-x-0 top-[3%] z-30 text-center">
         <AnimatePresence mode="popLayout">
           {b < 2 ? (
             <motion.p key="tap" className={`${H1} text-white drop-shadow-[0_6px_30px_rgba(0,0,0,0.6)]`} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ x: -300, opacity: 0, transition: { duration: 0.18 } }} transition={spring}>Tap.</motion.p>
@@ -190,31 +191,53 @@ function Tap({ b }: ShotProps) {
           )}
         </AnimatePresence>
       </div>
-      {/* Bottle with the Tally tag */}
-      <motion.div className="absolute bottom-[8%] right-[8%] z-10 flex flex-col items-center" initial={{ x: 200, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={spring}>
-        <div className="h-8 w-16 rounded-t-lg rounded-b-sm bg-gradient-to-b from-slate-200 to-slate-400" />
-        <div className="relative -mt-0.5 h-[170px] w-[88px] overflow-hidden rounded-b-[28px] rounded-t-[18px] border-[3px] border-white/40 bg-white/[0.06]">
-          <Liquid level={b >= 0 ? 0.85 : 0.85} />
-          <div className="absolute left-1/2 top-7 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full bg-[#0b1118] ring-2 ring-cyan-300/80">
-            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-cyan-300" strokeWidth="2.2" strokeLinecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7" /><path d="M12 6a8.5 8.5 0 0 1 0 12" /><path d="M15.5 3.5a12 12 0 0 1 0 17" /></svg>
+
+      {/* Bottle (sized relative to viewport height so the scale reads as real life) */}
+      <div className="absolute bottom-[4%] right-[10%] z-10" style={{ height: "58vh", width: "21vh" }}>
+        <div className="mx-auto h-[9%] w-[62%] rounded-t-[1.2vh] rounded-b-sm bg-gradient-to-b from-slate-200 to-slate-400" />
+        <div className="mx-auto h-[3%] w-[48%] bg-slate-500" />
+        <div className="relative h-[88%] w-full overflow-hidden rounded-b-[4vh] rounded-t-[3vh] border-[3px] border-white/40 bg-white/[0.06] shadow-[0_30px_80px_rgba(0,0,0,0.5)]">
+          <Liquid level={0.82} />
+          <div className="absolute inset-y-0 left-[12%] w-[10%] bg-gradient-to-b from-white/25 to-transparent" />
+          <div className="absolute left-1/2 top-[16%] flex h-[6vh] w-[6vh] -translate-x-1/2 items-center justify-center rounded-full bg-[#0b1118] ring-2 ring-cyan-300/80">
+            <svg viewBox="0 0 24 24" className="h-[45%] w-[45%] fill-none stroke-cyan-300" strokeWidth="2.2" strokeLinecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7" /><path d="M12 6a8.5 8.5 0 0 1 0 12" /><path d="M15.5 3.5a12 12 0 0 1 0 17" /></svg>
           </div>
+          <span className="absolute inset-x-0 top-[25%] text-center text-[1.3vh] font-bold uppercase tracking-[0.2em] text-white/70">Tally</span>
+          {hit && b < 2 && [0, 0.1, 0.2].map((d) => (
+            <motion.span key={d} className="pointer-events-none absolute left-1/2 top-[19.5%] h-[6vh] w-[6vh] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan-300"
+              initial={{ scale: 0.4, opacity: 1 }} animate={{ scale: 6, opacity: 0 }} transition={{ delay: 0.12 + d, duration: 0.8 }} />
+          ))}
         </div>
-        <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/60">Tally tag</span>
-        {b >= 0 && b < 2 && [0, 0.1, 0.2].map((d) => (
-          <motion.span key={d} className="pointer-events-none absolute left-1/2 top-[66px] h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cyan-300"
-            initial={{ scale: 0.4, opacity: 1 }} animate={{ scale: 7, opacity: 0 }} transition={{ delay: d, duration: 0.8 }} />
-        ))}
-      </motion.div>
-      {/* The real app on a phone that slams onto the tag on the drop, then pulls back */}
-      <motion.div className="absolute bottom-[3%] left-[2%] top-[22%] z-20 w-[66%] origin-bottom-right"
-        initial={{ x: "-30%", y: "-60%", rotate: -18, opacity: 0 }}
-        animate={b < 0 ? { x: "-30%", y: "-60%", rotate: -18, opacity: 0 } : b < 3.5 ? { x: "5%", y: "-3%", rotate: 8, opacity: 1 } : { x: "0%", y: "0%", rotate: 0, opacity: 1 }}
-        transition={b < 3.5 ? { type: "spring", stiffness: 700, damping: 32 } : spring}>
-        <PhoneScreen tabs={!logged}>
-          {logged ? <NfcLoggedScreen amount={BOTTLE} oz={oz} goal={GOAL} /> : <TodayScreen oz={oz} goal={GOAL} bottle={BOTTLE} streak={4} avg={92} expectedFrac={0.25} />}
-        </PhoneScreen>
-      </motion.div>
-      {b >= 0 && b < 1 && <motion.div className="pointer-events-none absolute inset-0 z-40 bg-white" initial={{ opacity: 0.9 }} animate={{ opacity: 0 }} transition={{ duration: 0.4 }} />}
+
+        {/* Phone (asleep). Its top edge meets the tag exactly on the drop. */}
+        <motion.div className="absolute z-20 origin-top-right" style={{ height: "33vh", width: "16vh", right: "46%", top: "14%" }}
+          initial={{ x: "-55%", y: "25%", rotate: -14 }}
+          animate={hit ? { x: "0%", y: "0%", rotate: 16 } : { x: "-55%", y: "25%", rotate: -14 }}
+          transition={hit ? { duration: 0.12, ease: [0.5, 0, 1, 1] } : { duration: 0 }}>
+          <div className="relative h-full w-full overflow-hidden rounded-[2.6vh] border-[0.5vh] border-[#2a2f36] bg-[#030405] shadow-[0_25px_60px_rgba(0,0,0,0.7)]">
+            <span className="absolute left-1/2 top-[2.2%] h-[3.4%] w-[34%] -translate-x-1/2 rounded-full bg-black ring-1 ring-white/10" />
+            <div className="absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.09)_0%,transparent_35%,transparent_70%,rgba(255,255,255,0.04)_100%)]" />
+            {/* Lock screen wakes on the tap */}
+            <motion.div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,#0e4a5a,#04131a_70%)]" initial={{ opacity: 0 }} animate={{ opacity: hit ? 1 : 0 }} transition={{ delay: hit ? 0.12 : 0, duration: 0.15 }}>
+              <p className="num mt-[22%] text-center text-[4.6vh] font-semibold leading-none text-white/90">9:41</p>
+              <p className="mt-[3%] text-center text-[1.2vh] text-white/60">Monday, December 28</p>
+            </motion.div>
+            <motion.div className="absolute inset-x-[5%] top-[44%] rounded-[1.4vh] bg-white/[0.18] p-[5%] backdrop-blur-xl"
+              initial={{ y: -40, opacity: 0, scale: 0.9 }} animate={hit ? { y: 0, opacity: 1, scale: 1 } : { y: -40, opacity: 0, scale: 0.9 }}
+              transition={{ ...spring, delay: hit ? 0.16 : 0 }}>
+              <div className="flex items-center gap-[6%]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static app icon */}
+                <img src="/icons/icon-192.png" alt="" className="h-[2.6vh] w-[2.6vh] rounded-[0.6vh]" />
+                <span className="flex-1 text-[1.15vh] font-semibold text-white">Tally</span>
+                <span className="text-[1vh] text-white/50">now</span>
+              </div>
+              <p className="mt-[4%] text-[1.25vh] font-semibold leading-tight text-white">Tag read · +{BOTTLE} oz</p>
+              <p className="text-[1.1vh] leading-tight text-white/70">{BOTTLE} of {GOAL} oz today</p>
+            </motion.div>
+          </div>
+        </motion.div>
+      </div>
+      {hit && b < 1 && <motion.div className="pointer-events-none absolute inset-0 z-40 bg-white" initial={{ opacity: 0 }} animate={{ opacity: [0, 0.85, 0] }} transition={{ delay: 0.1, duration: 0.45, times: [0, 0.1, 1] }} />}
     </div>
   );
 }
@@ -359,16 +382,16 @@ export function Finale({ onFinish, onReplay }: { onFinish: () => void; onReplay:
 /** The whole cut. `start` is in beats (0.5 s each); see lib/hype-music.ts for the matching track. */
 export const SHOTS: Shot[] = [
   { id: "open", start: 0, from: "zoom", bg: "#05070a", Component: Open },
-  { id: "empty", start: 4, from: "up", bg: "#0a0507", Component: Empty },
-  { id: "seven", start: 8, from: "right", bg: "#1a0b05", Component: SevenTen },
-  { id: "symptoms", start: 12, from: "left", bg: "#14060a", Component: Symptoms },
-  { id: "nags", start: 20, from: "down", bg: "#120a1f", Component: Nags },
-  { id: "break", start: 28, from: "zoom", bg: "#000000", Component: Break },
-  { id: "tap", start: 32, from: "zoom", bg: "#062a33", Component: Tap },
-  { id: "tag", start: 40, from: "right", bg: "#0891b2", Component: Taglines },
-  { id: "progress", start: 48, from: "up", bg: "#04201c", Component: Progress },
-  { id: "coach", start: 56, from: "left", bg: "#150a2a", Component: Coach },
-  { id: "crew", start: 62, from: "right", bg: "#221704", Component: Crew },
-  { id: "benefits", start: 70, from: "down", bg: "#059669", Component: Benefits },
+  { id: "empty", start: 6, from: "up", bg: "#0a0507", Component: Empty },
+  { id: "seven", start: 12, from: "right", bg: "#1a0b05", Component: SevenTen },
+  { id: "symptoms", start: 17, from: "left", bg: "#14060a", Component: Symptoms },
+  { id: "nags", start: 26, from: "down", bg: "#120a1f", Component: Nags },
+  { id: "break", start: 36, from: "zoom", bg: "#000000", Component: Break },
+  { id: "tap", start: 40, from: "zoom", bg: "#062a33", Component: Tap },
+  { id: "tag", start: 48, from: "right", bg: "#0891b2", Component: Taglines },
+  { id: "progress", start: 56, from: "up", bg: "#04201c", Component: Progress },
+  { id: "coach", start: 64, from: "left", bg: "#150a2a", Component: Coach },
+  { id: "crew", start: 70, from: "right", bg: "#221704", Component: Crew },
+  { id: "benefits", start: 78, from: "down", bg: "#059669", Component: Benefits },
 ];
-export const FINALE_BEAT = 80;
+export const FINALE_BEAT = 88;
