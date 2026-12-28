@@ -11,7 +11,8 @@ import { useId } from "react";
 export type MojiName =
   | "drop" | "flame" | "trophy" | "star" | "tap" | "calendar" | "bolt" | "wave"
   | "check" | "up" | "down" | "lock" | "crew" | "crown" | "party" | "rocket"
-  | "hourglass" | "sunrise" | "moon" | "shield" | "target" | "bottle" | "hundred" | "sparkle" | "scoop";
+  | "hourglass" | "sunrise" | "moon" | "shield" | "target" | "bottle" | "hundred" | "sparkle" | "scoop"
+  | "bed" | "dumbbell" | "shoe";
 
 type G = (id: (k: string) => string) => React.ReactNode;
 
@@ -184,6 +185,37 @@ const glyphs: Record<MojiName, G> = {
     <defs>{lg(id("a"), "#C9F6FF", "#2FD3F0")}</defs>
     <path d="M13 4c.9 5.6 2.9 7.6 8.5 8.5-5.6.9-7.6 2.9-8.5 8.5-.9-5.6-2.9-7.6-8.5-8.5C10.1 11.6 12.1 9.6 13 4z" fill={`url(#${id("a")})`} />
     <path d="M23.5 17.5c.5 3 1.5 4 4.5 4.5-3 .5-4 1.5-4.5 4.5-.5-3-1.5-4-4.5-4.5 3-.5 4-1.5 4.5-4.5z" fill="#FFE27A" />
+  </>),
+  bed: (id) => (<>
+    <defs>{lg(id("a"), "#E4E0FF", "#8F86F5")}{lg(id("b"), "#FFFFFF", "#D9E2EC", 0, 1)}</defs>
+    {/* frame + mattress */}
+    <path d="M3.5 9.5v17M28.5 18v8.5" stroke="#6F66D6" strokeWidth="2.6" strokeLinecap="round" />
+    <path d="M3.5 17.5h25V22h-25z" fill={`url(#${id("a")})`} />
+    {/* pillow */}
+    <path d="M5.5 14.8c0-2 1.4-3.3 3.4-3.3h4.2c2 0 3.4 1.3 3.4 3.3v2.7h-11z" fill={`url(#${id("b")})`} />
+    {/* blanket fold */}
+    <path d="M16.5 17.5c0-2.4 1.9-4 4.3-4h3.9c2.1 0 3.8 1.7 3.8 3.8v.2z" fill="#B4ACFA" />
+    <path d="M7.5 13.3h3.5" stroke={HL} strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M22 6.5h3.5l-3.5 3.5h3.5" stroke="#FFE27A" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </>),
+  dumbbell: (id) => (<>
+    <defs>{lg(id("a"), "#9AF0FF", "#14A9D6")}{lg(id("b"), "#E8EEF4", "#9AA9B8", 0, 1)}</defs>
+    <rect x="9" y="14.2" width="14" height="3.6" rx="1.8" fill={`url(#${id("b")})`} />
+    <rect x="4.5" y="9" width="5.5" height="14" rx="2.2" fill={`url(#${id("a")})`} />
+    <rect x="22" y="9" width="5.5" height="14" rx="2.2" fill={`url(#${id("a")})`} />
+    <rect x="1.8" y="12" width="3.2" height="8" rx="1.4" fill="#1197C9" />
+    <rect x="27" y="12" width="3.2" height="8" rx="1.4" fill="#1197C9" />
+    <path d="M6.6 11.5v3.5M24.1 11.5v3.5" stroke={HL} strokeWidth="1.6" strokeLinecap="round" />
+  </>),
+  shoe: (id) => (<>
+    <defs>{lg(id("a"), "#7BF7B0", "#12A857")}</defs>
+    {/* sole */}
+    <path d="M3 22.5h24.5c1.4 0 2.5 1.1 2.5 2.5s-1.1 2.5-2.5 2.5H5.5A2.5 2.5 0 0 1 3 25z" fill="#2A3036" opacity=".85" />
+    {/* upper */}
+    <path d="M3 22.5V10.5c0-1 .8-1.8 1.8-1.8h3.4c.8 3 2.6 4.5 5 4.5l2.3-.6c3 3.6 7.6 5.6 11.4 6.4 1.9.4 3.1 1.8 3.1 3.5z" fill={`url(#${id("a")})`} />
+    {/* laces */}
+    <path d="M12.5 14.5l2-1.6M15.5 16.4l2-1.6M18.5 18l2-1.6" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M5.5 11.5v6" stroke={HL} strokeWidth="1.8" strokeLinecap="round" />
   </>),
 };
 

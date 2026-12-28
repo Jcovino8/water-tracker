@@ -508,15 +508,20 @@ export function tidyCoachText(text: string) {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
-export async function askCoach(message: string, fill?: "today" | "yesterday"): Promise<{ reply: string; ai: boolean; changed?: boolean }> {
-  track("coach_message_sent");
+export async function askCoach(message: string, fill?: "today" | "yesterday", retried = false): Promise<{ reply: string; ai: boolean; changed?: boolean; busy?: boolean }> {
+  if (!retried) track("coach_message_sent");
   const { data, error } = await sb.functions.invoke("coach-chat", { body: { message, fill } });
   if (error) {
     const ctx = (error as { context?: Response }).context;
     const msg = ctx ? (await ctx.json().catch(() => null))?.error : null;
     throw new Error(msg || "The coach is unavailable right now.");
   }
-  const res = data as { reply: string; ai: boolean; changed?: boolean };
+  const res = data as { reply: string; ai: boolean; changed?: boolean; busy?: boolean };
+  // The AI provider was briefly rate-limited: wait a moment and try once more before showing "busy".
+  if (res.busy && !retried) {
+    await new Promise((ok) => setTimeout(ok, 5000));
+    return askCoach(message, fill, true);
+  }
   if (res.changed) track("coach_log_edited");
   return res;
 }
@@ -524,6 +529,11 @@ export async function clearChat() {
   const uid = await getUserId();
   const { error } = await sb.from("coach_messages").delete().eq("user_id", uid!);
   if (error) throw error;
+  // Start fresh: also drop the coach's notes and remembered facts.
+  await Promise.all([
+    sb.from("coach_chat_summaries").delete().eq("user_id", uid!),
+    sb.from("coach_memories").delete().eq("user_id", uid!),
+  ]);
 }
 
 // ---------------------------------------------------------------- challenges & nudges

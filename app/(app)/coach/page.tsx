@@ -53,7 +53,7 @@ export default function CoachChatPage() {
     <div className="flex min-h-[calc(100dvh-110px)] flex-col">
       <PageHeader title="Coach" subtitle="Ask anything"
         right={<div className="flex gap-2">
-          {!!messages?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation?")) { await clearChat().catch(() => {}); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
+          {!!messages?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation and everything the coach remembers about you?")) { await clearChat().catch(() => {}); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
           <Link href="/coach/reminders" aria-label="Reminder settings" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="clock" size={18} /></Link>
         </div>} />
 

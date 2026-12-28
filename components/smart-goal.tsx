@@ -8,13 +8,17 @@ import { Button, Card, Icon, Label, Notice, SectionHeader, Sheet, toast } from "
 
 const WEATHER_KEY = "tally_weather"; // { lat, lon, day } — coarse location stays on this device
 
+/** Running-style activities get the shoe; lifting and everything else gets the dumbbell. */
+const CARDIO = /run|jog|walk|hik|treadmill|sprint|track|cross ?country|marathon|cardio|elliptical|stair/i;
+
 const label = (a: Adjustment): { moji: MojiName; text: string } => {
   const d = a.detail;
   switch (a.kind) {
     case "heat": return { moji: "sunrise", text: `Heat · ${d.high_f}°F high` };
-    case "workout": return /sauna|steam/i.test(d.activity ?? "") ? { moji: "flame", text: `${d.activity} · ${d.minutes} min` } : { moji: "bolt", text: `${d.activity ?? "Workout"} · ${d.minutes} min ${d.intensity}` };
+    case "workout": return /sauna|steam/i.test(d.activity ?? "") ? { moji: "flame", text: `${d.activity} · ${d.minutes} min` }
+      : { moji: CARDIO.test(d.activity ?? "") ? "shoe" : "dumbbell", text: `${d.activity ?? "Workout"} · ${d.minutes} min ${d.intensity}` };
     case "alcohol": return { moji: "moon", text: `${d.drinks} alcoholic ${d.drinks === 1 ? "drink" : "drinks"}` };
-    case "recovery": return { moji: "shield", text: d.recovery != null && d.recovery < 34 ? `Low recovery · ${d.recovery}%` : `Short sleep · ${d.sleep_hours} h` };
+    case "recovery": return { moji: "bed", text: d.recovery != null && d.recovery < 34 ? `Low recovery · ${d.recovery}%` : `Short sleep · ${d.sleep_hours} h` };
     case "catchup": return { moji: "up", text: `Catch-up · ${d.yesterday_oz} of ${d.yesterday_goal} oz yesterday` };
     case "caffeine": return { moji: "bolt", text: `Caffeine · ${d.servings} caffeinated ${d.servings === 1 ? "drink" : "drinks"}` };
   }
@@ -102,9 +106,9 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
           <Chip onClick={() => setSheet("alcohol")}><Moji name="moon" size={16} /> Alcohol</Chip>
           {!weatherOn && <Chip onClick={enableWeather}><Moji name="sunrise" size={16} /> Adjust for heat</Chip>}
-          {wearable === null && <Link href="/health" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line px-3.5 text-[13px] font-medium text-ink-2"><Moji name="bolt" size={16} /> Connect a wearable for workouts</Link>}
+          {wearable === null && <Link href="/health" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line px-3.5 text-[13px] font-medium text-ink-2"><Moji name="dumbbell" size={16} /> Connect a wearable for workouts</Link>}
         </div>
-        {wearable && <p className="mt-3 flex items-center gap-1.5 text-[12px] text-ink-3"><Moji name="bolt" size={14} /> Workouts sync automatically from {wearable}.</p>}
+        {wearable && <p className="mt-3 flex items-center gap-1.5 text-[12px] text-ink-3"><Moji name="dumbbell" size={14} /> Workouts sync automatically from {wearable}.</p>}
       </Card>
 
       <AlcoholSheet left={Math.max(0, MAX_ALCOHOL_DRINKS - drinksToday)} open={sheet === "alcohol"} onClose={() => setSheet(null)} onSaved={(oz) => { toast(oz ? `+${oz} oz to offset` : "Goal is already at the safe maximum"); onChange(); }} />
