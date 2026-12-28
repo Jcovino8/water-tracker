@@ -5,12 +5,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
   deleteEntry, Entry, fetchOverview, fetchProfile, fetchSettings, fetchTodayEntries, fmtDay, fmtOz, fmtTime,
-  logWater, nowInTZ, Overview, Profile, Settings, todayLabel, errorText,
+  logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText,
 } from "@/lib/tally";
 import { Avatar, Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
+import { SmartGoal } from "@/components/smart-goal";
+import { useSession } from "@/components/app-shell";
 
 type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
 
@@ -22,6 +24,9 @@ export default function TodayPage() {
   const [deleting, setDeleting] = useState(false);
   const [now, setNow] = useState(() => nowInTZ());
   const [tip, setTip] = useState<Insight | null>(null);
+  const { userId } = useSession();
+  const [pending, setPending] = useState<Entry[]>([]);
+  const [offlineSince, setOfflineSince] = useState<number | null>(null);
 
   useEffect(() => {
     fetchHabitProfile().then((p) => setTip(buildInsights(p)[0] ?? null)).catch(() => {});
@@ -30,12 +35,27 @@ export default function TodayPage() {
   const load = useCallback(async () => {
     try {
       const [settings, overview, entries, profile] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile()]);
-      setData({ settings, overview, entries, profile });
+      const next = { settings, overview, entries, profile };
+      setData(next);
+      saveSnapshot(userId, next);
+      setOfflineSince(null);
       setError("");
     } catch (e) {
-      setError(errorText(e));
+      const snap = readSnapshot<Data>(userId);
+      if (snap && !navigator.onLine) { setData((d) => d ?? snap.data); setOfflineSince(snap.at); }
+      else setError(errorText(e));
     }
-  }, []);
+  }, [userId]);
+
+  useEffect(() => {
+    const refreshPending = () => setPending(pendingEntries(userId));
+    const onOnline = async () => { if (await flushOutbox()) toast("Offline logs synced"); refreshPending(); load(); };
+    refreshPending();
+    if (navigator.onLine) onOnline();
+    window.addEventListener("tally:outbox", refreshPending);
+    window.addEventListener("online", onOnline);
+    return () => { window.removeEventListener("tally:outbox", refreshPending); window.removeEventListener("online", onOnline); };
+  }, [userId, load]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
@@ -47,11 +67,16 @@ export default function TodayPage() {
     return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:avatar", load); clearInterval(tick); };
   }, [load]);
 
-  const todayOz = useMemo(() => data?.entries.reduce((s, e) => s + Number(e.amount_oz), 0) ?? 0, [data]);
+  const allEntries = useMemo(() => {
+    const ids = new Set(data?.entries.map((e) => e.id));
+    return [...pending.filter((p) => !ids.has(p.id)), ...(data?.entries ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }, [data, pending]);
+  const todayOz = useMemo(() => allEntries.reduce((s, e) => s + Number(e.amount_oz), 0), [allEntries]);
 
   const pace = useMemo(() => {
     if (!data) return null;
-    const { daily_goal_oz: goal, wake_time, sleep_time, bottle_size_oz } = data.settings;
+    const goal = data.overview.today_goal_oz ?? data.settings.daily_goal_oz;
+    const { wake_time, sleep_time, bottle_size_oz } = data.settings;
     const plan = buildHydrationPlan({ dailyGoalOz: goal, wakeTime: wake_time, sleepTime: sleep_time });
     const status = getPaceStatus({ plan, currentOz: todayOz, dailyGoalOz: goal, now, wakeTime: wake_time, sleepTime: sleep_time, bottleSizeOz: bottle_size_oz });
     return { plan, status };
@@ -60,9 +85,9 @@ export default function TodayPage() {
   async function quickLog(oz: number) {
     setBusy(oz);
     try {
-      await logWater(oz, { bottleName: oz === data?.settings.bottle_size_oz ? "My bottle" : undefined });
+      const r = await logWater(oz, { bottleName: oz === data?.settings.bottle_size_oz ? "My bottle" : undefined });
       haptic();
-      toast(`+${fmtOz(oz, 1)} oz logged`);
+      toast(r.queued ? `+${fmtOz(oz, 1)} oz saved offline` : `+${fmtOz(oz, 1)} oz logged`);
       await load();
     } catch (e) {
       setError(errorText(e));
@@ -75,7 +100,7 @@ export default function TodayPage() {
     if (!selected) return;
     setDeleting(true);
     try {
-      await deleteEntry(selected.id);
+      if (selected.pending) discardPending(selected.id); else await deleteEntry(selected.id);
       toast("Entry deleted");
       setSelected(null);
       await load();
@@ -97,8 +122,9 @@ export default function TodayPage() {
     );
   }
 
-  const { settings, overview, entries, profile } = data;
-  const goal = settings.daily_goal_oz;
+  const { settings, overview, profile } = data;
+  const entries = allEntries;
+  const goal = overview.today_goal_oz ?? settings.daily_goal_oz;
   const progress = todayOz / goal;
   const s = pace.status;
   const paceTone =
@@ -123,6 +149,7 @@ export default function TodayPage() {
       </header>
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+      {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}
 
       <section className="mt-4 flex flex-col items-center">
         <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal}>
@@ -170,16 +197,19 @@ export default function TodayPage() {
 
       <InstallPrompt />
 
-      {tip && (
-        <Link href="/trends" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/25 bg-hydro/[0.06] p-4 active:scale-[0.99]">
-          <Moji name={tip.moji} size={30} />
+      {(
+        <Link href="/coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/25 bg-hydro/[0.06] p-4 active:scale-[0.99]">
+          <Moji name={tip?.moji ?? "sparkle"} size={30} />
           <span className="min-w-0 flex-1">
             <span className="caps block text-[10px] text-hydro">Coach</span>
-            <span className="mt-0.5 block text-[15px] font-semibold">{tip.title}</span>
-            <span className="mt-0.5 block text-[13px] text-ink-2">{tip.body}</span>
+            <span className="mt-0.5 block text-[15px] font-semibold">{tip?.title ?? "Questions about your hydration?"}</span>
+            <span className="mt-0.5 block text-[13px] text-ink-2">{tip?.body ?? "Your coach knows your goal, logs and habits."}</span>
+            <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-hydro">Ask your coach <Icon name="chevron" size={14} /></span>
           </span>
         </Link>
       )}
+
+      <SmartGoal base={settings.daily_goal_oz} adjustments={overview.today_adjustments ?? []} today={overview.today} onChange={load} />
 
       <SectionHeader title="Today's plan" />
       <Card className="p-5">
@@ -209,11 +239,12 @@ export default function TodayPage() {
           {last7.map((d, i) => {
             const isToday = i === last7.length - 1;
             const oz = isToday ? todayOz : d.oz;
-            const h = Math.max(4, Math.min(1, oz / goal) * 100);
+            const dayGoal = isToday ? goal : (d.goal ?? goal);
+            const h = Math.max(4, Math.min(1, oz / dayGoal) * 100);
             return (
               <div key={d.date} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
                 <div className="relative w-full flex-1">
-                  <div className="absolute inset-x-0 bottom-0 rounded-md transition-all" style={{ height: `${h}%`, background: oz >= goal ? "var(--good)" : isToday ? "var(--hydro)" : "rgba(47,211,240,0.35)" }} />
+                  <div className="absolute inset-x-0 bottom-0 rounded-md transition-all" style={{ height: `${h}%`, background: oz >= dayGoal ? "var(--good)" : isToday ? "var(--hydro)" : "rgba(47,211,240,0.35)" }} />
                 </div>
                 <span className={`caps text-[10px] ${isToday ? "text-ink" : "text-ink-3"}`}>{fmtDay(d.date, { weekday: "narrow" })}</span>
               </div>
@@ -237,7 +268,7 @@ export default function TodayPage() {
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
                 <span className="block text-[13px] text-ink-3">
-                  {fmtTime(e.created_at)}{e.additions?.length ? " · with electrolytes" : ""}
+                  {fmtTime(e.created_at)}{e.additions?.length ? " · with electrolytes" : ""}{e.pending ? " · waiting to sync" : ""}
                 </span>
               </span>
               <span className="num text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[13px] text-ink-3">oz</span></span>

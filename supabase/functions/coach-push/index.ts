@@ -83,6 +83,16 @@ Deno.serve(async (req) => {
     const { data: u, error: uErr } = await admin.auth.getUser(token);
     if (uErr || !u.user) return json({ error: "Sign in again." }, 401);
     const body = await req.json().catch(() => ({}));
+    if (body.action === "nudge") {
+      // Deliver a nudge the caller just created via nudge_friend().
+      const { data: n } = await admin.from("coach_notifications").select("id, user_id, title, body, url, delivered")
+        .eq("id", String(body.id ?? "")).eq("sender_id", u.user.id).eq("kind", "nudge")
+        .gte("sent_at", new Date(Date.now() - 5 * 60_000).toISOString()).maybeSingle();
+      if (!n || n.delivered) return json({ error: "Nothing to deliver." }, 404);
+      const r = await deliver([{ user_id: n.user_id, title: n.title, body: n.body, url: n.url, tag: "tally-nudge" }]);
+      await admin.from("coach_notifications").update({ delivered: Math.max(1, r.sent) }).eq("id", n.id);
+      return json(r);
+    }
     if (body.action !== "test") return json({ error: "Unsupported action." }, 400);
     // Rate limit tests: 5 per hour.
     const { count } = await admin.from("coach_notifications").select("id", { count: "exact", head: true })

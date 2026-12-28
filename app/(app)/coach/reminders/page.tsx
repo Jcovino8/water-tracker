@@ -1,0 +1,112 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { CoachSettings, disableReminders, enableReminders, fetchCoachSettings, pushSupport, PushSupport, saveCoachSettings, sendTestReminder } from "@/lib/coach";
+import { errorText } from "@/lib/tally";
+import { Moji, MojiName } from "@/components/tallymoji";
+import { Button, Card, Field, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton, Toggle, toast } from "@/components/ui";
+
+const KINDS: { moji: MojiName; title: string; body: string }[] = [
+  { moji: "sunrise", title: "Start strong", body: "If nothing's logged well after you wake up." },
+  { moji: "hourglass", title: "Dry spell", body: "Right before the time of day you usually stop drinking." },
+  { moji: "bottle", title: "Behind pace", body: "When you're a full bottle behind and haven't had a drink in a while." },
+  { moji: "flame", title: "Streak saver", body: "In the evening, if your streak is on the line." },
+  { moji: "party", title: "Goal hit", body: "A quick celebration when you reach your goal." },
+];
+
+const fmt = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; };
+
+export default function CoachPage() {
+  const [s, setS] = useState<CoachSettings | null>(null);
+  const [support, setSupport] = useState<PushSupport>("supported");
+  const [hasDevice, setHasDevice] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- environment detection on mount
+    setSupport(pushSupport());
+    fetchCoachSettings().then(setS).catch((e) => setError(errorText(e)));
+    navigator.serviceWorker?.getRegistration("/").then((r) => r?.pushManager.getSubscription()).then((sub) => setHasDevice(!!sub)).catch(() => {});
+  }, []);
+
+  async function toggle(on: boolean) {
+    setBusy("toggle"); setError("");
+    try {
+      if (on) { await enableReminders(); setHasDevice(true); toast("Coach reminders on"); }
+      else { await disableReminders(); setHasDevice(false); toast("Coach reminders off"); }
+      setS((x) => x && { ...x, enabled: on });
+    } catch (e) { setError(errorText(e)); } finally { setBusy(null); }
+  }
+
+  async function update(patch: Partial<CoachSettings>) {
+    if (!s) return;
+    const prev = s; setS({ ...s, ...patch });
+    try { await saveCoachSettings(patch); } catch (e) { setS(prev); setError(errorText(e)); }
+  }
+
+  const on = !!s?.enabled && hasDevice;
+
+  return (
+    <div>
+      <PageHeader title="Reminders" subtitle="Coach" left={<Link href="/coach" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
+      {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+
+      {!s ? <div className="mt-5 space-y-3"><Skeleton className="h-28" /><Skeleton className="h-40" /></div> : (
+        <>
+          <Card className="mt-4 p-5">
+            <div className="flex items-start gap-4">
+              <Moji name={on ? "sparkle" : "moon"} size={44} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[17px] font-semibold">{on ? "Your coach is on" : "Get timely nudges"}</p>
+                <p className="mt-1 text-[14px] text-ink-2">Reminders are based on your own rhythm, not a fixed timer. Most days you&apos;ll get two or fewer.</p>
+              </div>
+              {support === "supported" && <Toggle label="Coach reminders" checked={on} onChange={toggle} />}
+            </div>
+            {support === "needs-install" && (
+              <div className="mt-4 rounded-[14px] bg-surface-2 p-4 text-[14px] text-ink-2">
+                iPhone only allows notifications from apps on your Home Screen. In Safari tap <span className="text-ink">Share</span> › <span className="text-ink">Add to Home Screen</span>, then open Tally from the new icon and come back here.
+              </div>
+            )}
+            {support === "unsupported" && <div className="mt-4"><Notice tone="info">This browser doesn&apos;t support notifications. Try Safari on iPhone or Chrome.</Notice></div>}
+            {busy === "toggle" && <p className="mt-3 text-[13px] text-ink-3">Waiting for permission…</p>}
+            {on && (
+              <Button variant="secondary" size="sm" className="mt-4" loading={busy === "test"} onClick={async () => {
+                setBusy("test"); setError("");
+                try { await sendTestReminder(); toast("Test sent"); } catch (e) { setError(errorText(e)); } finally { setBusy(null); }
+              }}>Send a test notification</Button>
+            )}
+          </Card>
+
+          <SectionHeader title="Quiet hours" />
+          <Card className="p-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="From" type="time" value={s.quiet_start} onChange={(e) => e.target.value && update({ quiet_start: e.target.value })} />
+              <Field label="Until" type="time" value={s.quiet_end} onChange={(e) => e.target.value && update({ quiet_end: e.target.value })} />
+            </div>
+            <p className="mt-3 text-[13px] text-ink-3">No reminders from {fmt(s.quiet_start)} to {fmt(s.quiet_end)}. Your coach also stays quiet outside your wake and bed times.</p>
+          </Card>
+
+          <SectionHeader title="Daily limit" />
+          <Card className="p-4">
+            <Segmented value={String(s.max_per_day)} onChange={(v) => update({ max_per_day: Number(v) })}
+              options={[{ value: "2", label: "Light · 2" }, { value: "4", label: "Normal · 4" }, { value: "6", label: "Push me · 6" }]} />
+            <p className="mt-3 text-[13px] text-ink-3">At most {s.max_per_day} a day, and never more than one every 90 minutes.</p>
+          </Card>
+
+          <SectionHeader title="What you'll hear about" />
+          <Card className="divide-y divide-line">
+            {KINDS.map((k) => (
+              <div key={k.title} className="flex items-start gap-3 px-4 py-3.5">
+                <Moji name={k.moji} size={26} className="mt-0.5" />
+                <div><p className="text-[15px] font-medium">{k.title}</p><p className="text-[13px] text-ink-3">{k.body}</p></div>
+              </div>
+            ))}
+          </Card>
+          <Label className="mt-4 px-1 normal-case tracking-normal">All times are Eastern.</Label>
+        </>
+      )}
+    </div>
+  );
+}

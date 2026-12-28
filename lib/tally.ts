@@ -1,7 +1,13 @@
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import type { MojiName } from "@/components/tallymoji";
 
-export const TZ = "America/New_York";
+/** The device's own time zone (falls back to Eastern if unavailable). */
+export const TZ: string = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York"; } catch { return "America/New_York"; } })();
+
+/** Keep the profile's time zone in sync with the device so server-side days match. */
+export async function syncTimezone() {
+  try { await sb.rpc("set_my_timezone", { p_tz: TZ }); } catch { /* non-critical */ }
+}
 
 // ---------------------------------------------------------------- types
 export type Settings = {
@@ -33,12 +39,17 @@ export type Entry = {
   bottle_name: string | null;
   created_at: string;
   additions?: { id: string; addition_name: string }[];
+  pending?: boolean;
 };
 
-export type DayTotal = { date: string; oz: number; logs: number };
+export type DayTotal = { date: string; oz: number; logs: number; goal: number };
+export type Adjustment = { id: string; kind: "heat" | "workout" | "alcohol"; oz: number; detail: { high_f?: number; minutes?: number; intensity?: string; activity?: string; drinks?: number } };
 export type Overview = {
   today: string;
   goal_oz: number;
+  today_goal_oz: number;
+  timezone: string;
+  today_adjustments: Adjustment[];
   today_oz: number;
   lifetime_oz: number;
   total_logs: number;
@@ -164,28 +175,75 @@ export async function fetchCrew(days = 1, groupId: string | null = null): Promis
 }
 
 // ---------------------------------------------------------------- writes
-export async function logWater(amountOz: number, opts: { bottleName?: string; electrolytes?: boolean } = {}) {
+// ---------------------------------------------------------------- offline outbox
+type Pending = { id: string; amount_oz: number; bottle_name: string; electrolytes: boolean; created_at: string; user_id: string };
+const OUTBOX = "tally_outbox";
+const readOutbox = (): Pending[] => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch { return []; } };
+const writeOutbox = (items: Pending[]) => { localStorage.setItem(OUTBOX, JSON.stringify(items)); window.dispatchEvent(new Event("tally:outbox")); };
+const isNetworkError = (e: unknown) =>
+  (typeof navigator !== "undefined" && !navigator.onLine) ||
+  (e instanceof TypeError) || /fetch|network|load failed/i.test(String((e as { message?: string })?.message ?? ""));
+
+/** Entries logged offline that haven't reached the server yet (for the current user). */
+export function pendingEntries(uid: string): Entry[] {
+  return readOutbox().filter((p) => p.user_id === uid).map((p) => ({
+    id: p.id, amount_oz: p.amount_oz, source: "manual", bottle_name: p.bottle_name, created_at: p.created_at,
+    additions: p.electrolytes ? [{ id: p.id + "-e", addition_name: "Electrolytes" }] : [], pending: true,
+  }));
+}
+
+async function pushEntry(p: Pending) {
+  // Client-generated id makes retries idempotent.
+  const { error } = await sb.from("water_entries").upsert(
+    { id: p.id, user_id: p.user_id, amount_oz: p.amount_oz, source: "manual", bottle_name: p.bottle_name, created_at: p.created_at },
+    { onConflict: "id", ignoreDuplicates: true },
+  );
+  if (error) throw error;
+  if (p.electrolytes) {
+    const { data: existing } = await sb.from("water_entry_additions").select("id").eq("water_entry_id", p.id).limit(1);
+    if (!existing?.length) {
+      const { error: addErr } = await sb.from("water_entry_additions").insert({
+        water_entry_id: p.id, user_id: p.user_id, addition_name: "Electrolytes", addition_type: "electrolyte_mix", serving_count: 1,
+      });
+      if (addErr) throw addErr;
+    }
+  }
+}
+
+let flushing: Promise<number> | null = null;
+/** Sends queued offline entries. Returns how many synced. */
+export function flushOutbox(): Promise<number> {
+  if (flushing) return flushing;
+  flushing = (async () => {
+    let synced = 0;
+    for (const p of readOutbox()) {
+      try { await pushEntry(p); synced++; writeOutbox(readOutbox().filter((x) => x.id !== p.id)); }
+      catch (e) {
+        if (isNetworkError(e)) break; // still offline; keep the rest
+        writeOutbox(readOutbox().filter((x) => x.id !== p.id)); // rejected by the server (e.g. too old): drop it
+      }
+    }
+    return synced;
+  })().finally(() => { flushing = null; });
+  return flushing;
+}
+
+export async function logWater(amountOz: number, opts: { bottleName?: string; electrolytes?: boolean } = {}): Promise<{ id: string; queued: boolean }> {
   const uid = await getUserId();
   if (!uid) throw new Error("You're signed out.");
   const amount = Math.round(amountOz * 10) / 10;
   if (!(amount > 0 && amount <= 256)) throw new Error("Amount must be between 0.1 and 256 oz.");
-  const { data, error } = await sb
-    .from("water_entries")
-    .insert({ user_id: uid, amount_oz: amount, source: "manual", bottle_name: opts.bottleName?.slice(0, 80) || "Water" })
-    .select("id")
-    .single();
-  if (error) throw error;
-  if (opts.electrolytes) {
-    const { error: addErr } = await sb.from("water_entry_additions").insert({
-      water_entry_id: data.id,
-      user_id: uid,
-      addition_name: "Electrolytes",
-      addition_type: "electrolyte_mix",
-      serving_count: 1,
-    });
-    if (addErr) throw addErr;
+  const p: Pending = { id: crypto.randomUUID(), user_id: uid, amount_oz: amount, bottle_name: opts.bottleName?.slice(0, 80) || "Water",
+    electrolytes: !!opts.electrolytes, created_at: new Date().toISOString() };
+  if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); return { id: p.id, queued: true }; }
+  try {
+    await pushEntry(p);
+    return { id: p.id, queued: false };
+  } catch (e) {
+    if (!isNetworkError(e)) throw e;
+    writeOutbox([...readOutbox(), p]);
+    return { id: p.id, queued: true };
   }
-  return data.id as string;
 }
 
 export async function deleteEntry(id: string) {
@@ -258,4 +316,78 @@ export function buildAchievements(o: Overview): Achievement[] {
     a("above", "Above & Beyond", "Beat your goal by 25%", "trophy", Math.round(best), Math.round(o.goal_oz * 1.25)),
     a("active-30", "Habit Formed", "Log on 30 different days", "sparkle", o.active_days, 30),
   ];
+}
+
+// ---------------------------------------------------------------- smart goal
+export async function addAdjustment(kind: Adjustment["kind"], value: number, detail: Record<string, unknown> = {}) {
+  const { data, error } = await sb.rpc("add_goal_adjustment", { p_kind: kind, p_value: value, p_detail: detail });
+  if (error) throw error;
+  const r = data as { ok: boolean; error?: string; oz?: number };
+  if (!r.ok) throw new Error(r.error || "Couldn't save that.");
+  return r.oz ?? 0;
+}
+export async function removeAdjustment(id: string) {
+  const { error } = await sb.from("daily_adjustments").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export function discardPending(id: string) {
+  writeOutbox(readOutbox().filter((x) => x.id !== id));
+}
+
+// Last good Today data, so the app still opens (read-only) when offline.
+const SNAP = "tally_today_snapshot";
+export function saveSnapshot(uid: string, data: unknown) {
+  try { localStorage.setItem(SNAP, JSON.stringify({ uid, at: Date.now(), data })); } catch { /* quota */ }
+}
+export function readSnapshot<T>(uid: string): { at: number; data: T } | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(SNAP) || "null");
+    return s && s.uid === uid ? s : null;
+  } catch { return null; }
+}
+
+// ---------------------------------------------------------------- coach chat
+export type ChatMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string };
+export async function fetchChat(): Promise<ChatMessage[]> {
+  const { data, error } = await sb.from("coach_messages").select("id, role, content, created_at").order("created_at", { ascending: false }).limit(40);
+  if (error) throw error;
+  return ((data ?? []) as ChatMessage[]).reverse();
+}
+export async function askCoach(message: string): Promise<{ reply: string; ai: boolean }> {
+  const { data, error } = await sb.functions.invoke("coach-chat", { body: { message } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const msg = ctx ? (await ctx.json().catch(() => null))?.error : null;
+    throw new Error(msg || "The coach is unavailable right now.");
+  }
+  return data as { reply: string; ai: boolean };
+}
+export async function clearChat() {
+  const uid = await getUserId();
+  const { error } = await sb.from("coach_messages").delete().eq("user_id", uid!);
+  if (error) throw error;
+}
+
+// ---------------------------------------------------------------- challenges & nudges
+export type Challenge = {
+  id: string; name: string; metric: "oz" | "goal_days"; starts_at: string; ends_at: string;
+  is_creator: boolean; my_status: "invited" | "joined"; finished: boolean; creator_name: string;
+  standings: { id: string; display_name: string; username: string | null; avatar_url: string | null; is_me: boolean; status: string; score: number | null }[];
+};
+export async function fetchChallenges(): Promise<Challenge[]> {
+  const { data, error } = await sb.rpc("get_challenges");
+  if (error) throw error;
+  return (data ?? []) as Challenge[];
+}
+export const createChallenge = (name: string, metric: Challenge["metric"], days: number, friendIds: string[]) =>
+  rpc("create_challenge", { p_name: name, p_metric: metric, p_days: days, p_friend_ids: friendIds });
+export const respondChallenge = (id: string, accept: boolean) => rpc("respond_challenge", { p_challenge_id: id, p_accept: accept });
+export const leaveChallenge = (id: string) => rpc("leave_challenge", { p_challenge_id: id });
+
+export async function nudgeFriend(friendId: string) {
+  const r = await rpc("nudge_friend", { p_friend: friendId });
+  if (!r.ok) return r;
+  await sb.functions.invoke("coach-push", { body: { action: "nudge", id: r.id } }).catch(() => {});
+  return r;
 }

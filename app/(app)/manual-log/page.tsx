@@ -36,9 +36,9 @@ export default function LogPage() {
     setSaving(true);
     setError("");
     try {
-      await logWater(amount, { bottleName: name || undefined, electrolytes });
+      const r = await logWater(amount, { bottleName: name || undefined, electrolytes });
       haptic(20);
-      toast(`+${fmtOz(amount, 1)} oz logged`);
+      toast(r.queued ? `+${fmtOz(amount, 1)} oz saved offline` : `+${fmtOz(amount, 1)} oz logged`);
       router.push("/");
     } catch (e) {
       setError(errorText(e));

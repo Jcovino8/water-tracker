@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
+import { syncTimezone } from "@/lib/tally";
 import { registerServiceWorker } from "@/components/install-prompt";
 import { Icon, IconName, Toaster } from "@/components/ui";
 
@@ -37,6 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         return;
       }
       setSession({ userId: data.session.user.id, email: data.session.user.email ?? "" });
+      syncTimezone();
       flushPendingAvatar(data.session.user.email ?? "").then((done) => { if (done) window.dispatchEvent(new Event("tally:avatar")); });
     });
     const { data: sub } = browserSupabase.auth.onAuthStateChange((event) => {

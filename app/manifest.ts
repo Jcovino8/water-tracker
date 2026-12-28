@@ -19,8 +19,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Log a drink", url: "/manual-log", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Trends", url: "/trends", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Log my bottle", short_name: "My bottle", url: "/quick?oz=bottle", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Log 8 oz", short_name: "8 oz", url: "/quick?oz=8", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Custom amount", url: "/manual-log", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

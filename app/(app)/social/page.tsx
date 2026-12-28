@@ -6,8 +6,11 @@ import {
 } from "@/lib/tally";
 import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Label, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
+import { ChallengesTab } from "@/components/challenges";
+import { ShareButton } from "@/components/share-card";
+import { nudgeFriend } from "@/lib/tally";
 
-type Tab = "board" | "friends" | "groups";
+type Tab = "board" | "friends" | "groups" | "challenges";
 type Period = "1" | "7" | "30";
 
 export default function CrewPage() {
@@ -42,8 +45,8 @@ export default function CrewPage() {
 
   return (
     <div>
-      <PageHeader title="Crew" subtitle="Friends & groups" right={<IconButton name="plus" label="Add friend" onClick={() => setSheet("add")} />} />
-      <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "board", label: "Leaderboard" }, { value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: "Groups" }]} />
+      <PageHeader title="Crew" subtitle="Friends & groups" right={<div className="flex gap-2"><ShareButton /><IconButton name="plus" label="Add friend" onClick={() => setSheet("add")} /></div>} />
+      <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "board", label: "Board" }, { value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: "Groups" }, { value: "challenges", label: "Challenges" }]} />
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!crew ? (
@@ -82,6 +85,8 @@ export default function CrewPage() {
             ))}
           </ol>
         </>
+      ) : tab === "challenges" ? (
+        <ChallengesTab friends={crew.friends} />
       ) : tab === "friends" ? (
         <>
           {crew.incoming.length > 0 && (
@@ -108,6 +113,7 @@ export default function CrewPage() {
                 <div key={f.friendship_id} className="flex items-center gap-3 px-4 py-3">
                   <Avatar name={f.display_name} url={f.avatar_url} />
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{f.display_name}</span><span className="block truncate text-[13px] text-ink-3">@{f.username}</span></span>
+                  <button type="button" className="mr-3 rounded-full bg-hydro/15 px-3 py-1.5 text-[13px] font-semibold text-hydro" onClick={async () => { const r = await nudgeFriend(f.id); if (r.ok) toast(`Nudged ${f.display_name}`); else setError(r.error || "Couldn't nudge."); }}>Nudge</button>
                   <button type="button" className="text-[13px] text-ink-3 hover:text-bad" onClick={() => confirm(`Remove ${f.display_name}?`) && act(removeFriendship(f.friendship_id), "Friend removed")}>Remove</button>
                 </div>
               ))}

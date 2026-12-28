@@ -78,7 +78,7 @@ export default function ProfilePage() {
       <ListGroup>
         <ListRow icon="target" title="Goal & schedule" detail={`${fmtClock(settings.wake_time)} – ${fmtClock(settings.sleep_time)}`} value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
         <ListRow icon="tag" title="Bottles & tags" detail="Pair your Tally bottle" href="/pair-chip" />
-        <ListRow icon="clock" title="Coach reminders" detail="Nudges and quiet hours" href="/coach" />
+        <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
         <ListRow icon="trophy" title="Achievements" value={`${unlocked}/12`} href="/achievements" />
       </ListGroup>
 

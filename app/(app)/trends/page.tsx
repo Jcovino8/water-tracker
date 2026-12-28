@@ -28,7 +28,7 @@ export default function TrendsPage() {
     const days = o.daily;
     const total = days.reduce((a, d) => a + d.oz, 0);
     const logged = days.filter((d) => d.oz > 0);
-    const hit = days.filter((d) => d.oz >= o.goal_oz).length;
+    const hit = days.filter((d) => d.oz >= (d.goal ?? o.goal_oz)).length;
     const avg = total / days.length;
     const best = days.reduce((b, d) => (d.oz > b.oz ? d : b), days[0]);
     const byWeekday = Array.from({ length: 7 }, () => ({ sum: 0, n: 0 }));
@@ -121,7 +121,7 @@ function Insight({ moji, title, body }: { moji: MojiName; title: string; body: s
   );
 }
 
-function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: number }[]; goal: number; hover: number | null; onHover: (i: number | null) => void }) {
+function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; hover: number | null; onHover: (i: number | null) => void }) {
   const max = Math.max(goal * 1.15, ...days.map((d) => d.oz));
   const goalPct = (goal / max) * 100;
   const n = days.length;
@@ -143,8 +143,8 @@ function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: nu
               <span className="block w-full rounded-t-[4px] transition-all duration-300"
                 style={{
                   height: `${Math.max(d.oz ? 2 : 0.5, (d.oz / max) * 100)}%`,
-                  background: d.oz >= goal ? "var(--good)" : "var(--hydro)",
-                  opacity: hover == null || hover === i ? (d.oz >= goal ? 1 : 0.8) : 0.3,
+                  background: d.oz >= (d.goal ?? goal) ? "var(--good)" : "var(--hydro)",
+                  opacity: hover == null || hover === i ? (d.oz >= (d.goal ?? goal) ? 1 : 0.8) : 0.3,
                 }} />
             </button>
           ))}

@@ -1,112 +1,98 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { CoachSettings, disableReminders, enableReminders, fetchCoachSettings, pushSupport, PushSupport, saveCoachSettings, sendTestReminder } from "@/lib/coach";
-import { errorText } from "@/lib/tally";
-import { Moji, MojiName } from "@/components/tallymoji";
-import { Button, Card, Field, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton, Toggle, toast } from "@/components/ui";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { askCoach, ChatMessage, clearChat, errorText, fetchChat } from "@/lib/tally";
+import { Moji } from "@/components/tallymoji";
+import { Icon, Notice, PageHeader, Skeleton } from "@/components/ui";
 
-const KINDS: { moji: MojiName; title: string; body: string }[] = [
-  { moji: "sunrise", title: "Start strong", body: "If nothing's logged well after you wake up." },
-  { moji: "hourglass", title: "Dry spell", body: "Right before the time of day you usually stop drinking." },
-  { moji: "bottle", title: "Behind pace", body: "When you're a full bottle behind and haven't had a drink in a while." },
-  { moji: "flame", title: "Streak saver", body: "In the evening, if your streak is on the line." },
-  { moji: "party", title: "Goal hit", body: "A quick celebration when you reach your goal." },
+const STARTERS = [
+  "How am I doing today?",
+  "When do I usually fall behind?",
+  "What's my worst day of the week?",
+  "How much should I drink after a run?",
 ];
 
-const fmt = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`; };
-
-export default function CoachPage() {
-  const [s, setS] = useState<CoachSettings | null>(null);
-  const [support, setSupport] = useState<PushSupport>("supported");
-  const [hasDevice, setHasDevice] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+export default function CoachChatPage() {
+  const [messages, setMessages] = useState<ChatMessage[] | null>(null);
+  const [input, setInput] = useState("");
+  const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
+  const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- environment detection on mount
-    setSupport(pushSupport());
-    fetchCoachSettings().then(setS).catch((e) => setError(errorText(e)));
-    navigator.serviceWorker?.getRegistration("/").then((r) => r?.pushManager.getSubscription()).then((sub) => setHasDevice(!!sub)).catch(() => {});
-  }, []);
+  useEffect(() => { fetchChat().then(setMessages).catch((e) => { setMessages([]); setError(errorText(e)); }); }, []);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, thinking]);
 
-  async function toggle(on: boolean) {
-    setBusy("toggle"); setError("");
+  async function send(text: string) {
+    const q = text.trim();
+    if (!q || thinking) return;
+    setInput(""); setError("");
+    const mine: ChatMessage = { id: crypto.randomUUID(), role: "user", content: q, created_at: new Date().toISOString() };
+    setMessages((m) => [...(m ?? []), mine]);
+    setThinking(true);
     try {
-      if (on) { await enableReminders(); setHasDevice(true); toast("Coach reminders on"); }
-      else { await disableReminders(); setHasDevice(false); toast("Coach reminders off"); }
-      setS((x) => x && { ...x, enabled: on });
-    } catch (e) { setError(errorText(e)); } finally { setBusy(null); }
+      const { reply } = await askCoach(q);
+      setMessages((m) => [...(m ?? []), { id: crypto.randomUUID(), role: "assistant", content: reply, created_at: new Date().toISOString() }]);
+    } catch (e) {
+      setError(errorText(e));
+      setMessages((m) => (m ?? []).filter((x) => x.id !== mine.id));
+      setInput(q);
+    } finally { setThinking(false); }
   }
 
-  async function update(patch: Partial<CoachSettings>) {
-    if (!s) return;
-    const prev = s; setS({ ...s, ...patch });
-    try { await saveCoachSettings(patch); } catch (e) { setS(prev); setError(errorText(e)); }
-  }
-
-  const on = !!s?.enabled && hasDevice;
+  const onSubmit = (e: FormEvent) => { e.preventDefault(); send(input); };
 
   return (
-    <div>
-      <PageHeader title="Coach" subtitle="Reminders" left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
-      {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+    <div className="flex min-h-[calc(100dvh-110px)] flex-col">
+      <PageHeader title="Coach" subtitle="Ask anything"
+        right={<div className="flex gap-2">
+          {!!messages?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation?")) { await clearChat().catch(() => {}); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
+          <Link href="/coach/reminders" aria-label="Reminder settings" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="clock" size={18} /></Link>
+        </div>} />
 
-      {!s ? <div className="mt-5 space-y-3"><Skeleton className="h-28" /><Skeleton className="h-40" /></div> : (
-        <>
-          <Card className="mt-4 p-5">
-            <div className="flex items-start gap-4">
-              <Moji name={on ? "sparkle" : "moon"} size={44} />
-              <div className="min-w-0 flex-1">
-                <p className="text-[17px] font-semibold">{on ? "Your coach is on" : "Get timely nudges"}</p>
-                <p className="mt-1 text-[14px] text-ink-2">Reminders are based on your own rhythm, not a fixed timer. Most days you&apos;ll get two or fewer.</p>
-              </div>
-              {support === "supported" && <Toggle label="Coach reminders" checked={on} onChange={toggle} />}
+      <div className="flex-1 space-y-3 pb-4 pt-3">
+        {messages === null ? (
+          <><Skeleton className="h-16 w-3/4" /><Skeleton className="ml-auto h-12 w-1/2" /></>
+        ) : messages.length === 0 ? (
+          <div className="flex flex-col items-center pt-8 text-center">
+            <Moji name="sparkle" size={64} />
+            <p className="mt-4 text-[18px] font-semibold">Your hydration coach</p>
+            <p className="mt-1 max-w-[290px] text-[14px] text-ink-2">I know your goal, your logs and the rhythm I&apos;ve learned from them. Ask me anything.</p>
+            <div className="mt-6 flex w-full flex-col gap-2">
+              {STARTERS.map((s) => (
+                <button key={s} type="button" onClick={() => send(s)} className="rounded-[14px] border border-line bg-surface px-4 py-3 text-left text-[15px] active:scale-[0.99]">{s}</button>
+              ))}
             </div>
-            {support === "needs-install" && (
-              <div className="mt-4 rounded-[14px] bg-surface-2 p-4 text-[14px] text-ink-2">
-                iPhone only allows notifications from apps on your Home Screen. In Safari tap <span className="text-ink">Share</span> › <span className="text-ink">Add to Home Screen</span>, then open Tally from the new icon and come back here.
-              </div>
-            )}
-            {support === "unsupported" && <div className="mt-4"><Notice tone="info">This browser doesn&apos;t support notifications. Try Safari on iPhone or Chrome.</Notice></div>}
-            {busy === "toggle" && <p className="mt-3 text-[13px] text-ink-3">Waiting for permission…</p>}
-            {on && (
-              <Button variant="secondary" size="sm" className="mt-4" loading={busy === "test"} onClick={async () => {
-                setBusy("test"); setError("");
-                try { await sendTestReminder(); toast("Test sent"); } catch (e) { setError(errorText(e)); } finally { setBusy(null); }
-              }}>Send a test notification</Button>
-            )}
-          </Card>
-
-          <SectionHeader title="Quiet hours" />
-          <Card className="p-4">
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="From" type="time" value={s.quiet_start} onChange={(e) => e.target.value && update({ quiet_start: e.target.value })} />
-              <Field label="Until" type="time" value={s.quiet_end} onChange={(e) => e.target.value && update({ quiet_end: e.target.value })} />
+          </div>
+        ) : (
+          messages.map((m) => (
+            <div key={m.id} className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
+              {m.role === "assistant" && <Moji name="drop" size={24} className="mb-1" />}
+              <p className={`max-w-[82%] whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-black" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
             </div>
-            <p className="mt-3 text-[13px] text-ink-3">No reminders from {fmt(s.quiet_start)} to {fmt(s.quiet_end)}. Your coach also stays quiet outside your wake and bed times.</p>
-          </Card>
+          ))
+        )}
+        {thinking && (
+          <div className="flex items-end gap-2">
+            <Moji name="drop" size={24} className="mb-1" />
+            <span className="flex gap-1 rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-3.5">
+              {[0, 1, 2].map((i) => <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-ink-3" style={{ animationDelay: `${i * 120}ms` }} />)}
+            </span>
+          </div>
+        )}
+        {error && <Notice>{error}</Notice>}
+        <div ref={end} />
+      </div>
 
-          <SectionHeader title="Daily limit" />
-          <Card className="p-4">
-            <Segmented value={String(s.max_per_day)} onChange={(v) => update({ max_per_day: Number(v) })}
-              options={[{ value: "2", label: "Light · 2" }, { value: "4", label: "Normal · 4" }, { value: "6", label: "Push me · 6" }]} />
-            <p className="mt-3 text-[13px] text-ink-3">At most {s.max_per_day} a day, and never more than one every 90 minutes.</p>
-          </Card>
-
-          <SectionHeader title="What you'll hear about" />
-          <Card className="divide-y divide-line">
-            {KINDS.map((k) => (
-              <div key={k.title} className="flex items-start gap-3 px-4 py-3.5">
-                <Moji name={k.moji} size={26} className="mt-0.5" />
-                <div><p className="text-[15px] font-medium">{k.title}</p><p className="text-[13px] text-ink-3">{k.body}</p></div>
-              </div>
-            ))}
-          </Card>
-          <Label className="mt-4 px-1 normal-case tracking-normal">All times are Eastern.</Label>
-        </>
-      )}
+      <form onSubmit={onSubmit} className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
+        <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder="Ask your coach…" aria-label="Message"
+          className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
+        <button type="submit" disabled={!input.trim() || thinking} aria-label="Send"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-black transition disabled:opacity-30">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+        </button>
+      </form>
+      <p className="mt-2 text-center text-[11px] text-ink-3">General guidance, not medical advice.</p>
     </div>
   );
 }
