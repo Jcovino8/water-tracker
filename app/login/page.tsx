@@ -3,6 +3,7 @@
 import { FormEvent, use, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { hasSeenOnboarding } from "@/lib/onboarding";
+import { defaultGoalOz } from "@/lib/tally";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -337,7 +338,9 @@ export default function LoginPage({
     setErrorMessage("");
   }
 
-  const recommendedGoal = gender === "male" ? 100 : gender === "female" ? 75 : null;
+  const recommendedGoal = gender === "male" || gender === "female"
+    ? defaultGoalOz(gender, Number(heightFeet) * 12 + Number(heightInches || 0) || null, Number(weightLbs) || null)
+    : null;
   const usernameHint =
     usernameStatus === "available" ? <span className="text-good">@{normalizedUsername} is available</span>
       : usernameStatus === "checking" ? "Checking…"

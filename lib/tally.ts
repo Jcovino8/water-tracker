@@ -533,4 +533,13 @@ export const MAX_DAILY_GOAL_OZ = 192;
 export const MAX_ALCOHOL_DRINKS = 4;
 
 /** Default base goal from drinks only (National Academies AI minus ~20% from food). */
-export const defaultGoalOz = (gender: string | null | undefined) => (gender === "male" ? 100 : gender === "female" ? 75 : 90);
+// Base goal from drinks: 100 oz (men) / 75 oz (women) / 90 oz (unspecified) for a reference body
+// (5'10" 175 lb / 5'4" 145 lb / 5'7" 160 lb), scaled by body surface area (sqrt of height x weight),
+// clamped to -20%/+25% and rounded to 5 oz. Mirrors public.default_goal_oz in SQL.
+export function defaultGoalOz(gender: string | null | undefined, heightIn?: number | null, weightLbs?: number | null) {
+  const [base, refH, refW] = gender === "male" ? [100, 70, 175] : gender === "female" ? [75, 64, 145] : [90, 67, 160];
+  const h = heightIn && heightIn >= 36 && heightIn <= 107 ? heightIn : refH;
+  const w = weightLbs && weightLbs >= 60 && weightLbs <= 700 ? weightLbs : refW;
+  const ratio = Math.min(1.25, Math.max(0.8, Math.sqrt((h * w) / (refH * refW))));
+  return Math.round((base * ratio) / 5) * 5;
+}
