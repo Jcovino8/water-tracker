@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Moji } from "@/components/tallymoji";
 import { Icon } from "@/components/ui";
 import type { Overview } from "@/lib/tally";
@@ -26,12 +27,17 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay }: { overvi
 
   const day = todayLow ? "today" : yesterdayLow ? "yesterday" : null;
   const key = day ? `${overview.today}:${day}` : "";
-  if (!day || dismissed === key) return null;
-
-  const oz = Math.round(day === "today" ? todayOz : y!.oz);
+  const show = !!day && dismissed !== key;
+  const oz = Math.round(day === "today" ? todayOz : (y?.oz ?? 0));
   const title = oz === 0 ? `Nothing logged ${day}` : `Only ${oz} oz logged ${day}`;
 
+  // Collapse height + fade together so the content below glides up instead of jumping.
   return (
+    <AnimatePresence initial={false}>
+      {show && (
+    <motion.div key={key} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
+      exit={{ opacity: 0, height: 0, transition: { height: { duration: 0.32, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.18 } } }}
+      transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
     <div className="relative mt-3 rounded-[20px] border border-line bg-surface p-4">
       <button type="button" aria-label="Dismiss" onClick={() => { localStorage.setItem(KEY, key); setDismissed(key); }}
         className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
@@ -46,5 +52,8 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay }: { overvi
         Fill in {day}
       </Link>
     </div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
