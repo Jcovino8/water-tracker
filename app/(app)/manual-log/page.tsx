@@ -40,7 +40,7 @@ export default function LogPage() {
     setError("");
     try {
       const label = drink === "water" ? name || undefined : DRINKS.find((d) => d.type === drink)!.label;
-      const r = await logWater(amount, { bottleName: label, electrolytes, drinkType: drink });
+      const r = await logWater(amount, { bottleName: label, electrolytes: electrolytes && drink === "water", drinkType: drink });
       haptic(20);
       const oz = fmtOz(amount * drinkFactor(drink), 1);
       toast(r.queued ? `+${oz} oz saved offline` : `+${oz} oz logged`);
@@ -145,13 +145,13 @@ export default function LogPage() {
         </p>
       )}
 
-      <div className="mt-6 flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
+      {drink === "water" && <div className="mt-6 flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
         <span className="flex items-center gap-3">
           <Moji name="bolt" size={32} />
-          <span><span className="block text-[15px] font-medium">Electrolytes</span><span className="block text-[13px] text-ink-3">Mixed into this drink</span></span>
+          <span><span className="block text-[15px] font-medium">Electrolytes</span><span className="block text-[13px] text-ink-3">Mixed into your water</span></span>
         </span>
         <Toggle checked={electrolytes} onChange={setElectrolytes} label="Electrolytes" />
-      </div>
+      </div>}
 
       <div className="sticky bottom-[calc(92px+env(safe-area-inset-bottom))] mt-auto pt-6">
         <Button variant="primary" size="lg" className="w-full" disabled={!amount || !settings} loading={saving} onClick={submit}>

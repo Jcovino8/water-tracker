@@ -383,7 +383,7 @@ export default function TodayPage() {
                 </span>
                 <span className="num pr-1 text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[13px] text-ink-3">oz</span></span>
               </button>
-              {!e.pending && (drinkInfo(e.drink_type).group === "water") && (
+              {!e.pending && (e.drink_type ?? "water") === "water" && (
                 <button type="button" onClick={() => toggleElectrolytes(e, !hasAddition(e, "Electrolytes"))}
                   aria-label={hasAddition(e, "Electrolytes") ? "Remove electrolytes" : "Add electrolytes"} aria-pressed={hasAddition(e, "Electrolytes")}
                   className={`mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-full border transition active:scale-90 ${hasAddition(e, "Electrolytes") ? "border-amber-300/50 bg-amber-300/15 text-amber-300" : "border-line text-ink-3"}`}>
@@ -405,7 +405,7 @@ export default function TodayPage() {
               </div>
               <p className="num text-[44px] font-bold leading-none">{fmtOz(Number(selected.amount_oz), 1)}<span className="text-[18px] text-ink-3"> oz</span></p>
             </div>
-            {!selected.pending && (
+            {!selected.pending && (selected.drink_type ?? "water") === "water" && (
               <div className="flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
                 <span className="flex items-center gap-3">
                   <Moji name="bolt" size={30} />
