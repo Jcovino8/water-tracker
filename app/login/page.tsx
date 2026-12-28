@@ -9,7 +9,8 @@ import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { FathomMark } from "@/components/fathom-logo";
-import { Button, Field, Notice } from "@/components/ui";
+import { Button, Field, Icon, Notice } from "@/components/ui";
+import { AnimatePresence, motion } from "motion/react";
 import { OAuthButton } from "@/components/oauth-button";
 
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
@@ -39,6 +40,13 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
     return () => subscription.unsubscribe();
   }, [nextPath]);
 
+  const [stage, setStage] = useState<"choose" | "email" | "password">("choose");
+  function toPassword(e: FormEvent) {
+    e.preventDefault();
+    reset();
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError("Enter a valid email."); return; }
+    setStage("password");
+  }
   const reset = () => { setMessage(""); setError(""); };
 
   async function login(e: FormEvent) {
@@ -89,18 +97,38 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
           <OAuthButton provider="apple" nextPath={nextPath} onError={setError} />
           <OAuthButton provider="google" nextPath={nextPath} onError={setError} />
 
-          <div className="flex items-center gap-3 py-1 text-[13px] text-ink-3"><span className="h-px flex-1 bg-ink/10" />or<span className="h-px flex-1 bg-ink/10" /></div>
-
-          <form className="space-y-3" onSubmit={login}>
-            <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com" />
-            <Field label="Password" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required
-              right={<button type="button" onClick={() => setShowPw((s) => !s)} className="ml-2 text-[13px] font-medium text-ink-3">{showPw ? "Hide" : "Show"}</button>} />
-            {error && <Notice>{error}</Notice>}
-            {message && <Notice tone="good">{message}</Notice>}
-            {unconfirmed && <button type="button" onClick={resend} className="text-[14px] font-medium text-hydro">Resend confirmation link</button>}
-            <Button type="submit" size="lg" className="w-full" loading={busy}>Log in</Button>
-            <button type="button" onClick={forgot} className="w-full py-1 text-center text-[14px] font-medium text-ink-2">Forgot password?</button>
-          </form>
+                    {stage === "choose" && error && <Notice>{error}</Notice>}
+          <AnimatePresence initial={false} mode="wait">
+            {stage === "choose" ? (
+              <motion.button key="choose" type="button" onClick={() => setStage("email")}
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}
+                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] border border-white/70 bg-white/60 text-[16px] font-semibold text-ink backdrop-blur transition active:scale-[0.99]">
+                Continue with email <Icon name="chevron" size={16} className="rotate-90 opacity-50" />
+              </motion.button>
+            ) : (
+              <motion.form key="form" className="space-y-3 overflow-hidden" onSubmit={stage === "email" ? toPassword : login}
+                initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.25, ease: [0.32, 0.72, 0, 1] }}>
+                {stage === "email" ? (
+                  <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus required placeholder="you@example.com" />
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between rounded-[14px] bg-white/60 px-4 py-3 text-[15px] backdrop-blur">
+                      <span className="truncate font-medium">{email.trim()}</span>
+                      <button type="button" onClick={() => { reset(); setPassword(""); setStage("email"); }} className="ml-3 shrink-0 text-[14px] font-semibold text-hydro">Change</button>
+                    </div>
+                    <Field label="Password" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" autoFocus required
+                      right={<button type="button" onClick={() => setShowPw((v) => !v)} className="ml-2 text-[13px] font-medium text-ink-3">{showPw ? "Hide" : "Show"}</button>} />
+                  </>
+                )}
+                {error && <Notice>{error}</Notice>}
+                {message && <Notice tone="good">{message}</Notice>}
+                {unconfirmed && <button type="button" onClick={resend} className="text-[14px] font-medium text-hydro">Resend confirmation link</button>}
+                <Button type="submit" size="lg" className="w-full" loading={busy}>{stage === "email" ? "Continue" : "Log in"}</Button>
+                {stage === "password" && <button type="button" onClick={forgot} className="w-full py-1 text-center text-[14px] font-medium text-ink-2">Forgot password?</button>}
+              </motion.form>
+            )}
+          </AnimatePresence>
         </div>
 
         <p className="mt-8 text-center text-[15px] text-ink-2">New to Fathom? <Link href="/get-started" className="font-semibold text-hydro">Get started</Link></p>

@@ -2,12 +2,22 @@
 
 import { useState } from "react";
 import { track } from "@/lib/analytics";
-import { browserSupabase } from "@/lib/supabase-browser";
+import { browserSupabase, supabaseUrl, supabasePublishableKey } from "@/lib/supabase-browser";
 
 export function OAuthButton({ provider, nextPath, onError }: { provider: "google" | "apple"; nextPath: string; onError: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
   async function go() {
     setBusy(true);
+    // If the provider isn't enabled in Supabase, the redirect lands on a raw JSON error page. Check first.
+    try {
+      const res = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabasePublishableKey } });
+      const cfg = (await res.json()) as { external?: Record<string, boolean> };
+      if (cfg.external && !cfg.external[provider]) {
+        setBusy(false);
+        onError(`${provider === "google" ? "Google" : "Apple"} sign-in is coming soon. Use email for now.`);
+        return;
+      }
+    } catch { /* fall through and try anyway */ }
     track("logged_in", { method: provider });
     const { error } = await browserSupabase.auth.signInWithOAuth({
       provider,
