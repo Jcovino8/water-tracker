@@ -37,7 +37,7 @@ export default function LoginPage({
   const nextParam = use(searchParams).next;
   // Only allow same-site relative paths to avoid open redirects.
   const nextPath =
-    typeof nextParam === "string" && nextParam.startsWith("/") && !nextParam.startsWith("//")
+    typeof nextParam === "string" && nextParam.startsWith("/") && !nextParam.startsWith("//") && !nextParam.includes("\\")
       ? nextParam
       : "/";
   const router = useRouter();
