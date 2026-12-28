@@ -8,7 +8,7 @@ import { track } from "@/lib/analytics";
 import { FathomMark } from "@/components/fathom-logo";
 import { AnimatePresence, MotionConfig, motion, useAnimate } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FINALE_BEAT, Finale, SHOTS, hype, setHypeClock, type Dir } from "@/components/onboarding/hype";
+import { FINALE_BEAT, Finale, SHOTS, hype, setHypeAudio, setHypeClock, type Dir } from "@/components/onboarding/hype";
 import { BEAT, DROP_END, HAPTICS, TOTAL_BEATS, renderTrack } from "@/lib/hype-music";
 import { haptic, setSoundEnabled, sfx, soundEnabled } from "@/lib/feedback";
 import { ONBOARDING_SEEN_KEY } from "@/lib/onboarding";
@@ -44,7 +44,7 @@ export default function WelcomePage() {
   }, []);
 
   // Real footage in the tap shot follows the same clock as the music.
-  useEffect(() => { setHypeClock(now); }, [now]);
+  useEffect(() => { setHypeClock(now); setHypeAudio(() => audio.current); }, [now]);
 
   // Warm up the tap footage so it's ready by the drop.
   useEffect(() => {

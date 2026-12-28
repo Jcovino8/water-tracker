@@ -53,7 +53,12 @@ function audio(): AudioContext | null {
   if (!ctx) {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
-    try { (navigator as unknown as { audioSession?: { type: string } }).audioSession!.type = "ambient"; } catch { /* unsupported */ }
+    // Don't downgrade a "playback" session (e.g. the welcome video's soundtrack): switching the iOS
+    // audio session type mid-playback interrupts that music.
+    try {
+      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+      if (session && session.type !== "playback") session.type = "ambient";
+    } catch { /* unsupported */ }
     ctx = new AC();
   }
   if (ctx.state === "suspended") void ctx.resume();

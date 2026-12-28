@@ -9,7 +9,7 @@
 import { AnimatePresence, motion, type TargetAndTransition } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { haptic, sfx } from "@/lib/feedback";
+import { haptic } from "@/lib/feedback";
 import { Burst, SourceLink } from "./fx";
 import { CoachScreen, CrewScreen, GoalScreen, GroupScreen, LevelScreen, LogScreen, PhoneScreen, TodayScreen, type BoardRow } from "./app-preview";
 import { BEAT, LOGO_BEAT } from "@/lib/hype-music";
@@ -22,6 +22,22 @@ export type Shot = { id: string; start: number; from: Dir; bg: string; Component
 /** The player's audio clock (seconds since the track started). Set by app/welcome so real footage stays frame-locked to the music. */
 let clockFn: () => number = () => 0;
 export function setHypeClock(fn: () => number) { clockFn = fn; }
+
+/** The player's audio output, so in-video tap sounds share the soundtrack's context (a second
+ *  AudioContext can interrupt the music on iPhone). */
+let audioFn: () => { ctx: AudioContext; gain: GainNode } | null = () => null;
+export function setHypeAudio(fn: typeof audioFn) { audioFn = fn; }
+function blip(notes: number[], step = 0.07) {
+  const a = audioFn();
+  if (!a) return;
+  const t0 = a.ctx.currentTime;
+  notes.forEach((f, i) => {
+    const t = t0 + i * step, o = a.ctx.createOscillator(), g = a.ctx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.45, t + 0.16);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g).connect(a.gain); o.start(t); o.stop(t + 0.2);
+  });
+}
 
 export const hype = "font-[family-name:var(--font-hype)] uppercase leading-[0.86] tracking-[-0.01em]";
 const H1 = `${hype} text-[clamp(64px,22vw,150px)]`;
@@ -297,7 +313,7 @@ function Progress({ b }: ShotProps) {
     if (full) return;
     setTaps((t) => t + 1);
     haptic(tapOz + 15 >= GOAL ? [30, 30, 60] : 18);
-    sfx(tapOz + 15 >= GOAL ? "success" : "drop");
+    blip(tapOz + 15 >= GOAL ? [1046, 1318, 1568] : [1100]);
   };
   return (
     <div className="h-full cursor-pointer touch-manipulation" onPointerDown={tap}>
