@@ -32,6 +32,7 @@ export default function TodayPage() {
   const bottles = useBottles();
   const primary = bottles ? primaryOf(bottles) : null;
   const [bottleSheet, setBottleSheet] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Entry | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [now, setNow] = useState(() => nowInTZ());
@@ -112,17 +113,17 @@ export default function TodayPage() {
     return { plan, status };
   }, [data, todayOz, now, schedule]);
 
-  async function quickLog(oz: number) {
-    setBusy(oz);
+  async function quickLog(oz: number, name?: string, id?: string) {
+    setBusy(oz); setBusyId(id ?? null);
     try {
-      const r = await logWater(oz, { bottleName: primary && oz === primary.size_oz ? primary.name : undefined });
+      const r = await logWater(oz, { bottleName: name });
       haptic();
-      toast(r.queued ? `+${fmtOz(oz, 1)} oz saved offline` : `+${fmtOz(oz, 1)} oz logged`);
+      toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} ${r.queued ? "saved offline" : "logged"}`);
       await load();
     } catch (e) {
       setError(errorText(e));
     } finally {
-      setBusy(null);
+      setBusy(null); setBusyId(null);
     }
   }
 
@@ -257,18 +258,38 @@ export default function TodayPage() {
         </Card>
       </section>
 
-      <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex w-full items-center gap-2 text-left text-[13px] text-ink-2 active:opacity-70">
-        <Moji name="bottle" size={18} />
-        <span className="min-w-0 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
-        <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro">{(bottles?.length ?? 0) > 1 ? "Switch" : "Add bottle"}<Icon name="chevron" size={14} /></span>
-      </button>
-      <section data-tour="quick" className="mt-2 grid grid-cols-[1fr_1fr_auto] gap-3">
-        <Button variant="hydro" size="lg" loading={busy === quickOz} onClick={() => quickLog(quickOz)}>
-          <Icon name="bottle" size={18} /> +{fmtOz(quickOz)} oz
-        </Button>
-        <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
-        <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
-      </section>
+      {(bottles?.length ?? 0) > 1 ? (
+        <section data-tour="quick" className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-1">
+          {[...bottles!].sort((x, y) => Number(y.is_primary) - Number(x.is_primary)).map((bt) => (
+            <button key={bt.id} type="button" disabled={busy !== null} onClick={() => quickLog(bt.size_oz, bt.name, bt.id)}
+              className={`flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] px-3 text-left transition active:scale-[0.97] disabled:opacity-60 ${bt.is_primary ? "bg-hydro text-black" : "border border-line bg-surface-2 text-ink"}`}>
+              <Moji name="bottle" size={26} />
+              <span className="min-w-0">
+                <span className="num block text-[20px] font-bold leading-none">+{fmtOz(bt.size_oz)}<span className="ml-0.5 text-[12px] font-semibold opacity-70">oz</span></span>
+                <span className={`mt-1 block truncate text-[12px] font-medium ${bt.is_primary ? "text-black/70" : "text-ink-2"}`}>{busyId === bt.id ? "Logging…" : bt.name}</span>
+              </span>
+            </button>
+          ))}
+          <button type="button" onClick={() => setBottleSheet(true)} aria-label="Manage bottles"
+            className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] border border-dashed border-line text-ink-2"><Icon name="edit" size={18} /></button>
+          <Link href="/manual-log" aria-label="Custom amount" className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] bg-surface-3 text-[12px] font-semibold text-ink-2">Custom</Link>
+        </section>
+      ) : (
+        <>
+          <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex w-full items-center gap-2 text-left text-[13px] text-ink-2 active:opacity-70">
+            <Moji name="bottle" size={18} />
+            <span className="min-w-0 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
+            <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro">Add bottle<Icon name="chevron" size={14} /></span>
+          </button>
+          <section data-tour="quick" className="mt-2 grid grid-cols-[1fr_1fr_auto] gap-3">
+            <Button variant="hydro" size="lg" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)}>
+              <Icon name="bottle" size={18} /> +{fmtOz(quickOz)} oz
+            </Button>
+            <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
+            <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
+          </section>
+        </>
+      )}
 
       <InstallPrompt />
 
