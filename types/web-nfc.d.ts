@@ -17,6 +17,7 @@ interface NDEFMessageInit {
 
 declare class NDEFReader {
   write(data: NDEFMessageInit, options?: NDEFWriteOptions): Promise<void>;
+  makeReadOnly(): Promise<void>;
   scan(): Promise<void>;
 }
 

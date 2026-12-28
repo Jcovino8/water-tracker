@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 
-const expectedNfcToken = process.env.WATER_TRACKER_NFC_TOKEN?.trim();
-const ownerEmail = process.env.WATER_TRACKER_OWNER_EMAIL?.trim().toLowerCase();
-
-type AuthorizationType = "nfc" | "owner";
-
 type AuthorizedUser = {
   id: string;
   email: string;
@@ -50,64 +45,6 @@ async function getOwnerUser(
   return {
     id: user.id,
     email: user.email,
-  };
-}
-
-async function getAuthorizationType(
-  request: Request,
-  allowNfcToken: boolean,
-): Promise<AuthorizationType | null> {
-  const providedNfcToken = request.headers.get("x-water-tracker-token");
-
-  if (
-    allowNfcToken &&
-    expectedNfcToken &&
-    providedNfcToken === expectedNfcToken
-  ) {
-    return "nfc";
-  }
-
-  const ownerUser = await getOwnerUser(request);
-
-  return ownerUser ? "owner" : null;
-}
-
-async function getEntryOwner(
-  request: Request,
-  authorizationType: AuthorizationType,
-): Promise<AuthorizedUser | null> {
-  if (authorizationType === "owner") {
-    return getOwnerUser(request);
-  }
-
-  if (!ownerEmail) {
-    return null;
-  }
-
-  const {
-    data: { users },
-    error,
-  } = await supabase.auth.admin.listUsers({
-    page: 1,
-    perPage: 100,
-  });
-
-  if (error) {
-    console.error("Unable to find NFC entry owner:", error);
-    return null;
-  }
-
-  const owner = users.find(
-    (user) => user.email?.toLowerCase() === ownerEmail,
-  );
-
-  if (!owner?.id || !owner.email) {
-    return null;
-  }
-
-  return {
-    id: owner.id,
-    email: owner.email,
   };
 }
 
@@ -255,19 +192,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const authorizationType = await getAuthorizationType(request, true);
-
-  if (!authorizationType) {
-    return unauthorizedResponse();
-  }
-
-  const entryOwner = await getEntryOwner(request, authorizationType);
+  // Manual entries only. NFC entries are created exclusively by /api/nfc/tap.
+  const entryOwner = await getOwnerUser(request);
 
   if (!entryOwner) {
-    return NextResponse.json(
-      { error: "Unable to determine the owner of this water entry." },
-      { status: 500 },
-    );
+    return unauthorizedResponse();
   }
 
   let body: WaterLogRequest;
@@ -288,49 +217,13 @@ export async function POST(request: Request) {
       ? body.bottleName.trim().slice(0, 80)
       : "CEMC";
 
-  const source =
-    authorizationType === "nfc"
-      ? "nfc"
-      : body.source === "nfc"
-        ? "nfc"
-        : "manual";
+  const source = "manual";
 
   if (!Number.isFinite(amountOz) || amountOz <= 0 || amountOz > 256) {
     return NextResponse.json(
       { error: "amountOz must be a number between 0 and 256." },
       { status: 400 },
     );
-  }
-
-  if (source === "nfc") {
-    const duplicateCutoff = new Date(Date.now() - 15_000).toISOString();
-
-    const { data: recentEntries, error: duplicateCheckError } = await supabase
-      .from("water_entries")
-      .select("id, created_at, amount_oz, source, bottle_name")
-      .eq("user_id", entryOwner.id)
-      .eq("amount_oz", Number(amountOz.toFixed(1)))
-      .eq("source", "nfc")
-      .eq("bottle_name", bottleName)
-      .gte("created_at", duplicateCutoff)
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    if (duplicateCheckError) {
-      console.error("Failed duplicate-tap check:", duplicateCheckError);
-
-      return NextResponse.json(
-        { error: "Unable to validate recent water entries." },
-        { status: 500 },
-      );
-    }
-
-    if (recentEntries.length > 0) {
-      return NextResponse.json({
-        entry: recentEntries[0],
-        duplicate: true,
-      });
-    }
   }
 
   const { data, error } = await supabase

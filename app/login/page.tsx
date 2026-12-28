@@ -26,6 +26,12 @@ export default function LoginPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const initialMode: AuthMode = use(searchParams).mode === "signup" ? "signup" : "login";
+  const nextParam = use(searchParams).next;
+  // Only allow same-site relative paths to avoid open redirects.
+  const nextPath =
+    typeof nextParam === "string" && nextParam.startsWith("/") && !nextParam.startsWith("//")
+      ? nextParam
+      : "/";
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>(initialMode);
 
@@ -62,7 +68,7 @@ export default function LoginPage({
       }
 
       if (event === "SIGNED_IN") {
-        window.location.replace("/");
+        window.location.replace(nextPath);
       }
     });
 
@@ -70,7 +76,7 @@ export default function LoginPage({
       isMounted = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [nextPath]);
 
   const normalizedUsername = useMemo(
     () => normalizeUsername(username),
@@ -178,7 +184,7 @@ export default function LoginPage({
       return;
     }
 
-    window.location.replace("/");
+    window.location.replace(nextPath);
   }
 
   async function handleSignup(event: FormEvent<HTMLFormElement>) {
@@ -258,7 +264,7 @@ export default function LoginPage({
     }
 
     if (data.session) {
-      window.location.replace("/");
+      window.location.replace(nextPath);
       return;
     }
 
