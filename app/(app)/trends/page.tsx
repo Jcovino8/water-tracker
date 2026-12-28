@@ -69,7 +69,7 @@ export default function TrendsPage() {
                 </span>
               )}
             </div>
-            <BarChart days={o.daily} goal={o.goal_oz} hover={hover} onHover={setHover} />
+            {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} hover={hover} onHover={setHover} /> : <BarChart days={o.daily} goal={o.goal_oz} hover={hover} onHover={setHover} />}
           </Card>
 
           <section className="mt-3 grid grid-cols-2 gap-3">
@@ -117,6 +117,45 @@ function Insight({ moji, title, body }: { moji: MojiName; title: string; body: s
     <div className="flex gap-3 px-4 py-4">
       <Moji name={moji} size={24} className="mt-0.5" />
       <div><p className="text-[15px] font-medium">{title}</p><p className="mt-0.5 text-[14px] text-ink-2">{body}</p></div>
+    </div>
+  );
+}
+
+/** Last ~30 days as a calendar: a ring per day, green when the goal was hit, blue otherwise. */
+function MonthCalendar({ days, goal, hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; hover: number | null; onHover: (i: number | null) => void }) {
+  const lead = days.length ? new Date(`${days[0].date}T12:00:00`).getDay() : 0;
+  const last = days.length - 1;
+  return (
+    <div className="mt-5">
+      <div className="grid grid-cols-7 gap-y-1 text-center">
+        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <span key={i} className="caps pb-1 text-[10px] text-ink-3">{d}</span>)}
+        {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
+        {days.map((d, i) => {
+          const g = d.goal ?? goal;
+          const frac = g > 0 ? d.oz / g : 0;
+          const met = d.oz >= g && g > 0;
+          const color = met ? "var(--good)" : "var(--hydro)";
+          const date = new Date(`${d.date}T12:00:00`);
+          const first = i === 0 || date.getDate() === 1;
+          return (
+            <button key={d.date} type="button" aria-label={`${fmtDay(d.date)}: ${fmtOz(d.oz)} oz${met ? ", goal hit" : ""}`}
+              onClick={() => onHover(hover === i ? null : i)}
+              className={`relative mx-auto grid place-items-center rounded-full transition ${hover === i ? "scale-110" : ""}`}>
+              <Dial value={Math.min(1, frac)} size={40} stroke={4} color={color}>
+                <span className={`num text-[12px] font-bold ${met ? "text-good" : d.oz > 0 ? "text-ink" : "text-ink-3"}`}>{date.getDate()}</span>
+              </Dial>
+              {met && <span className="absolute -right-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-good text-[8px] font-black text-black">✓</span>}
+              {i === last && <span className="absolute -bottom-1.5 h-1 w-1 rounded-full bg-white" />}
+              {first && <span className="caps absolute -top-2.5 left-1/2 -translate-x-1/2 text-[8px] text-ink-3">{date.toLocaleString("en-US", { month: "short" })}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-4 flex items-center justify-center gap-4 text-[12px] text-ink-3">
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-good" /> Goal hit</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-hydro" /> Not yet</span>
+        <span className="flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white" /> Today</span>
+      </div>
     </div>
   );
 }
