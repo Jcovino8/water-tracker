@@ -304,7 +304,7 @@ export function GoalScreen({ step }: { step: number }) {
   return (
     <div>
       <PageHeader title="Today" subtitle="Monday, Dec 28" />
-      <SectionHeader title="Today's goal" action={<span className="num text-[15px] font-bold">{total} oz</span>} />
+      <SectionHeader title="Goal breakdown" action={<span className="num text-[15px] font-bold">{total} oz</span>} />
       <Card className="p-4">
         <div className="flex items-center justify-between text-[14px]"><span className="text-ink-2">Base goal</span><span className="num font-semibold">100 oz</span></div>
         <AnimatePresence initial={false}>

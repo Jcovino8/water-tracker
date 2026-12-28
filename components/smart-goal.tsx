@@ -81,7 +81,7 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
 
   return (
     <>
-      <SectionHeader title="Today's goal" action={<span className="num text-[15px] font-bold">{fmtOz(total)} oz</span>} />
+      <SectionHeader title="Goal breakdown" action={<span className="num text-[15px] font-bold">{fmtOz(total)} oz</span>} />
       <Card className="p-4">
         <div className="flex items-center justify-between text-[14px]">
           <span className="text-ink-2">Base goal</span><span className="num font-semibold">{fmtOz(base)} oz</span>
