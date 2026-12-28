@@ -52,7 +52,7 @@ export function Icon({ name, size = 20, className = "", stroke = 2 }: { name: Ic
 /** WHOOP-style ring. `value` 0..1 (can exceed 1). `marker` 0..1 draws a pace tick. */
 /** Ring gauge. Pass `segments` to fill it with stacked colored arcs (e.g. water, then coffee). */
 export function Dial({
-  value, size = 240, stroke = 14, color = "var(--hydro)", marker, children, track = "rgba(255,255,255,0.07)", segments,
+  value, size = 240, stroke = 14, color = "var(--hydro)", marker, children, track = "rgba(35,38,58,0.08)", segments,
 }: { value: number; size?: number; stroke?: number; color?: string; marker?: number; children?: ReactNode; track?: string; segments?: { value: number; color: string }[] }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -101,7 +101,7 @@ export function Dial({
           <line
             x1={size / 2 + Math.cos(mAngle) * (r - stroke / 2 - 3)} y1={size / 2 + Math.sin(mAngle) * (r - stroke / 2 - 3)}
             x2={size / 2 + Math.cos(mAngle) * (r + stroke / 2 + 3)} y2={size / 2 + Math.sin(mAngle) * (r + stroke / 2 + 3)}
-            stroke="#fff" strokeWidth={3} strokeLinecap="round"
+            stroke="var(--text)" strokeWidth={3} strokeLinecap="round"
           />
         )}
       </svg>
@@ -151,9 +151,9 @@ export function PageHeader({ title, subtitle, right, left }: { title: string; su
 // ---------------------------------------------------------------- controls
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger" | "hydro";
 const btnStyles: Record<BtnVariant, string> = {
-  primary: "bg-white text-black hover:bg-white/90",
-  hydro: "bg-hydro text-black hover:brightness-110",
-  secondary: "bg-surface-3 text-ink hover:bg-white/15",
+  primary: "bg-ink text-white hover:bg-ink/90",
+  hydro: "bg-hydro text-white hover:brightness-110",
+  secondary: "bg-surface-3 text-ink hover:bg-ink/15",
   ghost: "bg-transparent text-ink-2 hover:text-ink",
   danger: "bg-bad/15 text-bad hover:bg-bad/25",
 };
@@ -186,9 +186,9 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
       {options.map((o) => (
         <button
           key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => onChange(o.value)}
-          className={`caps relative h-9 flex-1 rounded-full text-[12px] transition ${o.value === value ? "text-black" : "text-ink-2"}`}
+          className={`caps relative h-9 flex-1 rounded-full text-[12px] transition ${o.value === value ? "text-ink" : "text-ink-2"}`}
         >
-          {o.value === value && <motion.span layoutId={`seg-${options.map((x) => x.value).join("")}`} className="absolute inset-0 rounded-full bg-white" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+          {o.value === value && <motion.span layoutId={`seg-${options.map((x) => x.value).join("")}`} className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
@@ -201,7 +201,7 @@ export function Field({ label, hint, error, right, ...rest }: InputHTMLAttribute
   return (
     <label htmlFor={id} className="block">
       <span className="caps mb-2 block text-[11px] text-ink-2">{label}</span>
-      <span className={`flex h-[52px] items-center rounded-[14px] border bg-surface-2 px-4 transition focus-within:border-white/40 ${error ? "border-bad/60" : "border-line"}`}>
+      <span className={`flex h-[52px] items-center rounded-[14px] border bg-surface-2 px-4 transition focus-within:border-ink/40 ${error ? "border-bad/60" : "border-line"}`}>
         <input id={id} {...rest} className="h-full w-full min-w-0 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-3" />
         {right}
       </span>
@@ -240,7 +240,7 @@ export function ListRow({ icon, title, detail, value, onClick, danger, href }: {
       {(onClick || href) && !danger && <Icon name="chevron" size={16} className="shrink-0 text-ink-3" />}
     </>
   );
-  const cls = "flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-white/5";
+  const cls = "flex w-full items-center gap-3 px-4 py-3.5 text-left transition active:bg-ink/5";
   if (href) return <a href={href} className={cls}>{inner}</a>;
   if (onClick) return <button type="button" onClick={onClick} className={cls}>{inner}</button>;
   return <div className={cls}>{inner}</div>;
@@ -284,14 +284,14 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal aria-label={title}>
-          <motion.div className="absolute inset-0 bg-black/70 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-[#23263a]/30 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             className="relative max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3"
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => { if (info.offset.y > 120) onClose(); }}
           >
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink/20" />
             <div className="mb-5 flex items-center justify-between">
               <h2 className="num text-[22px] font-bold uppercase tracking-wide">{title}</h2>
               <IconButton name="close" label="Close" onClick={onClose} />

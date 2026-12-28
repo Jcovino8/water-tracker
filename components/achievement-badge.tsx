@@ -7,7 +7,7 @@ import { Moji } from "@/components/tallymoji";
 
 export function Badge({ a, size }: { a: Achievement; size: number }) {
   return (
-    <Dial value={a.value / a.target} size={size} stroke={Math.max(4, size / 16)} color={a.unlocked ? "var(--warn)" : "rgba(255,255,255,0.35)"}>
+    <Dial value={a.value / a.target} size={size} stroke={Math.max(4, size / 16)} color={a.unlocked ? "var(--warn)" : "rgba(35,38,58,0.25)"}>
       <span className="relative grid place-items-center">
         <Moji name={a.icon} size={size * 0.5} gray={!a.unlocked} />
         {!a.unlocked && <span className="absolute -bottom-1 -right-1.5"><Moji name="lock" size={size * 0.22} /></span>}
@@ -36,7 +36,7 @@ export function AchievementShowcase({ list }: { list: Achievement[] }) {
             <p className="text-[12px] font-semibold uppercase tracking-wide text-warn">Next up · {next.points} pts</p>
             <p className="truncate text-[16px] font-semibold">{next.title}</p>
             <p className="truncate text-[13px] text-ink-2">{next.detail}</p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10">
               <div className="h-full rounded-full bg-warn" style={{ width: `${Math.max(3, pct)}%` }} />
             </div>
             <p className="num mt-1 text-[12px] text-ink-3">{next.value.toLocaleString()} / {next.target.toLocaleString()} · {pct}%</p>

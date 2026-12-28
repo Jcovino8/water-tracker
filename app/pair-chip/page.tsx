@@ -137,11 +137,11 @@ export default function PairChipPage() {
   }
 
   if (isLoading) {
-    return <main className="grid min-h-dvh place-items-center bg-black"><div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-hydro" /></main>;
+    return <main className="grid min-h-dvh place-items-center"><div className="h-10 w-10 animate-spin rounded-full border-2 border-ink/15 border-t-hydro" /></main>;
   }
 
   return (
-    <main className="min-h-dvh bg-black text-ink">
+    <main className="min-h-dvh text-ink">
       <Toaster />
       <div className="mx-auto w-full max-w-[480px] px-5 pb-16">
         <PageHeader title="Bottles" subtitle="NFC tags"

@@ -60,7 +60,7 @@ export function InstallPrompt() {
         </ol>
       ) : (
         <button type="button" onClick={async () => { await bip?.prompt(); const r = await bip?.userChoice; if (r?.outcome === "accepted") setMode(null); }}
-          className="mt-3 h-11 w-full rounded-full bg-white text-[15px] font-semibold text-black active:scale-[0.98]">Install Fathom</button>
+          className="mt-3 h-11 w-full rounded-full bg-ink text-[15px] font-semibold text-white active:scale-[0.98]">Install Fathom</button>
       )}
     </div>
   );

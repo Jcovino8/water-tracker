@@ -60,7 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="mx-auto min-h-dvh w-full max-w-[480px] px-5 pb-[calc(96px+env(safe-area-inset-bottom))]">
         {session ? children : <BootSplash />}
       </div>
-      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-black/85 backdrop-blur-xl">
+      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/75 backdrop-blur-xl">
         <ul className="mx-auto flex max-w-[480px] items-end justify-around px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2">
           {tabs.map((t) => {
             const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href) || (t.href === "/social" && pathname.startsWith("/groups"));
@@ -69,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <li key={t.href} className="flex-1">
                 <Link href={t.href} data-tour={`nav-${t.label.toLowerCase()}`} aria-current={active ? "page" : undefined} className="flex flex-col items-center gap-1 py-1">
                   {center ? (
-                    <span className={`-mt-5 grid h-14 w-14 place-items-center rounded-full shadow-[0_8px_30px_rgba(47,211,240,0.35)] transition active:scale-95 ${active ? "bg-white text-black" : "bg-hydro text-black"}`}>
+                    <span className={`-mt-5 grid h-14 w-14 place-items-center rounded-full shadow-[0_8px_30px_rgba(47,211,240,0.35)] transition active:scale-95 ${active ? "bg-ink text-white" : "bg-hydro text-white"}`}>
                       <Icon name="plus" size={26} stroke={2.6} />
                     </span>
                   ) : (
@@ -120,7 +120,7 @@ function useGroupUnread(enabled: boolean, pathname: string) {
 function BootSplash() {
   return (
     <div className="grid min-h-[70dvh] place-items-center">
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-hydro" />
+      <div className="h-10 w-10 animate-spin rounded-full border-2 border-ink/15 border-t-hydro" />
     </div>
   );
 }

@@ -246,7 +246,7 @@ export default function TodayPage() {
             {mix.other > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.other }} />Other drinks <span className="num text-ink">{fmtOz(mix.other)}</span></span>}
           </div>
         )}
-        <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-white" /> where you should be by now</p>
+        <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-ink" /> where you should be by now</p>
       </section>
 
       <section className="mt-6 grid grid-cols-3 gap-3">
@@ -279,11 +279,11 @@ export default function TodayPage() {
         <section data-tour="quick" className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-1">
           {[...bottles!].sort((x, y) => Number(y.is_primary) - Number(x.is_primary)).map((bt) => (
             <button key={bt.id} type="button" disabled={busy !== null} onClick={() => quickLog(bt.size_oz, bt.name, bt.id)}
-              className={`flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] px-3 text-left transition active:scale-[0.97] disabled:opacity-60 ${bt.is_primary ? "bg-hydro text-black" : "border border-line bg-surface-2 text-ink"}`}>
+              className={`flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] px-3 text-left transition active:scale-[0.97] disabled:opacity-60 ${bt.is_primary ? "bg-hydro text-white" : "border border-line bg-surface-2 text-ink"}`}>
               <Moji name="bottle" size={26} />
               <span className="min-w-0">
                 <span className="num block text-[20px] font-bold leading-none">+{fmtOz(bt.size_oz)}<span className="ml-0.5 text-[12px] font-semibold opacity-70">oz</span></span>
-                <span className={`mt-1 block truncate text-[12px] font-medium ${bt.is_primary ? "text-black/70" : "text-ink-2"}`}>{busyId === bt.id ? "Logging…" : bt.name}</span>
+                <span className={`mt-1 block truncate text-[12px] font-medium ${bt.is_primary ? "text-white/80" : "text-ink-2"}`}>{busyId === bt.id ? "Logging…" : bt.name}</span>
               </span>
             </button>
           ))}
@@ -386,7 +386,7 @@ export default function TodayPage() {
         <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
           {entries.map((e) => (
             <div key={e.id} className="flex items-center">
-              <button type="button" onClick={() => setSelected(e)} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left active:bg-white/5">
+              <button type="button" onClick={() => setSelected(e)} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left active:bg-ink/5">
                 <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2">
                   <Moji name={e.source === "nfc" ? "tap" : hasAddition(e, "Electrolytes") ? "bolt" : "drop"} size={24} />
                   {e.source === "nfc" && hasAddition(e, "Electrolytes") && <span className="absolute -bottom-1 -right-1"><Moji name="bolt" size={16} /></span>}

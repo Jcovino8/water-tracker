@@ -96,7 +96,7 @@ export default function AuthCallbackPage() {
   return (
     <AuthFrame title={pending ? "Signing in" : "Link problem"} subtitle={message}>
       {pending ? (
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-hydro" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-ink/15 border-t-hydro" />
       ) : (
         <Button size="lg" className="w-full" onClick={() => router.replace("/login")}>Return to log in</Button>
       )}

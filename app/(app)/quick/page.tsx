@@ -37,7 +37,7 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
 
   return (
     <div className="grid min-h-[70dvh] place-items-center text-center">
-      {state.kind === "working" && <div className="h-12 w-12 animate-spin rounded-full border-2 border-white/15 border-t-hydro" />}
+      {state.kind === "working" && <div className="h-12 w-12 animate-spin rounded-full border-2 border-ink/15 border-t-hydro" />}
       {state.kind === "done" && (
         <div>
           <Moji name="check" size={88} className="mx-auto" />

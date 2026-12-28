@@ -67,7 +67,7 @@ export function AvatarLevel({ name, url, info, size = 38 }: { name: string; url:
   const ring = size + 10;
   return (
     <span className="relative inline-grid place-items-center" style={{ width: ring, height: ring }}>
-      <Dial value={info?.progress ?? 0} size={ring} stroke={3} color="var(--hydro)" track="rgba(255,255,255,0.1)">
+      <Dial value={info?.progress ?? 0} size={ring} stroke={3} color="var(--hydro)" track="rgba(35,38,58,0.08)">
         <Avatar name={name} url={url} size={size} />
       </Dial>
       {info && (

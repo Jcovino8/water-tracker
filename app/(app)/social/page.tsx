@@ -150,7 +150,7 @@ export default function CrewPage() {
                     const r = await respondGroupInvite(inv.id, true);
                     if (!r.ok) { toast(r.error || "Couldn't join."); loadGroups(); return; }
                     toast(`Joined ${r.name}`); router.push(`/groups/${r.group_id}`);
-                  }} className="h-9 shrink-0 rounded-full bg-hydro px-4 text-[13px] font-bold text-black active:scale-95">Join</button>
+                  }} className="h-9 shrink-0 rounded-full bg-hydro px-4 text-[13px] font-bold text-white active:scale-95">Join</button>
                 </div>
               ))}
             </div>
@@ -182,7 +182,7 @@ export default function CrewPage() {
                         <span className="num block truncate text-[22px] font-bold uppercase leading-none tracking-wide">{g.name}</span>
                         <span className="mt-1 flex items-center gap-1.5 text-[12px] text-white/70"><Icon name="crew" size={13} />{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.is_owner ? " · Owner" : ""}</span>
                       </span>
-                      {g.unread > 0 && <span className="num grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-hydro px-1.5 text-[12px] font-bold text-black">{g.unread > 99 ? "99+" : g.unread}</span>}
+                      {g.unread > 0 && <span className="num grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-hydro px-1.5 text-[12px] font-bold text-white">{g.unread > 99 ? "99+" : g.unread}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 px-4 py-3">

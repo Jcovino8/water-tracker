@@ -144,8 +144,8 @@ function MonthCalendar({ days, goal, hover, onHover }: { days: { date: string; o
               <Dial value={Math.min(1, frac)} size={40} stroke={4} color={color}>
                 <span className={`num text-[12px] font-bold ${met ? "text-good" : d.oz > 0 ? "text-ink" : "text-ink-3"}`}>{date.getDate()}</span>
               </Dial>
-              {met && <span className="absolute -right-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-good text-[8px] font-black text-black">✓</span>}
-              {i === last && <span className="absolute -bottom-1.5 h-1 w-1 rounded-full bg-white" />}
+              {met && <span className="absolute -right-0.5 -top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-good text-[8px] font-black text-white">✓</span>}
+              {i === last && <span className="absolute -bottom-1.5 h-1 w-1 rounded-full bg-ink" />}
               {first && <span className="caps absolute -top-2.5 left-1/2 -translate-x-1/2 text-[8px] text-ink-3">{date.toLocaleString("en-US", { month: "short" })}</span>}
             </button>
           );
@@ -154,7 +154,7 @@ function MonthCalendar({ days, goal, hover, onHover }: { days: { date: string; o
       <div className="mt-4 flex items-center justify-center gap-4 text-[12px] text-ink-3">
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-good" /> Goal hit</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-hydro" /> Not yet</span>
-        <span className="flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-white" /> Today</span>
+        <span className="flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-ink" /> Today</span>
       </div>
     </div>
   );
@@ -169,7 +169,7 @@ function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: nu
   return (
     <div className="mt-6">
       <div className="relative h-[180px]" onPointerLeave={() => onHover(null)}>
-        <div className="absolute inset-x-0 border-t border-dashed border-white/30" style={{ bottom: `${goalPct}%` }}>
+        <div className="absolute inset-x-0 border-t border-dashed border-ink/30" style={{ bottom: `${goalPct}%` }}>
           <span className="caps absolute -top-5 right-0 text-[10px] text-ink-2">Goal {fmtOz(goal)}</span>
         </div>
         <div className="absolute inset-0 flex items-end" style={{ gap }}>

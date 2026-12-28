@@ -12,12 +12,12 @@ const numeric = Barlow_Condensed({
 export const metadata: Metadata = {
   title: "Fathom",
   description: "Sip. Tap. Track. Hydration you'll actually keep up with.",
-  appleWebApp: { capable: true, title: "Fathom", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Fathom", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#f5f2f9",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

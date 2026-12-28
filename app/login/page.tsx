@@ -351,7 +351,7 @@ export default function LoginPage({
         : "3–24 letters, numbers, or underscores. Friends find you by this.";
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-black text-ink">
+    <main className="relative min-h-dvh overflow-hidden text-ink">
       {/* Lifestyle backdrop (placeholder until the product shoot): on-the-go bottle, no faces. */}
       <div aria-hidden className="pointer-events-none fixed inset-0">
         <Image src="/login-bg.jpg" alt="" fill priority sizes="100vw" className="object-cover object-[50%_70%]" />
@@ -360,7 +360,7 @@ export default function LoginPage({
       <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(47,211,240,0.18),transparent_65%)]" />
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pb-10 pt-[max(env(safe-area-inset-top),48px)]">
         <div className="flex flex-col items-center text-center">
-          <span className="grid h-16 w-16 place-items-center rounded-[20px] border border-white/10 bg-black shadow-[0_10px_40px_rgba(47,211,240,0.35)]">
+          <span className="grid h-16 w-16 place-items-center rounded-[20px] border border-line bg-white shadow-[0_10px_40px_rgba(47,211,240,0.35)]">
             <FathomMark size={44} />
           </span>
           <h1 className="num mt-5 text-[44px] font-bold uppercase leading-none tracking-[0.08em]">Fathom</h1>
@@ -427,7 +427,7 @@ export default function LoginPage({
                 <div className="flex flex-wrap gap-2">
                   {genderOptions.map((g) => (
                     <button key={g.value} type="button" onClick={() => setGender(g.value)}
-                      className={`h-9 rounded-full border px-3.5 text-[13px] font-medium transition ${gender === g.value ? "border-white bg-white text-black" : "border-line text-ink-2"}`}>
+                      className={`h-9 rounded-full border px-3.5 text-[13px] font-medium transition ${gender === g.value ? "border-ink bg-ink text-white" : "border-line text-ink-2"}`}>
                       {g.label}
                     </button>
                   ))}

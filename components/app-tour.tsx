@@ -123,14 +123,14 @@ export function AppTour({ userId }: { userId: string }) {
           </div>
           <div className="mt-5 flex items-center gap-3">
             <div className="flex flex-1 gap-1" aria-label={`Step ${i + 1} of ${STEPS.length}`}>
-              {STEPS.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-hydro" : "w-1.5 bg-white/20"}`} />)}
+              {STEPS.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-hydro" : "w-1.5 bg-ink/20"}`} />)}
             </div>
             {i === 0 ? (
               <button type="button" onClick={finish} className="px-2 text-[14px] text-ink-3">Skip</button>
             ) : (
               <button type="button" onClick={back} className="px-2 text-[14px] text-ink-3">Back</button>
             )}
-            <button type="button" onClick={next} className="h-10 rounded-full bg-hydro px-5 text-[14px] font-semibold text-black active:scale-95">
+            <button type="button" onClick={next} className="h-10 rounded-full bg-hydro px-5 text-[14px] font-semibold text-white active:scale-95">
               {i === 0 ? "Show me" : i === STEPS.length - 1 ? "Let's go" : "Next"}
             </button>
           </div>

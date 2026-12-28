@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #000000;
-  --surface: #101214;
-  --surface-2: #171a1d;
-  --surface-3: #1f2327;
-  --line: rgba(255, 255, 255, 0.08);
-  --text: #ffffff;
-  --text-2: #9ba3ab;
-  --text-3: #5c646c;
-  --hydro: #2fd3f0;
-  --good: #22e07a;
-  --warn: #ffc83d;
-  --bad: #ff5a5f;
+  --bg: #f5f2f9;
+  --surface: rgba(255, 255, 255, 0.55);
+  --surface-2: rgba(255, 255, 255, 0.62);
+  --surface-3: #ece8f4;
+  --line: rgba(35, 38, 58, 0.08);
+  --text: #23263a;
+  --text-2: #6b6f85;
+  --text-3: #a0a3b5;
+  --hydro: #4a90c2;
+  --good: #4fae84;
+  --warn: #e0a04a;
+  --bad: #d9727a;
 }
 
 @theme inline {
@@ -34,11 +34,11 @@
 
 html {
   background: var(--bg);
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font-family: var(--font-sans);
   overflow-x: clip;
@@ -69,6 +69,22 @@ input[type="number"] { -moz-appearance: textfield; }
 .skeleton { position: relative; overflow: hidden; background: var(--surface-2); }
 .skeleton::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
   animation: shimmer 1.4s infinite;
+}
+
+/* Pastel landscape backdrop */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url("/bg-lake-v2.jpg") center top / cover no-repeat;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(245,242,249,0) 0%, rgba(245,242,249,0.15) 45%, rgba(245,242,249,0.55) 100%);
+}
+
+/* Frosted glass so the landscape flows through content (Oura-style) */
+.bg-surface, .bg-surface-2 {
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  backdrop-filter: blur(22px) saturate(1.2);
 }

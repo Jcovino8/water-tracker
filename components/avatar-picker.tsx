@@ -16,11 +16,11 @@ export function AvatarPicker({ name, url, size = 96, onPick, onError, busy }: {
     <button type="button" onClick={() => input.current?.click()} aria-label={url ? "Change profile photo" : "Add profile photo"}
       className="relative shrink-0 rounded-full transition active:scale-95" style={{ width: size, height: size }}>
       {url ? <Avatar name={name || "?"} url={url} size={size} ring /> : (
-        <span className="grid h-full w-full place-items-center rounded-full border-2 border-dashed border-white/25 bg-surface-2 text-ink-2">
+        <span className="grid h-full w-full place-items-center rounded-full border-2 border-dashed border-ink/25 bg-surface-2 text-ink-2">
           <Icon name="user" size={size * 0.36} />
         </span>
       )}
-      <span className="absolute -bottom-0.5 -right-0.5 grid h-8 w-8 place-items-center rounded-full border-[3px] border-black bg-hydro text-black">
+      <span className="absolute -bottom-0.5 -right-0.5 grid h-8 w-8 place-items-center rounded-full border-[3px] border-white bg-hydro text-white">
         {loading ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-black border-t-transparent" /> : <Icon name={url ? "edit" : "plus"} size={14} stroke={2.6} />}
       </span>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="hidden"

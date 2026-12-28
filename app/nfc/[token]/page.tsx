@@ -144,12 +144,12 @@ export default function NfcTapPage({
   }, [state.kind]);
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-black px-6 text-ink">
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden px-6 text-ink">
       {state.kind === "logged" && <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/3 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(34,224,122,0.18),transparent_65%)]" />}
       <section className="relative w-full max-w-sm text-center">
         {state.kind === "working" && (
           <>
-            <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-white/10 border-t-hydro" />
+            <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-ink/10 border-t-hydro" />
             <p className="caps mt-6 text-[13px] text-ink-2">Logging your refill</p>
           </>
         )}
@@ -200,7 +200,7 @@ export default function NfcTapPage({
         )}
 
         {state.kind !== "working" && (
-          <Link href="/" className="mt-10 flex h-14 items-center justify-center rounded-full bg-white text-[16px] font-semibold text-black active:scale-[0.98]">Open Fathom</Link>
+          <Link href="/" className="mt-10 flex h-14 items-center justify-center rounded-full bg-ink text-[16px] font-semibold text-white active:scale-[0.98]">Open Fathom</Link>
         )}
       </section>
     </main>

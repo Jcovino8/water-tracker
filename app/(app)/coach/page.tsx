@@ -68,7 +68,7 @@ export default function CoachChatPage() {
           messages.map((m) => (
             <div key={m.id} className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
               {m.role === "assistant" && <Moji name="drop" size={24} className="mb-1" />}
-              <p className={`max-w-[82%] whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-black" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
+              <p className={`max-w-[82%] whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
             </div>
           ))
         )}
@@ -88,7 +88,7 @@ export default function CoachChatPage() {
         <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder="Ask your coach…" aria-label="Message"
           className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
         <button type="submit" disabled={!input.trim() || thinking} aria-label="Send"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-black transition disabled:opacity-30">
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-white transition disabled:opacity-30">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
       </form>

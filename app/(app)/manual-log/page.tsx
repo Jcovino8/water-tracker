@@ -100,9 +100,9 @@ export default function LogPage() {
           return (
             <button key={p} type="button" aria-label={editOz ? `Remove ${fmtOz(p, 1)} oz` : `${fmtOz(p, 1)} oz`}
               onClick={() => (editOz ? updateAmounts(amounts.filter((v) => v !== p)) : set(p))}
-              className={`num relative flex h-12 w-[60px] shrink-0 snap-start flex-col items-center justify-center rounded-[14px] border transition active:scale-95 ${on && !editOz ? "border-white bg-white text-black" : "border-line bg-surface-2 text-ink"}`}>
+              className={`num relative flex h-12 w-[60px] shrink-0 snap-start flex-col items-center justify-center rounded-[14px] border transition active:scale-95 ${on && !editOz ? "border-ink bg-ink text-white" : "border-line bg-surface-2 text-ink"}`}>
               <span className="text-[17px] font-bold leading-none">{fmtOz(p, 1)}</span>
-              <span className={`text-[10px] font-semibold ${on && !editOz ? "text-black/60" : "text-ink-3"}`}>oz</span>
+              <span className={`text-[10px] font-semibold ${on && !editOz ? "text-white/80" : "text-ink-3"}`}>oz</span>
               {editOz && <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-bad text-white"><Icon name="close" size={11} /></span>}
             </button>
           );
@@ -115,7 +115,7 @@ export default function LogPage() {
         )}
         {!editOz && (
           <button type="button" aria-label="Add an amount" onClick={() => { setNewOz(amount && !amounts.includes(amount) ? String(amount) : ""); setAddErr(""); setAddOpen(true); }}
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border border-dashed border-white/25 text-ink-2 active:scale-95">
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] border border-dashed border-ink/25 text-ink-2 active:scale-95">
             <Icon name="plus" size={18} />
           </button>
         )}
@@ -134,7 +134,7 @@ export default function LogPage() {
       <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
         {DRINKS.map((d) => (
           <button key={d.type} type="button" onClick={() => { setDrink(d.type); haptic(6); }}
-            className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${drink === d.type ? "bg-white text-black" : "border border-line bg-surface-2 text-ink-2"}`}>
+            className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${drink === d.type ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
             {d.label}
           </button>
         ))}
@@ -178,7 +178,7 @@ export default function LogPage() {
 function Chip({ children, active, onClick, dashed }: { children: React.ReactNode; active?: boolean; onClick: () => void; dashed?: boolean }) {
   return (
     <button type="button" onClick={onClick}
-      className={`num flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition active:scale-95 ${active ? "border-white bg-white text-black" : dashed ? "border-dashed border-white/25 text-ink-2" : "border-line bg-surface-2 text-ink"}`}>
+      className={`num flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition active:scale-95 ${active ? "border-ink bg-ink text-white" : dashed ? "border-dashed border-ink/25 text-ink-2" : "border-line bg-surface-2 text-ink"}`}>
       {children}
     </button>
   );

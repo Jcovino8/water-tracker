@@ -79,8 +79,8 @@ export default function GroupPage() {
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black" />
         <div className="absolute inset-x-5 top-[max(env(safe-area-inset-top),16px)] flex justify-between">
-          <Link href="/social?tab=groups" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur"><Icon name="back" size={18} /></Link>
-          {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur"><Icon name="edit" size={17} /></button>}
+          <Link href="/social?tab=groups" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-ink/60 backdrop-blur"><Icon name="back" size={18} /></Link>
+          {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 place-items-center rounded-full bg-ink/60 backdrop-blur"><Icon name="edit" size={17} /></button>}
         </div>
         <div className="absolute inset-x-5 bottom-4">
           <h1 className="num text-[34px] font-bold uppercase leading-none tracking-wide">{g.name}</h1>
@@ -144,7 +144,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
                 </div>
                 <p className="mt-2 w-full truncate text-[14px] font-semibold">{m.is_me ? "You" : m.display_name.split(" ")[0]}</p>
                 <p className="num text-[22px] font-bold leading-none" style={{ color: (m.pct ?? 0) >= 100 ? "var(--good)" : "var(--hydro)" }}>{m.pct}%</p>
-                <div className={`mt-2 w-full rounded-t-[14px] ${first ? "h-20 bg-amber-400/15" : rank === 2 ? "h-14 bg-white/[0.07]" : "h-10 bg-white/[0.05]"} grid place-items-center`}>
+                <div className={`mt-2 w-full rounded-t-[14px] ${first ? "h-20 bg-amber-400/15" : rank === 2 ? "h-14 bg-ink/[0.07]" : "h-10 bg-ink/[0.05]"} grid place-items-center`}>
                   <span className="num text-[26px] font-bold text-white/50">{rank}</span>
                 </div>
               </motion.div>
@@ -221,7 +221,7 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
           <AnimatePresence mode="wait">
             <motion.button key={hero.key + i} type="button" onClick={() => setI((n) => n + 1)} aria-label="Show another fun fact"
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}
-              className="mt-4 flex w-full items-center gap-3 rounded-[18px] bg-black/30 p-3.5 text-left active:scale-[0.99]">
+              className="mt-4 flex w-full items-center gap-3 rounded-[18px] bg-ink/60 p-3.5 text-left active:scale-[0.99]">
               <span className="text-[34px] leading-none" aria-hidden>{hero.emoji}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold leading-snug">That&apos;s {hero.text[0].toLowerCase() + hero.text.slice(1)}</span>
@@ -348,7 +348,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
                       <div className={`flex max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
                         {firstOfRun && !mine && <span className="mb-1 ml-1 text-[12px] font-semibold text-ink-3">{name.split(" ")[0]} · {timeLabel(m.created_at)}</span>}
                         {firstOfRun && mine && <span className="mb-1 mr-1 text-[12px] text-ink-3">{timeLabel(m.created_at)}</span>}
-                        <p className={`whitespace-pre-wrap break-words rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${mine ? "rounded-br-md bg-hydro text-black" : "rounded-bl-md bg-surface-2"} ${m.pending ? "opacity-60" : ""}`}>{m.body}</p>
+                        <p className={`whitespace-pre-wrap break-words rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${mine ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"} ${m.pending ? "opacity-60" : ""}`}>{m.body}</p>
                       </div>
                     </div>
                   )}
@@ -364,7 +364,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
         <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} placeholder="Message the group…" aria-label="Message"
           className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
         <button type="submit" disabled={!input.trim() || sending} aria-label="Send"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-black transition disabled:opacity-30">
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-white transition disabled:opacity-30">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
       </form>
@@ -452,7 +452,7 @@ function InviteFriends({ detail }: { detail: GroupDetail }) {
                         className={`flex w-full items-center gap-3 rounded-[16px] px-2 py-2 text-left ${on ? "bg-hydro/10" : ""}`}>
                         <Avatar name={f.display_name} url={f.avatar_url} size={42} />
                         <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{f.display_name}</span>{f.username && <span className="block truncate text-[13px] text-ink-3">@{f.username}</span>}</span>
-                        <span className={`grid h-7 w-7 place-items-center rounded-full border-2 ${on ? "border-hydro bg-hydro text-black" : "border-line"}`}>{on && <Icon name="check" size={14} />}</span>
+                        <span className={`grid h-7 w-7 place-items-center rounded-full border-2 ${on ? "border-hydro bg-hydro text-white" : "border-line"}`}>{on && <Icon name="check" size={14} />}</span>
                       </button>
                     </li>
                   );

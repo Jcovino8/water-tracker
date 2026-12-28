@@ -123,7 +123,7 @@ function CreateSheet({ open, friends, onClose, onDone }: { open: boolean; friend
               <button key={f.id} type="button" onClick={() => setPicked((p) => on ? p.filter((x) => x !== f.id) : [...p, f.id])} className="flex w-full items-center gap-3 px-4 py-2.5 text-left">
                 <Avatar name={f.display_name} url={f.avatar_url} size={32} />
                 <span className="min-w-0 flex-1 truncate">{f.display_name}</span>
-                <span className={`grid h-6 w-6 place-items-center rounded-full border ${on ? "border-hydro bg-hydro text-black" : "border-line"}`}>{on && <Icon name="check" size={14} />}</span>
+                <span className={`grid h-6 w-6 place-items-center rounded-full border ${on ? "border-hydro bg-hydro text-white" : "border-line"}`}>{on && <Icon name="check" size={14} />}</span>
               </button>
             );
           })}

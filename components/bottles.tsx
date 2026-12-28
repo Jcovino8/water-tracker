@@ -91,7 +91,7 @@ export function BottlesSheet({ open, onClose, bottles }: { open: boolean; onClos
                     <span className="num block text-[13px] text-ink-3">{fmtOz(b.size_oz)} oz{b.is_primary ? " · Primary" : ""}</span>
                   </span>
                   {b.is_primary
-                    ? <span className="grid h-7 w-7 place-items-center rounded-full bg-hydro text-black"><Icon name="check" size={16} /></span>
+                    ? <span className="grid h-7 w-7 place-items-center rounded-full bg-hydro text-white"><Icon name="check" size={16} /></span>
                     : <span className="h-7 w-7 rounded-full border-2 border-line" />}
                 </button>
                 <button type="button" aria-label={`Edit ${b.name}`} onClick={() => { setErr(""); setEdit({ id: b.id, name: b.name, size: String(b.size_oz), primary: false }); }}
