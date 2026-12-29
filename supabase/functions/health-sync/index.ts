@@ -50,6 +50,14 @@ async function userTz(uid: string) {
 }
 const localDay = (iso: string | Date, tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
 /** Minutes after local midnight. */
+/** UTC instant of 12:00 local time on `day` in `tz`, so tally_day_in(started_at, tz) maps back to `day`. */
+function localNoonIso(day: string, tz: string) {
+  const guess = Date.parse(`${day}T12:00:00Z`);
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    .formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+  const wall = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+  return new Date(guess - (wall - guess)).toISOString();
+}
 const localMinute = (iso: string | Date, tz: string) => {
   const p = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
   return Number(p.find((x) => x.type === "hour")?.value ?? 0) * 60 + Number(p.find((x) => x.type === "minute")?.value ?? 0);
@@ -190,7 +198,7 @@ async function applyAppleDay(uid: string, body: Record<string, unknown>) {
   if (minutes != null && minutes >= 5 && minutes <= 600) {
     const perMin = kcal != null && minutes > 0 ? kcal / minutes : null;
     await admin.from("health_workouts").upsert({
-      user_id: uid, provider: "apple", external_id: `exercise-${day}`, started_at: new Date(`${day}T12:00:00Z`).toISOString(),
+      user_id: uid, provider: "apple", external_id: `exercise-${day}`, started_at: localNoonIso(day, tz),
       minutes: Math.round(minutes), sport: "Apple Health exercise",
       intensity: perMin == null ? "moderate" : perMin >= 10 ? "hard" : perMin >= 6 ? "moderate" : "light",
       kilojoules: kcal != null ? Math.round(kcal * 4.184) : null,
