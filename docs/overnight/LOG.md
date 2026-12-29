@@ -79,3 +79,4 @@
 - 2026-12-29 00:56 compliance: accepted 0080 screenshots, METADATA notes
 - e0827e1 0084 get-started polling backoff/resume/give-up copy (patcher, local)
 - 2026-12-29 00:58 builder: 0056 dial next-move line (local commit)
+- 5240848 0085 pending join code + full next on signed-out redirect (patcher, local)
