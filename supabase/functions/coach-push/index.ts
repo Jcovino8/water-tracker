@@ -122,6 +122,13 @@ Deno.serve(async (req) => {
           .eq("id", String(cronBody.id ?? "")).in("kind", ["friend_request", "friend_accepted", "group_invite", "group_join", "group_message", "report"])
           .gte("sent_at", new Date(Date.now() - 5 * 60_000).toISOString()).maybeSingle();
         if (!n || n.delivered) return json({ error: "Nothing to deliver." }, 404);
+        // Respect the recipient's quiet hours for social pushes (0066a). The row stays, so the in-app list still shows it.
+        // Moderation reports go to the reviewer regardless.
+        if (n.kind !== "report") {
+          const { data: quiet, error: qErr } = await admin.rpc("in_quiet_hours", { p_uid: n.user_id });
+          if (qErr) console.error("quiet hours check failed", qErr.message);
+          if (quiet === true) return json({ claimed: 1, sent: 0, failed: 0, quiet: true });
+        }
         const r = await deliver([{ user_id: n.user_id, title: n.title, body: n.body, url: n.url, tag: `tally-${n.kind}` }]);
         await admin.from("coach_notifications").update({ delivered: Math.max(1, r.sent) }).eq("id", n.id);
         return json(r);
