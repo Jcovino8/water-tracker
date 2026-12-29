@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -34,3 +34,4 @@ Fathom's look is glass cards over a lake photo. That's the right brand, but iOS 
 ## Notes log
 - 2026-12-29 04:08 design_scout: filed (accessibility; complements Reduce Motion 0032 and token contrast 0093).
 claimed: builder
+- 2026-12-29 04:42 verifier: DONE (616925a plus the cb774a0 caption inks), fresh profiles at 430x932 with CDP setEmulatedMedia (v0162.mjs M=none|rt|hc), qa1. Reduced transparency: on Home, Coach and Crew the nav goes from oklab(1 / 0.65) + blur(24px) to solid rgb(255,255,255) with no backdrop filter. The log toast goes from 0.95 alpha + blur(8px) to solid rgb(236,232,244) with no filter. Feed cards render solid white, and the photo is dimmed (shots/v0162rt_home.png, v0162rt_sheet.png, v0162rt_toast.png, coach, social). Increased contrast: text-ink-3 goes from rgb(99,103,123) to rgb(68,72,92), about 9.0:1 on white, so above 7:1 on the light surfaces. Default media keeps the original translucent values (shots/v0162none_*). No console errors. The test log was undone.
