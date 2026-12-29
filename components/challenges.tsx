@@ -57,16 +57,17 @@ function isSeen(id: string) { try { return !!localStorage.getItem(SEEN(id)); } c
 
 function Rematch({ c, friendIds, onDone }: { c: Challenge; friendIds: Set<string>; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
   // Only people who joined and are still friends; create_challenge refuses anyone else.
   const others = c.standings.filter((s) => !s.is_me && s.status === "joined" && friendIds.has(s.id)).map((s) => s.id);
-  if (!others.length) return null;
+  if (!others.length || sent) return null;
   async function go() {
-    if (busy) return;
+    if (busy || sent) return;
     setBusy(true);
     const r = await createChallenge(c.name, c.metric, rematchDays(c), others);
     setBusy(false);
     if (!r.ok) { toast(r.error || "Couldn't start the rematch."); return; }
-    toast("Rematch sent"); onDone();
+    setSent(true); toast("Rematch sent"); onDone(); // one rematch per card, so a second tap can't send a duplicate
   }
   return <Button size="sm" variant="secondary" loading={busy} aria-label={`Start a rematch of ${c.name}`} onClick={go}>Rematch</Button>;
 }
