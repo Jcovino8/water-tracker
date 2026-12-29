@@ -546,15 +546,10 @@ export default function TodayPage() {
           <button type="button" disabled={busy !== null} aria-expanded={bottles!.length > 1 ? bottlePick : undefined}
             onClick={() => { if (bottles!.length === 1) quickLog(bottles![0].size_oz, bottles![0].name, bottles![0].id, undefined, false); else setBottlePick((v) => !v); }}
             aria-label={bottles!.length === 1 ? `+${fmtOz(bottles![0].size_oz)} oz, log from ${bottles![0].name}` : "Log from one of your bottles"}
-            className="flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] bg-hydro px-3 text-left text-white transition active:scale-[0.97] disabled:opacity-60">
-            <Moji name="bottle" size={26} />
-            <span className="min-w-0 flex-1">
-              {bottles!.length === 1 ? (
-                <span className="num block text-[20px] font-bold leading-none">+{fmtOz(bottles![0].size_oz)}<span className="ml-0.5 text-[0.75rem] font-semibold opacity-70">oz</span></span>
-              ) : <span className="block text-[1rem] font-bold leading-none">My bottles</span>}
-              <span className="mt-1 block truncate text-[0.75rem] font-medium text-white/80">{busyId?.startsWith("bt:") ? "Logging…" : bottles!.length === 1 ? bottles![0].name : `${bottles!.length} saved`}</span>
-            </span>
-            {bottles!.length > 1 && <Icon name="chevron" size={14} className={`shrink-0 transition ${bottlePick ? "-rotate-90" : "rotate-90"}`} />}
+            className="flex h-9 shrink-0 snap-start items-center gap-1.5 self-center whitespace-nowrap rounded-full bg-hydro px-3 text-[0.8125rem] font-semibold text-white transition active:scale-95 disabled:opacity-60">
+            <Moji name="bottle" size={18} />
+            {busyId?.startsWith("bt:") ? "Logging…" : bottles!.length === 1 ? `+${fmtOz(bottles![0].size_oz)} oz ${bottles![0].name}` : "My bottles"}
+            {bottles!.length > 1 && <Icon name="chevron" size={12} className={`shrink-0 transition ${bottlePick ? "-rotate-90" : "rotate-90"}`} />}
           </button>
           {recents.map((r, i) => {
             const label = r.name ? `+${fmtOz(r.oz)} ${r.name}` : r.drink === "water" ? `+${fmtOz(r.oz)} oz` : `+${fmtOz(r.oz)} ${drinkInfo(r.drink).label}`;
@@ -565,7 +560,7 @@ export default function TodayPage() {
                 className="flex h-9 max-w-[200px] shrink-0 snap-start items-center self-center truncate rounded-full bg-surface-3 px-3 text-[0.8125rem] font-semibold text-ink-2 transition active:scale-95 disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : <><span aria-hidden className="mr-1.5 text-[1rem] leading-none">{emoji}</span>{label}</>}</button>
             );
           })}
-          <Link href="/manual-log" aria-label="Custom amount" className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] bg-surface-3 text-[0.75rem] font-semibold text-ink-2">Custom</Link>
+          <Link href="/manual-log" aria-label="Custom amount" className="flex h-9 shrink-0 items-center self-center rounded-full border border-dashed border-ink/25 px-3 text-[0.8125rem] font-semibold text-ink-2">Custom</Link>
         </section>
         {bottlePick && bottles!.length > 1 && (
           <div role="menu" aria-label="Pick a bottle" className="absolute left-0 top-full z-30 mt-2 w-[240px] overflow-hidden rounded-[18px] border border-line bg-surface shadow-[0_10px_30px_rgba(0,0,0,0.16)]">
