@@ -138,3 +138,4 @@
 - 483551f 0074 username fallback no longer uses email (patcher, live, not pushed)
 - 2026-12-29 01:37 compliance_lead: 0074 accept
 - bbe5984 0048 health-sync v13 throttle/cron batch/date clamp (patcher, live, not pushed)
+- 01:40 patcher 0082 review (8b1987b): migration 4700 challenges suspension guard, block filtering, creator handoff on leave, starts at now; challenges.tsx leave copy.
