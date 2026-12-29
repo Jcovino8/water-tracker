@@ -221,3 +221,4 @@
 - 2026-12-29 02:33 compliance_lead: 0112 screenshot follow-up note
 - 02:33 builder: 0040/0112 trends store shot shows today at 48 oz (overview response patched in-page, no demo writes), caption is now 'Streaks, habits and your dry spells.' (local)
 - 2026-12-29 02:34 compliance_lead: 0112 accepted; METADATA screenshot note
+- 02:35 patcher 0131 e466c2c: Report group (members, non-owner) via ReportSheet kind group -> reports kind other + context.report=group, moderator push titled 'Group report: <name>' (migration 6900, applied). coach-chat v33 returns 403 consent_required when app_secrets enforce_ai_consent is on and ai_consent_at is null (off by default; Needs Jack to flip after merge). Status review.
