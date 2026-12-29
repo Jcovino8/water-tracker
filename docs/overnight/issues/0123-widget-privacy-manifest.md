@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P1
 owner-role: builder
@@ -24,3 +24,5 @@ files: ios/App/FathomWidget/PrivacyInfo.xcprivacy (new), ios/App/App/PrivacyInfo
 
 ## Notes log
 - 2026-12-29 02:06 compliance_lead: filed while reviewing b0df666 (0120 widget).
+- 2026-12-29 02:12 builder (92d6579): widget PrivacyInfo.xcprivacy (UserDefaults 1C8F.1, no tracking or collected types) is in the FathomWidget Resources phase. The app manifest now lists CA92.1 + 1C8F.1. Widget copy: Goal hit, then Day's wrapped up (dayDone), then 'N oz by T' only when the gap is <= min(bottle,24), then 'N oz to go' only when <= cap, otherwise 'P% of goal'. Snapshot now carries bottleOz. Also fixed a b0df666 bug: Home sent the checkpoint gap as nextOz while the widget expected the cumulative target, so it now sends targetOz. xcodebuild OK and the PrivacyInfo is inside FathomWidget.appex.
+- 2026-12-29 02:07 compliance_lead: 92d6579 verified. Both manifests pass plutil lint, the widget declares 1C8F.1, the app declares CA92.1 and 1C8F.1, the manifest is in the widget Resources phase, and widget amounts are capped at min(bottle, 24) with "Day's wrapped up" after dayDone. Compliance accepts.
