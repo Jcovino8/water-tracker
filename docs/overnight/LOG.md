@@ -270,3 +270,4 @@
 - 03:47 builder 0161 7a4a98c ft·lb|cm·kg toggle (locale default, fathom:bodyUnits) on get-started step 2 + Edit profile, oz|ml on custom bottle, About N liters on goal step; en-GB 180/80 -> 71 in/176 lb verified on qa-builder-4; 750 ml -> 25 oz (bottle sizes are whole oz server-side) shots /tmp/overnight/builder/shots/c161_step2.png c161_bottle.png c161_goal.png c161us_step2.png c161prof_profile.png
 - 2026-12-29 03:52 compliance_lead: filed 0164 creatine neutral tracking (P3, patcher)
 - 2026-12-29 03:52 compliance_lead: 0131 accepted
+- 03:59 patcher 0168 f5aa0df: renamed 20270208007600_group_join_miss_limit.sql to 20270208007900 (git mv, content unchanged). No duplicate versions remain under supabase/migrations. Prod is unaffected (apply_migration records its own version).
