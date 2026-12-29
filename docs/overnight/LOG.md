@@ -202,3 +202,4 @@
 - 2026-12-29 02:18 compliance_lead: REVIEW review notes list widget, quick actions, Siri, actionable pushes, coach reminders
 - 02:52 patcher 0126 review: PKCE + no URL session (login CSRF)
 - 02:58 patcher 0128 review: handoff heir must exist (migration 6700)
+- 03:08 patcher 0127 review: coach-chat v31 reminder parser
