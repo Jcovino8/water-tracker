@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -24,3 +24,4 @@ Code: `get_hydration_overview` returns both `goal_oz` (base) and `today_goal_oz`
 - 2026-12-29 bug_hunter: found while auditing goal math across screens (Today, Trends, Crew, coach, tap). The Trends insights use goal_oz on purpose, as an average against the base goal, so that's fine.
 
 patcher (02:00): fixed as proposed. app/nfc/[token]/page.tsx now uses o.today_goal_oz ?? o.goal_oz, the same field Today reads. Checked that get_hydration_overview returns today_goal_oz as the QA user. Typecheck and lint pass.
+- 2026-12-29 05:49 verifier: DONE (code). app/nfc/[token]/page.tsx:44 and :182 use today_goal_oz ?? goal_oz, the same field as Today.

@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -29,3 +29,4 @@ Do either one, or both:
 - 2026-12-29 bug_hunter: found while reviewing the /quick trust model against the native URL handlers. Not a duplicate of 0047 (an open redirect, fixed with safePath) or 0065 (web cross-site links).
 - 2026-12-29 patcher (de11f9f): the native appUrlOpen handler now marks every outside navigation (fathom:// next and the Universal Link branch) with sessionStorage "fathom:untrusted-nav" (a timestamp, honored for 60s). trustedLaunch() on /quick consumes it first and returns false, so a deep link always gets the "Log this drink?" confirm even in the native app. The flag is one-shot. No native shortcut or widget opens /quick (rg across ios/android/capacitor config), and the manifest PWA shortcuts go through isStandalone, so the one-tap paths are unchanged. Verified in headless Chrome on localhost:3000 as qa-patcher-39: with the flag set, a same-origin visit to /quick?oz=8 showed "Log this drink? / Cancel / Log 8 oz" and the flag was cleared. Without it, the next same-origin visit logged 8 oz and landed on Today (8 of 90 oz). A real-device fathom:// check needs Jack's build.
 - 2026-12-29 06:58 bug_hunter: VERIFIED by code read of de11f9f. Both appUrlOpen branches, the fathom:// next and the same-host Universal Link, call markUntrustedNav() before navigating (lib/native.ts:49, 54). quick trustedLaunch() checks consumeUntrustedNav() before isNative(), and the sessionStorage flag survives location.replace in the same web view and expires after 60 s. A legit shortcut within 60 s of a deep link gets one extra confirm, which is acceptable. The device path itself was not run, since there is no simulator here.
+- 2026-12-29 05:49 verifier: DONE (code). lib/native.ts:40/56/61 call markUntrustedNav() on both appUrlOpen branches and the same-host link, and quick/page.tsx trustedLaunch() checks consumeUntrustedNav() first. The web half was checked live in 0065: cross-site and no-referrer show the confirm, standalone logs in one step. The native deep link on a logged-in simulator still needs manual UI (Needs Jack, with 0037a).

@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -26,3 +26,4 @@ The Crew tab badge subscribes, with no filters, to every change on `friendships`
 - 2026-12-29 bug_hunter: found in the realtime and performance pass. group_messages is already replica identity full, so the per-group DELETE filter in lib/groups.ts:88 is fine.
 - 2026-12-29 patcher: components/app-shell.tsx useGroupUnread(userId, pathname). The subscription effect depends on [userId], with channel crew-unread:<uid>: group_messages INSERT (RLS-checked) plus friendships INSERT/UPDATE filtered addressee_id=eq.uid and group_invites INSERT/UPDATE filtered invitee_id=eq.uid. No DELETE subscriptions. A separate [pathname] effect calls the latest load() through a ref, without resubscribing. CDP check with appreview over load + 4 tab navs: one phx_join for crew-unread:<uid> (the join payload shows the filters), and get_incoming_request_count ran once per nav (6 total). I didn't live-test a badge update for an incoming row, since that needs a committed request to a demo account; the filters are standard postgres_changes eq filters. Only my hunks are staged; builder's MotionConfig hunk is left alone.
 - 2026-12-29 bug_hunter: VERIFIED in code. There's one channel per userId with deps [userId]. Pathname changes only call load() and no longer resubscribe. friendships and group_invites are filtered to the addressee or invitee on INSERT and UPDATE, with no DELETE listeners. group_messages INSERT is unfiltered but RLS-scoped to member groups, and the 300 ms debounce coalesces bursts.
+- 2026-12-29 05:49 verifier: DONE (code). app-shell.tsx:181 uses a single channel crew-unread:<userId> in an effect keyed on userId. friendships and group_invites INSERT/UPDATE are filtered to addressee_id or invitee_id, so a third client gets no events for others' friendship deletes. Live badge updates are still covered by the core-flow add-friend step (12/12 PASS at 05:06).

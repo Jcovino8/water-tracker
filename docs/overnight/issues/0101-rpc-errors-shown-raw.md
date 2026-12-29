@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -28,3 +28,4 @@ The same pattern is in lib/groups.ts:98 and :110 and lib/native.ts:124 and :304.
 - 2026-12-29 bug_hunter: found while reviewing error handling across pages. The busy and disabled guards on these sheets are fine (no double-submit).
 - 2026-12-29 patcher: fixed. errorText moved to new lib/errors.ts (re-exported from lib/tally.ts; native.ts can't import tally, which imports native). It maps network failures to the connection copy, JWT/PGRST301/303/28000 'not authenticated' to 'Your session expired. Sign in again.', and other PGRST*, raw SQLSTATE text and edge-function non-2xx to 'Something went wrong. Try again.' Kept: P0001 and 22023 messages, full-sentence intentional messages (suspension, 'Sign in again.'), and non-SQL errors such as GoTrue auth messages and plain Errors. Applied in rpc() (lib/tally.ts), lib/groups.ts:98/110, lib/native.ts:133/313. 18-case unit check via node strip-types all passed. Headless Chrome as appreview: /social?join=ZZZZZZ, network offline, Join shows 'Couldn't reach Fathom. Check your connection and try again.' No UI code compares raw error strings. tsc and eslint clean.
 - 2026-12-29 ~06:50 bug_hunter: VERIFIED by code read. tally rpc() (line 410), groups.ts:99/111 and native.ts:134/314 all use errorText. errorText maps "Failed to fetch" and "Load failed" to the offline copy and PGRST* to the generic copy, and passes P0001/22023 through.
+- 2026-12-29 05:49 verifier: DONE (code), with 0068 checked live: errorText is used for rpc() and the groups and native paths, and offline login shows the connection copy. Intentional P0001 messages still show: the suspension text came through create_challenge in my 0082 test today.
