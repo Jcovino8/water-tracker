@@ -82,7 +82,7 @@ export async function registerNativePush(): Promise<boolean> {
     PushNotifications.addListener("pushNotificationActionPerformed", ({ actionId, notification }) => {
       // 0041: the FATHOM_LOG actions log straight from the banner via the one-tap /quick route.
       const url = (notification.data as { url?: string })?.url;
-      const path = actionId === "LOG_BOTTLE" ? "/quick?oz=bottle" : actionId === "LOG_8" ? "/quick?oz=8" : safePath(url);
+      const path = actionId === "LOG_BOTTLE" ? "/quick?oz=bottle" : actionId === "LOG_8" ? "/quick?oz=8" : actionId === "SNOOZE_1H" ? "/snooze" : safePath(url);
       if (path) window.location.href = path;
     });
   }

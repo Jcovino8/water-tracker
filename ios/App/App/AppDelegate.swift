@@ -8,7 +8,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // Only the categories are set here; the Capacitor push plugin stays the notification delegate.
         let logBottle = UNNotificationAction(identifier: "LOG_BOTTLE", title: "Log my bottle", options: [.foreground])
         let log8 = UNNotificationAction(identifier: "LOG_8", title: "Log 8 oz", options: [.foreground])
-        let category = UNNotificationCategory(identifier: "FATHOM_LOG", actions: [logBottle, log8], intentIdentifiers: [], options: [])
+        // 0147: snooze sets a one-off reminder an hour out via /snooze.
+        let snooze = UNNotificationAction(identifier: "SNOOZE_1H", title: "Remind me in an hour", options: [.foreground])
+        let category = UNNotificationCategory(identifier: "FATHOM_LOG", actions: [logBottle, log8, snooze], intentIdentifiers: [], options: [])
         UNUserNotificationCenter.current().setNotificationCategories([category])
         return true
     }

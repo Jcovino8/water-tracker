@@ -157,3 +157,28 @@ export async function cancelOneOffReminder(id: string) {
   const { error } = await sb.from("coach_reminders_once").delete().eq("id", id);
   if (error) throw error;
 }
+
+// ---------------------------------------------------------------- snooze from a reminder push (0147)
+export type SnoozeResult = { kind: "set"; at: Date } | { kind: "quiet" };
+const inWindow = (t: number, a: number, b: number) => (a <= b ? t >= a && t < b : t >= a || t < b);
+const hm = (s: string) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+/** "Remind me in an hour": one once-reminder about an hour out (rounded up to 5 min). Reuses a pending one within 70 min,
+ *  and sets nothing when it would land in quiet hours or after the day's window ends. */
+export async function snoozeReminder(bedMinute: number): Promise<SnoozeResult> {
+  const now = Date.now();
+  const pending = await fetchOneOffReminders();
+  const near = pending.find((r) => { const t = Date.parse(r.fire_at); return t > now && t <= now + 70 * 60_000; });
+  if (near) return { kind: "set", at: new Date(near.fire_at) };
+  const at = new Date(Math.ceil((now + 60 * 60_000) / 300_000) * 300_000);
+  const s = await fetchCoachSettings();
+  const t = at.getHours() * 60 + at.getMinutes();
+  const nextDay = at.toDateString() !== new Date(now).toDateString();
+  const bed = bedMinute < 360 ? bedMinute + 1440 : bedMinute;
+  const tt = nextDay ? t + 1440 : t;
+  if ((s.quiet_start !== s.quiet_end && inWindow(t, hm(s.quiet_start), hm(s.quiet_end))) || tt >= bed) return { kind: "quiet" };
+  const { data, error } = await sb.rpc("add_coach_reminder", { p_fire_at: at.toISOString(), p_note: null });
+  if (error) throw error;
+  const r = data as { ok: boolean; fire_at?: string; message?: string };
+  if (!r.ok) throw new Error(r.message || "Couldn't set it");
+  return { kind: "set", at: new Date(r.fire_at ?? at) };
+}
