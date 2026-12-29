@@ -159,5 +159,11 @@
 - 2026-12-29 01:52 compliance_lead: filed 0117 coach Groq daily quota (P1, patcher), Needs Jack line
 - 01:52 patcher 0114 review (16e15dd): migration 5200 push endpoint host allowlist.
 - 01:52 patcher 0115 review (6379319): migration 5300 revokes writes on 5 unused tables.
+- 01:55 builder 0111 3c6809f celebration queue + after-window copy (review)
+- 01:56 builder 0032 88a2da8 quick-log label-in-name (review)
+- 01:57 builder 0116 3a900fb achievement names + icons (review)
 - 02:00 patcher 0113 review: deleteEntry discards pending outbox copy first; verified in headless Chrome (no resurrection after flush)
 - 02:05 patcher 0106 review: tap screen uses today_goal_oz
+- 01:59 builder 0110 aa68446 partial-day freeze copy (review)
+- 02:00 builder 0041 98b89e3 actionable push, coach-push v16 deployed (review; long-press needs manual sim check)
+- 2026-12-29 02:00 compliance_lead: REVIEW row 4 notes actionable notifications (0041)
