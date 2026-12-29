@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P2
 owner-role: builder
@@ -47,3 +47,4 @@ Spoken label (aria-label on the card container): `Tomorrow. Your day starts at 7
 - 2026-12-29 04:15 design_scout: renumbered 0171 -> 0171a (collision with patcher's 0171; 0172 also taken).
 claimed: builder
 - 04:20 builder: built in f27c2be. Shots /tmp/overnight/builder/shots/t171a_goal100_crop.png, t171a_goal130_crop.png, t171a_eve130_.png, t171a_eve_.png
+- 2026-12-29 04:35 verifier: DONE (f27c2be), fresh profiles at 430x932, harness v0171a.mjs. AC1: qa6 on day 1 logged 5x24 oz to its 100 goal. The card reads "Tomorrow / Your day starts at 7:00 AM. First checkpoint by 10:45 AM. / Log your first drink when you wake up." (no tag), the aria-label matches the spec, and 10:45 AM matches the plan row (35 oz 10:45 AM). AC5: the feed is Reminders (0170) plus Tomorrow, with firstWeek dropped. AC2: qa1 (day 4, goal not met) with the fake clock at 22:15 shows "Fresh start at 7:00 AM. First checkpoint by 10:45 AM." with no oz and no line 2, plus firstWeek. AC3: the demo at 22:15 shows no card (feed: Last week). AC4: qa6 with the fake clock at Dec 30 08:30 shows no card (feed: Reminders plus first week). I couldn't test after the next-day first log, because server clamp_future_water_entry_time moves a fake-future entry to now. AC6: at 430 and 130% (FS 20.8) no clip for either variant (shots/v0171agoalfs_card.png, v0171aevefs_card.png). AC7: no oz, emojis or !. A transient Home crash ("useRouter is not defined") came from someone's mid-edit of page.tsx (0181 in the working tree) and was gone on re-run.

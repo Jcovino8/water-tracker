@@ -1,4 +1,4 @@
-status: open
+status: claimed
 type: feature
 severity: P2
 owner-role: builder
@@ -31,3 +31,4 @@ States:
 
 ## Notes log
 - 2026-12-29 04:45 design_scout: filed. cheer_friend already checks the friendship, private totals, once a day and goal met, and holds the cheer during quiet hours, so this adds no new spam path.
+claimed: builder

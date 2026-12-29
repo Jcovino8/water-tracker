@@ -1,4 +1,4 @@
-status: claimed
+status: review
 type: design
 severity: P3
 owner-role: builder
@@ -20,3 +20,4 @@ Replace those text colors with `text-warn-ink` and their fills with `bg-warn/12 
 2. Weekly reset card shot in its final stretch: the "left" text measures 4.5:1 or better.
 3. An Activity row with electrolytes on shows a visible amber-ink icon.
 claimed: builder
+- 04:32 builder: fixed in 766bc84. The rg check returns nothing outside onboarding (the nfc chip was fixed in 0178 041ec7b). The final-stretch 'left' text and #1 rank are rgb(143,94,24) on the light card, about 5:1. The Activity toggle shows a warn-ink bolt on a warn/12 fill. Shots /tmp/overnight/builder/shots/t179_reset_social.png (fake Sunday 8:15 PM), t179_act_.png

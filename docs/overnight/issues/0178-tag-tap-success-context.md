@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P2
 owner-role: builder
@@ -47,3 +47,4 @@ claimed: builder
   - After Undo, both lines are gone.
   - Open Fathom bottom is at 751 of 932 at 130%.
   - Shots: /tmp/overnight/builder/shots/t178_goal.png, t178_next.png, t178_next130.png, t178_u_undo.png. The '1 Issue' badge in t178_next130 is a hydration warning caused by the test's font-size injection.
+- 2026-12-29 04:37 verifier: DONE (041ec7b), fresh profiles at 430x932, qa6 with goal 90 and real entries (the /api/nfc/tap response was intercepted with the real entry id, harness v0178.mjs). AC1: at 70+25 it reads "Goal hit · 95 oz today" with the chip "Streak safe · 1 day". AC2: at 20+25 it reads "45 of 90 oz today" and "Next: 59 oz by 2:30 PM". Home's plan rows are 31 oz 10:45 AM / 59 oz 2:30 PM, and 31 is already passed, so this matches. AC3: the Electrolytes added chip text is rgb(143,94,24) on a 12% amber tint, about 4.9:1 by calculation (shots/v0178goal_lytes.png). AC4: Undo gives "UNDONE / Removed · 20 of 90 oz today", with neither line. AC5: Open Fathom ends at 744 px at 430 and 751 px at 130% (viewport 932), with no clipped elements. AC6: no emojis or !. The only console noise was a navigator.vibrate block (headless) and a hydration warning caused by my FS init script.
