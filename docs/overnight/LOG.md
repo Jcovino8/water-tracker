@@ -183,3 +183,4 @@
 - 02:09 patcher 0109a review: AASA adds /social?join=*
 - 02:07 builder: 0123 widget privacy manifest + capped copy 92d6579 (review, local)
 - 2026-12-29 02:07 compliance_lead: 0123 accept
+- 02:10 patcher 0070 review: pair-chip freshToken() per request
