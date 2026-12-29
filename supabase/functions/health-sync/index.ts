@@ -180,13 +180,29 @@ async function syncUser(uid: string) {
 async function ingestApple(token: string, body: Record<string, unknown>) {
   const { data: c } = await admin.from("health_connections").select("user_id").eq("provider", "apple").eq("ingest_token_hash", await sha256(token)).maybeSingle();
   if (!c) return json({ ok: false, error: "Unknown token. Create a new one in Fathom → Profile → Health sync." }, 401);
-  return json(await applyAppleDay(c.user_id as string, body));
+  const { status, ...r } = await applyAppleDay(c.user_id as string, body);
+  return json(r, status ?? 200);
+}
+
+/** A real calendar date (YYYY-MM-DD) from the last 7 days up to today in `tz`, else null (0048). */
+function recentDay(v: unknown, tz: string): string | null {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const [y, m, d] = v.split("-").map(Number);
+  const t = Date.UTC(y, m - 1, d);
+  if (new Date(t).toISOString().slice(0, 10) !== v) return null; // 2026-02-31, 2026-13-01
+  const today = localDay(new Date(), tz);
+  const [ty, tm, td] = today.split("-").map(Number);
+  const diffDays = (Date.UTC(ty, tm - 1, td) - t) / 86_400_000;
+  return diffDays >= 0 && diffDays <= 7 ? v : null;
 }
 
 /** Shared by the Shortcut ingest and the native iOS app (HealthKit). */
-async function applyAppleDay(uid: string, body: Record<string, unknown>) {
+async function applyAppleDay(uid: string, body: Record<string, unknown>): Promise<Record<string, unknown> & { status?: number }> {
   const tz = await userTz(uid);
-  const day = typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : localDay(new Date(), tz);
+  // Anything not shaped like YYYY-MM-DD still means "today" (as before); a well-formed date must be real and recent.
+  const shaped = typeof body.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date);
+  const day = shaped ? recentDay(body.date, tz) : localDay(new Date(), tz);
+  if (!day) return { ok: false, error: "Date out of range.", status: 400 };
 
   const minutes = num(body.exercise_minutes);
   const kcal = num(body.active_kcal);
@@ -269,10 +285,20 @@ Deno.serve(async (req) => {
 
   if (body.action === "cron") {
     if (!safeEqual(req.headers.get("x-coach-secret") ?? "", await secret("coach_cron_secret"))) return json({ error: "Forbidden" }, 403);
-    const { data } = await admin.from("health_connections").select("user_id").eq("provider", "whoop");
+    // Rotate through everyone: least recently synced first, a bounded batch, 5 at a time, and a time budget
+    // so the hourly run always finishes well inside the edge wall-clock limit (0048).
+    const { data } = await admin.from("health_connections").select("user_id")
+      .eq("provider", "whoop").order("last_sync_at", { ascending: true, nullsFirst: true }).limit(50);
+    const queue = (data ?? []).map((r) => r.user_id as string);
+    const deadline = Date.now() + 60_000;
     let n = 0;
-    for (const r of data ?? []) { await syncUser(r.user_id); n++; }
-    return json({ ok: true, synced: n });
+    await Promise.all(Array.from({ length: 5 }, async () => {
+      while (queue.length && Date.now() < deadline) {
+        const id = queue.shift()!;
+        try { await syncUser(id); n++; } catch { /* recorded in last_error by syncUser */ }
+      }
+    }));
+    return json({ ok: true, synced: n, deferred: queue.length });
   }
 
   const uid = await userFromJwt(req);
@@ -312,9 +338,20 @@ Deno.serve(async (req) => {
     // Native app read HealthKit directly. Make sure the Apple connection exists, then apply the day.
     const { data: existing } = await admin.from("health_connections").select("user_id").eq("user_id", uid).eq("provider", "apple").maybeSingle();
     if (!existing) await admin.from("health_connections").insert({ user_id: uid, provider: "apple" });
-    return json(await applyAppleDay(uid, body));
+    const { status, ...r } = await applyAppleDay(uid, body);
+    return json(r, status ?? 200);
   }
-  if (body.action === "sync") return json({ ok: true, results: await syncUser(uid) });
+  if (body.action === "sync") {
+    // One manual sync per minute per user (0048). The claim is atomic, so parallel taps can't both get through.
+    const since = new Date(Date.now() - 60_000).toISOString();
+    const { data: claimed } = await admin.from("health_connections").update({ last_manual_sync_at: new Date().toISOString() })
+      .eq("user_id", uid).eq("provider", "whoop").or(`last_manual_sync_at.is.null,last_manual_sync_at.lt.${since}`).select("user_id");
+    if (!claimed?.length) {
+      const { data: has } = await admin.from("health_connections").select("user_id").eq("user_id", uid).eq("provider", "whoop").maybeSingle();
+      if (has) return json({ ok: true, throttled: true, results: {} });
+    }
+    return json({ ok: true, results: await syncUser(uid) });
+  }
   if (body.action === "disconnect") {
     if (body.provider === "whoop") {
       try { await fetch(`${WHOOP.api}/v2/user/access`, { method: "DELETE", headers: { Authorization: `Bearer ${await whoopAccess(uid)}` } }); } catch { /* already revoked */ }
