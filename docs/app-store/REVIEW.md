@@ -52,7 +52,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 
 Before pasting, delete any sentence marked [pending NNNN] if that issue isn't done yet, and remove the markers.
 
-> Fathom tracks water intake. Users tap an NFC tag on their bottle to log a drink; the app reads the tag with Core NFC (tap the tag icon on the Today screen) or opens via Universal Link when the tag is tapped from the lock screen. A physical tag isn't required to review: the +24 oz and +8 oz buttons log the same way.
+> Fathom tracks water intake. Users tap an NFC tag on their bottle to log a drink; the app reads the tag with Core NFC (tap the tag icon on the Home screen tab) or opens via Universal Link when the tag is tapped from the lock screen. A physical tag isn't required to review: the +24 oz and +8 oz buttons log the same way.
 >
 > Demo account: appreview@fathom.app / FathomReview2026 (preloaded with three weeks of history, three friends, a group chat and a short coach conversation; history is topped up daily so the streak is current). You can test account deletion on it. Deletion is real and permanent, and the shared demo login is rebuilt automatically about two hours later. You can also create a new account from the sign-up screen.
 >

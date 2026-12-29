@@ -3,6 +3,10 @@ import { SupplementsSheet } from "@/components/supplements";
 import { supplementInfo } from "@/lib/supplements";
 import { useCachedState } from "@/lib/view-cache";
 import { AppHeader } from "@/components/inbox";
+import { HealthPanel } from "@/components/health-panel";
+import { LevelPanel } from "@/components/level-panel";
+import { RemindersPanel } from "@/components/reminders-panel";
+import { TagPanel } from "@/components/tag-panel";
 
 import { resetAnalytics, track } from "@/lib/analytics";
 import { useIsNative } from "@/lib/native";
@@ -40,7 +44,7 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const bottles = useBottles();
   const primaryB = bottles ? primaryOf(bottles) : null;
-  const [sheet, setSheetRaw] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete" | "blocked" | "supplements">(null);
+  const [sheet, setSheetRaw] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete" | "blocked" | "supplements" | "tag" | "reminders" | "health" | "level">(null);
   // Bumped on every open so form sheets start from saved values instead of a previously cancelled edit.
   const [sheetKey, setSheetKey] = useState(0);
   // Lifetime stat follows the cm · kg choice (liters) and reads in oz until the first gallon, never "0.1 gal".
@@ -122,12 +126,11 @@ export default function ProfilePage() {
         <ListRow icon="target" title="Goal & schedule" detail="Daily target and drinking plan" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
         <ListRow icon="bottle" title="Bottles" detail={primaryB ? `Primary: ${primaryB.name}` : "Logged each time you tap your tag"} value={bottles ? `${bottles.length} saved` : ""} onClick={() => setSheet("bottle")} />
         {settings && <ListRow icon="pill" title="Supplements" detail={settings.supplements.length ? settings.supplements.map((k) => supplementInfo(k)?.label).filter(Boolean).join(", ") : "Creatine, greens, reds and more"} value={settings.supplements.length ? String(settings.supplements.length) : ""} onClick={() => setSheet("supplements")} />}
-        <ListRow icon="tag" title="Fathom tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
+        <ListRow icon="tag" title="Fathom tag" detail="Pair or manage your NFC tag" onClick={() => setSheet("tag")} />
         {native && <ListRow icon="bolt" title="Faster ways to log" detail="Widget, Siri and Back Tap" onClick={() => { track("faster_log", { from: "profile", action: "open" }); setFasterLog(true); }} />}
-        <ListRow icon="drop" title="Coach" detail="Chat and reminders" href="/coach" />
-        <ListRow icon="bell" title="Quiet hours" detail="When Fathom stays quiet" href="/coach/reminders#quiet" />
-        <ListRow icon="heart-pulse" title="Health sync" detail="WHOOP and Apple Health" href="/health" />
-        <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} href="/level" />
+        <ListRow icon="bell" title="Reminders & quiet hours" detail="When Fathom nudges you" onClick={() => setSheet("reminders")} />
+        <ListRow icon="heart-pulse" title="Health sync" detail="WHOOP and Apple Health" onClick={() => setSheet("health")} />
+        <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} onClick={() => setSheet("level")} />
       </ListGroup>
       </div>
 
@@ -166,6 +169,10 @@ export default function ProfilePage() {
 
       <GoalSheet key={`g${sheetKey}`} wearable={wearable} open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs}
         onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
+      <Sheet open={sheet === "tag"} onClose={() => setSheet(null)} title="Fathom tag"><TagPanel /></Sheet>
+      <Sheet open={sheet === "reminders"} onClose={() => setSheet(null)} title="Reminders"><RemindersPanel /></Sheet>
+      <Sheet open={sheet === "health"} onClose={() => { setSheet(null); load(); }} title="Health sync"><HealthPanel /></Sheet>
+      <Sheet open={sheet === "level"} onClose={() => setSheet(null)} title="Level"><LevelPanel /></Sheet>
       <BlockedSheet open={sheet === "blocked"} onClose={() => setSheet(null)} />
       <FasterLogSheet open={fasterLog} onClose={() => setFasterLog(false)} />
       <ReportSheet open={sheet === "report"} onClose={() => setSheet(null)} kind="bug" />

@@ -13,14 +13,14 @@ type Step = { route: string; target?: string; moji: MojiName; title: string; bod
 // Four in-place stops on Today (0028): teach in context and get the user to their first log fast.
 // The route/hand-off machinery stays so a step can point at another tab later, but none do now.
 const STEPS: Step[] = [
-  { route: "/", target: "dial", moji: "target", title: "Today", body: "The ring fills as you drink. The marker shows where you should be by now." },
+  { route: "/", target: "dial", moji: "target", title: "Home", body: "The ring fills as you drink. The marker shows where you should be by now." },
   { route: "/", target: "quick", moji: "bottle", title: "Log in one tap", body: "Tap a bottle button, or tap your Fathom tag with your phone." },
   { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, heat, short sleep and caffeine can raise today's goal. The breakdown shows what changed." },
   { route: "/", target: "coach", moji: "sparkle", title: "Your coach", body: "Ask anything, get reminders at the right time, or tell it what you drank." },
 ];
 
 const PAD = 8;
-const TAB: Record<string, string> = { "/": "Today", "/trends": "Trends", "/manual-log": "Log", "/social": "Crew", "/profile": "Profile" };
+const TAB: Record<string, string> = { "/": "Home", "/trends": "Trends", "/manual-log": "Log", "/social": "Crew", "/profile": "Profile" };
 /** How long the tour lingers on the bottom-bar tab before switching, so users see where it's going. */
 const HANDOFF_MS = 1100;
 

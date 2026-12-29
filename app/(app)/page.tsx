@@ -449,7 +449,7 @@ export default function TodayPage() {
 
   return (
     <div>
-      <h1 className="sr-only">Today</h1>
+      <h1 className="sr-only">Home</h1>
       <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pb-3 pt-[calc(env(safe-area-inset-top)+20px)]">
         <div className="flex items-center gap-2 justify-self-start"><Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link><Link href="/pair-chip" data-tour="tags" aria-label="Fathom tag" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link></div>
         <div className="flex flex-col items-center">

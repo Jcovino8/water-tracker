@@ -2,8 +2,9 @@
 
 import { haptic as hapticImpl } from "@/lib/feedback";
 import { isNative, nativeHaptic, nativeSuccessHaptic } from "@/lib/native";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ButtonHTMLAttributes, InputHTMLAttributes, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject, useEffect, useId, useRef, useState } from "react";
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
+import { createPortal } from "react-dom";
+import { ButtonHTMLAttributes, InputHTMLAttributes, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { initials } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
 
@@ -338,6 +339,9 @@ export function useModalFocus(open: boolean, panel: RefObject<HTMLElement | null
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      // With one sheet on top of another, only the top one answers.
+      const dialog = panel.current?.closest("[role=dialog]"), all = document.querySelectorAll("[role=dialog]");
+      if (dialog && all.length > 1 && all[all.length - 1] !== dialog) return;
       if (e.key === "Escape") { esc.current?.(); return; }
       // Keep Tab inside the sheet (0044a).
       if (e.key !== "Tab" || !panel.current) return;
@@ -373,7 +377,13 @@ export function useInertApp(active: boolean) {
   }, [active]);
 }
 
+const noSubscribe = () => () => {};
+
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  // Rendered on <body>: a sheet opened from inside another would otherwise be positioned against that one's transform.
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+  // Only the handle and title bar drag to close, so long content scrolls by touch.
+  const drag = useDragControls();
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useModalFocus(open, panel, onClose);
@@ -383,27 +393,31 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
   }, [open]);
-  return (
+  if (!mounted) return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal aria-labelledby={titleId}>
           <motion.div className="absolute inset-0 bg-[#23263a]/30 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div ref={panel} tabIndex={-1}
-            className="relative max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] outline-none border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3"
+            className="relative max-h-[90dvh] w-full max-w-[480px] overflow-y-auto overscroll-contain rounded-t-[28px] text-ink outline-none border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3"
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }}
-            drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
+            drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => { if (info.offset.y > 120) onClose(); }}
           >
+            <div className="-mx-5 -mt-3 touch-none px-5 pt-3" onPointerDown={(e) => drag.start(e)}>
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink/20" />
             <div className="mb-5 flex items-center justify-between">
               <h2 id={titleId} className="num text-[22px] font-bold uppercase tracking-wide">{title}</h2>
               <IconButton name="close" label="Close" onClick={onClose} />
             </div>
+            </div>
             {children}
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

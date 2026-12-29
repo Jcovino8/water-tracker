@@ -28,7 +28,7 @@ export function useSession() {
 }
 
 const tabs: { href: string; label: string; icon: IconName }[] = [
-  { href: "/", label: "Today", icon: "home" },
+  { href: "/", label: "Home", icon: "home" },
   { href: "/trends", label: "Trends", icon: "trends" },
   { href: "/manual-log", label: "Log", icon: "plus" },
   { href: "/social", label: "Crew", icon: "crew" },

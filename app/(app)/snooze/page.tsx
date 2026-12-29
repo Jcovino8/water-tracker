@@ -56,11 +56,11 @@ export default function SnoozePage() {
           </p>
           {state.kind === "error" ? (
             <div className="mt-6 flex justify-center gap-3">
-              <Link href="/" className="flex min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-semibold text-ink-2">Back to Today</Link>
+              <Link href="/" className="flex min-h-11 items-center rounded-full px-4 text-[0.9375rem] font-semibold text-ink-2">Back to Home</Link>
               <Button onClick={run}>Try again</Button>
             </div>
           ) : (
-            <Link href="/" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-surface-3 px-5 text-[0.9375rem] font-semibold">Back to Today</Link>
+            <Link href="/" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-surface-3 px-5 text-[0.9375rem] font-semibold">Back to Home</Link>
           )}
         </div>
       )}

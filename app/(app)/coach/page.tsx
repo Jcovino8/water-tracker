@@ -170,7 +170,7 @@ export default function CoachChatPage() {
             <span className="block text-[0.875rem] font-semibold">The coach is resting</span>
             <span className="block text-[0.8125rem] text-ink-2">Full replies are back later today. Your stats, streak and reminders still work.</span>
           </span>
-          <Link href="/" className="flex min-h-11 shrink-0 items-center text-[0.8125rem] font-semibold text-hydro">Log on Today</Link>
+          <Link href="/" className="flex min-h-11 shrink-0 items-center text-[0.8125rem] font-semibold text-hydro">Log on Home</Link>
         </div>
       )}
       <form onSubmit={onSubmit} className="flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">

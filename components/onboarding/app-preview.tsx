@@ -12,7 +12,7 @@ import { Moji, type MojiName } from "@/components/tallymoji";
 const W = 390, H = 844;
 
 /** A phone frame whose screen is the real app at 390×844, scaled to the available space. */
-export function PhoneScreen({ children, tabs = true, activeTab = "Today", className = "" }:
+export function PhoneScreen({ children, tabs = true, activeTab = "Home", className = "" }:
   { children: ReactNode; tabs?: boolean; activeTab?: string; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
@@ -49,7 +49,7 @@ export function PhoneScreen({ children, tabs = true, activeTab = "Today", classN
 }
 
 const TABS: { label: string; icon: IconName }[] = [
-  { label: "Today", icon: "home" }, { label: "Trends", icon: "trends" }, { label: "Log", icon: "plus" }, { label: "Crew", icon: "crew" }, { label: "Profile", icon: "user" },
+  { label: "Home", icon: "home" }, { label: "Trends", icon: "trends" }, { label: "Log", icon: "plus" }, { label: "Crew", icon: "crew" }, { label: "Profile", icon: "user" },
 ];
 function TabBar({ active }: { active: string }) {
   return (
@@ -85,7 +85,7 @@ export function TodayScreen({ oz, goal = 100, bottle = 25, streak = 4, avg = 92,
       <header className="grid grid-cols-[1fr_auto_1fr] items-center pb-2 pt-2">
         <div className="flex items-center gap-2"><Avatar name="Alex Rivera" size={38} /><span className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></span></div>
         <div className="text-center">
-          <p className="num text-[17px] font-bold uppercase tracking-wider">Today</p>
+          <p className="num text-[17px] font-bold uppercase tracking-wider">Home</p>
           <p className="text-[12px] text-ink-3">Monday, Dec 28</p>
         </div>
         <span className="grid h-10 w-10 place-items-center justify-self-end rounded-full bg-surface-2"><Icon name="bell" size={18} /></span>
@@ -181,7 +181,7 @@ export function CrewScreen({ rows }: { rows: BoardRow[] }) {
     <div>
       <PageHeader title="Crew" subtitle="Friends, groups & challenges" right={<span className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="plus" size={18} /></span>} />
       <Segmented kind="tabs" label="Social sections" className="mt-3" value="friends" onChange={() => {}} options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }, { value: "challenges", label: "Challenges" }]} />
-      <Segmented label="Leaderboard period" className="mt-3" value="1" onChange={() => {}} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
+      <Segmented label="Leaderboard period" className="mt-3" value="1" onChange={() => {}} options={[{ value: "1", label: "Today" }, { value: "7", label: "Week" }]} />
       <ol className="mt-5 space-y-2">
         {rows.map((p, i) => (
           <motion.li layout key={p.id} transition={{ type: "spring", stiffness: 260, damping: 26 }}
@@ -303,7 +303,7 @@ export function GoalScreen({ step }: { step: number }) {
   const total = 100 + rows.reduce((s, r) => s + r.oz, 0);
   return (
     <div>
-      <PageHeader title="Today" subtitle="Monday, Dec 28" />
+      <PageHeader title="Home" subtitle="Monday, Dec 28" />
       <SectionHeader title="Goal breakdown" action={<span className="num text-[15px] font-bold">{total} oz</span>} />
       <Card className="p-4">
         <div className="flex items-center justify-between text-[14px]"><span className="text-ink-2">Base goal</span><span className="num font-semibold">100 oz</span></div>
