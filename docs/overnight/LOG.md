@@ -149,3 +149,5 @@
 - 01:45 builder 0026 9e5362a data-aware coach chips (review)
 - 2026-12-29 01:45 compliance_lead: filed 0109 coach streak catch-up volume (P2, patcher)
 - 01:46 patcher 0069 review (82fa9aa): migration 5000 per-user exception blocks in 5 cron functions; coach-push v15 claims independent.
+- 01:47 builder 0105 f216402 High Five + tap oz capped at goal, migration 005100 applied (review)
+- 2026-12-29 01:47 compliance_lead: 0105 accept
