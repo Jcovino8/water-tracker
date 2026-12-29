@@ -20,6 +20,7 @@ import {
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, type HabitProfile, Insight } from "@/lib/habits";
+import { TomorrowCard } from "@/components/tomorrow-card";
 import { ReminderAsk } from "@/components/reminder-ask";
 import { InstallPrompt } from "@/components/install-prompt";
 import { FirstSipCard } from "@/components/first-sip-card";
@@ -377,10 +378,14 @@ export default function TodayPage() {
     if (yes) { fetchCreatineStatus().then(setCreatine).catch(() => {}); toast("Creatine tracking on"); }
   }
   const canAskReminders = !tourOn && !offlineSince && (!!overview.first_day || entries.length > 0) && daysIn <= 14;
+  // 0171a: end of a first-week day (goal hit, or within 2 h of sleep on the wake-day clock) -> say when tomorrow starts.
+  const tomorrowEligible = !tourOn && !offlineSince && daysIn < 7 && !!firstCp
+    && (todayAtGoal || s.state === "after-window" || (s.state !== "before-window" && sinceWake >= pace.plan.windowMinutes - 120));
   const cards = pickCards({
     risk: riskBanner, fillIn: !offlineSince && !!elig.fillIn, emptyDay: todayOz === 0, firstSip: !!elig.firstSip,
     // 0170: the reminder ask leads the feed right after the first win; it isn't a promo.
     reminderAsk: !!elig.reminderAsk && canAskReminders,
+    tomorrow: tomorrowEligible,
     firstWeek: !!elig.firstWeek, recap: !!elig.recap,
     // The generic coach card stays on screen while the tour points at it.
     coach: (habits?.status === "ready" && !!tip) || tourOn,
@@ -504,6 +509,7 @@ export default function TodayPage() {
 
       {/* 0139: at most two of these at a time, in pickCards order. */}
       <ReminderAsk show={inFeed("reminderAsk")} canAsk={canAskReminders} onEligible={report.reminderAsk} />
+      <TomorrowCard show={inFeed("tomorrow")} userId={userId} wake={wakeClock} firstCheckpoint={firstCp ? clock12(hhmmToMin(firstCp.time)) : ""} goalMet={todayAtGoal} earlyDays={daysIn < 2} />
       <FirstWeek overview={overview} userId={userId} show={inFeed("firstWeek")} onEligible={report.firstWeek} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
       <WeeklyRecap today={overview.today} name={profile.display_name} show={inFeed("recap")} onEligible={report.recap} />
       {inFeed("coach") && (
@@ -690,14 +696,14 @@ function ScheduleNote({ schedule }: { schedule: Schedule }) {
 // ---------------------------------------------------------------- Home card budget (0139)
 const CARD_KEYS = ["fillIn", "firstSip", "reminderAsk", "firstWeek", "recap", "install", "creatine"] as const;
 type CardKey = (typeof CARD_KEYS)[number] | "risk" | "coach";
-type FeedKey = "reminderAsk" | "firstWeek" | "recap" | "coach" | "install" | "creatine";
+type FeedKey = "reminderAsk" | "tomorrow" | "firstWeek" | "recap" | "coach" | "install" | "creatine";
 const PROMOS: FeedKey[] = ["install", "creatine"];
 /** One card above the dial and at most two under the quick buttons, by fixed priority; never two promos in a row. */
 function pickCards(c: { risk: boolean; fillIn: boolean; emptyDay: boolean; firstSip: boolean } & Record<FeedKey, boolean>): { top?: "risk" | "fillIn" | "firstSip"; feed: FeedKey[] } {
   // The fill-in card owns an empty day (it can log the missed drinks); otherwise a streak at risk comes first.
   const top = c.risk && !(c.emptyDay && c.fillIn) ? "risk" : c.fillIn ? "fillIn" : c.firstSip ? "firstSip" : undefined;
   const feed: FeedKey[] = [];
-  for (const k of ["reminderAsk", "firstWeek", "recap", "coach", "install", "creatine"] as FeedKey[]) {
+  for (const k of ["reminderAsk", "tomorrow", "firstWeek", "recap", "coach", "install", "creatine"] as FeedKey[]) {
     if (feed.length === 2) break;
     if (!c[k]) continue;
     if (PROMOS.includes(k) && feed.length && PROMOS.includes(feed[feed.length - 1])) continue;
