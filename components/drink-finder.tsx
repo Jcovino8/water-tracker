@@ -27,12 +27,15 @@ export function DrinkFinder({ open, onClose, onPick, saved, onForget }: { open: 
     return () => { clearTimeout(t); ac.abort(); };
   }, [q]);
 
+  // Closing clears the search, so it opens fresh next time.
+  const close = () => { setQ(""); setHits(null); setErr(""); onClose(); };
+  const pick = (d: DbDrink) => { setQ(""); setHits(null); setErr(""); onPick(d); };
   const short = q.trim().length < 2;
   const hits = short ? null : found;
   const err = short ? "" : errMsg;
   const row = (d: DbDrink, right?: React.ReactNode) => (
     <div key={d.code} className="flex items-center border-b border-line last:border-b-0">
-      <button type="button" onClick={() => onPick(d)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left active:opacity-70">
+      <button type="button" onClick={() => pick(d)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left active:opacity-70">
         <span aria-hidden className="text-[1.375rem]">{drinkInfo(d.type).emoji}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.9375rem] font-semibold text-ink">{drinkTitle(d)}</span>
@@ -46,7 +49,7 @@ export function DrinkFinder({ open, onClose, onPick, saved, onForget }: { open: 
   );
 
   return (
-    <Sheet open={open} onClose={onClose} title="Look up a drink">
+    <Sheet open={open} onClose={close} title="Look up a drink">
       <Field label="Drink or brand" placeholder="e.g. Coke, Celsius, Gatorade" value={q} onChange={(e) => setQ(e.target.value)} autoFocus enterKeyHint="search" />
       <div className="mt-3 max-h-[52vh] overflow-y-auto">
         {err && <Notice>{err}</Notice>}

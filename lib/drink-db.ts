@@ -1,4 +1,4 @@
-import { fmtOz, type DrinkType } from "@/lib/tally";
+import type { DrinkType } from "@/lib/tally";
 
 /**
  * Drink lookup backed by Open Food Facts (open database, nutrition per 100 ml).
@@ -119,29 +119,33 @@ function matches(brand: string, words: string[]) {
 }
 
 /**
- * Flavors don't change the numbers that matter, so collapse results to brand × regular/zero sugar × size,
- * with the group's typical nutrition. "Gatorade" -> Gatorade 20 oz, Gatorade 12 oz, Gatorade Zero 20 oz.
+ * Flavors and sizes don't change what matters per ounce, so collapse results to brand × regular/zero sugar,
+ * at the most common size with typical nutrition. "Gatorade" -> Gatorade (20 oz), Gatorade Zero Sugar (20 oz).
  */
 export function groupDrinks(list: DbDrink[], words: string[] = []): DbDrink[] {
   const groups = new Map<string, DbDrink[]>();
   const brands = new Map<string, string>();
   for (const d of list) {
     const b = brandOf(d);
-    const k = `${brandKey(b)}|${isZero(d) ? "z" : "r"}|${snap(d.servingOz)}`;
+    const k = `${brandKey(b)}|${isZero(d) ? "z" : "r"}`;
     brands.set(k, b);
     groups.set(k, [...(groups.get(k) ?? []), d]);
   }
   // Keep the brands you were looking for; fall back to everything if none match (e.g. searching "lemonade").
   const all = [...groups.entries()];
   const hit = all.filter(([k]) => matches(brands.get(k)!, words));
-  const pool = hit.length ? hit : all;
-  return pool.sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([k, ds]) => {
+  // A regular group with no sugar listed next to a zero-sugar one is the same drink (e.g. Celsius).
+  const known = (ds: DbDrink[]) => ds.some((d) => d.sugarPerOz != null);
+  const pool = (hit.length ? hit : all).filter(([k, ds]) => !(k.endsWith("|r") && !known(ds) && groups.has(k.slice(0, -1) + "z")));
+  return pool.sort((a, b) => b[1].length - a[1].length).slice(0, 6).map(([k, ds]) => {
     const brand = brands.get(k)!;
-    const zero = k.includes("|z|");
-    const oz = snap(ds[0].servingOz);
+    const zero = k.endsWith("|z");
+    // The size most people log (a 12 oz can, a 20 oz bottle); it can be changed on the log screen.
+    const sizes = ds.map((d) => snap(d.servingOz));
+    const oz = sizes.sort((a, b) => sizes.filter((x) => x === b).length - sizes.filter((x) => x === a).length)[0];
     const sugar = zero ? (median(ds.map((d) => d.sugarPerOz)) ?? 0) : median(ds.map((d) => d.sugarPerOz));
     return {
-      code: `g:${k}`.slice(0, 40), brand: undefined, name: `${brand}${zero ? " Zero Sugar" : ""} · ${fmtOz(oz)} oz`.slice(0, 80),
+      code: `g:${k}`.slice(0, 40), brand: undefined, name: `${brand}${zero ? " Zero Sugar" : ""}`.slice(0, 80),
       type: ds[0].type, servingOz: oz, sugarPerOz: sugar, caffeinePerOz: median(ds.map((d) => d.caffeinePerOz)), sodiumPerOz: median(ds.map((d) => d.sodiumPerOz)),
     };
   });
