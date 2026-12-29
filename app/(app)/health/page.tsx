@@ -12,7 +12,7 @@ import { Button, Card, Icon, Notice, PageHeader, SectionHeader, Sheet, Skeleton,
 
 const INGEST_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlxxncpqcejeeapxpxvf.supabase.co"}/functions/v1/health-sync`;
 
-const PROVIDERS: { id: HealthProvider; name: string; moji: MojiName; blurb: string; soon?: string }[] = [
+const PROVIDERS: { id: HealthProvider; name: string; moji: MojiName; blurb: string }[] = [
   { id: "whoop", name: "WHOOP", moji: "bolt", blurb: "Workouts, strain, recovery and sleep. Syncs every hour." },
   { id: "apple", name: "Apple Health", moji: "heart", blurb: "Reads exercise minutes, active energy and sleep to adjust your goal. Saves the water you log to Apple Health." },
 ];
@@ -77,25 +77,22 @@ export default function HealthPage() {
                   <div className="flex items-center gap-2">
                     <p className="text-[1rem] font-semibold">{p.name}</p>
                     {c && <span className="rounded-full bg-good/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-good">Connected</span>}
-                    {p.soon && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-3">{p.soon}</span>}
                   </div>
                   <p className="mt-0.5 text-[0.8125rem] text-ink-3">{c ? (c.last_error ? c.last_error : ago(c.last_sync_at)) : p.id === "apple" && !native ? "Workouts, exercise minutes, active energy and sleep from your iPhone, sent by a Shortcut to adjust your goal." : p.blurb}</p>
                 </div>
               </div>
-              {!p.soon && (
-                <div className="mt-4 flex gap-2">
-                  {p.id === "whoop" && !c && <Button size="sm" loading={busy === "whoop"} onClick={() => run("whoop", connectWhoop)}>Connect WHOOP</Button>}
-                  {p.id === "whoop" && c && <Button size="sm" variant="secondary" loading={busy === "sync"} onClick={() => run("sync", syncHealthNow, "Synced")}>Sync now</Button>}
-                  {p.id === "apple" && native && <Button size="sm" variant={c ? "secondary" : "primary"} loading={busy === "hk"} onClick={() => run("hk", async () => { const r = await connectHealthKit(); if (!r.ok) throw new Error(r.error || "Couldn't read Apple Health."); }, c ? "Synced" : "Apple Health connected")}>{c ? "Sync now" : "Connect Apple Health"}</Button>}
-                  {p.id === "apple" && !native && <Button size="sm" variant={c ? "secondary" : "primary"} onClick={() => setAppleOpen(true)}>{c ? "Setup guide" : "Set up"}</Button>}
-                  {c && (
-                    <button type="button" className="ml-auto text-[0.8125rem] text-ink-3 hover:text-bad"
-                      onClick={() => confirm(`Disconnect ${p.name}? ${p.id === "apple" ? "Synced activity is" : "Synced workouts are"} removed from today's goal.${p.id === "apple" && native ? " Fathom stops saving water to Apple Health. To remove Fathom's access fully, go to Settings › Apps › Health › Data Access & Devices › Fathom." : ""}`) && run(`d-${p.id}`, () => { if (p.id === "apple") disconnectHealthKit(); return disconnectHealth(p.id); }, `${p.name} disconnected`)}>
-                      Disconnect
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className="mt-4 flex gap-2">
+                {p.id === "whoop" && !c && <Button size="sm" loading={busy === "whoop"} onClick={() => run("whoop", connectWhoop)}>Connect WHOOP</Button>}
+                {p.id === "whoop" && c && <Button size="sm" variant="secondary" loading={busy === "sync"} onClick={() => run("sync", syncHealthNow, "Synced")}>Sync now</Button>}
+                {p.id === "apple" && native && <Button size="sm" variant={c ? "secondary" : "primary"} loading={busy === "hk"} onClick={() => run("hk", async () => { const r = await connectHealthKit(); if (!r.ok) throw new Error(r.error || "Couldn't read Apple Health."); }, c ? "Synced" : "Apple Health connected")}>{c ? "Sync now" : "Connect Apple Health"}</Button>}
+                {p.id === "apple" && !native && <Button size="sm" variant={c ? "secondary" : "primary"} onClick={() => setAppleOpen(true)}>{c ? "Setup guide" : "Set up"}</Button>}
+                {c && (
+                  <button type="button" className="ml-auto text-[0.8125rem] text-ink-3 hover:text-bad"
+                    onClick={() => confirm(`Disconnect ${p.name}? ${p.id === "apple" ? "Synced activity is" : "Synced workouts are"} removed from today's goal.${p.id === "apple" && native ? " Fathom stops saving water to Apple Health. To remove Fathom's access fully, go to Settings › Apps › Health › Data Access & Devices › Fathom." : ""}`) && run(`d-${p.id}`, () => { if (p.id === "apple") disconnectHealthKit(); return disconnectHealth(p.id); }, `${p.name} disconnected`)}>
+                    Disconnect
+                  </button>
+                )}
+              </div>
             </Card>
           );
         })}

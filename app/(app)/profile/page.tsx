@@ -120,7 +120,7 @@ export default function ProfilePage() {
         <ListRow icon="tag" title="Fathom tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
         {native && <ListRow icon="bolt" title="Faster ways to log" detail="Widget, Siri and Back Tap" onClick={() => { track("faster_log", { from: "profile", action: "open" }); setFasterLog(true); }} />}
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
-        <ListRow icon="heart-pulse" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
+        <ListRow icon="heart-pulse" title="Health sync" detail="WHOOP and Apple Health" href="/health" />
         <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} href="/level" />
       </ListGroup>
       </div>
