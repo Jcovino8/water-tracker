@@ -306,8 +306,11 @@ function parseReminder(msg: string, now: Date, tz: string, todayStr: string): { 
   // Questions or complaints about reminders ("why did you remind me at 3?", "stop reminding me") aren't requests.
   if (/^\s*(why|what|how|did|does|do|when|where|stop)\b|\b(did you|didn'?t|don'?t|stop|never|no more)\b/i.test(msg)) return null;
   let rest = msg, at: Date | null = null;
+  // Prefer a time after the request ("the reminder at 4 was helpful, remind me at 5 too" means 5), then anywhere.
+  const tail = msg.slice(ASKS_TO_REMIND.exec(msg)?.index ?? 0);
+  const find = (re: RegExp) => re.exec(tail) ?? re.exec(msg);
   // "in 2 hours", "for 20 minutes", "2 hours from now" are durations, not clock times (0127).
-  const rel = /\b(?:(?:in|for|after)\s+(an?|one|half an|\d{1,3})\s*(minutes?|mins?|hours?|hrs?)\b(?:\s+from\s+now\b)?|(an?|one|half an|\d{1,3})\s*(minutes?|mins?|hours?|hrs?)\s+from\s+now\b)/i.exec(msg);
+  const rel = find(/\b(?:(?:in|for|after)\s+(an?|one|half an|\d{1,3})\s*(minutes?|mins?|hours?|hrs?)\b(?:\s+from\s+now\b)?|(an?|one|half an|\d{1,3})\s*(minutes?|mins?|hours?|hrs?)\s+from\s+now\b)/i);
   if (rel) {
     const num = rel[1] ?? rel[3], unit = rel[2] ?? rel[4];
     const n = /half/i.test(num) ? 0.5 : /^(an?|one)$/i.test(num) ? 1 : Number(num);
@@ -315,7 +318,7 @@ function parseReminder(msg: string, now: Date, tz: string, todayStr: string): { 
     if (ms >= 60_000 && ms <= 7 * 86400_000) at = new Date(now.getTime() + ms);
     rest = rest.replace(rel[0], " ");
   } else {
-    const abs = /\b(?:at|for|around|by)\s+(noon|midday|\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?=\W|$)(?!\s*(?:minutes?|mins?|hours?|hrs?)\b)/i.exec(msg);
+    const abs = find(/\b(?:at|for|around|by)\s+(noon|midday|\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?=\W|$)(?!\s*(?:minutes?|mins?|hours?|hrs?)\b)/i);
     if (!abs) return null;
     let h = /noon|midday/i.test(abs[1]) ? 12 : Number(abs[1]);
     const mi = Number(abs[2] ?? 0), mer = (abs[3] ?? "").toLowerCase();
