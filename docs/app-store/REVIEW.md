@@ -34,7 +34,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 
 ## Manual steps before submitting
 
-1. Apple Developer: create App ID `com.fathom.hydration` with capabilities Sign in with Apple, HealthKit, NFC Tag Reading, Push Notifications, Associated Domains, Declared Age Range (0037; automatic signing in Xcode adds it, or device builds fail provisioning).
+1. Apple Developer: create App ID `com.fathom.hydration` with capabilities Sign in with Apple, HealthKit, NFC Tag Reading, Push Notifications, Associated Domains, Declared Age Range (0037), App Groups `group.com.fathom.hydration` (0120). Also create App ID `com.fathom.hydration.FathomWidget` with App Groups (same group) for the widget extension. Automatic signing in Xcode adds these. Otherwise device builds fail provisioning.
 2. Vercel env: `APPLE_TEAM_ID=<your 10-char Team ID>` (Universal Links file at `/.well-known/apple-app-site-association`), and `NEXT_PUBLIC_SUPPORT_EMAIL=<real inbox>`.
 3. Supabase → Auth → Providers → Apple: enable, Client IDs `com.fathom.hydration` (plus a Services ID for web). Google: enable with Google Cloud client ID/secret.
 4. Supabase → Auth → URL configuration: add `fathom://auth/callback` to Redirect URLs.
