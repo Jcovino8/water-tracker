@@ -19,4 +19,4 @@ Additive migration: CHECK constraint `social_groups_photo_url_host` limiting pho
 - RPC / direct update with a valid avatars URL still works.
 
 ## Notes log
-- 2026-12-29 00:10 patcher: migration applied to prod. Verified: direct UPDATE to external URL -> 23514 social_groups_photo_url_host; RPC with abc.supabase.co -> Invalid photo.; RPC with this project's avatars URL -> ok (rolled back). Existing group photo untouched. (Side finding: direct reads of social_groups as authenticated hit policy recursion; filed 0002.)
+- 2026-12-29 00:10 patcher: migration applied to prod. Verified: direct UPDATE to external URL -> 23514 social_groups_photo_url_host; RPC with abc.supabase.co -> Invalid photo.; RPC with this project's avatars URL -> ok (rolled back). Existing group photo untouched. (Side finding: direct reads of social_groups as authenticated hit policy recursion; filed 0003.)
