@@ -13,7 +13,7 @@ const keyFor = (weekStart: string) => `fathom:recap:${weekStart}`;
 
 export type Recap = {
   weekStart: string; label: string; days: DayTotal[];
-  hits: number; avgOz: number; bestDay: string; streak: number; compare: string | null;
+  hits: number; avgOz: number; drinksPerDay: number | null; streak: number; compare: string | null;
 };
 
 /** Last Mon–Sun from the overview (0058). Null when there's nothing honest to show. */
@@ -35,9 +35,9 @@ export function buildRecap(o: Overview): Recap | null {
   const hitsOf = (w: DayTotal[]) => w.filter((d) => d.goal > 0 && d.oz >= d.goal).length;
   if (logged(days) === 0) return null;
   const hits = hitsOf(days);
-  // Best day = closest to its own goal, capped at 100% so drinking past goal never wins (1.4.1); ties go to the later day.
-  const score = (d: DayTotal) => Math.min(d.oz / Math.max(d.goal, 1), 1);
-  const best = days.reduce((a, b) => (score(b) >= score(a) ? b : a));
+  // "Drinks a day" replaced "best day" (0112): every goal day tied at 100%, so it ranked nothing. Counts entries on logged days.
+  const loggedDays = days.filter((d) => d.oz > 0);
+  const entries = loggedDays.reduce((s, d) => s + (d.logs ?? 0), 0);
   let compare: string | null = null;
   if (logged(prior) >= 3) {
     const diff = hits - hitsOf(prior);
@@ -48,7 +48,7 @@ export function buildRecap(o: Overview): Recap | null {
     weekStart, days, hits, compare, streak: o.current_streak,
     label: `${fmtShort(weekStart)} – ${fmtShort(days[6].date)}`,
     avgOz: Math.round(days.reduce((s, d) => s + d.oz, 0) / 7),
-    bestDay: new Date(best.date + "T12:00:00Z").toLocaleDateString([], { weekday: "short", timeZone: "UTC" }),
+    drinksPerDay: entries > 0 ? Math.round((entries / loggedDays.length) * 10) / 10 : null,
   };
 }
 
@@ -87,7 +87,7 @@ export function WeeklyRecap({ today, name }: { today: string; name: string }) {
 
   const stats = [
     { v: `${fmtOz(recap.avgOz)} oz`, l: "daily average" },
-    { v: recap.bestDay, l: "best day" },
+    ...(recap.drinksPerDay != null ? [{ v: recap.drinksPerDay.toFixed(1), l: "drinks a day" }] : []),
     { v: String(recap.streak), l: "day streak" },
   ];
   return (
@@ -107,7 +107,7 @@ export function WeeklyRecap({ today, name }: { today: string; name: string }) {
           <span key={d.date} className={`h-1.5 flex-1 rounded-full ${d.goal > 0 && d.oz >= d.goal ? "bg-good" : d.oz > 0 ? "bg-hydro/40" : "bg-surface-3"}`} />
         ))}
       </div>
-      <dl className="mt-4 grid grid-cols-3 gap-2">
+      <dl className={`mt-4 grid gap-2 ${stats.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
         {stats.map((s) => (
           <div key={s.l} className="rounded-[14px] bg-surface-2 px-3 py-2.5">
             <dt className="sr-only">{s.l}</dt>

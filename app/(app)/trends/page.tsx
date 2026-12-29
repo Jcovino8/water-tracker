@@ -34,9 +34,6 @@ export default function TrendsPage() {
     const logged = days.filter((d) => d.oz > 0);
     const hit = days.filter((d) => d.oz >= (d.goal ?? o.goal_oz)).length;
     const avg = total / days.length;
-    // Same rule as the weekly recap (0058/0100): closest to goal, capped at 100%, ties go to the later day. Never the biggest volume.
-    const score = (d: { oz: number; goal?: number }) => Math.min(d.oz / (d.goal || o.goal_oz || 1), 1);
-    const best = days.reduce((b, d) => (score(d) >= score(b) ? d : b), days[0]);
     const byWeekday = Array.from({ length: 7 }, () => ({ sum: 0, n: 0 }));
     // Weekday averages skip today, which is still in progress.
     days.filter((d) => d.date !== o.today).forEach((d) => { const w = new Date(`${d.date}T12:00:00`).getDay(); byWeekday[w].sum += d.oz; byWeekday[w].n += 1; });
@@ -48,7 +45,7 @@ export default function TrendsPage() {
     const half = Math.floor(done.length / 2);
     const recent = done.slice(half).reduce((a, d) => a + d.oz, 0) / Math.max(1, done.length - half);
     const earlier = done.slice(0, half).reduce((a, d) => a + d.oz, 0) / Math.max(1, half);
-    return { total, avg, hit, best, logged: logged.length, n: days.length, tracked, strongest, weakest, change: earlier ? (recent - earlier) / earlier : 0 };
+    return { total, avg, hit, logged: logged.length, n: days.length, tracked, strongest, weakest, change: earlier ? (recent - earlier) / earlier : 0 };
   }, [o]);
 
   const names = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
@@ -97,12 +94,7 @@ export default function TrendsPage() {
               <p className="num text-[26px] font-bold leading-none">{fmtGal(stats.total)}<span className="ml-1 text-[0.9375rem] text-ink-3">gal</span></p>
               <Label className="mt-1">Total · {fmtOz(stats.total)} oz</Label>
             </Card>
-            <Card className="p-4">
-              {stats.best.oz > 0
-                ? <p className="num text-[26px] font-bold leading-none">{fmtOz(stats.best.oz)}<span className="ml-1 text-[0.9375rem] text-ink-3">oz</span></p>
-                : <p className="num text-[26px] font-bold leading-none text-ink-3">–</p>}
-              <Label className="mt-1">{stats.best.oz > 0 ? `Best day · ${fmtDay(stats.best.date, { month: "short", day: "numeric" })}` : "Best day"}</Label>
-            </Card>
+            <FirstSipTile />
             <Card className="p-4">
               <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[0.9375rem] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p>
               <Label className="mt-1">Streak · best {o.best_streak}</Label>
@@ -265,5 +257,22 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
         {insights.slice(0, 4).map((i) => <Insight key={i.key} moji={i.moji} title={i.title} body={i.body} />)}
       </Card>
     </>
+  );
+}
+
+/** "Usual first sip" replaces the capped Best day stat (0112): a habit, not a volume ranking. */
+function FirstSipTile() {
+  const [p, setP] = useState<HabitProfile | null | undefined>(undefined);
+  useEffect(() => { fetchHabitProfile().then(setP).catch(() => setP(null)); }, []);
+  const t = p && p.status !== "learning" && p.first_sip_minute != null ? clock(p.first_sip_minute).split(" ") : null;
+  return (
+    <Card className="p-4">
+      {p === undefined
+        ? <Skeleton className="h-[26px] w-20" />
+        : t
+          ? <p className="num text-[26px] font-bold leading-none">{t[0]}<span className="ml-1 text-[0.9375rem] text-ink-3">{t[1]}</span></p>
+          : <p className="num text-[26px] font-bold leading-none text-ink-3">–</p>}
+      <Label className="mt-1">Usual first sip</Label>
+    </Card>
   );
 }
