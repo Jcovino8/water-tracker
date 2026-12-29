@@ -1,0 +1,22 @@
+status: open
+type: design
+severity: P2
+owner-role: builder
+files: lib/fun-facts.ts, app/(app)/groups/[id]/page.tsx
+
+## Problem
+Group page "This week · Group stats" renders raw system emoji (🌱 🏀 🧊 🚽 etc., ~75 in lib/fun-facts.ts) beside the facts. Program rule: no emojis in UI; the visual language is Tallymoji. Some facts also undercut the calm premium tone ("1.5 toilet flushes", gas tank, keg, Super Soaker). Seen on demo group "Office Hydration League" (screenshot /tmp/overnight/design_scout/shots/d_group.png area below the podium).
+
+## Spec
+1. In the group stats card, stop rendering `fact.emoji`. Render a Tallymoji per family instead, mapping: volume -> `bottle`, rate -> `wave`, weight -> `dumbbell`, height -> `up`, anything else -> `drop`. Size 28, same slot.
+2. Remove these entries from the pools (they read as off-brand): flush, keg, gastank, shot, wine, soaker, horse is fine, human body-water fine. Keep everything else.
+3. Keep `emoji` field in the type for backward compatibility but unused in UI (or remove if no other consumer: `rg emoji app components`).
+4. Copy stays as is otherwise ("That's a garden hose running for 15 seconds").
+
+## Acceptance criteria
+- `rg -n "\p{Extended_Pictographic}" app components` finds nothing rendered from fun facts; group stats show Tallymoji.
+- No toilet/keg/gas tank/shot glass facts appear after tapping "Tap for another" 30 times (test with a loop in CDP).
+
+## Notes log
+- 2026-12-29 00:15 design_scout: filed from demo group screenshot.
+- 2026-12-29 01:04 compliance_lead: added acceptance item (5.2.1 trademarks). While in lib/fun-facts.ts, replace brand names with generic wording: "Yeti tumbler" -> "30 oz tumbler", "Nalgene" -> "wide-mouth trail bottle", "Stanley Quencher" -> "40 oz handled tumbler", "Gatorade dunk" -> "victory cooler dunk" (keep oz values and keys). Super Soaker goes with the soaker removal. Check: `rg -n -i "yeti|nalgene|stanley|gatorade|super soaker" lib app components` finds nothing. I will keep the alcohol age-rating answer at Infrequent, since drink logging still includes alcohol, and update the METADATA wording once kegs and wine bottles are removed.

@@ -86,3 +86,4 @@
 - 6b37d2b 0088 water_entries.local_day + 6 functions bucket on it (patcher, live, not pushed)
 - 2026-12-29 01:03 compliance_lead: 0088 compliance review note (caps intact)
 - 9d5e7f2 0090 water cap enforced on updates + definer RPC paths (patcher, live, not pushed)
+- 2026-12-29 01:04 compliance_lead: 0035 note, generic names instead of trademarks in fun facts
