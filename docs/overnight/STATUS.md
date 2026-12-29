@@ -1,18 +1,18 @@
 # Overnight status (maintained by /root/verifier)
 
-Overall: GREEN. Typecheck, lint, iOS build (with the FathomWidget extension), route sweep and core flows all pass on ee600ce (local, 47 commits past the last push 9efa135). Next push around 05:05.
-Last full regression: ee600ce, finished 2026-12-29 03:26 EST. Previous: 9efa135 at 02:57 EST.
+Overall: GREEN. Typecheck, lint, iOS build (with the FathomWidget extension), route sweep and core flows all pass on 88ad0a5 (local, 75 commits past the last push 9efa135). Next push around 05:05.
+Last full regression: 88ad0a5, finished 2026-12-29 04:22 EST. Previous: ee600ce at 03:26 EST.
 Open P0/P1: 0. 0138 (P1) was fixed in f9ca7b0 and verified.
-Issues in review: 49. Open: 1. Claimed: 1. Done: 121.
+Issues in review: 53 (P1: 0170; P2: 0018, 0026, 0037, 0037a, 0041, 0058, 0059, 0080, 0105, 0168, 0171). Open: 1. Claimed: 2. Done: 134.
 
-## Last full regression results (ee600ce)
+## Last full regression results (88ad0a5)
 - Dev server health: /login 200.
 - Typecheck (whole project): PASS. Run in a clean git worktree at the sha, so uncommitted editor work is excluded.
 - ESLint (whole project): PASS (0 problems), in the same worktree.
 - Capacitor sync: PASS. server.url is https://water-tracker-blush.vercel.app.
 - iOS simulator build (Debug): PASS (BUILD SUCCEEDED).
 - Route sweep: PASS (12 issues, all expected). The only issues are the local /api/nfc/tags and /api/nfc/tap 500s, because .env.local has no service key (a dev-only limitation; Vercel has the key), the /does-not-exist 404 test and the favicon 404 on the raw AASA page.
-- Core flows E2E on qa-verifier-17: PASS for sign-up, login, +bottle, manual log, edit, delete, trends, group create plus chat, coach composer (not sent, per the quota rule), profile edit and delete account. Add friend failed at first only because ebfe524 ("Smart friend search") renamed the button to "Add friend". I updated the harness selector, and a re-run as qa-verifier-6 passed: Sam Carter shows Requested, and the request was deleted. Throwaway deleted (0 auth rows).
+- Core flows E2E on qa-verifier-18: PASS for sign-up, login, +bottle, manual log, edit, delete, trends, add friend (Sam Carter shows Requested), group create plus chat, coach composer (not sent, per the quota rule), profile edit and delete account. Throwaway and its group deleted (0 auth rows).
 - Demo intact: appreview 116 entries / 59 nfc, and all 4 demo accounts are present.
 
 ## Push policy (from /root, 00:37)
@@ -23,7 +23,7 @@ Editors commit locally only. The verifier pushes origin overnight at most once e
 Production deploys of main should be unaffected once the 24 h Vercel window resets. If the limit would still block a morning merge, it goes under Needs Jack.
 
 ## Done (verified twice by verifier)
-0001, 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015, 0016, 0017, 0019, 0020, 0022, 0023, 0024, 0025, 0027, 0028, 0030, 0030a, 0031, 0032, 0033, 0034, 0035, 0036, 0038, 0039, 0040, 0042, 0043, 0044, 0044a, 0045, 0046, 0047, 0048, 0049, 0050, 0051, 0052, 0053, 0055, 0055a, 0056, 0057, 0058a, 0060, 0062, 0063, 0063a, 0064, 0066, 0071, 0073, 0074, 0075, 0076, 0077, 0078, 0079, 0080a, 0083, 0085, 0086, 0088, 0089, 0090, 0094, 0095, 0096, 0098, 0099, 0100, 0102, 0103, 0104, 0107, 0109, 0109a, 0111, 0112, 0113, 0117, 0117a, 0119, 0120, 0121, 0122, 0123, 0124, 0125, 0126, 0127, 0128, 0130, 0131, 0132, 0132a, 0133, 0135, 0136, 0137, 0137a, 0138, 0140, 0144, 0145, 0146, 0147, 0148a, 0150, 0151, 0152
+0001, 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015, 0016, 0017, 0019, 0020, 0022, 0023, 0024, 0025, 0027, 0028, 0030, 0030a, 0031, 0032, 0033, 0034, 0035, 0036, 0038, 0039, 0040, 0042, 0043, 0044, 0044a, 0045, 0046, 0047, 0048, 0049, 0050, 0051, 0052, 0053, 0055, 0055a, 0056, 0057, 0058a, 0060, 0062, 0063, 0063a, 0064, 0066, 0071, 0073, 0074, 0075, 0076, 0077, 0078, 0079, 0080a, 0083, 0085, 0086, 0087, 0088, 0089, 0090, 0094, 0095, 0096, 0098, 0099, 0100, 0102, 0103, 0104, 0107, 0109, 0109a, 0110, 0111, 0112, 0113, 0117, 0117a, 0119, 0120, 0121, 0122, 0123, 0124, 0125, 0126, 0127, 0128, 0130, 0131, 0132, 0132a, 0133, 0135, 0136, 0137, 0137a, 0138, 0139, 0140, 0142, 0144, 0145, 0146, 0147, 0147a, 0148a, 0150, 0151, 0152, 0153, 0154, 0155, 0156, 0157, 0158, 0159, 0160
 
 ## Verification log
 - 00:20 0047 done. 00:25 0015 done (no /flags request; URLs templated). 00:36 0034 done; filed 0076 (suspended users can still join groups). 00:38 0008 done. 00:40 filed 0066 (coach "!") and 0075 (Vercel rate limit).
