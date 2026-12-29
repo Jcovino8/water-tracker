@@ -6,3 +6,5 @@
 - 2026-12-29 01:00 #0030 patcher: allow apns: endpoints in push_subscriptions checks (native iOS push was never registering), migration 20270208000300
 - 2026-12-29 01:05 #0005 patcher: revoke unused get_friends_leaderboard (privacy leak), migration 20270208000400
 - 23:58 0002 Log screen: log a drink for an earlier time (now/30m/1h/custom today or yesterday) (builder)
+- 23:59 compliance: audit pass 1 filed 0014-0022, METADATA.md draft, REVIEW.md updated (05b5deb)
+- 2026-12-29 01:30 #0006 patcher: demo fixture auto-restore (demo_fixtures snapshot + hourly demo_restore, 2 h grace), migration 20270208000500
