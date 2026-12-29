@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { resetAnalytics } from "@/lib/analytics";
 import { forgetThisDevice } from "@/lib/coach";
 import { AGE_EVENT, checkAgeBand, storedAgeBand } from "@/lib/age-range";
 import { Moji } from "@/components/tallymoji";
-import { Button, Notice } from "@/components/ui";
+import { Button, Notice, useInertApp, useModalFocus } from "@/components/ui";
 
 const subscribe = (cb: () => void) => { window.addEventListener(AGE_EVENT, cb); return () => window.removeEventListener(AGE_EVENT, cb); };
 
@@ -22,6 +22,10 @@ function UnderAge() {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState<"" | "out" | "delete">("");
   const [err, setErr] = useState("");
+  const card = useRef<HTMLDivElement>(null);
+  // The app behind the gate must not be usable by keyboard or VoiceOver (0150). No Escape: the gate can't be dismissed.
+  useModalFocus(true, card);
+  useInertApp(true);
 
   async function signOut() {
     setBusy("out");
@@ -46,7 +50,7 @@ function UnderAge() {
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="age-gate-title"
       className="fixed inset-0 z-[100] flex items-center justify-center bg-[#f3eff8]/80 px-6 backdrop-blur-xl">
-      <div className="w-full max-w-[400px] rounded-[24px] border border-line bg-surface p-6 text-center shadow-xl">
+      <div ref={card} tabIndex={-1} className="w-full max-w-[400px] rounded-[24px] border border-line bg-surface p-6 text-center shadow-xl outline-none">
         <Moji name="lock" size={56} className="mx-auto" />
         <h1 id="age-gate-title" className="mt-4 text-[1.375rem] font-semibold">Fathom is for ages 13 and up</h1>
         <p className="mt-2 text-[0.9375rem] text-ink-2">

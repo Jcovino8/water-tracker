@@ -119,10 +119,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Toaster />
       {session && <AppTour userId={session.userId} />}
       {session && <AgeGate />}
-      <div className="mx-auto min-h-dvh w-full max-w-[480px] px-5 pb-[calc(96px+env(safe-area-inset-bottom))]">
+      <div data-app-bg className="mx-auto min-h-dvh w-full max-w-[480px] px-5 pb-[calc(96px+env(safe-area-inset-bottom))]">
         {session ? children : <div className="min-h-[70dvh]" />}
       </div>
-      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/65 backdrop-blur-xl">
+      <nav data-app-bg aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/65 backdrop-blur-xl">
         <ul className="mx-auto flex max-w-[480px] items-end justify-around px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2">
           {tabs.map((t) => {
             const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href) || (t.href === "/social" && pathname.startsWith("/groups"));

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { Moji, MojiName } from "@/components/tallymoji";
-import { haptic } from "@/components/ui";
+import { haptic, useInertApp, useModalFocus } from "@/components/ui";
 
 type Step = { route: string; target?: string; moji: MojiName; title: string; body: string };
 
@@ -158,6 +158,11 @@ export function AppTour({ userId }: { userId: string }) {
   const next = () => { haptic(); if (i >= STEPS.length - 1) finish(); else go(i + 1); };
   const back = () => { haptic(); go(Math.max(0, i - 1)); };
 
+  // Focus moves to the step card and stays there, Escape skips, and the app behind is inert while the tour is up (0150).
+  const shown = open && !!step;
+  useModalFocus(shown, cardRef, () => { void finish(); });
+  useInertApp(shown);
+
   if (!open || !step) return null;
 
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
@@ -195,10 +200,11 @@ export function AppTour({ userId }: { userId: string }) {
 
       <motion.div
         ref={cardRef}
+        tabIndex={-1}
         initial={false}
         animate={{ top: cardTop }}
         transition={{ type: "spring", stiffness: 170, damping: 26, mass: 0.9 }}
-        className="absolute inset-x-0 mx-auto w-[calc(100%-32px)] max-w-[420px] rounded-[24px] border border-line bg-surface p-5 shadow-2xl"
+        className="absolute inset-x-0 mx-auto w-[calc(100%-32px)] max-w-[420px] rounded-[24px] border border-line bg-surface p-5 shadow-2xl outline-none"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={`${i}-${phase}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>

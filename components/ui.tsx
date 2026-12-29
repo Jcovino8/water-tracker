@@ -3,7 +3,7 @@
 import { haptic as hapticImpl } from "@/lib/feedback";
 import { isNative, nativeHaptic, nativeSuccessHaptic } from "@/lib/native";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, useEffect, useId, useRef, useState } from "react";
+import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, RefObject, useEffect, useId, useRef, useState } from "react";
 import { initials } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
 
@@ -237,7 +237,7 @@ export function Field({ label, hint, error, right, ...rest }: InputHTMLAttribute
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
-      className={`relative h-[30px] w-[50px] shrink-0 rounded-full transition ${checked ? "bg-good" : "bg-surface-3"}`}>
+      className={`relative h-[30px] w-[50px] shrink-0 rounded-full transition ${checked ? "bg-good" : "bg-ink/15 ring-1 ring-inset ring-ink/20"}`}>
       <motion.span layout className="absolute top-[3px] h-6 w-6 rounded-full bg-white shadow" style={{ left: checked ? 23 : 3 }} />
     </button>
   );
@@ -305,16 +305,16 @@ if (typeof document !== "undefined") {
     if (el instanceof HTMLElement && !el.closest("[role=dialog]")) lastFocusOutside = el;
   }, true);
 }
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  const panel = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  // Callers pass inline onClose; a ref keeps the effect (and the focus moves) to open/close only.
-  const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; }, [onClose]);
+/** Modal focus for dialogs (0044a, 0150): moves focus into `panel` when `open`, keeps Tab inside it, runs `onEscape`
+ *  on Escape (omit it for dialogs that can't be dismissed), and gives focus back to the trigger on close. */
+export function useModalFocus(open: boolean, panel: RefObject<HTMLElement | null>, onEscape?: () => void) {
+  // Callers pass inline callbacks; a ref keeps the effect (and the focus moves) to open/close only.
+  const esc = useRef(onEscape);
+  useEffect(() => { esc.current = onEscape; }, [onEscape]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { close.current(); return; }
+      if (e.key === "Escape") { esc.current?.(); return; }
       // Keep Tab inside the sheet (0044a).
       if (e.key !== "Tab" || !panel.current) return;
       const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
@@ -325,17 +325,39 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       else if (!panel.current.contains(at)) { e.preventDefault(); first.focus(); }
     };
     window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    // Move focus into the sheet, and give it back to the trigger on close (0044a).
+    // Move focus into the dialog, and give it back to the trigger on close (0044a).
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const trigger = active && active !== document.body && !active.closest("[role=dialog]") ? active : lastFocusOutside;
     const t = setTimeout(() => { if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus({ preventScroll: true }); }, 30);
     return () => {
       clearTimeout(t);
-      window.removeEventListener("keydown", onKey); document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
+  }, [open, panel]);
+}
+
+/** Full-screen overlays above the app (tour, age gate) make the app behind them inert, so neither Tab nor
+ *  VoiceOver can reach it (0150). Counted, so two overlays at once don't release each other. */
+let inertHolds = 0;
+export function useInertApp(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const set = (on: boolean) => document.querySelectorAll<HTMLElement>("[data-app-bg]").forEach((el) => { el.inert = on; });
+    inertHolds++; set(true);
+    return () => { inertHolds--; if (!inertHolds) set(false); };
+  }, [active]);
+}
+
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useModalFocus(open, panel, onClose);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
   }, [open]);
   return (
     <AnimatePresence>
