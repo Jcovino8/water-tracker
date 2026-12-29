@@ -313,18 +313,25 @@ export default function GetStartedPage() {
                 </>
               )}
 
-              {step === 4 && calculating && <Calculating />}
-              {step === 4 && !calculating && (
-                <>
-                  <div className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur">
+              {step === 4 && (
+              <AnimatePresence mode="wait" initial={false}>
+              {calculating ? (
+                <motion.div key="calc" exit={{ opacity: 0, scale: 0.96, filter: "blur(4px)" }} transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}>
+                  <Calculating />
+                </motion.div>
+              ) : (
+                <motion.div key="goal" className="space-y-4" initial="hide" animate="show"
+                  variants={{ hide: {}, show: { transition: { staggerChildren: 0.18 } } }}>
+                  <motion.div variants={RISE} className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur">
                     <span className="mx-auto grid h-12 w-12 place-items-center rounded-[14px] bg-hydro/10"><FathomMark size={30} color="var(--hydro)" /></span>
                     <p className="caps mt-3 text-[0.75rem] text-ink-2">Your daily goal</p>
-                    <p className="num mt-1 text-[64px] font-bold leading-none">{goal}<span className="ml-1 text-[1.5rem] text-ink-2">oz</span></p>
+                    <p className="num mt-1 text-[64px] font-bold leading-none"><CountUp to={goal} /><span className="ml-1 text-[1.5rem] text-ink-2">oz</span></p>
                     {units === "metric" && <p className="mt-1 text-[0.875rem] text-ink-3">About {(goal * 0.0295735).toFixed(1)} liters</p>}
                     <p className="mt-2 text-[0.9375rem] text-ink-2">{bottles ? `About ${bottles} of your ${p.bottleSize === "17" ? "16.9" : p.bottleSize} oz bottles.` : "a day"}</p>
                     <p className="mt-2 text-[0.75rem] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
-                  </div>
+                  </motion.div>
 
+                  <motion.div variants={RISE} className="space-y-4">
                   {sentTo ? (
                     <CheckEmail email={sentTo} password={password} onChangeEmail={() => {
                       setSentTo(""); setEmailOpen(true);
@@ -350,7 +357,10 @@ export default function GetStartedPage() {
                       <p className="pt-1 text-center text-[0.75rem] leading-snug text-ink-3">By continuing you agree to the <Link href="/terms" className="underline">Terms of Use</Link>, including zero tolerance for abusive content, and the <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>
                     </>
                   )}
-                </>
+                  </motion.div>
+                </motion.div>
+              )}
+              </AnimatePresence>
               )}
             </div>
           </motion.div>
@@ -489,6 +499,18 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
 }
 
 const CALC_MS = 3500;
+const RISE = { hide: { opacity: 0, y: 18, scale: 0.98 }, show: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } } as const;
+/** The goal number counts up once, easing out, as the card arrives. */
+function CountUp({ to }: { to: number }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let raf = 0; const t0 = performance.now(), dur = 900;
+    const tick = (t: number) => { const k = Math.min(1, (t - t0) / dur); setN(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <>{n}</>;
+}
 const CALC_LINES = ["Checking your body size", "Factoring in your age", "Sizing it to your bottle"];
 const FILL_S = 2.8; // logo fills to the brim, then spills over and the goal appears (CALC_MS)
 // The Fathom mark's shapes, used as the "glass" the water fills.
