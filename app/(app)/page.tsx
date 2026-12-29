@@ -297,7 +297,8 @@ export default function TodayPage() {
   const daysIn = overview.first_day ? (Date.parse(overview.today + "T12:00:00Z") - Date.parse(overview.first_day + "T12:00:00Z")) / 864e5 : 0;
   const showLegend = daysIn < 3;
   // Coach tip counts logging days from the first log (0030a).
-  const tip: Insight | null = habits ? buildInsights(habits, { trackedDays: overview.first_day ? Math.round(daysIn) + 1 : 0 })[0] ?? null : null;
+  // 0107: no logs yet means no rhythm to report, even if a stale habit profile says otherwise. The card stays (tour target) with its generic copy.
+  const tip: Insight | null = habits && overview.first_day ? buildInsights(habits, { trackedDays: overview.first_day ? Math.round(daysIn) + 1 : 0 })[0] ?? null : null;
   const day1Pace = noLogsEver || (isFirstDay && s.state === "after-window");
 
   return (
