@@ -18,6 +18,8 @@ export function errorText(e: unknown) {
   if (code.startsWith("PGRST")) return GENERIC_ERROR;
   if (/^[0-9A-Z]{5}$/.test(code)) {
     if (code === "P0001" || code === "22023") return m || GENERIC_ERROR;
+    // Time guard on water_entries: the device clock is far off, or the log is older than 72 h (0079).
+    if (code === "23514" && /entry time/i.test(m)) return "Check your phone's date and time, then try again. Logs can go back up to 3 days.";
     // Intentional sentences (e.g. "Your account is suspended ...", "Sign in again.") keep their wording.
     const sentence = /^[A-Z][^"\\(){}]*[.?]$/.test(m) && !/permission denied|row-level security|violates|syntax|function |relation |column /i.test(m);
     if (sentence) return m;
