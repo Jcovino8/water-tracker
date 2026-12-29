@@ -22,3 +22,5 @@
 - 00:10 0018 Account deletion revokes Sign in with Apple (when key configured) and WHOOP grants; siwa-token fn + apple_siwa_tokens table (builder)
 - 2026-12-29 00:10 patcher 0047: shared safePath helper; login + auth/callback open redirect closed (native.ts pending builder lock)
 - 2026-12-29 00:11 compliance: accepted 0018, REVIEW.md step 10 detail
+- 00:11 0047 lib/native.ts uses shared safePath (builder, for patcher)
+- 2026-12-29 00:12 patcher 0050: coach-chat prompt states real capabilities, no fake reminders; deployed coach-chat v17
