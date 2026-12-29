@@ -351,6 +351,8 @@ export default function TodayPage() {
   const dialLabel = `Hydration: ${fmtOz(todayOz)} of ${fmtOz(goal)} ounces, ${Math.round(Math.min(1, todayOz / Math.max(1, goal)) * 100)} percent. ${paceSentence}.`;
   const daysIn = overview.first_day ? (Date.parse(overview.today + "T12:00:00Z") - Date.parse(overview.first_day + "T12:00:00Z")) / 864e5 : 0;
   const showLegend = daysIn < 3;
+  // 0148: an average needs two finished days before it means anything.
+  const avgBuilding = daysIn < 2;
   // Coach tip counts logging days from the first log (0030a).
   // 0107: no logs yet means no rhythm to report, even if a stale habit profile says otherwise. The card stays (tour target) with its generic copy.
   const tip: Insight | null = habits && overview.first_day ? buildInsights(habits, { trackedDays: overview.first_day ? Math.round(daysIn) + 1 : 0 })[0] ?? null : null;
@@ -428,8 +430,9 @@ export default function TodayPage() {
             dial={<Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={58} stroke={5} color={toneColor}><Moji name={paceMoji} size={26} /></Dial>}
             value={s.state === "before-window"
               ? <>{wakeClock.split(" ")[0]}<small> {wakeClock.split(" ")[1]}</small></>
+              : paceLabel === "On pace" ? <>On pace</> // 0148: no minus sign next to a check
               : <>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
-            spoken={s.state === "before-window" ? `Day starts ${wakeClock}` : `${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
+            spoken={s.state === "before-window" ? `Day starts ${wakeClock}` : paceLabel === "On pace" ? "On pace" : `${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
             sub={s.state === "before-window" && firstCp ? `First checkpoint ${clock12(hhmmToMin(firstCp.time))}` : ({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
         )}
         <StatTile color="var(--warn)" caption="Streak"
@@ -439,9 +442,9 @@ export default function TodayPage() {
           value={<>{streak}<small> {streak === 1 ? "day" : "days"}</small></>} spoken={`${streak} ${streak === 1 ? "day" : "days"}`}
           sub={risk.atRisk ? (risk.safe ? `${fmtOz(risk.left)} oz to keep it` : "Resets at midnight") : streak && savedByFreeze ? "Saved by a freeze" : streak ? "Goal hit in a row" : "Hit today's goal to start"} />
         <StatTile color="var(--hydro)" caption="7-day average"
-          dial={<Dial value={Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
-          value={<>{fmtOz(weekAvg)}<small> oz</small></>} spoken={`${fmtOz(weekAvg)} ounces`}
-          sub={`${Math.round((weekAvg / Math.max(1, goal)) * 100)}% of daily goal`} />
+          dial={<Dial value={avgBuilding ? 0 : Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
+          value={avgBuilding ? <>—</> : <>{fmtOz(weekAvg)}<small> oz</small></>} spoken={avgBuilding ? "not ready yet" : `${fmtOz(weekAvg)} ounces`}
+          sub={avgBuilding ? "Builds over your first week" : `${Math.round((weekAvg / Math.max(1, goal)) * 100)}% of daily goal`} />
       </section>
 
       {(bottles?.length ?? 0) > 1 ? (
