@@ -20,8 +20,8 @@ import { tieRanks } from "@/components/challenges";
 import { NotificationBell } from "@/components/inbox";
 import { nativeShare } from "@/lib/native";
 import {
-  cheerGroupGoal, fetchCheers, fetchGroup, fetchMessages, fetchMyGroups, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, removeGroupPhotos, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
-  type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod, rankScore,
+  cheerGroupGoal, fetchCheers, fetchGroup, fetchGroupAllTime, fetchMessages, fetchMyGroups, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, removeGroupPhotos, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
+  type GroupAllTime, type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod, rankScore,
 } from "@/lib/groups";
 
 type Tab = "board" | "chat" | "members";
@@ -259,45 +259,78 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
         ))}
       </ol>
 
-      <GroupStats detail={detail} period={period} ranked={ranked} />
+      <GroupStats detail={detail} />
     </div>
   );
 }
 
 /* ---------------------------------------------------------------- group stats + fun facts */
 
-function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: GroupPeriod; ranked: GroupMember[] }) {
-  const total = ranked.reduce((s, m) => s + Number(m.oz ?? 0), 0);
-  const facts = useMemo(() => pickFacts(total, ranked.length, `${detail.group.id}:${detail.today}:${period}`), [total, ranked.length, detail.group.id, detail.today, period]);
+function GroupStats({ detail }: { detail: GroupDetail; period?: GroupPeriod; ranked?: GroupMember[] }) {
+  // Mixes today, this week and all time so the panel changes every day (independent of the board toggle).
+  const gid = detail.group.id;
+  const [today, setToday] = useState<GroupDetail | null>(null);
+  const [week, setWeek] = useState<GroupDetail | null>(null);
+  const [all, setAll] = useState<GroupAllTime | null>(null);
+  useEffect(() => {
+    let live = true;
+    void Promise.allSettled([fetchGroup(gid, "today"), fetchGroup(gid, "week"), fetchGroupAllTime(gid)]).then(([t, w, a]) => {
+      if (!live) return;
+      if (t.status === "fulfilled") setToday(t.value);
+      if (w.status === "fulfilled") setWeek(w.value);
+      if (a.status === "fulfilled") setAll(a.value);
+    });
+    return () => { live = false; };
+  }, [gid, detail]);
+
+  const vis = (d: GroupDetail | null) => (d?.members ?? []).filter((m) => m.visible);
+  const sum = (ms: GroupMember[]) => ms.reduce((s, m) => s + Number(m.oz ?? 0), 0);
+  const tMem = vis(today), wMem = vis(week), wCount = wMem.length;
+  const tTotal = sum(tMem), wTotal = sum(wMem);
+  const allTotal = Math.max(Number(all?.total_oz ?? 0), wTotal);
+  const facts = pickFacts(allTotal, Math.max(1, wCount), `${gid}:${detail.today}:all`);
   const [i, setI] = useState(0);
-  const [prevKey, setPrevKey] = useState(`${detail.group.id}:${period}`);
-  if (prevKey !== `${detail.group.id}:${period}`) { setPrevKey(`${detail.group.id}:${period}`); setI(0); }
-  if (!ranked.length) return null;
+  if (!today && !week && !all) return null;
 
   const hero = facts.length ? facts[i % facts.length] : null;
-  const more = facts.length > 1 ? [1, 2, 3].map((k) => facts[(i + k) % facts.length]).filter((f, k, a) => f !== hero && a.indexOf(f) === k) : [];
-  const avg = total / ranked.length;
-  const goalSlots = ranked.length * detail.days;
-  const hits = ranked.reduce((s, m) => s + (m.goal_days ?? 0), 0);
-  // Most consistent (0158): most goal days in the period, never most volume (compliance 0078/0123).
-  const bestDays = Math.max(0, ...ranked.map((m) => m.goal_days ?? 0));
-  const consistent = bestDays > 0 ? ranked.filter((m) => (m.goal_days ?? 0) === bestDays).sort((a, b) => Number(b.is_me) - Number(a.is_me)) : [];
+  const more = facts.length > 1 ? [1, 2].map((k) => facts[(i + k) % facts.length]).filter((f, k, a) => f !== hero && a.indexOf(f) === k) : [];
   const nm = (m: GroupMember) => (m.is_me ? "You" : m.display_name.split(" ")[0]);
-  const consistentName = consistent.length === 0 ? "–" : consistent.length === 1 ? nm(consistent[0]) : consistent.length === 2 ? `${nm(consistent[0])} and ${nm(consistent[1])}` : `${consistent.length} tied`;
-  const gallons = total / 128;
+  const names = (ms: GroupMember[]) => ms.length === 0 ? "" : ms.length === 1 ? nm(ms[0]) : ms.length === 2 ? `${nm(ms[0])} and ${nm(ms[1])}` : `${nm(ms[0])} +${ms.length - 1}`;
+
+  // Today: who already hit their goal.
+  const hitToday = tMem.filter((m) => (m.goal_days ?? 0) > 0).sort((a, b) => Number(b.is_me) - Number(a.is_me));
+  // Week: hit rate and most consistent (goal days, never most volume).
+  const wDays = week?.days ?? 1;
+  const wSlots = wMem.length * wDays, wHits = wMem.reduce((s, m) => s + (m.goal_days ?? 0), 0);
+  const bestDays = Math.max(0, ...wMem.map((m) => m.goal_days ?? 0));
+  const consistent = bestDays > 0 ? wMem.filter((m) => (m.goal_days ?? 0) === bestDays).sort((a, b) => Number(b.is_me) - Number(a.is_me)) : [];
+  // All time.
+  const allRate = all && all.member_days ? Math.round((all.goal_days / all.member_days) * 100) : null;
+  const since = all?.since ? new Date(all.since + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+  const best = all?.best_day;
+  const bestLabel = best ? (best.day === detail.today ? "Today" : new Date(best.day + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })) : "";
+  const gallons = allTotal / 128;
 
   return (
     <section className="mt-8">
-      <p className="caps mb-2 text-[0.6875rem] text-ink-3">{PERIOD_LABEL[period]} · group stats</p>
+      <p className="caps mb-2 text-[0.6875rem] text-ink-3">Group stats</p>
       <div className="overflow-hidden rounded-[24px] border border-line bg-gradient-to-br from-hydro/[0.12] via-surface to-surface p-5">
-        <Label>Together you drank</Label>
-        <p className="mt-1 flex items-baseline gap-2"><span className="num text-[44px] font-bold leading-none">{fmtOz(total)}</span><span className="text-[0.9375rem] font-semibold text-ink-2">oz</span></p>
-        <p className="mt-1 text-[0.8125rem] text-ink-3">{gallons >= 1 && <>{Math.round(gallons * 10) / 10} gallons · </>}{Math.round((total * 0.02957) * 10) / 10} liters</p>
+        <Label>All time together</Label>
+        <p className="mt-1 flex items-baseline gap-2"><span className="num text-[44px] font-bold leading-none">{fmtOz(allTotal)}</span><span className="text-[0.9375rem] font-semibold text-ink-2">oz</span></p>
+        <p className="mt-1 text-[0.8125rem] text-ink-3">{gallons >= 1 && <>{Math.round(gallons * 10) / 10} gallons · </>}{since ? `since ${since}` : `${Math.round(allTotal * 0.02957 * 10) / 10} liters`}</p>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {([["Today", tTotal], ["This week", wTotal], ["All time", allTotal]] as const).map(([l, v]) => (
+            <div key={l} className="rounded-[14px] bg-white/60 px-2.5 py-2">
+              <p className="text-[0.6875rem] font-semibold text-ink-3">{l}</p>
+              <p className="num text-[1.0625rem] font-bold leading-tight">{fmtOz(v)}<span className="ml-0.5 text-[0.75rem] font-semibold text-ink-3">oz</span></p>
+            </div>
+          ))}
+        </div>
         {hero ? (
           <AnimatePresence mode="wait">
             <motion.button key={hero.key + i} type="button" onClick={() => setI((n) => n + 1)} aria-label="Show another fun fact"
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}
-              className="mt-4 flex w-full items-center gap-3 rounded-[18px] bg-white/60 p-3.5 text-left active:scale-[0.99]">
+              className="mt-3 flex w-full items-center gap-3 rounded-[18px] bg-white/60 p-3.5 text-left active:scale-[0.99]">
               <Moji name={FACT_MOJI[hero.kind]} size={34} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[1rem] font-semibold leading-snug">{/^(weighs|fills|could|would|is|equals|matches|covers)\b/i.test(hero.text) ? <>Your group&apos;s total {hero.text[0].toLowerCase() + hero.text.slice(1)}</> : <>That&apos;s {hero.text[0].toLowerCase() + hero.text.slice(1)}</>}</span>
@@ -319,10 +352,12 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <Stat label="Avg per member" value={`${fmtOz(avg)} oz`} />
-        <Stat label="Goal hit rate" value={goalSlots ? `${Math.round((hits / goalSlots) * 100)}%` : "–"} sub={`${hits} of ${goalSlots} member-days`} />
-        <Stat label="Bottles' worth" value={fmtOz(total / 16.9)} sub="16.9 oz bottles" />
-        <Stat label="Most consistent" value={consistentName} sub={consistent.length ? `${bestDays} of ${detail.days} goal ${detail.days === 1 ? "day" : "days"}` : "First goal day takes it"} />
+        <Stat label="Goals hit today" value={`${hitToday.length} of ${tMem.length || wMem.length}`} sub={hitToday.length ? names(hitToday) : "First to finish takes it"} />
+        <Stat label="Week hit rate" value={wSlots ? `${Math.round((wHits / wSlots) * 100)}%` : "–"} sub={`${wHits} of ${wSlots} member-days`} />
+        <Stat label="Most consistent" value={consistent.length ? (consistent.length > 2 ? `${consistent.length} tied` : names(consistent)) : "–"} sub={consistent.length ? `${bestDays} of ${wDays} this week` : "First goal day takes it"} />
+        <Stat label="Best group day" value={best ? `${fmtOz(best.oz)} oz` : "–"} sub={best ? bestLabel : "Still to come"} />
+        <Stat label="All-time hit rate" value={allRate === null ? "–" : `${allRate}%`} sub={all ? `${all.goal_days} goal days together` : undefined} />
+        <Stat label="Avg per member" value={`${fmtOz(wMem.length ? wTotal / wMem.length : 0)} oz`} sub="this week" />
       </div>
     </section>
   );

@@ -148,3 +148,15 @@ export function subscribeCheers(groupId: string, onInsert: (c: GroupCheer) => vo
     .subscribe();
   return () => { void sb.removeChannel(ch); };
 }
+
+export type GroupAllTime = {
+  since: string; total_oz: number; goal_days: number; member_days: number; active_days: number;
+  best_day: { day: string; oz: number } | null;
+};
+
+/** All-time totals for visible members since they joined (get_group_alltime). */
+export async function fetchGroupAllTime(id: string): Promise<GroupAllTime> {
+  const { data, error } = await sb.rpc("get_group_alltime", { p_group_id: id });
+  if (error) throw error;
+  return data as GroupAllTime;
+}
