@@ -110,3 +110,5 @@
 - 2026-12-29 01:15 builder: 0032 reduced motion and dial/tile a11y (local commit)
 - 995e12d 0097 crew-unread realtime filtered, subscribe once per user (patcher, not pushed)
 - 027c0bd 0093 text tokens to AA, fills unchanged (patcher, not pushed)
+- 01:18 builder 0030a a9d35c4 trends new-user empty state, first_day clamp on chart/calendar/logging insight (review)
+- 2026-12-29 01:18 compliance_lead: filed 0100 trends best-day by volume (P3, builder)
