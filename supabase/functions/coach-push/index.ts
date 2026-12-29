@@ -134,7 +134,8 @@ Deno.serve(async (req) => {
         return json(r);
       }
       const { data, error } = await admin.rpc("coach_claim_notifications", { p_force_user: null });
-      if (error) throw error;
+      // Log and keep going so one failing claim doesn't block the weekly and creatine ones (0069).
+      if (error) console.error("coach claim failed", error.message);
       // Sunday-evening "leaderboard resets at midnight" reminders (no-op the rest of the week).
       const { data: weekly, error: wErr } = await admin.rpc("claim_weekly_reset_notifications");
       if (wErr) console.error("weekly reset claim failed", wErr.message);
