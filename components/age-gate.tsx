@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { resetAnalytics } from "@/lib/analytics";
+import { forgetThisDevice } from "@/lib/coach";
 import { AGE_EVENT, checkAgeBand, storedAgeBand } from "@/lib/age-range";
 import { Moji } from "@/components/tallymoji";
 import { Button, Notice } from "@/components/ui";
@@ -25,6 +26,7 @@ function UnderAge() {
   async function signOut() {
     setBusy("out");
     resetAnalytics();
+    await forgetThisDevice();
     await browserSupabase.auth.signOut().catch(() => {});
     window.location.replace("/login");
   }
@@ -34,6 +36,7 @@ function UnderAge() {
     const { data, error } = await browserSupabase.functions.invoke("delete-account", { body: {} });
     if (error || !(data as { ok?: boolean })?.ok) { setBusy(""); setErr("Couldn't delete the account. Try again in a minute."); return; }
     resetAnalytics();
+    await forgetThisDevice();
     // Keep the age band so the gate still shows if someone signs up again on this device.
     try { const keep = localStorage.getItem("fathom:age-band"); localStorage.clear(); if (keep) localStorage.setItem("fathom:age-band", keep); } catch { /* storage disabled */ }
     await browserSupabase.auth.signOut().catch(() => {});
