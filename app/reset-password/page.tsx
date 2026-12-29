@@ -5,6 +5,7 @@ import { browserSupabase } from "@/lib/supabase-browser";
 import { AuthFrame } from "@/components/auth-frame";
 import { Button, Field, Notice } from "@/components/ui";
 import { authErrorText } from "@/lib/errors";
+import { clearRecoveryOnly } from "@/lib/recovery-guard";
 
 /** Shared App Review demo logins: their password is locked server-side too (demo_credentials_lock). */
 const DEMO_EMAILS = ["appreview@fathom.app", "sam.demo@fathom.app", "priya.demo@fathom.app", "marcus.demo@fathom.app"];
@@ -91,6 +92,7 @@ export default function ResetPasswordPage() {
       return;
     }
 
+    clearRecoveryOnly();
     setMessage("Password updated. Taking you to the app…");
     setPassword("");
     setConfirmPassword("");

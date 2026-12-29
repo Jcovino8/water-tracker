@@ -7,6 +7,7 @@ import { browserSupabase } from "@/lib/supabase-browser";
 import { AuthFrame } from "@/components/auth-frame";
 import { Button } from "@/components/ui";
 import { safePath } from "@/lib/safe-path";
+import { clearRecoveryOnly, markRecoveryOnly } from "@/lib/recovery-guard";
 
 // Shown instead of raw provider errors. The usual cause is opening an email link in a different browser
 // than the one that asked for it; the email is still confirmed in that case, so point people to log in.
@@ -58,6 +59,7 @@ export default function AuthCallbackPage() {
           setMessage(LINK_FAILED);
           return;
         }
+        clearRecoveryOnly();
       } else {
         // Fragment tokens are otherwise never adopted (0126): anyone can craft that link to sign the visitor into
         // their own account. The one exception is a password-reset link (sent by recoverySupabase so it works in any
@@ -88,6 +90,8 @@ export default function AuthCallbackPage() {
           setMessage(error ? "This link has expired or was already used. Log in, or request a new link from the login page." : LINK_FAILED);
           return;
         }
+        // Adopted into a browser with no session: only /reset-password may use it until the reset is done (0133).
+        if (!current) markRecoveryOnly(data.session.user.id);
       }
 
       window.history.replaceState(

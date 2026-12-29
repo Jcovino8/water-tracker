@@ -11,6 +11,7 @@ import { flushPendingAvatar } from "@/lib/avatar";
 import { applySignupProfile, hasSeenOnboarding } from "@/lib/onboarding";
 import { clearWidget, syncHealthKit } from "@/lib/native";
 import { syncTimezone } from "@/lib/tally";
+import { clearRecoveryOnly, isRecoveryOnly } from "@/lib/recovery-guard";
 import { fetchMyGroups } from "@/lib/groups";
 import { registerServiceWorker } from "@/components/install-prompt";
 import { resyncPush } from "@/lib/coach";
@@ -53,6 +54,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     registerServiceWorker();
     browserSupabase.auth.getSession().then(async ({ data }) => {
       if (!alive) return;
+      if (data.session && isRecoveryOnly(data.session)) {
+        // A reset link opened here but the reset wasn't finished: don't open the app as that account (0133).
+        await browserSupabase.auth.signOut({ scope: "local" }).catch(() => {});
+        clearRecoveryOnly();
+        if (!alive) return;
+        window.location.replace("/login");
+        return;
+      }
       if (!data.session) {
         // First visit goes straight to onboarding (the intro video is parked until we have real bottle footage);
         // returning users get the login screen.
