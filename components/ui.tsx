@@ -40,6 +40,13 @@ const paths = {
   clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 7v5l3 2",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
   share: "M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",
+  // 0143: so no two Profile rows share a glyph.
+  "heart-pulse": "M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7zM3.2 12h6.3l.5-1 2 4.5 2-7 1.5 3.5h5.3",
+  "chart-dots": "M3 21h18M5.9 15.8l5.2-7.6M13.1 8l4.8 4M5 18.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM12 8.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM19 14.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+  compass: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z",
+  "user-x": "M16 21v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 8l5 5M22 8l-5 5",
+  doc: "M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6",
+  pill: "M10.5 20.5l10-10a5 5 0 1 0-7-7l-10 10a5 5 0 1 0 7 7zM8.5 8.5l7 7",
 } as const;
 export type IconName = keyof typeof paths;
 
@@ -362,10 +369,18 @@ let editToast: ((id: number, t: string) => void) | null = null;
 let toastSeq = 0;
 /** Shows a toast and returns its id (for updateToast). Toasts show one at a time (0111).
  *  An action (0137, e.g. Undo) keeps it up for 10 s, paused while focused or hovered (0146); a newer action toast replaces an older one. */
-export function toast(text: string, opts: { action?: ToastAction; ms?: number } = {}): number {
+export function toast(text: string, opts: { action?: ToastAction; ms?: number; onGone?: () => void } = {}): number {
   const id = ++toastSeq;
-  pushToast?.({ id, text, action: opts.action, ms: opts.ms ?? (opts.action ? ACTION_MS : TOAST_MS) });
+  if (!pushToast) { opts.onGone?.(); return id; }
+  liveToasts.set(id, opts.onGone);
+  pushToast({ id, text, action: opts.action, ms: opts.ms ?? (opts.action ? ACTION_MS : TOAST_MS) });
   return id;
+}
+/** A toast left the screen or the queue (timeout, replaced, dropped or tapped): run its onGone once (0144). */
+function toastGone(id: number) {
+  const f = liveToasts.get(id);
+  if (!liveToasts.delete(id)) return;
+  f?.();
 }
 /** Rewrites a toast that's still showing or queued. Returns false if it's already gone. */
 export function updateToast(id: number, text: string): boolean {
@@ -373,7 +388,7 @@ export function updateToast(id: number, text: string): boolean {
   editToast?.(id, text);
   return true;
 }
-const liveToasts = new Set<number>();
+const liveToasts = new Map<number, (() => void) | undefined>();
 const TOAST_MS = 2500;
 const ACTION_MS = 10000; // long enough to reach Undo with VoiceOver or Tab (0146)
 /** Waiting toasts beyond this are dropped oldest first, so a burst of quick logs can't build a backlog. */
@@ -383,17 +398,16 @@ export function Toaster() {
   const head = items[0];
   useEffect(() => {
     pushToast = (t) => {
-      liveToasts.add(t.id);
       setItems((s) => {
         // Undo only ever applies to the newest log: drop older action toasts, even the one on screen.
-        const kept = t.action ? s.filter((x) => { if (x.action) liveToasts.delete(x.id); return !x.action; }) : s;
+        const kept = t.action ? s.filter((x) => { if (x.action) toastGone(x.id); return !x.action; }) : s;
         const next = [...kept, t];
-        while (next.length > TOAST_QUEUE + 1) { const [gone] = next.splice(1, 1); liveToasts.delete(gone.id); }
+        while (next.length > TOAST_QUEUE + 1) { const [gone] = next.splice(1, 1); toastGone(gone.id); }
         return next;
       });
     };
     editToast = (id, text) => setItems((s) => s.map((x) => (x.id === id ? { ...x, text } : x)));
-    return () => { pushToast = null; editToast = null; };
+    return () => { pushToast = null; editToast = null; for (const id of [...liveToasts.keys()]) toastGone(id); };
   }, []);
   // Only the first toast is on screen; the next waits until it times out.
   const headId = head?.id, headMs = head?.ms;
@@ -405,10 +419,10 @@ export function Toaster() {
     if (headId == null || headMs == null || paused) return;
     if (left.current?.id !== headId) left.current = { id: headId, ms: headMs };
     const start = Date.now(), slot = left.current;
-    const t = setTimeout(() => { liveToasts.delete(headId); setItems((s) => s.filter((x) => x.id !== headId)); }, slot.ms);
+    const t = setTimeout(() => { toastGone(headId); setItems((s) => s.filter((x) => x.id !== headId)); }, slot.ms);
     return () => { clearTimeout(t); slot.ms = Math.max(1500, slot.ms - (Date.now() - start)); };
   }, [headId, headMs, paused]);
-  const dismiss = (id: number) => { liveToasts.delete(id); setItems((s) => s.filter((x) => x.id !== id)); };
+  const dismiss = (id: number) => { toastGone(id); setItems((s) => s.filter((x) => x.id !== id)); };
   return (
     <div role="status" aria-live="polite" aria-atomic="true" className="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),12px)] z-[60] flex flex-col items-center gap-2 px-4">
       <AnimatePresence mode="popLayout">

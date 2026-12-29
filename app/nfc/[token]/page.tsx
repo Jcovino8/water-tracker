@@ -5,7 +5,7 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { fetchCreatineStatus, fetchOverview, fetchSettings, fmtOz, mirrorToHealthLater, setEntryCreatine, setEntryElectrolytes, undoEntry } from "@/lib/tally";
+import { fetchCreatineStatus, fetchOverview, fetchSettings, fmtOz, holdHealthMirror, mirrorToHealthLater, releaseHealthMirror, setEntryCreatine, setEntryElectrolytes, undoEntry } from "@/lib/tally";
 import { haptic } from "@/lib/feedback";
 import { Dial } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
@@ -29,15 +29,26 @@ export default function NfcTapPage({
   const cmac = typeof query.cmac === "string" ? query.cmac : undefined;
 
   const [state, setState] = useState<TapState>({ kind: "working" });
-  const [undo, setUndo] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const [undo, setUndo] = useState<"idle" | "busy" | "done" | "failed" | "closed">("idle");
 
   // A pocket tap or the wrong bottle: take it back right here (0137).
   async function undoTap(entryId: string) {
     setUndo("busy");
     haptic(8);
-    try { await undoEntry(entryId); setUndo("done"); } catch { setUndo("failed"); return; }
+    try { await undoEntry(entryId); setUndo("done"); } catch { setUndo("failed"); releaseHealthMirror(entryId); return; }
     fetchOverview(1).then((o) => setToday({ oz: o.today_oz, goal: o.today_goal_oz ?? o.goal_oz })).catch(() => {});
   }
+  // Undo stays only while this page is in front: leaving it (app switch, lock, navigation) makes the tap final,
+  // and only then is it mirrored to Apple Health, which has no delete (0144 reopen).
+  const heldId = state.kind === "logged" ? state.entryId : undefined;
+  useEffect(() => {
+    if (!heldId) return;
+    const close = () => { setUndo((u) => (u === "idle" ? "closed" : u)); releaseHealthMirror(heldId); };
+    const onVis = () => { if (document.visibilityState === "hidden") close(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", close);
+    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", close); releaseHealthMirror(heldId); };
+  }, [heldId]);
   const started = useRef(false);
   const [electrolytes, setElectrolytes] = useState(false);
   const [savingLytes, setSavingLytes] = useState(false);
@@ -117,6 +128,7 @@ export default function NfcTapPage({
 
         if (data.status === "logged") {
           track("water_logged", { via: "tap", oz: Number(data.entry?.amount_oz ?? 0), drink: "water" });
+          if (data.entry?.id) holdHealthMirror(data.entry.id); // released once Undo leaves the screen
           mirrorToHealthLater(Number(data.entry?.amount_oz ?? 0), undefined, data.entry?.id ?? null); // after the Undo chance (0144)
           navigator.vibrate?.([20, 40, 20]);
           setState({

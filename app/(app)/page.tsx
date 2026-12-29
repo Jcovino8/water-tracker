@@ -15,7 +15,7 @@ import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
   applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
-  takeNewCheers,
+  takeNewCheers, holdHealthMirror, releaseHealthMirror,
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -61,7 +61,7 @@ export default function TodayPage() {
   const report = useMemo(() => Object.fromEntries(CARD_KEYS.map((k) => [k, (v: boolean) => setElig((e) => (!!e[k] === v ? e : { ...e, [k]: v }))])) as Record<CardKey, (v: boolean) => void>, []);
   const tourOn = useTourOpen();
   // Undo for the log that crossed the goal; the goal toast carries it (0137).
-  const pendingUndo = useRef<{ at: number; undo: () => void } | null>(null);
+  const pendingUndo = useRef<{ at: number; undo: () => void; id: string } | null>(null);
   const [burstOn, setBurstOn] = useState(false);
   const { userId } = useSession();
   // Cheers from friends since this device last looked: one toast, after the page settles (0044).
@@ -178,9 +178,10 @@ export default function TodayPage() {
     track("goal_hit", { goal_oz: Math.round(goalOz), streak: data.overview.current_streak });
     // Goal-hit moment, once per day per device (0025). The overview streak already includes today once it's hit.
     const n = data.overview.current_streak;
-    const u = pendingUndo.current && Date.now() - pendingUndo.current.at < 10_000 ? pendingUndo.current.undo : undefined;
+    const pu = pendingUndo.current;
+    const u = pu && Date.now() - pu.at < 10_000 ? pu.undo : undefined;
     pendingUndo.current = null;
-    celebrateGoal(n, u);
+    celebrateGoal(n, u, pu ? () => releaseHealthMirror(pu.id) : undefined);
     // No cleanup on purpose: the next data refresh re-runs this effect and must not cancel the moment.
     setTimeout(() => { setCelebrate((c) => c + 1); setBurstOn(true); }, 0);
     setTimeout(() => setBurstOn(false), 1300);
@@ -194,12 +195,15 @@ export default function TodayPage() {
       const goalOz = data ? data.overview.today_goal_oz ?? data.settings.daily_goal_oz : Infinity;
       const crosses = !r.queued && todayOz < goalOz && todayOz + oz >= goalOz;
       const undo = () => void undoLog(r.id);
+      // Apple Health has no delete, so its copy waits until this log's Undo has left the screen (0144).
+      holdHealthMirror(r.id);
+      const onGone = () => releaseHealthMirror(r.id);
       if (!crosses) {
         haptic();
-        toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} ${r.queued ? "saved offline" : "logged"}`, { action: { label: "Undo", ariaLabel: "Undo log", onPress: undo } });
+        toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} ${r.queued ? "saved offline" : "logged"}`, { action: { label: "Undo", ariaLabel: "Undo log", onPress: undo }, onGone });
       } else {
         // eslint-disable-next-line react-hooks/purity -- event handler, not render
-        pendingUndo.current = { at: Date.now(), undo };
+        pendingUndo.current = { at: Date.now(), undo, id: r.id };
       }
       await load();
       // The goal moment plays once per day per device. If it didn't claim this log's Undo, offer it on a plain toast.
@@ -207,7 +211,7 @@ export default function TodayPage() {
         if (pendingUndo.current?.undo !== undo) return;
         pendingUndo.current = null;
         haptic();
-        toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} logged`, { action: { label: "Undo", ariaLabel: "Undo log", onPress: undo } });
+        toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} logged`, { action: { label: "Undo", ariaLabel: "Undo log", onPress: undo }, onGone });
       }, 400);
     } catch (e) {
       setError(errorText(e));

@@ -319,14 +319,36 @@ export async function setEntryElectrolytes(entryId: string, on: boolean) {
  *  undoEntry cancels a pending mirror (0144). If the app is killed first, the sample is skipped, never doubled. */
 const HEALTH_DELAY_MS = 12_000;
 const healthTimers = new Map<string, ReturnType<typeof setTimeout>>();
+/** While an Undo for a log is still on screen (paused toast, tag-tap page) its mirror waits (0144 reopen).
+ *  A hold that is never released lapses after HOLD_MAX_MS, so a lost callback can't drop the sample. */
+const HOLD_MAX_MS = 10 * 60_000;
+const healthHolds = new Map<string, ReturnType<typeof setTimeout>>();
+const healthDue = new Map<string, () => void>();
+export function holdHealthMirror(id: string) {
+  clearTimeout(healthHolds.get(id));
+  healthHolds.set(id, setTimeout(() => releaseHealthMirror(id), HOLD_MAX_MS));
+}
+export function releaseHealthMirror(id: string) {
+  if (!healthHolds.has(id)) return;
+  clearTimeout(healthHolds.get(id)); healthHolds.delete(id);
+  const run = healthDue.get(id);
+  if (run) { healthDue.delete(id); run(); }
+}
 export function mirrorToHealthLater(oz: number, at?: string, entryId?: string | null) {
-  if (!entryId) { void saveWaterToHealth(oz, at, entryId); return; }
-  if (healthTimers.has(entryId)) return;
-  healthTimers.set(entryId, setTimeout(() => { healthTimers.delete(entryId); void saveWaterToHealth(oz, at, entryId); }, HEALTH_DELAY_MS));
+  const when = at ?? new Date().toISOString(); // a late mirror still records when it was drunk
+  if (!entryId) { void saveWaterToHealth(oz, when, entryId); return; }
+  if (healthTimers.has(entryId) || healthDue.has(entryId)) return;
+  const run = () => void saveWaterToHealth(oz, when, entryId);
+  healthTimers.set(entryId, setTimeout(() => {
+    healthTimers.delete(entryId);
+    if (healthHolds.has(entryId)) healthDue.set(entryId, run); else run();
+  }, HEALTH_DELAY_MS));
 }
 function cancelHealthMirror(id: string) {
   const t = healthTimers.get(id);
   if (t) { clearTimeout(t); healthTimers.delete(id); }
+  healthDue.delete(id);
+  clearTimeout(healthHolds.get(id)); healthHolds.delete(id);
 }
 
 let flushing: Promise<number> | null = null;

@@ -4,7 +4,7 @@ import { fetchBottles, primaryOf } from "@/lib/bottles";
 
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { errorText, fetchSettings, fmtOz, logWater, undoEntry } from "@/lib/tally";
+import { errorText, fetchSettings, fmtOz, holdHealthMirror, logWater, releaseHealthMirror, undoEntry } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
 import { Button, haptic } from "@/components/ui";
 import { isStandalone } from "@/components/install-prompt";
@@ -31,7 +31,7 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
     haptic(8);
     setState((st) => (st.kind === "done" ? { ...st, undo: "busy" } : st));
     let ok = true;
-    try { await undoEntry(id); } catch { ok = false; }
+    try { await undoEntry(id); } catch { ok = false; releaseHealthMirror(id); }
     setState((st) => (st.kind === "done" ? { ...st, undo: ok ? "done" : "failed" } : st));
     redirect.current = setTimeout(() => router.replace("/"), ok ? 900 : 2500);
   }
@@ -43,12 +43,22 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
       // Replace the URL first so a refresh can't double-log.
       window.history.replaceState(null, "", "/quick?done=1");
       const r = await logWater(amount, { bottleName, via: "shortcut" });
+      holdHealthMirror(r.id); // Health waits until Undo is gone (0144)
       haptic(20);
       setState({ kind: "done", amount, queued: r.queued, id: r.id });
       // Long enough to reach Undo (0137); a hidden screen (Siri, background) goes home sooner.
       redirect.current = setTimeout(() => router.replace("/"), document.visibilityState === "visible" ? 4000 : 1400);
     } catch (e) { setState({ kind: "error", message: errorText(e) }); }
   }
+
+  // Leaving this page (the redirect home, or the app closing) ends the Undo chance, so Health may get the log.
+  const doneId = state.kind === "done" ? state.id : undefined;
+  useEffect(() => {
+    if (!doneId) return;
+    const close = () => releaseHealthMirror(doneId);
+    window.addEventListener("pagehide", close);
+    return () => { window.removeEventListener("pagehide", close); close(); };
+  }, [doneId]);
 
   useEffect(() => {
     if (ran.current) return;
