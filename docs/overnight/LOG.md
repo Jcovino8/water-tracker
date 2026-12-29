@@ -282,3 +282,4 @@
 - 04:21 patcher 0176 review: migration 8400 drops daily_goal_oz default 90, trigger fills only null; rolled-back: upsert 90->90, 91->91, partial upsert keeps 90, new user no body 90, insert omitting goal with body 115
 - 04:22 patcher 0175 review: AASA adds {/:/social, ?:{add:?*}}; curl shows 5 components, nothing broader
 - 04:24 patcher 0174 review: Segmented requires label, kind choice (radiogroup/radio aria-checked) default or tabs (tablist/tab); roving tabindex + arrows/Home/End; 16 call sites labeled; CDP on /social: names/roles/tabindex right, ArrowLeft wraps to Challenges with focus
+- 04:24 patcher 0177 review: tomorrowWake = usual_wake_minute when woke_today, checkpoint from a plan on that wake; today's tile unchanged; node check 10:40 today/7:00 usual -> 7:00 AM, cp 10:45
