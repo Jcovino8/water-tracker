@@ -99,3 +99,4 @@
 - 98f4d33 0013 grant hygiene subset (patcher, live, not pushed)
 - 846accd 0088 fetchTodayEntries uses local_day (patcher, not pushed)
 - 2026-12-29 01:09 builder: 0073 moji swaps (local commit)
+- de93c0c 0091 coach-push v13 VAPID subject (patcher, live, not pushed)
