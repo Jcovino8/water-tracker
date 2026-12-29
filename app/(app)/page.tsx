@@ -412,7 +412,7 @@ export default function TodayPage() {
           <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex min-h-11 w-full items-center gap-2 text-left text-[0.8125rem] text-ink-2 active:opacity-70">
             <Moji name="bottle" size={18} />
             <span className="min-w-0 flex-1 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
-            <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro"><span className="dt-lg-hide">Add bottle</span><span className="hidden dt-lg-show"><Icon name="plus" size={16} /><span className="sr-only">Add bottle</span></span><Icon name="chevron" size={14} className="dt-lg-hide" /></span>
+            <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro"><span className="dt-lg-hide">Add bottle</span><span className="hidden dt-lg-show h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink"><Icon name="plus" size={18} /><span className="sr-only">Add bottle</span></span><Icon name="chevron" size={14} className="dt-lg-hide" /></span>
           </button>
           <section data-tour="quick" className={`mt-2 grid gap-3 ${native ? "grid-cols-[1fr_1fr_auto_auto]" : "grid-cols-[1fr_1fr_auto]"}`}>
             <Button variant="hydro" size="lg" className="whitespace-nowrap" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)} aria-label={`+${fmtOz(quickOz)} oz, log${primary?.name ? ` from ${primary.name}` : ""}`}>
