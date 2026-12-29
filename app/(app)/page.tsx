@@ -373,7 +373,7 @@ export default function TodayPage() {
       {(bottles?.length ?? 0) > 1 ? (
         <section data-tour="quick" className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-1">
           {[...bottles!].sort((x, y) => Number(y.is_primary) - Number(x.is_primary)).map((bt) => (
-            <button key={bt.id} type="button" disabled={busy !== null} onClick={() => quickLog(bt.size_oz, bt.name, bt.id)} aria-label={`Log ${fmtOz(bt.size_oz)} ounces from ${bt.name}`}
+            <button key={bt.id} type="button" disabled={busy !== null} onClick={() => quickLog(bt.size_oz, bt.name, bt.id)} aria-label={`+${fmtOz(bt.size_oz)} oz, log from ${bt.name}`}
               className={`flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] px-3 text-left transition active:scale-[0.97] disabled:opacity-60 ${bt.is_primary ? "bg-hydro text-white" : "border border-line bg-surface-2 text-ink"}`}>
               <Moji name="bottle" size={26} />
               <span className="min-w-0">
@@ -394,10 +394,10 @@ export default function TodayPage() {
             <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro">Add bottle<Icon name="chevron" size={14} /></span>
           </button>
           <section data-tour="quick" className={`mt-2 grid gap-3 ${native ? "grid-cols-[1fr_1fr_auto_auto]" : "grid-cols-[1fr_1fr_auto]"}`}>
-            <Button variant="hydro" size="lg" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)} aria-label={`Log ${fmtOz(quickOz)} ounces${primary?.name ? ` from ${primary.name}` : ""}`}>
+            <Button variant="hydro" size="lg" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)} aria-label={`+${fmtOz(quickOz)} oz, log${primary?.name ? ` from ${primary.name}` : ""}`}>
               <Icon name="bottle" size={18} /> +{fmtOz(quickOz)} oz
             </Button>
-            <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)} aria-label="Log 8 ounces">+8 oz</Button>
+            <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
             <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
             {native && (
               <button type="button" aria-label="Scan your Fathom tag" onClick={async () => { const path = await scanTag(); if (path) window.location.href = path; }}
