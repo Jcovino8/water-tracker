@@ -271,3 +271,4 @@
 - 2026-12-29 03:52 compliance_lead: filed 0164 creatine neutral tracking (P3, patcher)
 - 2026-12-29 03:52 compliance_lead: 0131 accepted
 - 03:59 patcher 0168 f5aa0df: renamed 20270208007600_group_join_miss_limit.sql to 20270208007900 (git mv, content unchanged). No duplicate versions remain under supabase/migrations. Prod is unaffected (apply_migration records its own version).
+- 04:02 patcher 0171 review: migration 8000 (redact_reports_for_user via BEFORE DELETE trigger on auth.users, daily redact_closed_reports cron 08:25 UTC), privacy sentence; rolled-back test green
