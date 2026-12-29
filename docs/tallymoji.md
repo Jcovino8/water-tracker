@@ -1,5 +1,7 @@
 # Tallymoji
 
+As of 2026-12-29 the app draws Tallymoji Mono (`components/tallymoji-mono.tsx`): black outlines, white fills, one solid black accent, so icons read on the busy backgrounds. The AI sparkle, the leader crown and achievement badges stay in color (`ALWAYS_COLOR` and the `color` prop). Switch the whole app back with `MOJI_STYLE = "color"` in `components/tallymoji.tsx`. Drinks have their own glyphs: drop, sparkling, salt, sports, tea, coffee, milk, juice, soda, energy.
+
 Tally's custom emoji set (`components/tallymoji.tsx`). Use `<Moji name="flame" size={24} />`; pass `gray` for locked or empty states.
 
 ## Design rules

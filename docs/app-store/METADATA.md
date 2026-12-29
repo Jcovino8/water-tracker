@@ -106,6 +106,8 @@ Data collected. Every item below is linked to the user's identity and none is us
 | Diagnostics | No | | PostHog exception capture and session recording are off |
 | Financial Info, Contacts, Browsing History, Search History, Sensitive Info, Purchases, Precise Location, Audio, Gameplay, Emails or Text Messages, Advertising Data | No | | |
 
+Drink lookup: search words go straight from the device to Open Food Facts to return nutrition, in real time, with no account info, and Fathom does not store them, so we do not declare Search History. The picked drink's sugar, caffeine and sodium are saved with the log (Health & Fitness → Fitness). Saved drinks stay on the device.
+
 Third-party AI: coach messages and hydration context go to Groq. In App Privacy this counts as part of App Functionality. Guideline 5.1.2(i) also requires disclosure and explicit permission inside the app. Done in 0014: a consent card, coach_settings.ai_consent_at, and a withdraw toggle.
 
 The ios/App/App/PrivacyInfo.xcprivacy file must list the same types (issue 0019).
