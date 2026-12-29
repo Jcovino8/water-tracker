@@ -29,6 +29,8 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 20 | Unused background mode (2.5.4) | Open: issue 0021. `UIBackgroundModes` remote-notification isn't needed for alert-only pushes. |
 | 21 | Dead support contact (1.2, 1.5) | Blocked on the owner. support@fathomhydration.com doesn't resolve (no DNS or MX records as of Dec 29, 2026). Set `NEXT_PUBLIC_SUPPORT_EMAIL` (manual step 2). |
 | 22 | App name taken | Blocked on the owner. A bare "Fathom" exists several times on the US store. See METADATA.md. |
+| 23 | Asking for data Sign in with Apple already gave, or data beyond the core purpose (4.8, 5.1.1(ii), (v)) | OK (checked Dec 29). Sign in with Apple saves the name Apple returns and never asks for it again. Email sign-up asks only for name, email and password. Gender has a "Prefer not to say" option, and height and weight are prefilled defaults the user can change. |
+| 24 | Encouraging unsafe drinking (1.4.1) | OK. The app caps each day at 400 oz and 60 logs an hour, on inserts and edits (0043, 0090). Rankings and challenges count each day only up to that day's goal (0078, 0059). "X oz to go" prompts only appear when the gap is at most one bottle and no more than 24 oz. |
 
 ## Manual steps before submitting
 

@@ -88,3 +88,4 @@
 - 9d5e7f2 0090 water cap enforced on updates + definer RPC paths (patcher, live, not pushed)
 - 2026-12-29 01:04 compliance_lead: 0035 note, generic names instead of trademarks in fun facts
 - 2026-12-29 01:04 compliance_lead: 0090 compliance review note
+- 2026-12-29 01:04 compliance_lead: REVIEW.md rows 23 (data minimization, SIWA name) and 24 (overdrinking safeguards)
