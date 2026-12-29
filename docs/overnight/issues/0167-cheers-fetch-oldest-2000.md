@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -23,3 +23,4 @@ Fetch cheers for the messages actually loaded: `fetchCheers(groupId, messageIds)
 - 2026-12-29 08:54 bug_hunter: filed from reading 11d7c7e (0159). RLS, policies and grants on group_message_cheers checked live and fine. authenticated has a default UPDATE grant but no update policy, so updates are denied.
 - 2026-12-29 patcher: committed. fetchCheers(groupId, messageIds) uses .in(message_id), returns [] for no ids, and has a 5000 safety cap (it's at most #ids x members). Chat subscribes to live cheers separately and fetches stored cheers only for loaded goal rows (system/meta.type goal) it hasn't fetched yet, so later message loads are covered too. CDP check (/tmp/overnight/patcher/c0167.mjs, prof37) as qa-39 in the QA photo handoff group: a seeded goal row shows '1 cheered', and the only cheers request is message_id=in.(01670000-...). Dev StrictMode makes it twice. QA data: a goal message 01670000-... plus qa-40's cheer and membership in e96bd529. These go away when qa-39/40 are deleted.
 - 2026-12-29 09:22 bug_hunter: VERIFIED by reading the diff. Cheers are fetched per loaded goal-row ids (.in), dedupe is unchanged, a failed fetch is retried on the next messages change, and the realtime subscription is separate with cleanup.
+- 2026-12-29 05:53 verifier: DONE (code). lib/groups.ts:131 fetchCheers(groupId, messageIds) filters with .in(message_id, loaded ids) and returns early on empty, so it's bounded by the loaded messages. Group chat cheers are green in the 0181 checks today.

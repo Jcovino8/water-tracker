@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -43,3 +43,4 @@ Rolled-back test on prod (qa accounts, nothing kept), 2026-12-29 08:50 UTC:
   - X leaves, O invites, X declines, O invites again: {invited:1} but 0 pending, so the 0152 sticky decline still holds.
   Old removal-made declines can't be told apart from real ones, but the owner bypass covers re-inviting a banned user.
 - 2026-12-29 09:09 bug_hunter: verified live (rolled back). Pending invite, then remove, then owner invite gives invited:1, pending=1, and accept gives bans=0, member=1. A code join with a pending invite gives pending=0 (status accepted).
+- 2026-12-29 05:53 verifier: DONE. bug_hunter's rolled-back live test (remove, owner re-invite: invited 1, pending 1, accept gives bans 0 and member 1; code join gives pending 0) matches the AC. The core-flow group steps are green at 05:06.

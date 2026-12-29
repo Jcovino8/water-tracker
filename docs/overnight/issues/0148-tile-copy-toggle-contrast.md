@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -24,3 +24,4 @@ Three small inconsistencies from the 0138 and 0143 review shots:
 ## Notes log
 - 2026-12-29 03:07 design_scout: filed from the 0138/0143 review shots.
 - 2026-12-29 03:15 design_scout: shots pass (day-1 "—", "On pace", toggle track visible on reminders), design accepts.
+- 2026-12-29 05:53 verifier: DONE. qa-verifier-6 (day 1) Home in a fresh profile: "7-DAY AVERAGE — Builds over your first week". The off creatine switch on Profile has a visible track (ink at 15% alpha with a border), and the on switches are good green. The Pace "On pace" branch renders <>On pace</> with no sign (page.tsx, 0148 comment). Demo Home is unchanged (0080 and 0183 shots).

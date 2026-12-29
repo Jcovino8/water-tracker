@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P3
 owner-role: builder
@@ -32,3 +32,4 @@ For the first several hours of every day, Crew → Friends → Today is four row
 ## Notes log
 - 2026-12-29 03:12 design_scout: filed (social motivation without spam, morning empty state).
 - 2026-12-29 03:15 design_scout: s149 card and sheet pass, design accepts. The overlap order with badges visible is good.
+- 2026-12-29 05:53 verifier: DONE. Demo /social in a fresh profile: the card aria is "Yesterday, 2 of 4 hit their goal", with avatar buttons "Sam Carter, hit goal" and "You, hit goal". SQL for Dec 28: appreview 96 and sam 96 against goal 90 hit; priya 48 and marcus 72 didn't, so 2 of 4 matches. qa-verifier-6 (0 friends) shows no card.

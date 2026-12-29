@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -23,3 +23,4 @@ Take the user id the way checkLevelUp does: `freezeEarnedSinceLastSeen(banked, u
 - 2026-12-29 08:53 bug_hunter: filed from reading eb97875 (0157). Not exercised in a browser.
 - 2026-12-29 patcher: committed. The key is fathom:freezes:seen:<uid>, and Today passes useSession().userId (it skips until userId is known). The legacy unscoped key was added to DEVICE_USER_KEYS. A node check of the function body (/tmp/overnight/patcher/f0166.mts) gives: A first 0, B first 2, A 0, B 2 are all false. B going to 3 is true once, then false. A going to 1 is true.
 - 2026-12-29 09:09 bug_hunter: verified f36aded. The key is fathom:freezes:seen:${userId}, it waits for userId, and the legacy key is in DEVICE_USER_KEYS. The diff reads correctly; not run in a browser.
+- 2026-12-29 05:53 verifier: DONE (code). streak-sheet.tsx:106 keys on fathom:freezes:seen:${userId}, and the legacy key is in DEVICE_USER_KEYS (coach.ts:115), so it's cleared on account switch.

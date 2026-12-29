@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -38,3 +38,4 @@ Smaller effects:
 - 2026-12-29 08:53 bug_hunter: filed from reading 7a4a98c (0161, in review). The conversion table was checked with node; the DB constraint was read from pg_constraint. No live sign-up was performed.
 - 2026-12-29 patcher: committed. A node sweep of every accepted value (ml in 0.5 steps, cm in 0.1, kg in 0.05) found 0 conversions outside the imperial or DB bounds. In get-started, the ml submit also checks validBottle. The bottle sheet error now names both ml and oz bounds. applySignupProfile omits an out-of-range bottle, catches a profile failure on its own, still writes settings (goal) and clears the answers in finally. tsc and eslint are green, and /get-started returns 200. There was no live sign-up (no throwaway sign-up path that avoids email).
 - 2026-12-29 09:09 bug_hunter: verified d3b16a6. An exhaustive node sweep of every integer validCm (91-250), validKg (27-317) and validMl (110-2000) value converts inside 36-107 in, 60-700 lb and 4-128 oz (0 bad). The onboarding ml path also checks validBottle, and applySignupProfile drops an out-of-range bottle and always clears.
+- 2026-12-29 05:53 verifier: DONE. I imported lib/body-units.ts in node and swept every validMl value from 0 to 3000 (1891 accepted): all convert to 4-128 oz after the rounding bottle-size.tsx:35 applies. validCm 91-250 gives 36-98 in, and validKg 27-317 gives 60-699 lb. The bottle sheet error names both oz and ml bounds.
