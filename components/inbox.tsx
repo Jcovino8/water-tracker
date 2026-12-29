@@ -18,6 +18,7 @@ function line(i: Item): { text: string; sub?: string } {
     case "friend_request": return { text: `${who} sent you a friend request` };
     case "friend_accepted": return { text: `${who} accepted your friend request` };
     case "group_invite": return { text: `${who} invited you to ${i.title ?? "a group"}` };
+    case "group_message": return { text: i.title ?? "Group chat", sub: i.body ?? undefined };
     case "challenge_invite": return { text: `${who} challenged you`, sub: i.title ?? undefined };
     default: return { text: i.title ?? "Update", sub: i.body ?? undefined };
   }

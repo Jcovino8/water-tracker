@@ -236,7 +236,7 @@ export default function CrewPage() {
           ) : (
             <div className="mt-5 space-y-3">
               {myGroups.map((g) => (
-                <Link key={g.id} href={`/groups/${g.id}`} className="block overflow-hidden rounded-[22px] border border-line bg-surface transition active:scale-[0.99]">
+                <Link key={g.id} href={`/groups/${g.id}${g.unread ? "?tab=chat" : ""}`} className="block overflow-hidden rounded-[22px] border border-line bg-surface transition active:scale-[0.99]">
                   <div className="relative h-28">
                     {g.photo_url ? (
                       // eslint-disable-next-line @next/next/no-img-element -- user-uploaded storage image

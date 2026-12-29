@@ -23,9 +23,18 @@ begin
       from challenge_members m join challenges c on c.id = m.challenge_id
       where m.user_id = me and m.status = 'invited' and c.ends_at > now() and c.creator_id <> me
     union all
+    select 'group_message', g.id::text,
+           (select gm.user_id from group_messages gm where gm.group_id = g.id and gm.created_at > m.last_read_at and gm.user_id is distinct from me order by gm.created_at desc limit 1),
+           g.name, u.n || case when u.n = 1 then ' new message' else ' new messages' end, '/groups/' || g.id || '?tab=chat', u.last_at, false
+      from social_group_members m join social_groups g on g.id = m.group_id
+      cross join lateral (select count(*) n, max(gm.created_at) last_at from group_messages gm
+                          where gm.group_id = g.id and gm.created_at > m.last_read_at and gm.user_id is distinct from me
+                            and not exists (select 1 from user_blocks b where b.blocker_id = me and b.blocked_id = gm.user_id)) u
+      where m.user_id = me and u.n > 0
+    union all
     select n.kind, n.id::text, n.sender_id, n.title, n.body, n.url, n.sent_at, false
       from coach_notifications n where n.user_id = me and n.sent_at > now() - interval '30 days'
-        and n.kind not in ('report','friend_request','friend_accepted','group_invite','challenge_invite')
+        and n.kind not in ('report','group_message','friend_request','friend_accepted','group_invite','challenge_invite')
   )
   select coalesce(jsonb_agg(jsonb_build_object(
       'kind', r.kind, 'ref', r.ref, 'title', r.title, 'body', r.body, 'url', r.url, 'at', r.at, 'actionable', r.actionable,

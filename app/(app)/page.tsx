@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
   applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
-  logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
+  logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, errorText, refreshMyGoal,
   takeNewCheers, cheerFriend, fetchCrew, fetchMyCheersToday, holdHealthMirror, releaseHealthMirror, dailyAverageOz,
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
@@ -442,16 +442,16 @@ export default function TodayPage() {
   return (
     <div>
       <h1 className="sr-only">Today</h1>
-      <header className="flex items-center justify-between pb-3 pt-[calc(env(safe-area-inset-top)+20px)]">
-        <div className="flex items-center gap-2"><Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link><NotificationBell /></div>
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pb-3 pt-[calc(env(safe-area-inset-top)+20px)]">
+        <div className="flex items-center gap-2 justify-self-start"><Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link><NotificationBell /></div>
         <div className="flex flex-col items-center">
           <p className="flex items-center gap-1.5" aria-label="Fathom">
             <FathomMark size={18} />
             <span className="num text-[17px] font-bold uppercase leading-none" style={{ letterSpacing: "0.3em", marginRight: "-0.3em" }}>Fathom</span>
           </p>
-          <p className="mt-1 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-ink-3">Today · {todayLabel()}</p>
+          <p className="mt-1 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-ink-3">{new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</p>
         </div>
-        <Link href="/pair-chip" data-tour="tags" aria-label="Fathom tag" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
+        <Link href="/pair-chip" data-tour="tags" aria-label="Fathom tag" className="grid h-10 w-10 place-items-center justify-self-end rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
       </header>
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
@@ -568,7 +568,6 @@ export default function TodayPage() {
       <ReminderAsk show={inFeed("reminderAsk")} canAsk={canAskReminders} onEligible={report.reminderAsk} />
       <TomorrowCard show={inFeed("tomorrow")} userId={userId} wake={clock12(tomorrowWake)} firstCheckpoint={tomorrowCp ? clock12(hhmmToMin(tomorrowCp.time)) : ""} goalMet={todayAtGoal} earlyDays={daysIn < 2} />
       <FirstWeek overview={overview} userId={userId} show={inFeed("firstWeek")} onEligible={report.firstWeek} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
-      <WeeklyRecap today={overview.today} name={profile.display_name} userId={userId} show={inFeed("recap")} onEligible={report.recap} />
       <ChallengeResultCard show={inFeed("challenge")} onEligible={report.challenge} />
       {inFeed("coach") && (
         <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
@@ -691,6 +690,9 @@ export default function TodayPage() {
         </div>
       )}
 
+      {/* Last week sits under today's plan, this week and activity: today comes first. */}
+      <WeeklyRecap today={overview.today} name={profile.display_name} userId={userId} show={!tourOn && !!elig.recap} onEligible={report.recap} />
+
       <Sheet open={!!selected} onClose={() => setSelected(null)} title="Entry">
         {selected && (
           <div className="space-y-5">
@@ -763,7 +765,7 @@ function pickCards(c: { risk: boolean; fillIn: boolean; emptyDay: boolean; first
   // The fill-in card owns an empty day (it can log the missed drinks); otherwise a streak at risk comes first.
   const top = c.risk && !(c.emptyDay && c.fillIn) ? "risk" : c.fillIn ? "fillIn" : c.firstSip ? "firstSip" : undefined;
   const feed: FeedKey[] = [];
-  for (const k of ["reminderAsk", "tomorrow", "firstWeek", "recap", "challenge", "coach", "install", "creatine", "fasterLog"] as FeedKey[]) {
+  for (const k of ["reminderAsk", "tomorrow", "firstWeek", "challenge", "coach", "install", "creatine", "fasterLog"] as FeedKey[]) {
     if (feed.length === 2) break;
     if (!c[k]) continue;
     if (PROMOS.includes(k) && feed.length && PROMOS.includes(feed[feed.length - 1])) continue;

@@ -19,7 +19,7 @@ import { pickFacts, type FactKind } from "@/lib/fun-facts";
 import { tieRanks } from "@/components/challenges";
 import { nativeShare } from "@/lib/native";
 import {
-  cheerGroupGoal, fetchCheers, fetchGroup, fetchMessages, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, removeGroupPhotos, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
+  cheerGroupGoal, fetchCheers, fetchGroup, fetchMessages, fetchMyGroups, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, removeGroupPhotos, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
   type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod,
 } from "@/lib/groups";
 
@@ -73,6 +73,13 @@ export default function GroupPage() {
     return () => { alive = false; off(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- subscribe once per group
   }, [id, userId]);
+
+  // Messages missed before this visit count on the Chat tab too; links from the bell or an unread card open Chat directly.
+  useEffect(() => {
+    const t = setTimeout(() => { if (new URLSearchParams(window.location.search).get("tab") === "chat") setTab("chat"); }, 0);
+    fetchMyGroups().then((gs) => { const n = gs.find((g) => g.id === id)?.unread ?? 0; if (n && tabRef.current !== "chat") setUnread((u) => Math.max(u, n)); }).catch(() => {});
+    return () => clearTimeout(t);
+  }, [id]);
 
   useEffect(() => {
     if (tab === "chat") { void markGroupRead(id); setUnread(0); } // eslint-disable-line react-hooks/set-state-in-effect -- clear badge on open
