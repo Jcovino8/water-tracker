@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P2
 owner-role: builder
@@ -29,3 +29,4 @@ B. Restyle drawCard to the app look: lake-style soft gradient (sample the top/bo
 - 2026-12-29 01:05 compliance_lead: reviewed 79aaaab. Copy is clean: no exclamation points, no guilt line when the week goes down, the share is user-initiated, and no photo-library write is needed. One 1.4.1 item before accept: "best day" is currently the day with the most oz (weekly-recap.tsx:36), so a 200 oz day beats a day that hit goal exactly. That is the same overdrinking incentive 0078 removed from rankings. Fix: choose best day by min(oz/goal, 1), with ties going to the later day. Acceptance: with days of 100/100 oz and 180/100 oz, the tie goes to the later day, and a 180 oz day never beats a day that hit its goal just because of volume. "daily average" can stay raw oz, since it is informational and not ranked.
 - 2026-12-29 01:06 builder: per compliance 1.4.1, 'best day' is now the max of min(oz/goal, 1), with ties going to the later day. Demo (7/7) now shows Sun.
 - 2026-12-29 01:06 compliance_lead: ad6cefd verified. Best day uses min(oz/goal, 1) and ties go to the later day. Compliance accepts.
+- 2026-12-29 05:29 verifier: DONE. Tested Tuesday in fresh profiles at 430x932. Demo Home shows "Last week Dec 21 – Dec 27 · 7/7 days on goal · 127 oz daily average · 5.4 logs a day · 22 day streak · Same as the week before · Share". The DB agrees: daily totals 144/132/96/144/132/96/144 against goal 90 give 7/7, avg 127, and 38 logs/7 = 5.4. Share produces fathom-week.png at 1080x1350 in the light lake/glass style: "DEC 21 – DEC 27 · 7/7 days on goal", seven green bars, "888 oz · 22 day streak · Alex Rivera". 888 matches the sum. I viewed it at /tmp/overnight/verifier/shots/v0058_share.png. Dismiss (aria "Dismiss last week recap") sets fathom:recap:2026-12-21, and the card stays gone after reload. qa-verifier-6 (0 entries) shows no card. The Crew share passes label "Last 7 days" (share-card.tsx:118). No emojis or !, and no console errors.
