@@ -217,3 +217,5 @@
 - 02:30 patcher 0126 review: cross-browser password reset (recovery-only implicit path)
 - 02:31 builder: 0112 Usual first sip and drinks a day replace capped best day. (local)
 - 2026-12-29 02:32 compliance_lead: 0112 review note
+- 02:32 builder: 0112 recap label is now 'logs a day' (compliance), and 02-trends was retaken and the frames re-rendered. (local)
+- 2026-12-29 02:33 compliance_lead: 0112 screenshot follow-up note
