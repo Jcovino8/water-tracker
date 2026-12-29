@@ -4,7 +4,8 @@ import { useBottles } from "@/components/bottles";
 import { fetchBottles, primaryOf } from "@/lib/bottles";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, DEFAULT_QUICK_AMOUNTS, fmtOz, logWater, MAX_BACKDATE_MS, saveSettings, Settings } from "@/lib/tally";
 import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Sheet, Toggle, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
@@ -121,11 +122,11 @@ export default function LogPage() {
         className="mt-8 w-full accent-[var(--hydro)]"
       />
 
-      <div className="no-scrollbar -mx-5 mt-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pt-1.5">
+      <ScrollRow sel={`${amount}|${name}|${editOz}`} className="mt-5 snap-x pt-1.5">
         {amounts.map((p) => {
           const on = amount === p && !name;
           return (
-            <button key={p} type="button" aria-label={editOz ? `Remove ${fmtOz(p, 1)} oz` : `${fmtOz(p, 1)} oz`}
+            <button key={p} type="button" data-on={on && !editOz} aria-label={editOz ? `Remove ${fmtOz(p, 1)} oz` : `${fmtOz(p, 1)} oz`}
               onClick={() => (editOz ? updateAmounts(amounts.filter((v) => v !== p)) : set(p))}
               className={`num relative flex h-12 w-[60px] shrink-0 snap-start flex-col items-center justify-center rounded-[14px] border transition active:scale-95 ${on && !editOz ? "border-ink bg-ink text-white" : "border-line bg-surface-2 text-ink"}`}>
               <span className="text-[17px] font-bold leading-none">{fmtOz(p, 1)}</span>
@@ -148,24 +149,24 @@ export default function LogPage() {
         )}
         <button type="button" onClick={() => setEditOz((v) => !v)}
           className="flex h-12 shrink-0 items-center rounded-[14px] px-3 text-[12px] font-semibold uppercase tracking-wide text-hydro">{editOz ? "Done" : "Edit"}</button>
-      </div>
-      <div className="no-scrollbar -mx-5 mt-3 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5">
+      </ScrollRow>
+      <ScrollRow sel={`${amount}|${name}`} className="mt-3 snap-x">
         {settings && (bottles?.length ? [...bottles].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)) : [{ id: "default", name: "My bottle", size_oz: settings.bottle_size_oz }]).map((b) => (
           <Chip key={b.id} active={amount === b.size_oz && name === b.name} onClick={() => set(b.size_oz, b.name)}>
             <Moji name="bottle" size={18} /> {b.name} · {fmtOz(b.size_oz)}
           </Chip>
         ))}
-      </div>
+      </ScrollRow>
 
       <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[12px] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
-      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+      <ScrollRow sel={drink}>
         {DRINKS.map((d) => (
-          <button key={d.type} type="button" onClick={() => { setDrink(d.type); haptic(6); }}
+          <button key={d.type} type="button" data-on={drink === d.type} onClick={() => { setDrink(d.type); haptic(6); }}
             className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${drink === d.type ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
             {d.label}
           </button>
         ))}
-      </div>
+      </ScrollRow>
       {drink !== "water" && (
         <p className="mt-3 flex items-start gap-2 text-[13px] text-ink-2">
           <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: drinkInfo(drink).group === "caffeine" ? "#F5A524" : drinkInfo(drink).group === "other" ? "#A78BFA" : "var(--hydro)" }} />
@@ -174,21 +175,21 @@ export default function LogPage() {
       )}
 
       <SectionHeader title="When" />
-      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+      <ScrollRow sel={when.kind === "custom" ? when.at.getTime() : when.kind === "ago" ? when.min : 0}>
         {([["Now", 0], ["30 min ago", 30], ["1 hr ago", 60]] as const).map(([l, min]) => {
           const on = min === 0 ? when.kind === "now" : when.kind === "ago" && when.min === min;
           return (
-            <button key={l} type="button" aria-pressed={on} onClick={() => { setWhen(min === 0 ? { kind: "now" } : { kind: "ago", min }); haptic(6); }}
+            <button key={l} type="button" aria-pressed={on} data-on={on} onClick={() => { setWhen(min === 0 ? { kind: "now" } : { kind: "ago", min }); haptic(6); }}
               className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${on ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
               {l}
             </button>
           );
         })}
-        <button type="button" aria-pressed={when.kind === "custom"} onClick={openPicker}
+        <button type="button" aria-pressed={when.kind === "custom"} data-on={when.kind === "custom"} onClick={openPicker}
           className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${when.kind === "custom" ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
-          <Icon name="clock" size={14} /> {atLabel || "Earlier"}
+          <Icon name="clock" size={14} /> {when.kind === "custom" ? whenLabel(when.at, true) : "Earlier"}
         </button>
-      </div>
+      </ScrollRow>
 
       {drink === "water" && <div className="mt-6 flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
         <span className="flex items-center gap-3">
@@ -244,15 +245,48 @@ function dayOffset(d: Date) {
   const b = new Date(); b.setHours(0, 0, 0, 0);
   return Math.round((b.getTime() - a.getTime()) / 86_400_000);
 }
-function whenLabel(d: Date) {
+function whenLabel(d: Date, short = false) {
   const t = d.toLocaleTimeString("en-US", d.getMinutes() ? { hour: "numeric", minute: "2-digit" } : { hour: "numeric" });
   const off = dayOffset(d);
-  return off === 0 ? t : off === 1 ? `Yesterday ${t}` : `${d.toLocaleDateString("en-US", { weekday: "short" })} ${t}`;
+  return off === 0 ? t : off === 1 ? `${short ? "Yest." : "Yesterday"} ${t}` : `${d.toLocaleDateString("en-US", { weekday: "short" })} ${t}`;
+}
+
+/** Horizontal chip row: right-edge fade while more is off-screen, keeps the selected chip (data-on) in view (0036). */
+function ScrollRow({ sel, className = "", children }: { sel: unknown; className?: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const still = useReducedMotion();
+  const check = useCallback(() => {
+    const el = ref.current;
+    if (el) setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [check, children]);
+  const first = useRef(true);
+  useEffect(() => {
+    const on = ref.current?.querySelector<HTMLElement>('[data-on="true"]');
+    // Instant on first paint, smooth after; never move the page vertically.
+    if (on) on.scrollIntoView({ inline: "nearest", block: "nearest", behavior: still || first.current ? "auto" : "smooth" });
+    first.current = false;
+  }, [sel, still]);
+  const mask = more ? "linear-gradient(to right, #000 calc(100% - 28px), transparent)" : undefined;
+  return (
+    <div ref={ref} onScroll={check} style={{ maskImage: mask, WebkitMaskImage: mask }}
+      className={`no-scrollbar -mx-5 flex scroll-px-5 gap-2 overflow-x-auto px-5 ${className}`}>
+      {children}
+    </div>
+  );
 }
 
 function Chip({ children, active, onClick, dashed }: { children: React.ReactNode; active?: boolean; onClick: () => void; dashed?: boolean }) {
   return (
-    <button type="button" onClick={onClick}
+    <button type="button" data-on={!!active} onClick={onClick}
       className={`num flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-[15px] font-semibold transition active:scale-95 ${active ? "border-ink bg-ink text-white" : dashed ? "border-dashed border-ink/25 text-ink-2" : "border-line bg-surface-2 text-ink"}`}>
       {children}
     </button>
