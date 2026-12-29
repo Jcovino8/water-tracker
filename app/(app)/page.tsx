@@ -22,6 +22,8 @@ import { buildInsights, fetchHabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
 import { SmartGoal } from "@/components/smart-goal";
 import { FillInCard } from "@/components/fill-in-card";
+import { StreakRiskBanner, streakRisk, streakRiskDismissed } from "@/components/streak-risk";
+import { motion, useReducedMotion } from "motion/react";
 import { useSession } from "@/components/app-shell";
 import { AvatarLevel, useLevelUp } from "@/components/level";
 import { computeLevel } from "@/lib/levels";
@@ -50,6 +52,8 @@ export default function TodayPage() {
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [tapOz, setTapOz] = useState<number | null>(null);
   const [creatine, setCreatine] = useState<CreatineStatus | null>(null);
+  const [riskDismissBump, setRiskDismissBump] = useState(0);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     fetchHabitProfile().then((p) => setTip(buildInsights(p)[0] ?? null)).catch(() => {});
@@ -219,6 +223,10 @@ export default function TodayPage() {
   const tracked = overview.first_day ? last7.filter((d) => d.date >= overview.first_day!) : last7;
   const weekAvg = last7.reduce((a, d) => a + d.oz, 0) / Math.max(1, tracked.length || last7.length);
   const streak = overview.current_streak;
+  const risk = streakRisk({ streak, todayOz, goal, quickOz, paceState: s.state, bedMinute: schedule.bed_minute, now });
+  void riskDismissBump; // re-read the dismissal after the banner's X
+  const riskBanner = risk.atRisk && !streakRiskDismissed(overview.today);
+  const left = Math.max(0, goal - todayOz);
 
   return (
     <div>
@@ -236,7 +244,7 @@ export default function TodayPage() {
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}
-      {!offlineSince && <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} />}
+      {!offlineSince && !(riskBanner && todayOz > 0) && <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} />}
 
       <section data-tour="dial" className="mt-4 flex flex-col items-center">
         <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal}
@@ -256,15 +264,23 @@ export default function TodayPage() {
         <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-ink" /> where you should be by now</p>
       </section>
 
+      {/* Hidden while the fill-in card owns an empty day, so there's never two banners. */}
+      {(todayOz > 0 || !riskBanner) && (
+        <StreakRiskBanner risk={risk} streak={streak} todayOz={todayOz} quickOz={quickOz} today={overview.today}
+          busy={busy === quickOz} onLog={() => quickLog(quickOz, primary?.name)} onDismiss={() => setRiskDismissBump((n) => n + 1)} />
+      )}
+
       <section className="mt-6 grid grid-cols-3 gap-2.5">
         <StatTile color={toneColor} caption="Today's pace"
           dial={<Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={58} stroke={5} color={toneColor}><Moji name={paceMoji} size={26} /></Dial>}
           value={<>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
-          sub={({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
+          sub={({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
         <StatTile color="var(--warn)" caption="Streak"
-          dial={<Dial value={Math.min(1, streak / 7)} size={58} stroke={5} color="var(--warn)"><Moji name="flame" size={26} gray={!streak} /></Dial>}
+          dial={<motion.div key={risk.atRisk ? "risk" : "calm"} initial={false} animate={risk.atRisk && !reduceMotion ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ duration: 0.6 }}>
+            <Dial value={Math.min(1, streak / 7)} size={58} stroke={5} color="var(--warn)"><Moji name="flame" size={26} gray={!streak} /></Dial>
+          </motion.div>}
           value={<>{streak}<small> {streak === 1 ? "day" : "days"}</small></>}
-          sub={streak ? "Goal hit in a row" : "Hit today's goal to start"} />
+          sub={risk.atRisk ? (risk.safe ? `${fmtOz(risk.left)} oz to keep it` : "Resets at midnight") : streak ? "Goal hit in a row" : "Hit today's goal to start"} />
         <StatTile color="var(--hydro)" caption="7-day average"
           dial={<Dial value={Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
           value={<>{fmtOz(weekAvg)}<small> oz</small></>}
