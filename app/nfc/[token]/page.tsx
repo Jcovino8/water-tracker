@@ -5,7 +5,9 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { DEFAULT_SCHEDULE, fetchCreatineStatus, fetchOverview, fetchSchedule, fetchSettings, fmtOz, holdHealthMirror, mirrorToHealthLater, releaseHealthMirror, setEntryCreatine, setEntryElectrolytes, undoEntry } from "@/lib/tally";
+import { SupplementChips } from "@/components/supplements";
+import { setEntrySupplement } from "@/lib/supplements";
+import { DEFAULT_SCHEDULE, fetchOverview, fetchSchedule, fetchSettings, fmtOz, holdHealthMirror, mirrorToHealthLater, releaseHealthMirror, undoEntry } from "@/lib/tally";
 import { haptic } from "@/lib/feedback";
 import { Dial } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
@@ -55,37 +57,21 @@ export default function NfcTapPage({
     return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", close); releaseHealthMirror(heldId); };
   }, [heldId]);
   const started = useRef(false);
-  const [electrolytes, setElectrolytes] = useState(false);
-  const [savingLytes, setSavingLytes] = useState(false);
-
-  async function toggleLytes(entryId: string) {
-    const next = !electrolytes;
-    setElectrolytes(next);
-    setSavingLytes(true);
-    haptic(next ? [12, 40, 12] : 8);
-    try { await setEntryElectrolytes(entryId, next); }
-    catch { setElectrolytes(!next); }
-    finally { setSavingLytes(false); }
-  }
   const [today, setToday] = useState<{ oz: number; goal: number } | null>(null);
   const [context, setContext] = useState<TapContext>(null);
   const reduceMotion = useReducedMotion();
-  // Creatine: only offered to people who said they take it and haven't logged it today.
-  const [creatineOffer, setCreatineOffer] = useState(false);
-  const [creatine, setCreatine] = useState(false);
+  // The supplements picked in Profile, ready to add to this drink.
+  const [mySupps, setMySupps] = useState<string[]>([]);
+  const [supps, setSupps] = useState<string[]>([]);
   useEffect(() => {
     if (state.kind !== "logged") return;
-    fetchSettings().then(async (s) => {
-      if (!s.takes_creatine) return;
-      const st = await fetchCreatineStatus();
-      if (st && !st.today) setCreatineOffer(true);
-    }).catch(() => {});
+    fetchSettings().then((s) => setMySupps(s.supplements)).catch(() => {});
   }, [state.kind]);
-  async function toggleCreatine(entryId: string) {
-    const next = !creatine;
-    setCreatine(next);
+  async function toggleSupplement(entryId: string, key: string, next: boolean) {
+    const set = (on: boolean) => setSupps((s) => (on ? [...s.filter((x) => x !== key), key] : s.filter((x) => x !== key)));
+    set(next);
     haptic(next ? [12, 40, 12] : 8);
-    try { await setEntryCreatine(entryId, next); } catch { setCreatine(!next); }
+    try { await setEntrySupplement(entryId, key, next); } catch { set(!next); }
   }
 
   useEffect(() => {
@@ -234,19 +220,11 @@ export default function NfcTapPage({
                 <p className="text-[0.875rem] text-ink-3">Next: {fmtOz(context.oz)} oz by <span className="whitespace-nowrap">{context.label}</span></p>
               )}
             </div>
-            {state.entryId && undo !== "done" && (
-              <button type="button" disabled={savingLytes} onClick={() => toggleLytes(state.entryId!)} aria-pressed={electrolytes}
-                className={`mx-auto mt-4 flex h-12 items-center gap-2.5 rounded-full border px-5 text-[0.9375rem] font-semibold transition active:scale-[0.97] ${electrolytes ? "border-warn/40 bg-warn/12 text-warn" : "border-line bg-surface-2 text-ink"}`}>
-                <Moji name="bolt" size={22} />
-                {electrolytes ? "Electrolytes added · Undo" : "Had electrolytes in it?"}
-              </button>
-            )}
-            {state.entryId && creatineOffer && undo !== "done" && (
-              <button type="button" onClick={() => toggleCreatine(state.entryId!)} aria-pressed={creatine}
-                className={`mx-auto mt-3 flex h-11 items-center gap-2 rounded-full border px-4 text-[0.875rem] font-semibold transition active:scale-[0.97] ${creatine ? "border-good/50 bg-good/15 text-good" : "border-line text-ink-2"}`}>
-                <Moji name="scoop" size={20} />
-                {creatine ? "Creatine logged · Undo" : "Creatine in this one?"}
-              </button>
+            {state.entryId && mySupps.length > 0 && undo !== "done" && (
+              <div className="mt-4">
+                <p className="text-[0.8125rem] text-ink-3">Anything mixed in?</p>
+                <SupplementChips className="mt-2 justify-center" keys={mySupps} on={supps} onToggle={(k, next) => toggleSupplement(state.entryId!, k, next)} />
+              </div>
             )}
             {state.entryId && (undo === "idle" || undo === "busy") && (
               <button type="button" aria-label="Undo log" disabled={undo === "busy"} onClick={() => undoTap(state.entryId!)}

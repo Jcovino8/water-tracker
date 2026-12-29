@@ -7,8 +7,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, DEFAULT_QUICK_AMOUNTS, fmtOz, logWater, MAX_BACKDATE_MS, saveSettings, Settings } from "@/lib/tally";
-import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Sheet, Toggle, toast } from "@/components/ui";
+import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Sheet, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
+import { SupplementChips } from "@/components/supplements";
 
 
 export default function LogPage() {
@@ -16,7 +17,7 @@ export default function LogPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [amount, setAmount] = useState(0);
   const [name, setName] = useState("");
-  const [electrolytes, setElectrolytes] = useState(false);
+  const [supps, setSupps] = useState<string[]>([]);
   const [drink, setDrink] = useState<DrinkType>("water");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +51,7 @@ export default function LogPage() {
     try {
       const label = drink === "water" ? name || undefined : DRINKS.find((d) => d.type === drink)!.label;
       const at = whenDate(when);
-      const r = await logWater(amount, { bottleName: label, electrolytes: electrolytes && drink === "water", drinkType: drink, via: "log_screen", at });
+      const r = await logWater(amount, { bottleName: label, supplements: supps, drinkType: drink, via: "log_screen", at });
       haptic(20);
       const oz = fmtOz(amount * drinkFactor(drink), 1);
       const forDay = at && dayOffset(at) === 1 ? " for yesterday" : at && dayOffset(at) > 1 ? ` for ${at.toLocaleDateString("en-US", { weekday: "long" })}` : "";
@@ -203,13 +204,10 @@ export default function LogPage() {
         </button>
       </ScrollRow>
 
-      {drink === "water" && <div className="mt-6 flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
-        <span className="flex items-center gap-3">
-          <Moji name="bolt" size={32} />
-          <span><span className="block text-[0.9375rem] font-medium">Electrolytes</span><span className="block text-[0.8125rem] text-ink-3">Mixed into your water</span></span>
-        </span>
-        <Toggle checked={electrolytes} onChange={setElectrolytes} label="Electrolytes" />
-      </div>}
+      {!!settings?.supplements.length && <>
+        <SectionHeader title="Supplements" />
+        <SupplementChips keys={settings.supplements} on={supps} onToggle={(k, next) => { setSupps((s) => (next ? [...s, k] : s.filter((x) => x !== k))); haptic(6); }} />
+      </>}
 
       <div className="sticky bottom-[calc(92px+env(safe-area-inset-bottom))] mt-auto pt-6">
         <Button variant="primary" size="lg" className="w-full" disabled={!amount || !settings} loading={saving} onClick={submit}>

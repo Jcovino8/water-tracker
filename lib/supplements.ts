@@ -4,13 +4,14 @@ import type { MojiName } from "@/components/tallymoji";
 /** Common daily supplements people stir into water. Keys match the database (supplement_label). */
 export const SUPPLEMENTS: { key: string; label: string; moji: MojiName }[] = [
   { key: "creatine", label: "Creatine", moji: "scoop" },
+  { key: "electrolyte_mix", label: "Electrolytes", moji: "bolt" },
   { key: "greens", label: "Greens", moji: "sparkle" },
   { key: "reds", label: "Reds", moji: "heart" },
   { key: "collagen", label: "Collagen", moji: "shield" },
   { key: "fiber", label: "Fiber", moji: "wave" },
   { key: "magnesium", label: "Magnesium", moji: "moon" },
   { key: "vitamin_c", label: "Vitamin C", moji: "sun" },
-  { key: "pre_workout", label: "Pre-workout", moji: "bolt" },
+  { key: "pre_workout", label: "Pre-workout", moji: "rocket" },
   { key: "protein", label: "Protein", moji: "dumbbell" },
 ];
 export const supplementInfo = (key: string) => SUPPLEMENTS.find((s) => s.key === key);

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { SUPPLEMENTS, fetchSupplementStats, setMySupplements, type SupplementStats } from "@/lib/supplements";
+import { SUPPLEMENTS, fetchSupplementStats, setMySupplements, supplementInfo, type SupplementStats } from "@/lib/supplements";
 import { errorText } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
 import { Button, Icon, Sheet, toast } from "@/components/ui";
@@ -48,6 +48,19 @@ export function SupplementsSheet({ open, onClose, value, onSaved }: { open: bool
       {tracked.length > 0 && <p className="mt-2 text-[0.75rem] text-ink-3">With coach reminders on, Fathom gives you a nudge if you haven&apos;t logged one by your usual time.</p>}
       <Button variant="hydro" size="lg" className="mt-5 w-full" loading={busy} onClick={save}>Save</Button>
     </Sheet>
+  );
+}
+
+/** The user's supplements as on/off chips for one drink. */
+export function SupplementChips({ keys, on, onToggle, className = "" }: { keys: string[]; on: string[]; onToggle: (key: string, next: boolean) => void; className?: string }) {
+  return (
+    <div className={`flex flex-wrap gap-2 ${className}`}>
+      {keys.map((k) => { const info = supplementInfo(k); if (!info) return null; const active = on.includes(k); return (
+        <button key={k} type="button" aria-pressed={active} onClick={() => onToggle(k, !active)}
+          className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition active:scale-95 ${active ? "bg-hydro text-white" : "bg-surface-3 text-ink-2"}`}>
+          <Moji name={info.moji} size={18} gray={!active} />{info.label}
+        </button>); })}
+    </div>
   );
 }
 

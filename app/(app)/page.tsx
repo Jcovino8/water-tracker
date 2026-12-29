@@ -1,5 +1,5 @@
 "use client";
-import { SupplementsSheet } from "@/components/supplements";
+import { SupplementChips, SupplementsSheet } from "@/components/supplements";
 import { entrySupplements, fetchSupplementsToday, setEntrySupplement, supplementInfo } from "@/lib/supplements";
 import { NotificationBell } from "@/components/inbox";
 import { ShortcutSheet, shortcutLabel, useLongPress, useShortcuts, type Shortcut } from "@/components/shortcuts";
@@ -19,11 +19,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, hasAddition, saveSettings, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
+  applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, saveSettings, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, errorText, refreshMyGoal,
   takeNewCheers, cheerFriend, fetchCrew, fetchMyCheersToday, holdHealthMirror, releaseHealthMirror, dailyAverageOz,
 } from "@/lib/tally";
-import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, type HabitProfile, Insight } from "@/lib/habits";
 import { TomorrowCard } from "@/components/tomorrow-card";
@@ -279,11 +279,6 @@ export default function TodayPage() {
       toast("Couldn't undo. Delete it from Activity.");
     }
     await load();
-  }
-
-  /** Attach/detach electrolytes on a logged drink (optimistic). */
-  async function toggleElectrolytes(entry: Entry, on: boolean) {
-    await toggleAddition(entry, "Electrolytes", on, () => setEntryElectrolytes(entry.id, on));
   }
 
   /** Attach/detach a supplement on a log. No daily limit. */
@@ -682,25 +677,17 @@ export default function TodayPage() {
             <div key={e.id} className="flex items-center">
               <button type="button" onClick={() => setSelected(e)} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left active:bg-ink/5">
                 <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2">
-                  <Moji name={e.source === "nfc" ? "tap" : hasAddition(e, "Electrolytes") ? "bolt" : "drop"} size={24} />
-                  {e.source === "nfc" && hasAddition(e, "Electrolytes") && <span className="absolute -bottom-1 -right-1"><Moji name="bolt" size={16} /></span>}
-                  {hasAddition(e, "Creatine") && <span className="absolute -left-1 -top-1"><Moji name="scoop" size={16} /></span>}
+                  <Moji name={e.source === "nfc" ? "tap" : "drop"} size={24} />
+                  {entrySupplements(e).slice(0, 1).map((k) => <span key={k} className="absolute -bottom-1 -right-1"><Moji name={supplementInfo(k)!.moji} size={16} /></span>)}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[0.9375rem] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
                   <span className="block truncate text-[0.8125rem] text-ink-3">
-                    {fmtTime(e.created_at)}{(() => { const w = [hasAddition(e, "Electrolytes") && "electrolytes", ...entrySupplements(e).map((k) => supplementInfo(k)!.label.toLowerCase())].filter(Boolean); return w.length ? ` · with ${w.join(" + ")}` : ""; })()}{e.pending ? " · waiting to sync" : ""}
+                    {fmtTime(e.created_at)}{(() => { const w = entrySupplements(e).map((k) => supplementInfo(k)!.label.toLowerCase()); return w.length ? ` · with ${w.join(" + ")}` : ""; })()}{e.pending ? " · waiting to sync" : ""}
                   </span>
                 </span>
-                <span className="num pr-1 text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[0.8125rem] text-ink-3">oz</span></span>
+                <span className="num pr-4 text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[0.8125rem] text-ink-3">oz</span></span>
               </button>
-              {!e.pending && (e.drink_type ?? "water") === "water" && (
-                <button type="button" onClick={() => toggleElectrolytes(e, !hasAddition(e, "Electrolytes"))}
-                  aria-label={hasAddition(e, "Electrolytes") ? "Remove electrolytes" : "Add electrolytes"} aria-pressed={hasAddition(e, "Electrolytes")}
-                  className={`mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-full border transition active:scale-90 ${hasAddition(e, "Electrolytes") ? "border-warn/40 bg-warn/12 text-warn" : "border-line text-ink-3"}`}>
-                  <Icon name="bolt" size={16} />
-                </button>
-              )}
             </div>
           ))}
         </div>
@@ -722,26 +709,11 @@ export default function TodayPage() {
             {canEditAmount(selected) && (
               <AmountEditor key={selected.id} entry={selected} onSaved={async (amt) => { setSelected({ ...selected, amount_oz: amt }); toast("Amount updated"); await load(); }} />
             )}
-            {!selected.pending && (selected.drink_type ?? "water") === "water" && (
-              <div className="flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
-                <span className="flex items-center gap-3">
-                  <Moji name="bolt" size={30} />
-                  <span><span className="block text-[0.9375rem] font-medium">Electrolytes</span><span className="block text-[0.8125rem] text-ink-3">Mixed into this {selected.source === "nfc" ? "bottle" : "drink"}</span></span>
-                </span>
-                <Toggle label="Electrolytes" checked={hasAddition(selected, "Electrolytes")} onChange={(v) => toggleElectrolytes(selected, v)} />
-              </div>
-            )}
-            {!selected.pending && settings.supplements.length > 0 && (
+            {!selected.pending && (settings.supplements.length > 0 || entrySupplements(selected).length > 0) && (
               <div className="rounded-[20px] border border-line bg-surface px-4 py-3.5">
                 <p className="text-[0.9375rem] font-medium">Supplements</p>
                 <p className="text-[0.8125rem] text-ink-3">Mixed into this drink</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {settings.supplements.map((k) => { const info = supplementInfo(k); if (!info) return null; const on = entrySupplements(selected).includes(k); return (
-                    <button key={k} type="button" aria-pressed={on} onClick={() => toggleSupplement(selected, k, !on)}
-                      className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition active:scale-95 ${on ? "bg-hydro text-white" : "bg-surface-3 text-ink-2"}`}>
-                      <Moji name={info.moji} size={18} gray={!on} />{info.label}
-                    </button>); })}
-                </div>
+                <SupplementChips className="mt-3" keys={[...new Set([...settings.supplements, ...entrySupplements(selected)])]} on={entrySupplements(selected)} onToggle={(k, next) => toggleSupplement(selected, k, next)} />
               </div>
             )}
             <Button variant="danger" size="lg" className="w-full" loading={deleting} onClick={removeSelected}>

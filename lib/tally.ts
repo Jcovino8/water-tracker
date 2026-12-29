@@ -1,5 +1,6 @@
 import { track } from "@/lib/analytics";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
+import { supplementInfo } from "@/lib/supplements";
 import { saveWaterToHealth } from "@/lib/native";
 import { errorText } from "@/lib/errors";
 export { errorText };
@@ -231,7 +232,7 @@ export async function fetchCrew(days = 1, groupId: string | null = null): Promis
 
 // ---------------------------------------------------------------- writes
 // ---------------------------------------------------------------- offline outbox
-type Pending = { id: string; amount_oz: number; bottle_name: string; electrolytes: boolean; created_at: string; user_id: string; drink_type?: DrinkType };
+type Pending = { id: string; amount_oz: number; bottle_name: string; supplements?: string[]; /** Saved by older versions. */ electrolytes?: boolean; created_at: string; user_id: string; drink_type?: DrinkType };
 
 // Drink types. Research (Beverage Hydration Index, Maughan 2016; Killer 2014 on coffee) finds every one
 // of these hydrates about like water at normal volumes, so they all count in full and don't change the goal.
@@ -252,7 +253,8 @@ export const DRINKS: { type: DrinkType; label: string; factor: number; caffeine:
 ];
 export const drinkFactor = (t?: DrinkType) => DRINKS.find((d) => d.type === t)?.factor ?? 1;
 export const drinkInfo = (t?: DrinkType | null) => DRINKS.find((d) => d.type === (t ?? "water")) ?? DRINKS[0];
-/** Extra oz a caffeinated drink adds to today's goal (mirrors the server). */
+/** Supplements on a queued log, including the electrolytes flag older versions saved. */
+const pendingSupplements = (p: Pending) => [...new Set([...(p.supplements ?? []), ...(p.electrolytes ? ["electrolyte_mix"] : [])])].filter((k) => supplementInfo(k));
 const OUTBOX = "tally_outbox";
 const readOutbox = (): Pending[] => { try { return JSON.parse(localStorage.getItem(OUTBOX) || "[]"); } catch { return []; } };
 const writeOutbox = (items: Pending[]) => { localStorage.setItem(OUTBOX, JSON.stringify(items)); window.dispatchEvent(new Event("tally:outbox")); };
@@ -270,7 +272,7 @@ const isAuthError = (e: unknown) => {
 export function pendingEntries(uid: string): Entry[] {
   return readOutbox().filter((p) => p.user_id === uid).map((p) => ({
     id: p.id, amount_oz: Math.round(p.amount_oz * drinkFactor(p.drink_type) * 10) / 10, source: "manual", bottle_name: p.bottle_name, drink_type: p.drink_type ?? "water", created_at: p.created_at,
-    additions: p.electrolytes ? [{ id: p.id + "-e", addition_name: "Electrolytes" }] : [], pending: true,
+    additions: pendingSupplements(p).map((k) => ({ id: `${p.id}-${k}`, addition_name: supplementInfo(k)!.label, addition_type: k })), pending: true,
   }));
 }
 
@@ -281,41 +283,17 @@ async function pushEntry(p: Pending) {
     { onConflict: "id", ignoreDuplicates: true },
   );
   if (error) throw error;
-  if (p.electrolytes) {
-    const { data: existing } = await sb.from("water_entry_additions").select("id").eq("water_entry_id", p.id).limit(1);
-    if (!existing?.length) {
-      const { error: addErr } = await sb.from("water_entry_additions").insert({
-        water_entry_id: p.id, user_id: p.user_id, addition_name: "Electrolytes", addition_type: "electrolyte_mix", serving_count: 1,
-      });
+  const supps = pendingSupplements(p);
+  if (supps.length) {
+    const { data: existing } = await sb.from("water_entry_additions").select("addition_type").eq("water_entry_id", p.id);
+    const missing = supps.filter((k) => !existing?.some((a) => a.addition_type === k));
+    if (missing.length) {
+      const { error: addErr } = await sb.from("water_entry_additions").insert(missing.map((k) => ({
+        water_entry_id: p.id, user_id: p.user_id, addition_name: supplementInfo(k)!.label, addition_type: k, serving_count: 1,
+      })));
       if (addErr) throw addErr;
     }
   }
-}
-
-/** Whether a log has a given addition attached. */
-export const hasAddition = (e: { additions?: { addition_name: string }[] }, name: "Electrolytes" | "Creatine") =>
-  !!e.additions?.some((a) => a.addition_name === name);
-
-/** Add or remove creatine on one of your logs (one dose per day; moves if added elsewhere). */
-export async function setEntryCreatine(entryId: string, on: boolean) {
-  const { data, error } = await sb.rpc("set_entry_creatine", { p_entry_id: entryId, p_on: on });
-  if (error) throw error;
-  const r = data as { ok: boolean; error?: string };
-  if (!r.ok) throw new Error(r.error || "Couldn't update that log.");
-}
-export type CreatineStatus = { today: boolean; streak: number; grams: number };
-export async function fetchCreatineStatus(): Promise<CreatineStatus | null> {
-  const { data, error } = await sb.rpc("get_creatine_status");
-  if (error) return null;
-  return data as CreatineStatus;
-}
-
-/** Add or remove electrolytes on one of your logs (works for bottle taps too). */
-export async function setEntryElectrolytes(entryId: string, on: boolean) {
-  const { data, error } = await sb.rpc("set_entry_electrolytes", { p_entry_id: entryId, p_on: on });
-  if (error) throw error;
-  const r = data as { ok: boolean; error?: string };
-  if (!r.ok) throw new Error(r.error || "Couldn't update that log.");
 }
 
 /** Health has no delete, so a log is mirrored only after its Undo window (10 s toast, 0146) has passed;
@@ -393,7 +371,7 @@ export function flushOutbox(): Promise<number> {
 /** How far back a manual log can be placed (server allows 72 h). */
 export const MAX_BACKDATE_MS = 71 * 3600_000;
 
-export async function logWater(amountOz: number, opts: { bottleName?: string; electrolytes?: boolean; drinkType?: DrinkType; via?: "quick" | "log_screen" | "shortcut"; at?: Date } = {}): Promise<{ id: string; queued: boolean }> {
+export async function logWater(amountOz: number, opts: { bottleName?: string; supplements?: string[]; drinkType?: DrinkType; via?: "quick" | "log_screen" | "shortcut"; at?: Date } = {}): Promise<{ id: string; queued: boolean }> {
   const uid = await getUserId();
   if (!uid) throw new Error("You're signed out.");
   const amount = Math.round(amountOz * 10) / 10;
@@ -402,8 +380,8 @@ export async function logWater(amountOz: number, opts: { bottleName?: string; el
   const now = Date.now();
   const at = opts.at ? Math.min(now, Math.max(now - MAX_BACKDATE_MS, opts.at.getTime())) : now;
   const p: Pending = { id: crypto.randomUUID(), user_id: uid, amount_oz: amount, bottle_name: opts.bottleName?.slice(0, 80) || "Water",
-    electrolytes: !!opts.electrolytes, created_at: new Date(at).toISOString(), drink_type: opts.drinkType ?? "water" };
-  track("water_logged", { via: opts.via ?? "quick", oz: amount, backdated: at < now - 60_000, drink: p.drink_type ?? "water", electrolytes: p.electrolytes, offline: typeof navigator !== "undefined" && !navigator.onLine });
+    supplements: opts.supplements ?? [], created_at: new Date(at).toISOString(), drink_type: opts.drinkType ?? "water" };
+  track("water_logged", { via: opts.via ?? "quick", oz: amount, backdated: at < now - 60_000, drink: p.drink_type ?? "water", supplements: p.supplements?.length ?? 0, offline: typeof navigator !== "undefined" && !navigator.onLine });
   // Mirror plain water to Apple Health once Fathom has saved the log; queued logs are mirrored by flushOutbox (0039).
   const toHealth = () => { if (p.drink_type === "water") mirrorToHealthLater(p.amount_oz, p.created_at, p.id); };
   if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); return { id: p.id, queued: true }; }

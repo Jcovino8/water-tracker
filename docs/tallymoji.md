@@ -14,7 +14,7 @@ Tally's custom emoji set (`components/tallymoji.tsx`). Use `<Moji name="flame" s
 | drop | water logged | Activity rows, empty Today, First Sip badge, intro badges |
 | tap | bottle tap | NFC activity rows, Tap In badge, tap screen |
 | bottle | your bottle | Log chip, Bottles list and empty state, 1,000 oz badge |
-| bolt | electrolytes | Log toggle, electrolyte activity rows |
+| bolt | electrolytes | Supplement chips and activity badges |
 | flame | streak | Today streak tile (gray at 0), On a Roll badge |
 | party | goal hit | Pace tile when goal complete, tap screen when goal reached |
 | rocket / check / hourglass | ahead / on pace / behind | Pace tile, plan checkpoints, Trends insight |
