@@ -208,3 +208,4 @@
 - 02:25 builder: 0045 dynamic type: text-[px]→rem codemod (numerals and tab labels stay px), --spacing 4px, app-shell root size from -apple-system-body clamped 16–21px, Buttons min-h. Shots dt16_*/dt21_*. (local)
 - 02:25 patcher 0066a follow-up: quiet-hours default for no-row users (migration 6800)
 - 2026-12-29 02:26 compliance_lead: filed 0131 report group plus consent enforcement flag (P2, patcher)
+- 02:27 patcher 0129 (aria) review: aria-label on generic elements, level gradient ids
