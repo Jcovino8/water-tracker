@@ -198,11 +198,11 @@ export default function LogPage() {
       <div className="flex flex-wrap gap-2">
         {PICKABLE_DRINKS.map((d) => {
           const on = !dbDrink && drink === d.type;
-          return <button key={d.type} type="button" aria-pressed={on} onClick={() => pickType(d.type)} className={`h-9 max-w-full truncate rounded-full border px-3.5 text-[0.8125rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}>{d.label}</button>;
+          return <button key={d.type} type="button" aria-pressed={on} onClick={() => pickType(d.type)} className={`flex h-9 max-w-full items-center gap-1.5 truncate rounded-full border px-3 text-[0.8125rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}><span aria-hidden className="text-[1rem] leading-none">{d.emoji}</span>{d.label}</button>;
         })}
         {saved.map((d) => {
           const on = dbDrink?.code === d.code;
-          return <button key={d.code} type="button" aria-pressed={on} onClick={() => pickDb(d)} aria-label={`${drinkTitle(d)}, ${fmtOz(d.servingOz)} oz`} className={`h-9 max-w-full truncate rounded-full border px-3.5 text-[0.8125rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}>{drinkTitle(d)}</button>;
+          return <button key={d.code} type="button" aria-pressed={on} onClick={() => pickDb(d)} aria-label={`${drinkTitle(d)}, ${fmtOz(d.servingOz)} oz`} className={`flex h-9 max-w-full items-center gap-1.5 truncate rounded-full border px-3 text-[0.8125rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}><span aria-hidden className="text-[1rem] leading-none">{drinkInfo(d.type).emoji}</span><span className="truncate">{drinkTitle(d)}</span></button>;
         })}
         <button type="button" onClick={() => setFindOpen(true)}
           className="flex h-9 items-center gap-1.5 rounded-full border border-dashed border-ink/25 px-3.5 text-[0.8125rem] font-semibold text-hydro active:scale-[0.97]">
