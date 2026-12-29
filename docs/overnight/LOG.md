@@ -71,3 +71,4 @@
 - d55672c 0060 block-aware search_people/get_my_group_invites, block_user declines invites (patcher, live, not pushed)
 - f483a61 0065 /quick confirm step unless native/standalone/same-origin (patcher, local)
 - 02bc21d 0043 water_entries daily 400 oz / 60 per hour cap trigger (patcher, live, not pushed)
+- 2026-12-29 00:51 builder: 0055 one-tap tag pairing (local commit)

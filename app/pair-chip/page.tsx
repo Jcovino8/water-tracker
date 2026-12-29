@@ -7,7 +7,7 @@ import { Button, EmptyState, Field, Icon, Notice, PageHeader, SectionHeader, Toa
 import { Moji } from "@/components/tallymoji";
 import { BottleSizeSheet } from "@/components/bottle-size";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { useIsNative, writeTagNative } from "@/lib/native";
+import { scanTag, useIsNative, writeTagNative } from "@/lib/native";
 
 type Tag = {
   id: string;
@@ -20,6 +20,8 @@ type Tag = {
 };
 
 type NewTag = { tapUrl: string; secureTapUrlTemplate: string | null; label: string };
+/** One-tap pairing (0055): inline states under the Pair button. */
+type PairState = { kind: "idle" } | { kind: "writing" } | { kind: "cancelled" } | { kind: "error"; message: string } | { kind: "paired" };
 
 export default function PairChipPage() {
   const [accessToken, setAccessToken] = useState("");
@@ -35,6 +37,8 @@ export default function PairChipPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [pair, setPair] = useState<PairState>({ kind: "idle" });
+  const [showLink, setShowLink] = useState(false);
   // Web NFC (Android Chrome) can write tags directly; iPhone can't.
   const webNfc = useSyncExternalStore(
     () => () => {},
@@ -75,8 +79,57 @@ export default function PairChipPage() {
     })();
   }, [loadTags]);
 
+  /** POST /api/nfc/tags; returns the new tag or throws a plain-language error. */
+  async function register(): Promise<NewTag> {
+    const response = await fetch("/api/nfc/tags", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({ label, secureChipUid: secureUid || undefined }),
+    });
+    const data = await response.json().catch(() => ({ error: "Couldn't reach Fathom. Try again in a moment." }));
+    if (!response.ok) throw new Error(data.error ?? "Unable to register this bottle.");
+    track("tag_paired", { secure: !!secureUid });
+    const t = { tapUrl: data.tapUrl, secureTapUrlTemplate: data.secureTapUrlTemplate, label: data.tag?.label || label.trim() || "My bottle" };
+    setNewTag(t);
+    loadTags(accessToken).catch(() => {});
+    return t;
+  }
+
+  /** Register (once) and go straight into the write session. A retry after cancel reuses the same tag. */
+  async function pairTag() {
+    setPair({ kind: "writing" });
+    let t = newTag;
+    try {
+      if (!t) t = await register();
+    } catch (error) {
+      return setPair({ kind: "error", message: error instanceof Error ? error.message : "Unable to register this bottle." });
+    }
+    const r = await writeLink(t.tapUrl);
+    if (r.ok) { setPair({ kind: "paired" }); setShowLink(false); toast("Tag paired"); }
+    else if (r.error) setPair({ kind: "error", message: r.error });
+    else setPair({ kind: "cancelled" });
+  }
+
+  /** Writes via Core NFC in the app, or Web NFC on Android Chrome. No error and not ok = cancelled. */
+  async function writeLink(url: string): Promise<{ ok: boolean; error?: string }> {
+    if (native) return writeTagNative(url, lockTag);
+    if (!window.NDEFReader) return { ok: false, error: "This phone can't write NFC tags." };
+    try {
+      const reader = new window.NDEFReader();
+      await reader.write({ records: [{ recordType: "url", data: url }] }, { overwrite: true });
+      if (lockTag) await reader.makeReadOnly();
+      return { ok: true };
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return { ok: false };
+      return { ok: false, error: error instanceof Error ? error.message : "Couldn't write the tag. Try again." };
+    }
+  }
+
+  function resetPair() { setNewTag(null); setPair({ kind: "idle" }); setShowLink(false); }
+
   async function registerBottle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (canWrite && !secureUid) return pairTag();
     setBusy(true);
     setMessage("");
     setErrorMessage("");
@@ -151,6 +204,9 @@ export default function PairChipPage() {
     else setErrorMessage("Couldn't deactivate that bottle.");
   }
 
+  // Phones that can write tags get the one-tap flow; secure chips and other browsers keep the manual steps.
+  const pairFlow = canWrite && !newTag?.secureTapUrlTemplate;
+
   if (isLoading) {
     return <main className="grid min-h-dvh place-items-center"><div className="h-10 w-10 animate-spin rounded-full border-2 border-ink/15 border-t-hydro" /></main>;
   }
@@ -174,7 +230,75 @@ export default function PairChipPage() {
 
         <BottleRow oz={bottleOz} onEdit={() => setBottleSheet(true)} />
 
-        {!newTag ? (
+        {pairFlow ? (
+          <>
+            <SectionHeader title="Pair a new bottle" />
+            {pair.kind === "paired" ? (
+              <div className="flex flex-col items-center rounded-[20px] border border-line bg-surface p-6 text-center" role="status">
+                <Moji name="tap" size={64} />
+                <p className="mt-3 text-[18px] font-semibold">Tag paired</p>
+                <p className="mt-1 text-[14px] text-ink-2">Tap your bottle any time to log {bottleOz ?? "your bottle's"} oz.</p>
+                {native ? (
+                  <Button size="lg" variant="hydro" className="mt-5 w-full" onClick={async () => { const path = await scanTag(); if (path) window.location.href = path; }}>
+                    <Icon name="tag" size={18} /> Try a tap
+                  </Button>
+                ) : <p className="mt-4 text-[14px] font-medium text-ink">Hold your phone near the tag</p>}
+                <button type="button" onClick={resetPair} className="mt-3 h-11 px-4 text-[15px] font-semibold text-hydro">Done</button>
+              </div>
+            ) : (
+              <form onSubmit={registerBottle} className="space-y-4 rounded-[20px] border border-line bg-surface p-4">
+                {newTag ? (
+                  <p className="text-[14px] text-ink-2"><span className="font-semibold text-ink">{newTag.label}</span> is saved. Write it to your tag to finish.</p>
+                ) : (
+                  <Field label="Bottle name" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
+                )}
+                {!newTag && secureAvailable && (
+                  <details className="group rounded-[14px] bg-surface-2 px-3 py-2.5">
+                    <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-ink-2">
+                      Advanced: secure chip <Icon name="chevron" size={14} className="transition group-open:rotate-90" />
+                    </summary>
+                    <div className="mt-3">
+                      <Field label="Secure chip ID (optional)" value={secureUid} onChange={(e) => setSecureUid(e.target.value)} placeholder="04DE5F1EACC040" hint="Only for Fathom secure chips. Leave blank for a regular tag." />
+                    </div>
+                  </details>
+                )}
+                <Button type="submit" size="lg" variant="hydro" className="w-full" loading={pair.kind === "writing"}>
+                  {pair.kind === "writing" ? "Hold near your tag…" : <><Icon name="tag" size={18} /> {newTag ? "Write to tag" : "Pair a tag"}</>}
+                </Button>
+                <div aria-live="polite">
+                  {pair.kind === "cancelled" && <p className="text-[13px] text-ink-3">Pairing cancelled. Your bottle is saved; tap Write to tag to try again.</p>}
+                  {pair.kind === "error" && (
+                    <div className="space-y-2">
+                      <Notice>{pair.message}</Notice>
+                      {newTag && !showLink && <button type="button" onClick={() => setShowLink(true)} className="text-[13px] font-semibold text-hydro">Show link</button>}
+                    </div>
+                  )}
+                </div>
+                <div className="rounded-[14px] bg-surface-2">
+                  <button type="button" aria-expanded={showLink} onClick={() => setShowLink((v) => !v)}
+                    className="flex min-h-11 w-full items-center justify-between px-3 text-left text-[13px] font-semibold text-ink-2">
+                    {newTag ? "Can't write here? Show link" : "Tag options"} <Icon name="chevron" size={14} className={`transition ${showLink ? "rotate-90" : ""}`} />
+                  </button>
+                  {showLink && (
+                    <div className="space-y-3 px-3 pb-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <span><span className="block text-[14px] font-medium text-ink">Lock the tag</span><span className="block text-[12px] text-ink-3">Stops anyone from rewriting it. This can&apos;t be undone.</span></span>
+                        <Toggle checked={lockTag} onChange={setLockTag} label="Lock the tag" />
+                      </div>
+                      {newTag && (
+                        <>
+                          <p className="text-[13px] text-ink-2">Keep this link private. Anyone with it could log to your account from this tag.</p>
+                          <div className="break-all rounded-[12px] bg-surface p-3 font-mono text-[12px] text-ink-2">{newTag.tapUrl}</div>
+                          <Button type="button" variant="secondary" className="w-full" onClick={() => copy(newTag.tapUrl)}><Icon name="copy" size={16} /> Copy link</Button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </form>
+            )}
+          </>
+        ) : !newTag ? (
           <>
             <SectionHeader title="Pair a new bottle" />
             <form onSubmit={registerBottle} className="space-y-4 rounded-[20px] border border-line bg-surface p-4">
