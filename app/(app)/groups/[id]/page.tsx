@@ -17,7 +17,6 @@ import { useSession } from "@/components/app-shell";
 import { errorText, fetchCrew, fmtOz, leaveGroup, type CrewPerson } from "@/lib/tally";
 import { pickFacts, type FactKind } from "@/lib/fun-facts";
 import { tieRanks } from "@/components/challenges";
-import { NotificationBell } from "@/components/inbox";
 import { nativeShare } from "@/lib/native";
 import {
   cheerGroupGoal, fetchCheers, fetchGroup, fetchGroupAllTime, fetchMessages, fetchMyGroups, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, removeGroupPhotos, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
@@ -116,7 +115,6 @@ export default function GroupPage() {
             <p className="mt-0.5 text-[0.75rem] text-ink-3">{g.member_count} {g.member_count === 1 ? "member" : "members"}</p>
           </div>
           {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2"><Icon name="edit" size={17} /></button>}
-          <NotificationBell />
         </motion.section>
       ) : (
       <motion.section layout={!reduceMotion} transition={{ duration: reduceMotion ? 0 : 0.25 }} className="relative -mx-5 h-[230px] overflow-hidden">
@@ -133,7 +131,6 @@ export default function GroupPage() {
           <Link href="/social?tab=groups" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-white/60 backdrop-blur"><Icon name="back" size={18} /></Link>
           <div className="flex gap-2">
             {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 place-items-center rounded-full bg-white/60 backdrop-blur"><Icon name="edit" size={17} /></button>}
-            <NotificationBell className="bg-white/60 backdrop-blur" />
           </div>
         </div>
         <div className="absolute inset-x-5 bottom-4">
