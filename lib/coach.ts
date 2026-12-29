@@ -110,6 +110,28 @@ export async function disableReminders() {
   }
 }
 
+// Per-user data kept on the device that isn't keyed by user id. Cleared on sign-out so the next account
+// on a shared phone doesn't inherit it. The offline outbox is left alone; it's handled with its own owner check.
+const DEVICE_USER_KEYS = ["tally_weather", "fathom_healthkit_on", "tally_pending_avatar", "tally_today_snapshot"];
+
+// Call before auth.signOut() while the session is still valid: stops this device getting the old
+// account's pushes. coach_settings.enabled is left as is so the user's other devices keep working.
+export async function forgetThisDevice() {
+  try {
+    if (isNative()) {
+      await sb.from("push_subscriptions").delete().like("endpoint", "apns:%");
+    } else if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager?.getSubscription();
+      if (sub) {
+        await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint);
+        await sub.unsubscribe().catch(() => {});
+      }
+    }
+  } catch { /* offline or no push support; sign-out should still go ahead */ }
+  try { for (const k of DEVICE_USER_KEYS) localStorage.removeItem(k); } catch { /* storage disabled */ }
+}
+
 export async function sendTestReminder() {
   const { data, error } = await sb.functions.invoke("coach-push", { body: { action: "test" } });
   if (error) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { resetAnalytics } from "@/lib/analytics";
+import { forgetThisDevice } from "@/lib/coach";
 import { startTour } from "@/components/app-tour";
 import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
@@ -143,7 +144,7 @@ export default function ProfilePage() {
 
       <div className="mt-6">
         <ListGroup>
-          <ListRow icon="logout" title="Sign out" danger onClick={async () => { resetAnalytics(); await browserSupabase.auth.signOut(); window.location.replace("/login"); }} />
+          <ListRow icon="logout" title="Sign out" danger onClick={async () => { resetAnalytics(); await forgetThisDevice(); await browserSupabase.auth.signOut(); window.location.replace("/login"); }} />
           <ListRow icon="trash" title="Delete account" danger onClick={() => setSheet("delete")} />
         </ListGroup>
       </div>
@@ -259,6 +260,7 @@ function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: () => v
     const { data, error } = await browserSupabase.functions.invoke("delete-account", { body: {} });
     if (error || !(data as { ok?: boolean })?.ok) { setBusy(false); setErr("Couldn't delete your account. Try again in a minute."); return; }
     resetAnalytics();
+    await forgetThisDevice();
     try { window.localStorage.clear(); } catch { /* storage disabled */ }
     await browserSupabase.auth.signOut().catch(() => {});
     window.location.replace("/get-started");
