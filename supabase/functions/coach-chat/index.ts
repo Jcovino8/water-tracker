@@ -242,9 +242,15 @@ Deno.serve(async (req) => {
     const fill = body.fill === "today" || body.fill === "yesterday" ? body.fill : null;
     if (!message) return json({ error: "Type a question." }, 400);
 
-    const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-    const { count } = await admin.from("coach_messages").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("role", "user").gte("created_at", since);
-    if ((count ?? 0) >= DAILY_LIMIT) return json({ error: "You've hit today's coach limit. Back tomorrow." }, 429);
+    // Daily limit: counted atomically before any LLM call, in a table users can't edit (clearing chat doesn't reset it).
+    const { data: used, error: usedErr } = await admin.rpc("coach_usage_bump", { p_user: uid });
+    let over = typeof used === "number" && used > DAILY_LIMIT;
+    if (usedErr) { // fallback: the old history-based count
+      const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+      const { count } = await admin.from("coach_messages").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("role", "user").gte("created_at", since);
+      over = (count ?? 0) >= DAILY_LIMIT;
+    }
+    if (over) return json({ error: "You've hit today's coach limit. Back tomorrow." }, 429);
 
     // Read the user's data with *their* permissions.
     const userDb = createClient(URL_, ANON, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });

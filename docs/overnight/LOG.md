@@ -35,3 +35,4 @@
 - 2026-12-29 00:23 compliance: accepted 0017 and 0022, filed 0063 (builder)
 - 2026-12-29 00:23 patcher 0052: goal-hit group post skipped when Share totals is off (migration 20270208001000)
 - 00:24 0063 HealthKit no longer requests unused workouts read; copy aligned (builder)
+- 2026-12-29 00:24 patcher 0007: atomic coach_usage counter (migration 20270208001100), coach-chat v21
