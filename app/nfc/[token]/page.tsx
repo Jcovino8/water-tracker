@@ -162,7 +162,7 @@ export default function NfcTapPage({
 
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden px-6 text-ink">
-      {state.kind === "logged" && <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/3 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(34,224,122,0.18),transparent_65%)]" />}
+      {state.kind === "logged" && undo !== "done" && <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/3 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(34,224,122,0.18),transparent_65%)]" />}
       <section className="relative w-full max-w-sm text-center">
         {state.kind === "working" && (
           <>
@@ -174,14 +174,16 @@ export default function NfcTapPage({
         {state.kind === "logged" && (
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 22 }}>
             <div className="flex justify-center">
-              <Dial value={today ? today.oz / today.goal : 0} size={220} stroke={14} color="var(--good)">
-                <p className="num text-[64px] font-bold leading-none">+{fmtOz(state.amountOz, 1)}</p>
-                <p className="caps mt-1 text-[0.8125rem] text-ink-2">oz logged</p>
+              {/* After Undo the overview is re-read, so today.oz already excludes this tap (0137). */}
+              <Dial value={today ? today.oz / today.goal : 0} size={220} stroke={14} color={undo === "done" ? "var(--hydro)" : "var(--good)"}>
+                {undo === "done"
+                  ? <p className="num text-[44px] font-bold uppercase leading-none">Undone</p>
+                  : <><p className="num text-[64px] font-bold leading-none">+{fmtOz(state.amountOz, 1)}</p><p className="caps mt-1 text-[0.8125rem] text-ink-2">oz logged</p></>}
               </Dial>
             </div>
-            <span className="mt-6 flex items-center justify-center gap-2 text-[1.0625rem] font-semibold">{today && today.oz >= today.goal ? <Moji name="party" size={24} /> : <Moji name="tap" size={24} />}{state.bottle}</span>
+            <span className="mt-6 flex items-center justify-center gap-2 text-[1.0625rem] font-semibold">{undo === "done" ? <Moji name="check" size={24} /> : today && today.oz >= today.goal ? <Moji name="party" size={24} /> : <Moji name="tap" size={24} />}{state.bottle}</span>
             <p className="mt-1 text-[0.9375rem] text-ink-2">
-              {undo === "done" ? "Removed. Nothing was counted." : undo === "failed" ? "Couldn't undo. Delete it from Activity." : today ? (today.oz >= today.goal ? `Goal hit · ${fmtOz(today.oz)} oz today` : `${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today`) : "\u00a0"}
+              {undo === "done" ? `Removed${today ? ` · ${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today` : ""}` : undo === "failed" ? "Couldn't undo. Delete it from Activity." : today ? (today.oz >= today.goal ? `Goal hit · ${fmtOz(today.oz)} oz today` : `${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today`) : "\u00a0"}
             </p>
             {state.entryId && undo !== "done" && (
               <button type="button" disabled={savingLytes} onClick={() => toggleLytes(state.entryId!)} aria-pressed={electrolytes}
@@ -199,8 +201,8 @@ export default function NfcTapPage({
             )}
             {state.entryId && (undo === "idle" || undo === "busy") && (
               <button type="button" aria-label="Undo log" disabled={undo === "busy"} onClick={() => undoTap(state.entryId!)}
-                className="mx-auto mt-3 flex min-h-11 items-center px-4 text-[0.875rem] font-semibold text-ink-2 active:opacity-60 disabled:opacity-50">
-                {undo === "busy" ? "Undoing…" : "Undo this tap"}
+                className="mx-auto mt-3 flex min-h-11 items-center rounded-full border border-line bg-surface-2 px-5 text-[0.9375rem] font-semibold text-ink active:scale-[0.97] disabled:opacity-50">
+                {undo === "busy" ? "Undoing…" : "Undo"}
               </button>
             )}
           </motion.div>

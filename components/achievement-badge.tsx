@@ -47,7 +47,7 @@ export function AchievementShowcase({ list }: { list: Achievement[] }) {
       )}
       <div className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {strip.map((a) => (
-          <Link key={a.key} href="/achievements" className="flex w-[76px] shrink-0 flex-col items-center">
+          <Link key={a.key} href="/achievements" className="flex w-[4.75rem] shrink-0 flex-col items-center">
             <Badge a={a} size={60} />
             <p className={`mt-1.5 line-clamp-2 w-full text-balance text-center text-[0.6875rem] font-medium leading-tight ${a.unlocked ? "" : "text-ink-3"}`}>{a.title}</p>
           </Link>
