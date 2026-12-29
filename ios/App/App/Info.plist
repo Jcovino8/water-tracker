@@ -77,5 +77,32 @@
 	<array>
 		<string>D2760000850101</string>
 	</array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>app.fathom.log.bottle</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Log my bottle</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>drop.fill</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>app.fathom.log.8</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Log 8 oz</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>plus.circle</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>app.fathom.coach</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Ask coach</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>bubble.left</string>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -19,6 +19,7 @@
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		9575E84B302683E9004C1ED7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9575E84A302683E5004C1ED7 /* PrivacyInfo.xcprivacy */; };
 		A6E0037B302683F0004C1ED7 /* AgeRangePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E0037A302683F0004C1ED7 /* AgeRangePlugin.swift */; };
+		B0037A02302683F0004C1ED7 /* LogWaterIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0037A01302683F0004C1ED7 /* LogWaterIntent.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,6 +36,7 @@
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		9575E84A302683E5004C1ED7 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A6E0037A302683F0004C1ED7 /* AgeRangePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeRangePlugin.swift; sourceTree = "<group>"; };
+		B0037A01302683F0004C1ED7 /* LogWaterIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogWaterIntent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +72,7 @@
 			children = (
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				A6E0037A302683F0004C1ED7 /* AgeRangePlugin.swift */,
+				B0037A01302683F0004C1ED7 /* LogWaterIntent.swift */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -169,6 +172,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				A6E0037B302683F0004C1ED7 /* AgeRangePlugin.swift in Sources */,
+				B0037A02302683F0004C1ED7 /* LogWaterIntent.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

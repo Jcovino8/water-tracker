@@ -53,5 +53,17 @@ public class AgeRangePlugin: CAPPlugin, CAPBridgedPlugin {
 public class FathomBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AgeRangePlugin())
+        FathomRouter.bridge = self
+    }
+
+    // 0037a: a quick action or Siri intent from a cold launch waits for the first page, then navigates.
+    private var loadWatch: NSKeyValueObservation?
+    override open func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard loadWatch == nil, let web = webView else { return }
+        loadWatch = web.observe(\.isLoading, options: [.initial, .new]) { web, _ in
+            guard !web.isLoading, web.url?.host != nil else { return }
+            Task { @MainActor in FathomRouter.flush() }
+        }
     }
 }
