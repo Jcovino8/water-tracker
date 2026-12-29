@@ -23,6 +23,7 @@ import { InstallPrompt } from "@/components/install-prompt";
 import { SmartGoal } from "@/components/smart-goal";
 import { FillInCard } from "@/components/fill-in-card";
 import { FirstWeek } from "@/components/first-week";
+import { WeeklyRecap } from "@/components/weekly-recap";
 import { StreakRiskBanner, streakRisk, streakRiskDismissed } from "@/components/streak-risk";
 import { motion, useReducedMotion } from "motion/react";
 import { useSession } from "@/components/app-shell";
@@ -358,6 +359,8 @@ export default function TodayPage() {
       )}
 
       <FirstWeek overview={overview} userId={userId} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
+
+      <WeeklyRecap today={overview.today} name={profile.display_name} />
 
       {!native && <InstallPrompt />}
 

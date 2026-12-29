@@ -39,6 +39,7 @@ const paths = {
   shield: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z",
   clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 7v5l3 2",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  share: "M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",
 } as const;
 export type IconName = keyof typeof paths;
 
