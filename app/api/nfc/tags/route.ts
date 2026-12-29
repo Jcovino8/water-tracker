@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const label = String(body.label ?? "").trim().slice(0, 60) || "My bottle";
   // No amount = the tag follows the owner's bottle size (Profile → Bottle size).
   const amountOz = body.amountOz == null || body.amountOz === "" ? null : Number(body.amountOz);
-  if (amountOz !== null && (!Number.isFinite(amountOz) || amountOz <= 0 || amountOz > 128)) {
+  if (amountOz !== null && (!Number.isFinite(amountOz) || amountOz < 1 || amountOz > 128)) {
     return NextResponse.json({ error: "Bottle size must be between 1 and 128 oz." }, { status: 400 });
   }
 
