@@ -283,3 +283,4 @@
 - 04:22 patcher 0175 review: AASA adds {/:/social, ?:{add:?*}}; curl shows 5 components, nothing broader
 - 04:24 patcher 0174 review: Segmented requires label, kind choice (radiogroup/radio aria-checked) default or tabs (tablist/tab); roving tabindex + arrows/Home/End; 16 call sites labeled; CDP on /social: names/roles/tabindex right, ArrowLeft wraps to Challenges with focus
 - 04:24 patcher 0177 review: tomorrowWake = usual_wake_minute when woke_today, checkpoint from a plan on that wake; today's tile unchanged; node check 10:40 today/7:00 usual -> 7:00 AM, cp 10:45
+- 04:26 patcher 0180 filed+review: migration 8500 block_suspended_writes covers coach_notifications kind cheer and group_message_cheers inserts; rolled-back: suspended before=ok, after=42501 both; unsuspended ok
