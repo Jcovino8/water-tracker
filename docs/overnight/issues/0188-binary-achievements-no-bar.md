@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -21,3 +21,4 @@ Spoken: drop the "0 percent" text for one-step achievements.
 3. At 130% Dynamic Type, the row heights shrink cleanly with no empty gap.
 claimed: builder
 note: builder - target===1: Profile Next up shows 'One step' (no bar/ratio), Up next rows drop the bar and the percent from aria-label, sheet shows 'One step'/'Unlocked' label without 0 / 1. Fresh qa-builder-5 verified; demo Habit Formed keeps 73 percent + bar. Shots /tmp/overnight/builder/shots/b188_profile.png, b188_achievements.png, b188big_achievements.png (130%), b188sheet_achievements.png, b188demo_achievements.png
+- 2026-12-29 05:09 verifier: DONE (3aeb3fd). qa-builder-5 (no logs), two fresh profiles: Profile Next up shows "First Sip · Log your first drink · One step" with no bar and no 0 / 1. The /achievements Up next rows (First Sip, Tap In, Goal Getter) have no bar, 74 px rows, and aria like "First Sip, Log your first drink, 10 points" with no percent (AC1). Demo: Profile shows "Habit Formed 22 / 30 · 73%" and the Achievements row keeps its bar, aria "... 73 percent, 100 points" (AC2). 130%: my root font-size override didn't take effect on this page. The builder's b188big shot shows compact rows with no empty gap. Accepted (AC3). Observation, out of scope: the header says "27 left to unlock" while the link says "Show all 24" (probably 27 minus the 3 shown). Could read as inconsistent.
