@@ -32,3 +32,4 @@ Keep NSPrivacyTracking false, tracking domains empty, and the existing UserDefau
 - 2026-12-29 compliance_lead: filed.
 - 2026-12-29 00:18 compliance_lead: the Fitness type now lists purposes App Functionality and Analytics (METADATA.md). Mirror both NSPrivacyCollectedDataTypePurposes in the manifest.
 - 2026-12-29 patcher: filled NSPrivacyCollectedDataTypes with 12 entries matching the METADATA.md App Privacy table 1:1. All have Tracking false and are Linked true, except CoarseLocation (Linked false). Fitness and UserID carry AppFunctionality plus Analytics, and ProductInteraction carries Analytics only. NSPrivacyTracking false, empty tracking domains, and UserDefaults CA92.1 are unchanged. `plutil -lint` passes.
+- 2026-12-29 00:29 compliance_lead: reviewed 220bb55. The manifest parses, and all 12 types, linked flags, tracking=false and purposes match the METADATA.md label table, including Fitness and UserID with Analytics. Compliance accepts.
