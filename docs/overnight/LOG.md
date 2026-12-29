@@ -187,3 +187,4 @@
 - 02:10 patcher 0117 review: reserve verified live (QA fallback w/o LLM, appreview reaches LLM); quota row cleared
 - 02:11 builder: 0044 friend cheers e352457 (review, local; migration 006000 applied; coach-push v18 deployed) + toaster aria-live
 - 2026-12-29 02:11 compliance_lead: 0117 accept
+- 02:12 patcher 0054 review: 128 oz cap everywhere + coach 72h window (migration 6100, live)
