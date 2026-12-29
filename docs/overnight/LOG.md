@@ -174,3 +174,4 @@
 - 02:05 patcher 0119 review: display-name normalization + cntrl/bidi stripping (migration 5500, live)
 - 02:04 patcher 0121 review: nudge_friend advisory lock (migration 5600, live); 30 parallel -> 1 row
 - 02:07 patcher 0122 review: search_people strpos/starts_with + 2 alnum min (migration 5700, live)
+- 02:05 patcher 0119 review: challenge names cleaned too (migration 5800, live)
