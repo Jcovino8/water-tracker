@@ -3,7 +3,7 @@
 import { haptic as hapticImpl } from "@/lib/feedback";
 import { isNative, nativeHaptic, nativeSuccessHaptic } from "@/lib/native";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, RefObject, useEffect, useId, useRef, useState } from "react";
+import { ButtonHTMLAttributes, InputHTMLAttributes, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject, useEffect, useId, useRef, useState } from "react";
 import { initials } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
 
@@ -205,18 +205,39 @@ export function IconButton({ name, label, onClick, className = "" }: { name: Ico
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, className = "" }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; className?: string }) {
+/** Pill segmented control. kind "choice" (default) is a form choice: radiogroup/radio with aria-checked. kind "tabs"
+ * switches views: tablist/tab. Both use one tab stop (roving tabindex) and arrow keys move the selection (0174). */
+export function Segmented<T extends string>({ value, options, onChange, className = "", label, kind = "choice" }: {
+  value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; className?: string;
+  /** Accessible name of the group, e.g. "Units". */
+  label: string; kind?: "choice" | "tabs";
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const current = Math.max(0, options.findIndex((o) => o.value === value));
+  const tabs = kind === "tabs";
+  function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    const to = e.key === "Home" ? 0 : e.key === "End" ? options.length - 1 : step ? (current + step + options.length) % options.length : -1;
+    if (to < 0 || !options.length) return;
+    e.preventDefault();
+    onChange(options[to].value);
+    refs.current[to]?.focus();
+  }
   return (
-    <div className={`flex rounded-full bg-surface-2 p-1 ${className}`} role="tablist">
-      {options.map((o) => (
-        <button
-          key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => onChange(o.value)}
-          className={`caps relative h-9 flex-1 rounded-full text-[0.75rem] transition ${o.value === value ? "text-ink" : "text-ink-2"}`}
-        >
-          {o.value === value && <motion.span layoutId={`seg-${options.map((x) => x.value).join("")}`} className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-          <span className="relative">{o.label}</span>
-        </button>
-      ))}
+    <div className={`flex rounded-full bg-surface-2 p-1 ${className}`} role={tabs ? "tablist" : "radiogroup"} aria-label={label} onKeyDown={onKeyDown}>
+      {options.map((o, i) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value} ref={(el) => { refs.current[i] = el; }} type="button" role={tabs ? "tab" : "radio"}
+            {...(tabs ? { "aria-selected": on } : { "aria-checked": on })} tabIndex={i === current ? 0 : -1} onClick={() => onChange(o.value)}
+            className={`caps relative h-9 flex-1 rounded-full text-[0.75rem] transition ${on ? "text-ink" : "text-ink-2"}`}
+          >
+            {on && <motion.span layoutId={`seg-${options.map((x) => x.value).join("")}`} className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+            <span className="relative">{o.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

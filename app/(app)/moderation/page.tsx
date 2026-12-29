@@ -94,7 +94,7 @@ export default function ModerationPage() {
   return (
     <div>
       <PageHeader title="Moderation" subtitle="Reports are reviewed within 24 hours" left={back} />
-      <Segmented className="mt-4" value={tab} onChange={(v) => { setTab(v); setReports(null); load(v); }}
+      <Segmented kind="tabs" label="Report queue" className="mt-4" value={tab} onChange={(v) => { setTab(v); setReports(null); load(v); }}
         options={[{ value: "open", label: "Open" }, { value: "closed", label: "Resolved" }]} />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 

@@ -110,7 +110,7 @@ export default function CrewPage() {
     <div>
       <PageHeader title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton />
         {tab === "groups" ? <IconButton name="plus" label="New group" onClick={() => setSheet("create")} /> : <IconButton name="plus" label="Add friend" onClick={() => setSheet("add")} />}</div>} />
-      <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
+      <Segmented kind="tabs" label="Social sections" className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
       <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-3">
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
         {tab === "friends" ? "You vs. your friends, head to head. Tap someone to cheer or nudge them." : tab === "groups" ? "Teams with their own chat and weekly leaderboard." : "Time-boxed races against friends."}
@@ -135,13 +135,13 @@ export default function CrewPage() {
             </div>
           )}
 
-          <Segmented className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
+          <Segmented label="Leaderboard period" className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
 
-          {period === "1" && (() => { const rows = crew.leaderboard.filter((x) => !blocked.has(x.id)); return rows.length > 1 && rows.every((r) => !r.pct); })() && (
+          {period === "1" && (() => { const rows = crew.leaderboard.filter((x) => !blocked.has(x.id)); return rows.length > 1 && rows.every((r) => !Number(r.oz)); })() && (
             <YesterdayStrip yesterday={yesterday} board={crew.leaderboard.filter((x) => !blocked.has(x.id))} onPick={setPerson} />
           )}
           <ol data-tour="crew" className="mt-4 space-y-2">
-            {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !r.pct); const rank = unranked ? "" : tieRanks(rows.map((r) => r.pct))[i]; return (
+            {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !Number(r.oz)); const rank = unranked ? "" : tieRanks(rows.map((r) => r.pct == null ? null : r.pct + (Number(r.oz) > 0 ? 0.5 : 0)))[i]; return (
               <li key={p.id} className="relative">
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
                   className={`flex w-full items-center gap-3 rounded-[20px] border py-3 pl-4 text-left transition enabled:active:scale-[0.99] ${canCheer(p) ? "pr-[88px]" : "pr-4"} ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
@@ -345,8 +345,8 @@ function FormSheet({ open, onClose, title, label, placeholder, cta, maxLength, o
 }
 
 /** 0110: before anyone logs, ranks mean nothing. All-zero boards drop them and list you first, then by name. */
-function boardRows<T extends { pct: number | null; is_me: boolean; display_name: string }>(rows: T[]): T[] {
-  if (!rows.every((r) => !r.pct)) return rows;
+function boardRows<T extends { pct: number | null; oz?: number | null; is_me: boolean; display_name: string }>(rows: T[]): T[] {
+  if (!rows.every((r) => !Number(r.oz))) return rows; // oz, not the floored pct (0173)
   return [...rows].sort((a, b) => Number(b.is_me) - Number(a.is_me) || a.display_name.localeCompare(b.display_name));
 }
 

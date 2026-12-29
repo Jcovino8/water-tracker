@@ -38,7 +38,7 @@ export function BottleSizePicker({ value, onChange }: { value: string; onChange:
               value={custom ? value : ""} onChange={(e) => onChange(e.target.value)} />
           )}
         </div>
-        <Segmented value={unit} onChange={setUnit} className="mb-1 w-[112px] shrink-0" options={[{ value: "oz", label: "oz" }, { value: "ml", label: "ml" }]} />
+        <Segmented label="Bottle unit" value={unit} onChange={setUnit} className="mb-1 w-[112px] shrink-0" options={[{ value: "oz", label: "oz" }, { value: "ml", label: "ml" }]} />
       </div>
       {unit === "ml" && validMl(ml) && <p className="mt-2 text-[0.8125rem] text-ink-3">About {Math.round(mlToOz(Number(ml)))} oz</p>}
     </div>

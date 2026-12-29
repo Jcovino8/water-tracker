@@ -165,10 +165,10 @@ function CreateSheet({ open, preset, friends, onClose, onDone }: {
       <div className="space-y-4">
         <Field label="Name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
         <div>
-          <Segmented value={metric} onChange={setMetric} options={[{ value: "goal_pct", label: "Goal points" }, { value: "goal_days", label: "Goal days" }, { value: "oz", label: "Most ounces" }]} />
+          <Segmented label="Challenge metric" value={metric} onChange={setMetric} options={[{ value: "goal_pct", label: "Goal points" }, { value: "goal_days", label: "Goal days" }, { value: "oz", label: "Most ounces" }]} />
           <p className="mt-1.5 px-1 text-[0.8125rem] text-ink-3">{METRIC_HINT[metric]}</p>
         </div>
-        <Segmented value={days} onChange={setDays} options={["3", "7", "14", "30"].map((d) => ({ value: d, label: `${d} days` }))} />
+        <Segmented label="Challenge length" value={days} onChange={setDays} options={["3", "7", "14", "30"].map((d) => ({ value: d, label: `${d} days` }))} />
         <div className="max-h-56 divide-y divide-line overflow-y-auto rounded-[16px] border border-line">
           {friends.map((f) => {
             const on = picked.includes(f.id);

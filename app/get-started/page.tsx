@@ -194,7 +194,7 @@ export default function GetStartedPage() {
 
               {step === 1 && (
                 <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); confirmBody(); }}>
-                  <Segmented value={units} onChange={switchUnits} className="bg-white/70 backdrop-blur" options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
+                  <Segmented label="Units" value={units} onChange={switchUnits} className="bg-white/70 backdrop-blur" options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
                   {units === "metric" ? (
                   <div className="grid grid-cols-2 gap-3">
                     <Field label="Height cm" type="number" inputMode="numeric" value={cm} onFocus={(e) => e.target.select()} onChange={(e) => setCm(e.target.value)} />
@@ -241,7 +241,7 @@ export default function GetStartedPage() {
                             ? <Field label="Other size (ml)" type="number" inputMode="numeric" autoFocus value={ml} onChange={(e) => setMl(e.target.value)} placeholder="750" />
                             : <Field label="Other size (oz)" type="number" inputMode="numeric" autoFocus value={p.bottleSize} onChange={(e) => setP({ ...p, bottleSize: e.target.value })} placeholder="28" />}
                         </div>
-                        <Segmented value={bottleUnit} onChange={(u) => { setBottleUnit(u); setError(""); }} className="mb-1 w-[112px] shrink-0 bg-white/70 backdrop-blur" options={[{ value: "oz", label: "oz" }, { value: "ml", label: "ml" }]} />
+                        <Segmented label="Bottle unit" value={bottleUnit} onChange={(u) => { setBottleUnit(u); setError(""); }} className="mb-1 w-[112px] shrink-0 bg-white/70 backdrop-blur" options={[{ value: "oz", label: "oz" }, { value: "ml", label: "ml" }]} />
                         <Button type="submit" size="lg">Next</Button>
                       </div>
                       {bottleUnit === "ml" && validMl(ml) && <p className="mt-2 text-[0.8125rem] text-ink-3">About {Math.round(mlToOz(Number(ml)))} oz</p>}

@@ -129,7 +129,7 @@ export default function GroupPage() {
       </motion.section>
       )}
 
-      <Segmented className="mt-4" value={tab} onChange={setTab}
+      <Segmented kind="tabs" label="Group sections" className="mt-4" value={tab} onChange={setTab}
         options={[{ value: "board", label: "Leaderboard" }, { value: "chat", label: unread ? `Chat · ${unread}` : "Chat" }, { value: "members", label: "Members" }]} />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 
@@ -166,6 +166,9 @@ export default function GroupPage() {
 
 const PERIOD_LABEL: Record<GroupPeriod, string> = { today: "Today", week: "This week", month: "This month" };
 
+/** Floored pct for ties (0158), plus a half point for any oz so a sub-1% log still outranks nobody (0173). */
+const rankScore = (m: { pct: number | null; oz: number | null }) => (m.pct ?? 0) + (Number(m.oz) > 0 ? 0.5 : 0);
+
 function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: GroupPeriod; setPeriod: (p: GroupPeriod) => void }) {
   const ranked = detail.members.filter((m) => m.visible);
   const hidden = detail.members.filter((m) => !m.visible);
@@ -174,9 +177,10 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
   const me = ranked.findIndex((m) => m.is_me);
   const hits = ranked.reduce((s, m) => s + (m.goal_days ?? 0), 0);
   // Nobody has logged yet: no podium, ranks or "#1" until someone does (0110, same rule as Crew).
-  const unranked = ranked.every((m) => !m.pct);
+  // Based on oz, not the floored pct (0173): 0.8 oz of 90 is 0% but is still the first log of the day.
+  const unranked = ranked.every((m) => !Number(m.oz));
   // Ties share a rank everywhere on the board (0158, same rule as Crew and Challenges).
-  const ranks = tieRanks(ranked.map((m) => m.pct ?? 0));
+  const ranks = tieRanks(ranked.map(rankScore));
   const rankOf = (m: GroupMember) => ranks[ranked.indexOf(m)] ?? "";
   const rankNum = (m: GroupMember) => Number(rankOf(m).replace("T-", "")) || 0;
   const ordinal = ["first", "second", "third"];
@@ -184,9 +188,9 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
 
   return (
     <div className="mt-4">
-      <Segmented value={period} onChange={setPeriod} options={[{ value: "today", label: "Today" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]} />
+      <Segmented label="Leaderboard period" value={period} onChange={setPeriod} options={[{ value: "today", label: "Today" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]} />
 
-      {unranked && ranked.length > 1 && <p className="mt-4 text-center text-[0.8125rem] text-ink-3">New day. First to log takes the lead.</p>}
+      {unranked && ranked.length > 1 && <p className="mt-4 text-center text-[0.8125rem] text-ink-3">{period === "week" ? "No logs yet this week." : period === "month" ? "No logs yet this month." : "New day. First to log takes the lead."}</p>}
       {podium.length > 0 && !unranked && (
         <section className="mt-6 flex items-end justify-center gap-3">
           {order.map((m) => {

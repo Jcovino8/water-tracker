@@ -311,7 +311,7 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         <Field label="Username" value={username} autoCapitalize="off" autoCorrect="off" maxLength={24} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} hint="Friends add you with this." />
         <Field label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} placeholder="Optional" />
-        <Segmented value={units} onChange={switchUnits} options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
+        <Segmented label="Units" value={units} onChange={switchUnits} options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
         {units === "metric" ? (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Height cm" type="number" inputMode="numeric" value={cm} onChange={(e) => setCm(e.target.value)} />

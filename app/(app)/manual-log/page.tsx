@@ -219,7 +219,7 @@ export default function LogPage() {
 
       <Sheet open={whenOpen} onClose={() => setWhenOpen(false)} title="When did you drink it?">
         <form noValidate onSubmit={(e) => { e.preventDefault(); applyPicker(); }} className="space-y-4">
-          <Segmented value={pickDay} onChange={(v) => { setPickDay(v); setWhenErr(""); }} options={[{ value: "today", label: "Today" }, { value: "yesterday", label: "Yesterday" }]} />
+          <Segmented label="Day" value={pickDay} onChange={(v) => { setPickDay(v); setWhenErr(""); }} options={[{ value: "today", label: "Today" }, { value: "yesterday", label: "Yesterday" }]} />
           <Field label="Time" type="time" value={pickTime} onChange={(e) => { setPickTime(e.target.value); setWhenErr(""); }} />
           {whenErr && <Notice>{whenErr}</Notice>}
           <Button type="submit" size="lg" className="w-full" disabled={!pickTime}>Done</Button>

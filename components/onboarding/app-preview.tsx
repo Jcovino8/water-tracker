@@ -180,8 +180,8 @@ export function CrewScreen({ rows }: { rows: BoardRow[] }) {
   return (
     <div>
       <PageHeader title="Crew" subtitle="Friends, groups & challenges" right={<span className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="plus" size={18} /></span>} />
-      <Segmented className="mt-3" value="friends" onChange={() => {}} options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }, { value: "challenges", label: "Challenges" }]} />
-      <Segmented className="mt-3" value="1" onChange={() => {}} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
+      <Segmented kind="tabs" label="Social sections" className="mt-3" value="friends" onChange={() => {}} options={[{ value: "friends", label: "Friends" }, { value: "groups", label: "Groups" }, { value: "challenges", label: "Challenges" }]} />
+      <Segmented label="Leaderboard period" className="mt-3" value="1" onChange={() => {}} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
       <ol className="mt-5 space-y-2">
         {rows.map((p, i) => (
           <motion.li layout key={p.id} transition={{ type: "spring", stiffness: 260, damping: 26 }}
@@ -341,7 +341,7 @@ export function GroupScreen({ step }: { step: number }) {
         <p className="num text-[26px] font-bold uppercase leading-none">Office League</p>
         <p className="mt-1 text-[12px] text-ink-2">8 members · resets Monday</p>
       </div>
-      <Segmented className="mt-3" value="board" onChange={() => {}} options={[{ value: "board", label: "Leaderboard" }, { value: "chat", label: "Chat · 3" }, { value: "m", label: "Members" }]} />
+      <Segmented kind="tabs" label="Group sections" className="mt-3" value="board" onChange={() => {}} options={[{ value: "board", label: "Leaderboard" }, { value: "chat", label: "Chat · 3" }, { value: "m", label: "Members" }]} />
       <ol className="mt-3 space-y-1.5">
         {rows.map((r, i) => (
           <li key={r.n} className={`flex items-center gap-3 rounded-[16px] border px-3 py-2 ${r.me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>

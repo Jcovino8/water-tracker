@@ -131,7 +131,7 @@ export default function CoachPage() {
 
           <SectionHeader title="Daily limit" />
           <Card className="p-4">
-            <Segmented value={String(s.max_per_day)} onChange={(v) => update({ max_per_day: Number(v) })}
+            <Segmented label="Reminders per day" value={String(s.max_per_day)} onChange={(v) => update({ max_per_day: Number(v) })}
               options={[{ value: "2", label: "Light · 2" }, { value: "4", label: "Normal · 4" }, { value: "6", label: "Push me · 6" }]} />
             <p className="mt-3 text-[0.8125rem] text-ink-3">At most {s.max_per_day} a day, and never more than one every 90 minutes.</p>
           </Card>
