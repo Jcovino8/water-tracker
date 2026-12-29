@@ -627,7 +627,7 @@ export default function TodayPage() {
               {!e.pending && (e.drink_type ?? "water") === "water" && (
                 <button type="button" onClick={() => toggleElectrolytes(e, !hasAddition(e, "Electrolytes"))}
                   aria-label={hasAddition(e, "Electrolytes") ? "Remove electrolytes" : "Add electrolytes"} aria-pressed={hasAddition(e, "Electrolytes")}
-                  className={`mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-full border transition active:scale-90 ${hasAddition(e, "Electrolytes") ? "border-amber-300/50 bg-amber-300/15 text-amber-300" : "border-line text-ink-3"}`}>
+                  className={`mr-3 grid h-9 w-9 shrink-0 place-items-center rounded-full border transition active:scale-90 ${hasAddition(e, "Electrolytes") ? "border-warn/40 bg-warn/12 text-warn" : "border-line text-ink-3"}`}>
                   <Icon name="bolt" size={16} />
                 </button>
               )}

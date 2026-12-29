@@ -66,7 +66,7 @@ export function WeeklyReset({ groups }: { groups: GroupSummary[] }) {
         <Moji name={final ? "flame" : "calendar"} size={28} />
         <div className="min-w-0 flex-1">
           <p className="text-[0.9375rem] font-semibold">{final ? "Final day to climb the leaderboard" : "This week's leaderboard race"}</p>
-          <p className="text-[0.8125rem] text-ink-3">Resets Monday at midnight · <span className={`num font-semibold ${final ? "text-amber-300" : "text-ink-2"}`}>{left(ms)} left</span></p>
+          <p className="text-[0.8125rem] text-ink-3">Resets Monday at midnight · <span className={`num font-semibold ${final ? "text-warn" : "text-ink-2"}`}>{left(ms)} left</span></p>
         </div>
       </div>
       {best && (
@@ -74,7 +74,7 @@ export function WeeklyReset({ groups }: { groups: GroupSummary[] }) {
           {standings!.map((s) => (
             <li key={s.id}>
               <Link href={`/groups/${s.id}`} className="flex items-center gap-2 text-[0.8125rem]">
-                <span className={`num w-7 font-bold ${s.rank === 1 ? "text-amber-300" : "text-ink-2"}`}>#{s.rank}</span>
+                <span className={`num w-7 font-bold ${s.rank === 1 ? "text-warn" : "text-ink-2"}`}>#{s.rank}</span>
                 <span className="min-w-0 flex-1 truncate text-ink-2">{s.name}</span>
                 <span className="shrink-0 text-ink-3">
                   {s.of < 2 ? "Invite friends to compete" : s.rank === 1 ? (s.lead > 0 ? `Leading by ${fmtOz(s.lead)} ${s.lead === 1 ? "pt" : "pts"}` : "Tied for first") : `${fmtOz(Math.max(1, s.behind))} ${Math.max(1, s.behind) === 1 ? "pt" : "pts"} behind #${s.rank - 1}`}
