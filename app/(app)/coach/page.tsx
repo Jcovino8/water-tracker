@@ -2,18 +2,32 @@
 
 import Link from "next/link";
 import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
-import { askCoach, ChatMessage, clearChat, errorText, fetchChat, tidyCoachText } from "@/lib/tally";
+import { askCoach, ChatMessage, clearChat, errorText, fetchChat, fetchOverview, Overview, tidyCoachText } from "@/lib/tally";
 import { fetchAiConsent, setAiConsent } from "@/lib/coach";
 import { Moji } from "@/components/tallymoji";
 import { longPress, ReportSheet } from "@/components/report-sheet";
 import { Button, Card, Icon, Notice, PageHeader, Skeleton } from "@/components/ui";
 
-const STARTERS = [
-  "How am I doing today?",
-  "When do I usually fall behind?",
-  "What's my worst day of the week?",
-  "I forgot to log a 24 oz bottle yesterday afternoon",
-];
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+/** Up to 4 prompts picked from the user's real state (0026). Without an overview it falls back to the two that always apply. */
+function starters(o: Overview | null, hour: number): string[] {
+  const out = ["How am I doing today?"];
+  const remind = hour < 15 ? "Remind me at 3 PM" : hour < 20 ? "Remind me in an hour" : null;
+  if (!o) return remind ? [...out, remind] : out;
+  const goal = o.today_goal_oz || o.goal_oz;
+  const behind = o.today_oz < goal;
+  if (behind) out.push("What should I drink next?");
+  if (o.current_streak > 0 && behind) out.push("Will I keep my streak?");
+  if (!o.first_day || daysBetween(o.first_day, o.today) < 3) out.push("What can you do?");
+  const y = new Date(Date.parse(o.today) - 86400000).toISOString().slice(0, 10);
+  const yd = o.daily.find((d) => d.date === y);
+  if (o.first_day && o.first_day <= y && (!yd || yd.oz < (yd.goal || o.goal_oz) * 0.5)) out.push("Fill in what I drank yesterday");
+  if (remind) out.push(remind);
+  if (o.active_days >= 3) out.push("When do I usually fall behind?", "What's my worst day of the week?");
+  if (o.today_adjustments.some((a) => !a.detail?.dismissed)) out.push("Why did my goal change?");
+  return out.slice(0, 4);
+}
 
 export default function CoachChatPage() {
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
@@ -36,6 +50,9 @@ export default function CoachChatPage() {
   const [fillAt, setFillAt] = useState(0);
   useEffect(() => { fetchChat().then((m) => { setFillAt(m.length); setMessages(m); }).catch((e) => { setMessages([]); setError(errorText(e)); }); }, []);
   useEffect(() => { fetchAiConsent().then(setConsent).catch(() => setConsent(null)); }, []);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  useEffect(() => { fetchOverview(30).then(setOverview).catch(() => {}); }, [messages?.length]);
+  const chips = starters(overview, new Date().getHours());
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, thinking]);
 
   async function send(text: string) {
@@ -82,7 +99,7 @@ export default function CoachChatPage() {
             <p className="mt-4 text-[18px] font-semibold">Your hydration coach</p>
             <p className="mt-1 max-w-[290px] text-[14px] text-ink-2">I know your goal, your logs and the rhythm I&apos;ve learned from them. Ask me anything, or tell me to fix today&apos;s or yesterday&apos;s logs.</p>
             <div className="mt-6 flex w-full flex-col gap-2">
-              {STARTERS.map((s) => (
+              {chips.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)} className="rounded-[14px] border border-line bg-surface px-4 py-3 text-left text-[15px] active:scale-[0.99]">{s}</button>
               ))}
             </div>
@@ -112,6 +129,13 @@ export default function CoachChatPage() {
         <div ref={end} />
       </div>
 
+      {!gated && !!messages?.length && !thinking && !input && (
+        <div aria-label="Suggested questions" className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_88%,transparent)] [scrollbar-width:none]">
+          {chips.map((s) => (
+            <button key={s} type="button" onClick={() => send(s)} className="h-9 shrink-0 rounded-full border border-line bg-surface-2 px-3.5 text-[14px] font-medium backdrop-blur active:scale-[0.97]">{s}</button>
+          ))}
+        </div>
+      )}
       {!gated && <form onSubmit={onSubmit} className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
         <input ref={input$} value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder={fill && messages !== null ? `What did you drink ${fill}?` : "Ask your coach…"} aria-label="Message"
           className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
