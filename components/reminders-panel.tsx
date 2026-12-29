@@ -42,8 +42,8 @@ export function RemindersPanel() {
   async function toggle(on: boolean) {
     setBusy("toggle"); setError("");
     try {
-      if (on) { await enableReminders(); setHasDevice(true); toast("Reminders on"); }
-      else { await disableReminders(); setHasDevice(false); toast("Reminders off"); }
+      if (on) { await enableReminders(); setHasDevice(true); toast("Notifications on"); }
+      else { await disableReminders(); setHasDevice(false); toast("Notifications off"); }
       setS((x) => x && { ...x, enabled: on });
     } catch (e) { setError(errorText(e)); } finally { setBusy(null); }
   }
@@ -77,10 +77,10 @@ export function RemindersPanel() {
             <div className="flex items-start gap-4">
               <Moji name={on ? "sparkle" : "moon"} size={44} />
               <div className="min-w-0 flex-1">
-                <p className="text-[1.0625rem] font-semibold">{on ? "Reminders are on" : "Get timely nudges"}</p>
-                <p className="mt-1 text-[0.875rem] text-ink-2">Reminders are based on your own rhythm, not a fixed timer. Most days you&apos;ll get two or fewer.</p>
+                <p className="text-[1.0625rem] font-semibold">{on ? "Notifications are on" : "Notifications"}</p>
+                <p className="mt-1 text-[0.875rem] text-ink-2">Get timely nudges based on your own rhythm, not a fixed timer. Most days you&apos;ll get two or fewer.</p>
               </div>
-              {support === "supported" && <Toggle label="Reminders" checked={on} onChange={toggle} />}
+              {support === "supported" && <Toggle label="Notifications" checked={on} onChange={toggle} />}
             </div>
             {support === "needs-install" && (
               <div className="mt-4 rounded-[14px] bg-surface-2 p-4 text-[0.875rem] text-ink-2">
