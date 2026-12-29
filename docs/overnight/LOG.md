@@ -52,3 +52,4 @@
 - eb6e490 0012 get_crew/get_group per-member tz windows (migration 20270208001400) (patcher)
 - 1ee713e 0039 flushOutbox per-user + auth retry + too-old toast (patcher)
 - 2026-12-29 00:36 compliance: METADATA keywords revised (no WHOOP trademark, no name duplicates)
+- 22440c8 0058a coach_claim_notifications late-bedtime normalization (migration 20270208001500) (patcher)
