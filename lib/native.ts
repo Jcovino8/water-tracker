@@ -4,6 +4,7 @@
 // Plugins are imported lazily so the web bundle stays small.
 
 import { browserSupabase as sb } from "@/lib/supabase-browser";
+import { safePath } from "@/lib/safe-path";
 
 type CapWindow = Window & { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } };
 export function isNative(): boolean {
@@ -13,10 +14,6 @@ export function isNative(): boolean {
 
 export const NATIVE_AUTH_REDIRECT = "fathom://auth/callback";
 
-/** A same-site relative path, or null. Blocks javascript:, other hosts and protocol-relative "//host" paths. */
-function safePath(p: string | null | undefined): string | null {
-  return typeof p === "string" && p.startsWith("/") && !p.startsWith("//") && !p.includes("\\") ? p : null;
-}
 
 /** One-time setup: status bar, deep links (OAuth return, Universal Links from tags), notification taps. */
 let started = false;
