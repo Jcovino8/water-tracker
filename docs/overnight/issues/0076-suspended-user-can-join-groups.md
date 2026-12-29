@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P2
 owner-role: builder
@@ -15,3 +15,4 @@ Follow-up to 0034, first raised by bug_hunter at 00:45. block_suspended_writes i
 ## Notes log
 - 2026-12-29 00:36 verifier: filed.
 - 2026-12-29 00:55 builder: applied migration 20270208001800_suspended_cannot_join_groups.sql (block_suspended_writes BEFORE INSERT on social_group_members). Covers join_social_group, respond_group_invite (the raise rolls back the invite status update too), and any direct insert. Rolled-back test as sam: suspended → 'Your account is suspended…' (42501); not suspended → ok:true.
+- 2026-12-29 00:43 verifier: DONE (migration 20270208001800). Two rolled-back passes in origin replication mode: suspended sam calling join_social_group('GYTG87C8') and respond_group_invite(accept on the owner invite) both raise 42501 'Your account is suspended...'. Unsuspended sam joining by code returns ok:true. Group creation for normal users is covered by the next core-flow run.

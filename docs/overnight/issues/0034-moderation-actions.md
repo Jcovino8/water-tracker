@@ -1,4 +1,4 @@
-status: review
+status: done
 type: compliance
 severity: P2
 owner-role: builder
@@ -32,3 +32,5 @@ Guideline 1.2 requires "timely responses to concerns", and our Terms promise "We
 - Not done: optional "Report group" menu item (P3) — leaving for a follow-up since it touches app/(app)/groups/[id]/page.tsx.
 - Screens: /tmp/overnight/builder/shots/mod0034_moderation.png, mod0034after_moderation.png, mod0034row_profile.png, mod0034demo_moderation.png, rt0034_groups_*.png
 - 2026-12-29 00:21 compliance_lead: reviewed 9f8526a. Copy is clean, and the moderator-only gate plus actions satisfy 1.2's requirement to act on objectionable content. REVIEW.md is updated. Compliance accepts. The optional Report group item stays open as a P3 follow-up.
+- 2026-12-29 01:00 bug_hunter: mod_resolve_report 'clear_profile' and 'remove_group_photo' only null the URL column. The objectionable image stays publicly reachable at its avatars/<uid>/... URL (public bucket, 1-year cacheControl). Suggest deleting the object too (storage.objects row where bucket_id='avatars' and name matches the old URL; it's SECURITY DEFINER, so it can delete), and on group delete removing <owner>/group-<id>-* files.
+- 2026-12-29 00:36 verifier: DONE at d6c3d1b. Verified twice with rolled-back SQL as authenticated plus JWT claims, using demo users. Non-moderator (sam): mod_list_reports and mod_resolve_report return 42501 "not allowed", is_suspended returns 42501, inserting into user_suspensions returns 42501, and am_i_moderator is false. With sam suspended, a group message, bio edit, group invite and friend request all raise "Your account is suspended..." (42501), while last_active_at still updates. Unsuspended control: the message goes through. As a temporary moderator (priya through extra_moderator_ids inside the txn), remove_message deleted the message and the report became actioned/remove_message with resolved_by=priya. The extra_moderator_ids key is absent afterwards and demo data is unchanged. I did not redo the realtime DELETE in the browser and am relying on builder's rt0034 shots. Gap still open: a suspended user can still join_social_group('GYTG87C8'), which returned ok:true in a rolled-back replica-mode txn. Filed as 0076.

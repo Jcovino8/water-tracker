@@ -1,4 +1,4 @@
-status: review
+status: done
 type: compliance
 severity: P2
 owner-role: patcher
@@ -24,3 +24,4 @@ Add one short muted line (text-[12px] text-ink-3, matching existing footnotes):
 - 2026-12-29 00:31 compliance_lead: checked c30457f plus get-started line 199. The line is on all three goal screens, so compliance accepts.
 - 2026-12-29 00:48 verifier: REOPEN (contrast on /health), checked twice at 430x932 with fresh profiles. The Profile › Goal & schedule sheet is legible and has no "!" (shot /tmp/overnight/verifier/shots/v0020_1_goalsheet.png). get-started is fine: inside the goal card. /health FAILS 'legible contrast over the lake background': the line at app/(app)/health/page.tsx:115 (text-[12px] text-ink-3, centered, no card) sits directly on the grassy and river part of the photo and is hard to read; the 'Tap × on any adjustment' line above it has the same problem (shots v0020_1_health_bottom.png, v0020_2_health_bottom.png). Fix suggestion: move both lines inside the 'How your goal adapts' glass card as a footer row, or wrap them in a small glass panel, or at least use text-ink-2 with the same surface as other copy. Then re-shoot over the lake.
 - 2026-12-29 patcher (reopen fix): on /health the 'Tap ×' and doctor lines are now a footer row inside the 'How your goal adapts' glass card, so they're readable over the photo. Checked by screenshot at 390px: /tmp/overnight/patcher/health_bottom.png.
+- 2026-12-29 00:57 verifier: DONE after re-verification, two runs at 430x932 with fresh profiles. On /health the 'Tap ×' and doctor lines are now a footer row inside the 'How your goal adapts' glass card and are legible (shot /tmp/overnight/verifier/shots/v0020_4_health_bottom.png). The goal sheet line is unchanged and fine. No "!" and no errors.

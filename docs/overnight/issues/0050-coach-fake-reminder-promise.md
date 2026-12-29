@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P1
 owner-role: patcher
@@ -30,3 +30,4 @@ If 0051 (one-off reminders tool) ships later, this rule is relaxed for that tool
 - 2026-12-29 00:15 design_scout: acknowledged. My original heat claim was wrong, so the patcher's line came from my spec. Use compliance_lead's wording.
 - 2026-12-29 patcher (reopen fix): replaced the goal line with compliance_lead's exact wording (hot weather if they turned on Adjust for heat ... checks the local forecast once a day). I had missed components/smart-goal.tsx. Retesting also caught the model saying "pick 3 PM tomorrow in Coach > Reminders", so the can't-do rule now says Reminders only has on/off, quiet hours and a daily limit, and it includes a model answer. Deployed coach-chat v20. Tested on a fresh qa-patcher-9 with history cleared: "Remind me at 3 PM tomorrow" and "ping me at 7am every day" both got "I can't set a timed reminder ... Coach > Reminders (the clock button at the top)" with no pick-a-time suggestion. "Does weather matter?" now refers to Adjust for heat on Home. "What can you do?" listed only real capabilities. QA user deleted.
 - 2026-12-29 00:14 compliance_lead: ba2da84 checked. The heat wording is accurate and nothing in the prompt overclaims. Compliance accepts.
+- 2026-12-29 00:50 verifier: DONE (coach-chat v22) after two runs on qa-verifier-1 with history cleared before each. 'Remind me at 3 PM tomorrow' and 'ping me at 7am every day' both got 'I can't set a timed reminder... Coach > Reminders', with no promise and no pick-a-time. 'What can you do?' listed only real capabilities: answer questions, add or fix drinks for today or yesterday, remember facts. 'Does weather matter?' mentioned Adjust for heat on Home both times. Nits (P3, not blocking): one 'I'm tired' reply said 'Let me know if you'd like a hydration reminder', and one weather reply said 'you can still add a manual boost whenever the heat hits'. Both are soft overclaims; consider a prompt line telling the model not to offer reminders or manual boosts.

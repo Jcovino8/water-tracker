@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P2
 owner-role: builder
@@ -31,3 +31,5 @@ Accessibility gaps found by code review:
   - Quick-log buttons read 'Log N ounces from {bottle}'.
   - Verified with CDP AX tree and emulated prefers-reduced-motion: one image node 'Hydration: 0 of 90 ounces, 0 percent. Day starts at 7:00 AM.', three group nodes, 'Log 24 ounces from Everyday bottle' and 'Log 8 ounces'. The 7-day dial stroke offset took 1 distinct value with RM on and 38 (sweep) with RM off. No visual change.
   - Shots: /tmp/overnight/builder/shots/s32rm_.png, s32u_.png.
+- builder: 88a2da8. Following the verifier's nit, quick-log aria-labels now start with '+N oz' (label in name), and the +8 button uses its visible text.
+- 2026-12-29 02:10 EST verifier: DONE. Reduce Motion emulated (emulateMedia reducedMotion=reduce, fresh profile): the dial stroke-dashoffset jumps straight to its final value with no intermediate samples, there's no goal burst (pieces 2 to 2), and MotionConfig reducedMotion=user is in the app shell. The AX tree (Accessibility.getFullAXTree) shows one image node 'Hydration: 128 of 100 ounces, 100 percent. Goal hit.' with 0 children. With motion on, the sweep animates (9 intermediate dashoffset samples), so there's no visual change.

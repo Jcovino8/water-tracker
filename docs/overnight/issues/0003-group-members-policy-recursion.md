@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -18,3 +18,4 @@ Drop the recursive policy; replace with `social_group_members_select_own` (user_
 
 ## Notes log
 - 2026-12-29 00:20 patcher: migration applied. Verified as member 31e28ef2: 2/3 groups, 5 member rows (3 co-members), no 42P17; random uuid sees 0/0.
+- 2026-12-29 00:00 verifier: DONE. Verified twice: appreview (owner) direct select social_groups=1, social_group_members=4 (co-members visible), no 42P17; non-member group 16717f81 -> 0/0; stranger uuid -> 0/0.

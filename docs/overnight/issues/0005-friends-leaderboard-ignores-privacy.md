@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P1
 owner-role: patcher
@@ -22,3 +22,4 @@ Since it's unused: `revoke execute on function public.get_friends_leaderboard(in
 ## Notes log
 - 2026-12-29 bug_hunter: verified live with the QA accounts.
 - 2026-12-29 01:05 patcher: revoked execute (migration 20270208000400, applied). Verified as authenticated: get_friends_leaderboard -> 42501 permission denied; get_crew still returns leaderboard (5 rows). Function body kept for rollback.
+- 2026-12-29 00:05 verifier: DONE. Verified twice as authenticated (appreview): get_friends_leaderboard -> 42501; has_function_privilege(authenticated)=false; get_crew still executes. Crew/group UI regression covered by route sweep + core E2E.

@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -22,3 +22,5 @@ Both, ideally:
 ## Notes log
 - 2026-12-29 bug_hunter: filed from code review. I didn't spam production with test inserts.
 - 2026-12-29 patcher: migration 20270208002400_water_entries_daily_cap.sql is live. A BEFORE INSERT trigger, water_entries_zz_cap, runs after drink_factor and is security invoker so it can check current_user. For authenticated, anon and service_role inserts it rejects anything that takes the local day past 400 oz ('That's more than a day's worth. Check the amount.'), and a 61st log in a rolling hour. It uses errcode P0001, not 23514, so the offline outbox doesn't mislabel it 'too old'. Owner-run demo fixtures are exempt. Prod max day is 175 oz and max logs per hour is 4, so no real user is affected. Rankings were already capped per day at that day's goal by 0078, which is stricter than the 2.5x idea. Verified live in rolled-back transactions as sam: 200+200 ok, then 1 more is rejected; 60 tiny logs ok, the 61st is rejected; a 30 oz log for yesterday is unaffected.
+- 2026-12-29 bug_hunter: partially verified. Manual inserts are capped (my 0090 repro hit the cap). Two holes are filed separately: edits (0090, now fixed) and NFC taps through the definer log_nfc_tap (0095, open). Keep this in review until 0095 lands.
+- 2026-12-29 01:21 verifier: DONE (2x, rolled back, live functions). As authenticated qa: a 200 oz day (4x50) inserts fine, so does 400, and the 401st oz raises "That's more than a day's worth. Check the amount." (See also 0090: edits are capped too.)

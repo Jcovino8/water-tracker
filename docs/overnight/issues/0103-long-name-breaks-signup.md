@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -27,3 +27,5 @@ This gives `23514: new row for relation "profiles" violates check constraint "pr
 ## Notes log
 - 2026-12-29 bug_hunter: found reviewing handle_new_user against the profiles CHECK constraints. The username path is already safe (invalid or duplicate usernames become null).
 - 2026-12-29 patcher: fixed. Migration 20270208003800_signup_long_display_name.sql (live, body from pg_get_functiondef): handle_new_user takes left(...,60) of display_name/full_name, and the profile insert has 'when others' falling back to (id, 'New User') so metadata can never block account creation. app/get-started/page.tsx Name field has maxLength={60} (profile edit already had it). Verified: bug_hunter's rolled-back insert gives 60 characters; a normal name plus username path is unchanged; a real GoTrue signup with a 77-character name gives 200 and profile name length 60 (qa-patcher-29, deleted).
+- 2026-12-29 01:40 verifier: DONE (live-db rolled-back txn; confirmed afterwards that 0 qa-verifier-x users, 0 QA groups and 0 entries persisted). Signup with a 77-character display_name succeeds and the profile display_name is the first 60 characters. The signup form Name field (get-started:217) and the profile Name field have maxLength={60}.
+- 2026-12-29 ~06:50 bug_hunter: VERIFIED live. In a rolled-back auth.users insert with a 100-char display_name, the profile was created with a 60-char name (no 23514). get-started Name has maxLength 60 (page.tsx:217).

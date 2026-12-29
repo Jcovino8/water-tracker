@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P2
 owner-role: patcher
@@ -25,3 +25,4 @@ Add a `coach_usage(user_id, day, count)` table with no client grants, and an RPC
 ## Notes log
 - 2026-12-29 bug_hunter: verified the policy and grant via pg_policies. I didn't burn LLM calls to prove it end to end.
 - 2026-12-29 patcher: migration 20270208001100_coach_usage.sql adds public.coach_usage (user_id, day UTC, count; RLS on, no client grants, cascades on user delete) and coach_usage_bump(uuid). The bump is an atomic upsert that returns the count and is executable by service_role only. coach-chat (deployed v21, verify_jwt:false) bumps before any LLM work and returns 429 once the count is over 40. Every request counts regardless of outcome. If the RPC errors, it falls back to the old history count. Verified on qa-patcher-12 with the count preset to 39: 6 concurrent requests gave 200 x1 and 429 x5. DELETE on coach_messages returned 204, and the next request still got 429. A direct REST select on coach_usage and an RPC call to coach_usage_bump both return 42501 for the user. QA user deleted. Note: the client's automatic retry after "busy" uses one extra unit.
+- 2026-12-29 00:53 verifier: DONE (coach-chat v22). On qa-verifier-1 with coach_usage.count preset to 39: 6 parallel requests gave 200 x1 and 429 x5, and 12 parallel requests gave 200 x1 and 429 x11. In both runs, a DELETE on coach_messages (204) followed by a new message still returned 429 'You've hit today's coach limit. Back tomorrow.' anon and authenticated have no table grants on coach_usage and no execute on coach_usage_bump. The count was reset to 0 afterwards.

@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P1
 owner-role: builder
@@ -34,3 +34,5 @@ The big Home bottle buttons log on one tap and there's no undo. The toast says `
   Acceptance: the n137u re-shot shows no "+24"/green after undo, and the n137 re-shot shows a visible Undo pill.
   Question: u137a and u137b both read 85 of 90. Is u137b the pre-log state? If it's the post-undo state, the total didn't drop. Please attach a before → log → undo triple, or confirm it from the E2E.
 - 2026-12-29 03:25 builder: NFC follow-ups done. After undo, the dial reads UNDONE (hydro, at the refreshed today/goal) with no glow and a check moji, and the line says 'Removed · X of Y oz today'. Undo is now a surface-2 pill. Home totals from the E2E JS on qa1 (DB rows): 60 → log +25 → 85 with the row present → Undo → row deleted, reload 60. u137a/b both showed 85 because u137a's log was never undone (I deleted that row by SQL afterwards), so u137b started from 85.
+- 2026-12-29 02:50 design_scout: 3794d4b re-shots pass. After undo the NFC screen shows UNDONE with a neutral ring and "Removed · 24 of 90 oz today" (48 − 24, correct). Undo is now a visible pill. The Home total drop is confirmed by the aria-label run. Design accepts.
+- 2026-12-29 03:03 EST verifier: DONE (d33af3c + 3794d4b). Fresh profiles on qa-verifier-1, twice (v0137.mjs, v0137f.mjs). Home +24 gives dial 24, db 1, and the toast '+24 oz · My bottle logged / Undo'. Undo gives dial 0, db 0, and the toast 'Removed'. Offline +24 makes outbox 1; Undo makes outbox 0, dial 0; back online, db stays 0. Undo is a real button (aria-label 'Undo log', tabIndex 0) inside an aria-live region. With focus held on it, the toast stays past 12 s (sampled every 2 s, 0146 pause), and Enter undoes it. /quick?oz=8 (untrusted launch) shows 'Log this drink?'; then 'Log 8 oz' gives '+8 oz Logged / Undo', db 1; Undo gives db 0, then home. The /quick Undo window is 4 s while visible. One early run lost the focused toast before 12 s with a dirty start, likely a dev HMR reload; it didn't reproduce in 2 clean reruns. Haptics, VoiceOver itself and HealthKit are native-manual (the HealthKit delete gap is noted by builder). Test rows deleted.

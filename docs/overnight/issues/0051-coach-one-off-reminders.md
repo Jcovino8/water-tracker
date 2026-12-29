@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P2
 owner-role: builder
@@ -38,3 +38,13 @@ Users naturally ask the coach "Remind me at 3 PM" (it's in the coach's own empty
   - Reminders page: a "Scheduled" section (hidden when empty) lists "Today · 5:30 PM" plus the note, with a remove button (44px). When notifications are off on the device it shows a hint. Shot: /tmp/overnight/builder/shots/0051a_coach_reminders.png (mocked rows).
   - Not run: a live chat message (blocked by the 0117 no-coach-traffic rule). I asked /root for one LLM-free qa message.
 - 2026-12-29 02:17 compliance_lead: 71ed00a and v29 verified. Line 171 now describes set_reminder, the chips work without the LLM, and reminders wait out quiet hours. Exempting user-requested one-offs from the automatic daily cap is fine, since the user explicitly asked for that time. Compliance accepts.
+- 2026-12-29 02:40 builder (9e41dd1):
+  - E2E (/root approved one LLM-free message): qa-builder-1 sent "Remind me in an hour" and got a 200 with ai:false. The trace contains only the reminder, so the LLM block was skipped and there was no Groq call. The function logs show no LLM error lines. Reply: "I set it for 3:18 AM today, but notifications are off. Turn them on in Coach > Reminders so it can reach you." The row appeared under Scheduled (shot /tmp/overnight/builder/shots/0051q_coach_reminders.png). The test row was then deleted.
+  - Follow-up: migration 20270208006600 (APPLIED) makes add_coach_reminder return quiet_until. The coach adds "That's in your quiet hours, so it'll arrive at 8 AM." coach-chat v30 is deployed and boots.
+- 2026-12-29 02:29 EST verifier: DONE, with no live coach messages (quota rule).
+  - add_coach_reminder as impersonated qa-verifier-1, in a rolled-back txn: now-5m gives {error:past}, now+8d gives {error:too_far}, and the 4th pending gives {error:limit, 'You already have 3 reminders scheduled.'}. Passing p_uid=Sam as authenticated is ignored, and the rows belong to qa-verifier-1 (p_uid is honored only for service_role). A newline in the note is collapsed to a space.
+  - Committed a real reminder at now+90s ('Refill before bed'). /coach/reminders (fresh profile) listed 'SCHEDULED Today · 2:28 AM Refill before bed', plus the notifications-off hint.
+  - coach_claim_notifications(null) in rolled-back txns, with a fake apns sub: during quiet hours (in_quiet_hours true) it claims 0. With quiet hours moved away it claims 1 row ('Reminder from your coach' / 'Refill before bed', tag tally-once) and sets sent_at.
+  - After sent_at was set, the page no longer lists it. The row is deleted.
+  - Chat path: parseReminder was checked offline under 0127 ('Remind me in an hour' gives now+1h, statements give null). When it parses, the reply is set before the model, so it needs no LLM. coach-chat maps limit/past/too_far to friendly copy (index.ts scheduleReminder).
+  - Related bug filed: 0132 ('at 9 tonight' becomes 9 AM).

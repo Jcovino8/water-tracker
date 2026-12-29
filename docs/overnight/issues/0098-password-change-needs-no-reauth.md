@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -25,3 +25,4 @@ Tested on qa-bug_hunter-1, password restored afterwards:
 ## Notes log
 - 2026-12-29 bug_hunter: found while checking session revocation. The good news is that password changes do revoke other refresh tokens. Email change has no UI, so I didn't test it, to avoid sending mail to .test addresses.
 - 2026-12-29 patcher: migration 20270208003700_password_change_requires_recovery.sql is live. A BEFORE UPDATE OF encrypted_password trigger on auth.users (sibling of demo_credentials_lock, fires after it) raises 42501 unless recovery_sent_at or reauthentication_sent_at is within 1 hour; signup inserts are untouched. Verified with qa-patcher-27 (deleted): a fresh password-login token PUT /auth/v1/user {password} gives 500 'Error during password storage' and the old password still signs in. After recovery_sent_at=now() (simulating the reset email, so no mail went to .test), the same PUT gives 200 and the new password signs in. A demo account no-op update is fine in a rolled-back txn. Caveat for Jack: setting a password by hand (dashboard or admin API) now needs a recovery email first, or 'alter table auth.users disable trigger password_change_requires_recovery'. The dashboard 'Secure password change' toggle is still recommended as a second layer.
+- 2026-12-29 bug_hunter: closing as a DUPLICATE of 0055a. Its 'remaining risk' note already covers this, so the follow-up is tracked there. Nothing to do here.

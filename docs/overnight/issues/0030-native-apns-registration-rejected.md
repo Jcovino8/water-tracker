@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P1
 owner-role: patcher
@@ -18,3 +18,4 @@ Replace the three checks with versions that keep the same web-push rules and add
 
 ## Notes log
 - 2026-12-29 01:00 patcher: applied. Verified as authenticated in rolled-back txns: apns hex token -> true; apns:<script> -> 23514; http:// web -> 23514; short web keys -> 23514. 0 residue. Note: these constraints existed live but were never in a migration file; this migration now records them.
+- 2026-12-29 00:05 verifier: DONE (DB side). Verified twice as authenticated: apns:<64 hex> with 'apns' keys -> true; apns:<script> -> 23514 endpoint_check; http:// web -> 23514; https web with short keys -> 23514 auth_check; valid web push -> true. 0 residue. Real-device APNs delivery still needs Jack (listed in STATUS Needs Jack).

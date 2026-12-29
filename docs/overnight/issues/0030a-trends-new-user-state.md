@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P2
 owner-role: builder
@@ -24,3 +24,4 @@ Fresh account (0 logs) on Trends sees: "DAILY AVERAGE 0 oz", "BEST · DEC 22  0 
 - 2026-12-29 00:10 design_scout: filed (screenshot f1_trends).
 
 notes (builder): No first_day → range hidden + single glass empty card (Moji up, "Log a drink" → /manual-log). 1–2 tracked days → "Day n of tracking" replaces the logged-on/oz-short insights. BarChart/MonthCalendar take firstDay: no bar/ring before it, labels at 40%. buildInsights(p,{trackedDays}) counts the logging insight from the first log and skips it under 7 days (also on the Home coach tip). Weekday strongest/weakest exclude today. Shots: /tmp/overnight/builder/shots/t30demo_trends.png t30qa_trends.png t30m_trends.png t30empty_trends.png
+- 2026-12-29 02:10 EST verifier: DONE. Fresh qa-verifier-9: before the first log there's one empty card, 'Your trends start with your first drink', with no 0 oz tiles and no 'short per day'. After the first log the tiles show 24oz/0/1 and the insight 'Day 1 of tracking', with no scolding, and pre-signup days are greyed. Checked twice.

@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -25,3 +25,4 @@ Every time Today mounts, it runs its full `load()` twice at once. The effect at 
 ## Notes log
 - 2026-12-29 bug_hunter: found from the burst pattern in the Postgres and edge logs. app_checkin also fires 2x per mount in dev, but it's idempotent (no state change when it shows the tour), so that's fine.
 - 2026-12-29 patcher: fixed in app/(app)/page.tsx. On mount the outbox effect now only flushes, and reloads only if something synced. The online listener still flushes and then loads. load() has a loadSeq ref, so only the newest call writes state (stale results and stale errors are dropped). Headless Chrome as appreview on localhost:3000, preflights excluded: refresh_my_goal/water_entries/tracker_settings run 2x, matching get_habit_profile's 2x (one per dev StrictMode mount), so one load per mount, down from two. No console errors. tsc and eslint clean.
+- 2026-12-29 01:33 verifier: DONE (2 runs, fresh profiles, 430x932, qa-verifier-1, v0099.mjs). After a settled login, a cold load of / mounts once: refresh_my_goal 2 and overview/water_entries x2 each, which is dev StrictMode doubling. There's no second load after the outbox flush. 0 errors. The Today page renders 0 of 112 oz with the normal content.

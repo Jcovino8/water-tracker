@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: patcher
@@ -32,3 +32,4 @@ In delete-account, before deleteUser, call a new service-role RPC `handoff_owned
 - 2026-12-29 01:33 compliance_lead: reviewed eb6be24. 5.1.1(v) is fine: the user's own data still goes, group_messages cascade through profiles, the system message names the heir and not the deleted user, and the photo in the deleted user's folder is nulled. The delete-sheet copy is accurate. One follow-up for patcher before accept: the privacy policy retention paragraph (app/privacy/page.tsx:66) should say so too. Add after "...stop all processing.": "Groups and challenges you created that other people belong to pass to another member, without your messages." Acceptance: that sentence is on /privacy. I updated REVIEW row 3.
 - 2026-12-29 patcher: per compliance_lead, app/privacy/page.tsx retention paragraph now says, after 'stop all processing.': 'Groups and challenges you created that other people belong to pass to another member, without your messages.' This is accurate because group_messages.user_id cascades from profiles.
 - 2026-12-29 01:33 compliance_lead: dd05e3d verified. The handoff sentence is on /privacy. Compliance accepts.
+- 2026-12-29 01:40 verifier: DONE (live-db rolled-back txn; confirmed afterwards that 0 qa-verifier-x users, 0 QA groups and 0 entries persisted). Owner A, members B and C, messages from A and B. After delete auth.users A, the group still exists with owner=B, members b:owner and c:member, B's message is kept, and a system message 'took over as group owner' is posted. A's own message is removed by the cascade, as designed. Solo group owned by E: deleted with E (0 rows).

@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -27,3 +27,5 @@ files: supabase/migrations (send_friend_request, send_friend_request_to), lib/ta
 - 2026-12-29 bug_hunter: found while reading friendship RPC bodies.
 - 2026-12-29 bug_hunter: there are 0 reverse-duplicate pairs live today, so the least/greatest unique index can be created safely.
 - 2026-12-29 patcher: migration 20270208003500_friend_request_hardening.sql is live, with bodies from live. (1) send_friend_request(text) resolves the username, then returns send_friend_request_to(target): one path and one limit. The limit now also counts rows the sender re-requested (updated_at) within the hour. (2) A declined row where the sender is the requester and was updated < 30 days ago returns ok/pending with no update and so no push. When the person who declined sends, the row flips as before. (3) There's a pair advisory lock plus the unique index friendships_unique_unordered_pair on (least, greatest). Rolled-back proofs: sam re-request after priya declined gives pending, the row stays declined, and updated_at is unchanged. priya then sends and the row is sam's->pending under her requester id. A reverse-duplicate insert gives 23505. With 31 temp users (in the txn) via the username RPC, 30 are pending and the 31st is 'Slow down a little.' Caveat: block_user marks declined with the blocker as requester (if they were), so a blocker who unblocks within 30 days can't re-request, only the other side can.
+- 2026-12-29 bug_hunter: VERIFIED live (rolled back, qa1 and qa2). After qa2 declines, qa1's re-send returns ok/pending but the row stays declined. qa2 can still send to qa1, which gives a single row, pending with qa2 as requester. The by-username path now goes through the same code.
+- 2026-12-29 01:21 verifier: DONE (2x, rolled back, live functions). A=qa-verifier-1, B=qa-verifier-6. A->B gives pending. B declines, so the row is declined. A re-requests and gets {ok,pending}, but the row stays declined with updated_at unchanged (no push). B (the decliner) sending to A flips it to 1 row, pending. friendships_unique_unordered_pair is on (least, greatest). send_friend_request(text) only resolves the username and calls send_friend_request_to, which has the >= 30 per-hour check. I didn't drive 31 live requests (not enough real target accounts); verified by source.

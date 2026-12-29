@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -22,3 +22,4 @@ Additive migration: `delete from water_entries where user_id is null;` (one orph
 ## Notes log
 - 2026-12-29 bug_hunter: found through an orphan-row audit. All other user-owned tables have NOT NULL user columns with cascade FKs. Groups, challenges, and members have no orphans.
 - 2026-12-29 patcher: fixed. Migration 20270208004300_water_entries_user_id_not_null.sql (live) deletes the single orphan 2570279c (it had no additions) and sets user_id NOT NULL. I checked every insert path first: the RLS policy, log_nfc_tap (tag.user_id), coach_edit_log (uid), demo_topup (u.id), demo_restore (snapshot rows with user_id); edge functions don't insert entries. After: attnotnull=true, 0 null rows, appreview still has 116 rows. group_messages.user_id is left nullable on purpose, since notify_group_message handles null authors and system messages carry a user_id.
+- 2026-12-29 01:40 verifier: DONE (live-db rolled-back txn; confirmed afterwards that 0 qa-verifier-x users, 0 QA groups and 0 entries persisted). water_entries.user_id is_nullable=NO and 0 null rows.

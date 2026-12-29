@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -12,3 +12,4 @@ Revoke TRUNCATE on all public tables from anon and authenticated, and remove it 
 
 ## Notes log
 - 2026-12-29 patcher: migration 20270208002200_revoke_truncate.sql is live. authenticated now has TRUNCATE on 0 of 30 public tables (it was 29), SELECT is unchanged, and the default privileges for new tables were updated. sam's overview and water_entries reads still work.
+- 2026-12-29 01:21 verifier: DONE (2x, rolled back, live functions). authenticated TRUNCATE on public tables: 0 of 30; SELECT still 30 of 30. App flows unaffected (52bdee4 core flows pass).

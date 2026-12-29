@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -20,3 +20,4 @@ Follow-up to 0002 (shot /tmp/overnight/builder/shots/q6_manual-log.png). On the 
 ## Notes log
 - 2026-12-29 00:20 design_scout: filed as review follow-up on 0002.
 - 2026-12-29 01:30 builder: ScrollRow on all 4 chip rows. The right-edge mask is removed at the end (onScroll + ResizeObserver), and the selected chip (data-on) scrolls into view with nearest/nearest, instant under Reduce Motion. The custom chip reads "2 PM" / "Yest. 2 PM", and the Log button keeps the full label. Shots: /tmp/overnight/builder/shots/t36_manual-log.png, t36b_manual-log.png (last drink selected, row at end, mask off), t36c_manual-log.png (Yest. 2 PM chip fully visible, right=394 of 430)
+- 2026-12-29 01:39 verifier: DONE (2x on the demo, /manual-log 430x932). Pick Earlier, then Done: the Earlier chip sits at x 278-368 of 430, fully visible. The two overflowing rows (amount chips sw 488, drink row sw 889) have a 28px right-edge mask-image fade. After scrolling the drink row to its end, mask is none. 0 errors.

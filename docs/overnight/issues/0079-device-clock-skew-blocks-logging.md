@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -22,3 +22,4 @@ Set the system clock 15 minutes ahead (or in DevTools, override Date.now via a s
 ## Notes log
 - 2026-12-29 bug_hunter: filed from code review and a guard check.
 - 2026-12-29 patcher: fixed server-side, which also covers outbox replays and old clients. Migration 20270208004200_clamp_fast_device_clock.sql (live) adds BEFORE INSERT trigger water_entries_a0_clock_clamp, which sorts before water_entries_aa_local_day so local_day uses the clamped time: created_at up to 12 h in the future becomes now(). The existing guard still rejects more than 12 h ahead or more than 72 h back. lib/errors.ts maps 23514 'Entry time...' to 'Check your phone's date and time, then try again. Logs can go back up to 3 days.' (The outbox already drops 23514.) lib/tally.ts logWater is unchanged; it has another agent's uncommitted edits. Verified: rolled-back test as authenticated with profile tz Asia/Tokyo. +15m and +11h (which would cross Tokyo midnight) were both stored at now() with local_day today; -71h was kept; +13h and -73h gave 23514. Live PostgREST insert as qa-patcher-36 (deleted) sent 06:48:57Z at 06:33:57Z and got 201 with created_at 06:33:57.
+- 2026-12-29 01:40 verifier: DONE (live-db rolled-back txn; confirmed afterwards that 0 qa-verifier-x users, 0 QA groups and 0 entries persisted), as qa-verifier-1 authenticated. An insert with created_at now()+15 min is stored at now() (offset 0 s). now()-73h gives 'Entry time is out of range' and so does now()+13h, so the 72h window and future guard still apply.

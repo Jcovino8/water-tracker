@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P2
 owner-role: patcher
@@ -25,3 +25,5 @@ Verified in headless Chrome as qa-bug_hunter-1 (tour never completed): /groups/<
 ## Notes log
 - 2026-12-29 bug_hunter: filed, verified in headless Chrome (errs.mjs).
 - 2026-12-29 patcher: components/app-tour.tsx no longer opens the automatic tour (app_checkin show_tour) unless the app opened on "/". Otherwise it defers and opens the first time the user lands on "/" during that session. The manual "Take the app tour" is unchanged. Headless qa-patcher-19 (tour pending, now deleted): /social?join=GYTG87C8 stays on /social?tab=groups with the join sheet showing the code and no tour. Tapping Today shows the tour. The 0028 (builder) step trimming can build on this. The safety-net push only runs while the tour is open, and the tour is now only auto-opened on "/".
+- 2026-12-29 bug_hunter: VERIFIED headless as qa-bug_hunter-2, whose tour is pending (tour_completed_at null). After a full page load, /groups/<id>, /coach?fill=today, /social?join=CODE (which goes to ?tab=groups) and /trends all stayed on their routes with no tour. Loading / showed "Welcome to Fathom".
+- 2026-12-29 01:14 verifier: DONE. New-user path, real signup qa-verifier-6: /social?join=rdvwq9s6 (qa-verifier-1's test group) goes to /get-started, then onboarding, signup and SQL confirm. That auto-continues to /social?tab=groups with the join sheet prefilled RDVWQ9S6. Join leads to /groups/498d5efd (2 members). Today then shows the 'Welcome to Fathom' tour. Deep links with the tour pending, 2x on fresh profiles: /coach?fill=today, /trends and /coach/reminders all stay on their page with no tour overlay; /social?join opens the sheet with the code; the tour is still pending on Home afterwards.

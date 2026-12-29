@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -21,3 +21,4 @@ A few Tallymoji are carrying the wrong meaning. The set already has better ones:
 ## Notes log
 - 2026-12-29 00:45 design_scout: filed while reviewing 0037 and 0063.
 - 2026-12-29 01:09 builder: done as specced. Health 'Recovery & sleep' shield→bed, Heat sunrise→sun, age gate shield→lock (size 56). Side note, not changed: Caffeine reuses 'bolt' like Workouts; 'coffee' exists if you want it. Shots: /tmp/overnight/builder/shots/s73_health.png, s73ag_.png (age band forced via localStorage, then cleared).
+- 2026-12-29 01:39 verifier: DONE (2x on the demo). /health 'How your goal adapts' shows the bed moji for Recovery & sleep (screenshot) and sun for Heat. The age gate uses Moji lock (1c8a09a). The diff touches only those 3 usages.

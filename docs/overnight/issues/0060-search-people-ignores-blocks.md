@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -24,3 +24,5 @@ In the cand CTE, add `and not exists (select 1 from user_blocks b where (b.block
 - 2026-12-29 bug_hunter: filed, verified with a rolled-back transaction (no data changed).
 - 2026-12-29 01:05 bug_hunter: same gap in get_my_group_invites. block_user deletes the friendship but leaves any pending group_invites from or to the blocked person, so the blocker still sees '<blocked name> invited you to <group>'. Fix: in block_user, also run `update group_invites set status='declined', responded_at=now() where status='pending' and ((inviter_id=auth.uid() and invitee_id=p_user) or (inviter_id=p_user and invitee_id=auth.uid()))`, and/or filter user_blocks in get_my_group_invites.
 - 2026-12-29 patcher: migration 20270208002300_blocks_hide_search_and_invites.sql (live, bodies copied from live). search_people drops anyone blocked in either direction, for both queries and suggestions. block_user declines pending group invites in both directions. get_my_group_invites also filters blocked inviters, which covers existing rows. Verified in a rolled-back transaction: sam searching priyashah found [priyashah] and then [] after the block; suggestions went from [marcuslee, priyashah] to [marcuslee]; priya searching sam returned []; an appreview-to-sam invite went from 1 to 0 visible and its status became declined.
+- 2026-12-29 bug_hunter: VERIFIED live (rolled back). qa1's search for qahunter2 returned 1 row before qa2 blocked qa1. Afterwards it returns [] for qa1 searching qahunter2 and for qa2 searching qahunter1. invite_to_group returned invited=0, but qa2 is already a member of the QA group, so that doesn't prove the invite path. The migration code covers it.
+- 2026-12-29 01:24 verifier: DONE (2x, rolled back). A=qa-verifier-1, B=qa-verifier-6. A searching 'qaverifier695' finds B. After block_user(B), A's search returns [] and B's search for A returns []; B's suggestions don't contain A. After unblock, A finds B again.

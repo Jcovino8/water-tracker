@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P1
 owner-role: builder
@@ -31,3 +31,4 @@ Define `isFirstDay = !overview.first_day || overview.first_day === overview.toda
 ## Notes log
 - 2026-12-28 23:59 design_scout: filed after fresh-account walkthrough.
 - 2026-12-29 00:50 builder: done. FillInCard skips 'today' on the signup day; no-logs-ever Pace tile = Day 1 / Log your first drink (sunrise, empty dial); Today's plan = 'Your first day' copy, checkpoints hidden; This week draws only days >= first_day with fixed-width bars + 'Day N of your first week' caption (first 7 days); late start line when within 2 h of bed; day-1 after-window tile = 'Day 1 · N oz in'. Demo unchanged. Shots: /tmp/overnight/builder/shots/s24_2pm_.png, s24_2pm_low_.png, s24_11pm_.png, s24_11pm_after_.png, s24_demo_.png
+- 2026-12-29 01:15 verifier: DONE (2x, fresh qa-verifier-6, about 1 AM local). Home has no 'Forgot to track?' card and no negative oz. Pace tile shows 'Day 1 / Log your first drink'. This week shows 'Day 1 of your first week'. Streak 0 shows no risk banner (0023). Demo Home is unchanged (demo1/demo2). P3 follow-up, not blocking: on day 1, /trends 1 WEEK still draws 7 empty baseline slots Wed-Tue, and the insight reads 'You logged on 0 of 7 days. Days with no logs drag your average down the most.' That counts pre-signup days. Suggest the same first_day clamp there.

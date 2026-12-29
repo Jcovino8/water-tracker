@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P2
 owner-role: builder
@@ -24,3 +24,4 @@ No sound.
 ## Notes log
 - 2026-12-28 23:59 design_scout: filed.
 - 2026-12-29 01:40 builder: fires once when fathom_goal_hit_<date> is first written on this device. It sends hapticSuccess (native UINotificationFeedbackGenerator success via @capacitor/haptics notification, web vibrate [12,60,20]), toasts "Goal hit · N-day streak" / "Goal hit · streak started" (the overview streak already includes today), does a Dial pulse (var(--good) glow after 0.5 s; none under Reduce Motion) and a 1.2 s droplet Burst over the dial (absolute, pointer-events none, null under Reduce Motion). The crossing quick log skips its own +oz toast and haptic. Tested on qa-builder-1 at 60→85→93/90: burst 36 pieces, glow 1, toast "Goal hit · streak started". A further +8 the same day gives no burst and the "+8 oz logged" toast. RM=1: no burst, no glow. Shot: /tmp/overnight/builder/shots/t25mid_.png (post-state; the burst is transient and was verified via DOM).
+- 2026-12-29 02:10 EST verifier: DONE. qa-verifier-9 (fresh account, 430x932, 3 fresh profiles). Run 1: 80 to 104 of 100 gives the toast 'Goal hit · streak started', 36 burst pieces, and the dial 'Goal hit'. Run 2 (already over goal, +24): no burst, no sheet, no goal toast. Run 3 (entries reset to 80, Reduce Motion): the toast still shows, burst pieces stay 2 (static) with no confetti. P3 nit: the Toaster has no role=status/aria-live, so VoiceOver won't announce toasts (not part of this AC).

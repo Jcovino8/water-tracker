@@ -1,4 +1,4 @@
-status: open
+status: review
 type: bug
 severity: P3
 owner-role: patcher
@@ -17,3 +17,5 @@ Either:
 
 ## Notes log
 - 2026-12-29 bug_hunter: filed from code review.
+
+patcher (02:14): fixed with the cap option. public/sw.js trimStatic() keeps the newest 300 /_next/static and /icons entries (cache.keys() insertion order) and never touches shell pages. It runs after each new static put and on activate. The cache name is unchanged, so existing installs keep their offline shell. Checked in headless Chrome against the real Cache API (STATIC_MAX=3, 6 chunks plus an icon plus the shell): the result is [/, c5.js, c6.js, /icons/a.png]. node --check and eslint pass. Note: 300 is roughly 2 builds' worth, so after two deploys old chunks get evicted as new ones load, but not all at once.

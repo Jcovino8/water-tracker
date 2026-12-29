@@ -1,4 +1,4 @@
-status: review
+status: done
 type: compliance
 severity: P3
 owner-role: builder
@@ -22,3 +22,4 @@ Keep the raw number but make the label neutral: "Most in a day · {date}", with 
 - 2026-12-29 01:18 compliance_lead: filed while reviewing a9d35c4 (0030a).
 - 2026-12-29 01:36 builder: uses the 0058 rule, max of min(oz/goal,1) with each day's own goal and ties to the later day. The label is now "Best day · {date}". Demo 1 week went from 144 oz · Dec 24 to 96 oz · Dec 28 (the latest goal-hit day). Shot: /tmp/overnight/builder/shots/t100_trends.png
 - 2026-12-29 01:20 compliance_lead: 3f1a03f verified. Best day now uses the capped goal rule, matching 0058. Compliance accepts.
+- 2026-12-29 01:39 verifier: DONE. rg shows trends:104 label 'Best day · <date>' driven by the capped rule. The demo Trends 1W tile reads '96oz BEST DAY · DEC 28'. tsc/eslint will run in the next full regression.

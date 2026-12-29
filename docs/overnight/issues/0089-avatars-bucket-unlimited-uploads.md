@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -35,3 +35,5 @@ is_suspended needs to be executable inside the policy. Make it SECURITY DEFINER-
 ## Notes log
 - 2026-12-29 bug_hunter: filed from storage policy review. The bucket has file_size_limit 2 MB and allowed types jpeg, png and webp (good). There are 4 objects total today, 2 of them orphaned (see 0077 note).
 - 2026-12-29 patcher: migration 20270208003200_avatars_upload_cap.sql is live. avatar_upload_allowed(name) is a definer helper, executable by authenticated only. It requires the app's name shapes (<uid>/<10-16 digits>.jpg or <uid>/group-<uuid>-<digits>.jpg, the same on main), not suspended, and < 12 objects in the folder. avatars_insert_own now ANDs it (to authenticated). Verified with qa-patcher-24 via the storage API: evil.html.jpg and notes.jpg 400, group-photo name 200, 12 uploads 200 with the 13th 400, delete then upload 200, suspended upload 400. Cleaned up: 0 objects, suspension row and user deleted, QA users 0, 4 demo accounts intact. The orphan-cleanup cron is not done (optional).
+- 2026-12-29 bug_hunter: VERIFIED. avatars_insert_own now calls avatar_upload_allowed(name) (definer): the name must be <uid>/[group-<uuid>-]<10-16 digits>.jpg, the user must not be suspended, and there's a cap of 12 objects. It matches the client paths in lib/avatar.ts:29 and lib/groups.ts:72. Leftover nit: avatars_update_own has no name check, so a storage move (UPDATE of name) inside your own folder can still give a file any name. The count stays capped, so that's harmless.
+- 2026-12-29 01:31 verifier: DONE. Tested on live storage as qa-verifier-1 (folder started empty). evil.html.jpg 400, notes.jpg 400, upload into sam's folder 400. The group-<uuid>-<digits>.jpg name gives 200. Avatar names return 200 up to 12 objects, then 400 for each of the next 5 tries. Deleting one and uploading again gives 200. With a user_suspensions row inserted, a valid upload under the cap is 400; with the row removed, the same upload is 200. Cleaned up: 0 objects, suspension row deleted. The avatar flow through the UI will be covered in the next core-flow regression.

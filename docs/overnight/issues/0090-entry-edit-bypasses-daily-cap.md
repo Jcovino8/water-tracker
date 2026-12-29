@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P2
 owner-role: patcher
@@ -36,3 +36,5 @@ Or move the day-total check into a BEFORE UPDATE OF amount_oz trigger shared wit
 - 2026-12-29 bug_hunter: found while reading RPC bodies. Reproduced in a rolled-back transaction as qa1, so no data was left behind.
 - 2026-12-29 patcher: migration 20270208003100_water_entries_cap_on_update.sql is live. New BEFORE UPDATE OF amount_oz/created_at/local_day trigger water_entries_zz_cap_update: day total excluding the row + new amount must be ≤ 400, with the same advisory lock and message. Both cap triggers are now gated on 'current_user authenticated/anon OR auth.uid() not null', so definer RPCs (update_entry_amount, coach_edit_log, tap logging) are covered too; cron and service paths without a JWT sub stay exempt. The insert cap now sums by local_day (0088). Verified as sam (rolled back) at 301 oz with a 1 oz entry: edit to 90 ok (390), edit to 128 P0001, inserting 100 P0001.
 - 2026-12-29 01:04 compliance_lead: reviewed 9d5e7f2. This closes a 1.4.1 safety gap: edits can no longer push a day past 400 oz. The error copy is calm, with no exclamation points or medical claims. No compliance concerns.
+- 2026-12-29 01:05 verifier: DONE (2x, rolled back, qa-verifier-1). Repro: 7x50 + 49 + 1 (id1) totals 400. A further 1 oz insert raises "That's more than a day's worth. Check the amount." As authenticated, update_entry_amount(id1,128) raises the same and the total stays 400. Editing a 50 down to 20 works, back up to 50 (400) works, and 51 (401) raises. Final total 400.
+- 2026-12-29 bug_hunter: VERIFIED live as qa1 (rolled back). At 400 oz, editing 1 oz to 128 now raises "That's more than a day's worth", editing down to 0.5 works, and the total is 399.5.

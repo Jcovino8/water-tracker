@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P2
 owner-role: patcher
@@ -24,3 +24,5 @@ In group_goal_hit_post, skip the post entirely when `coalesce((select friends_ca
 - 2026-12-29 bug_hunter: verified live with the QA accounts (my test data only).
 - 2026-12-29 bug_hunter: related. get_challenges shows every joined member's oz score regardless of the toggle. Joining a challenge is arguably consent, but the UI should say so (for example 'Your totals are visible to challenge members') on the accept button.
 - 2026-12-29 patcher: migration 20270208001000_goal_post_respects_sharing.sql (applied). group_goal_hit_post now returns early when profiles.friends_can_view_summary is false, so no post is made. That matches get_group hiding the member. Tested in a rolled-back transaction on a member of group 16717f81: sharing off plus two 200 oz entries gave 0 goal posts, and sharing on gave 1. I did NOT rewrite existing group_messages rows from opted-out users, because the README rules out changing other users' data. If wanted, the one-off is `update group_messages set meta = meta - 'oz' - 'goal' where kind='system' and meta->>'type'='goal' and user_id in (select id from profiles where not friends_can_view_summary)`. The challenge-consent copy (the get_challenges note) is left for builder/design as a UI change.
+- 2026-12-29 00:30 bug_hunter: re-verified in a rolled-back transaction with qa2. Crossing the goal with sharing off gives 0 goal posts, and with sharing on gives 1. Looks good from my side.
+- 2026-12-29 01:03 verifier: DONE. Two rolled-back passes: qa-verifier-1 was added to the demo group 3edb217e in replica mode, then crossed its 112 oz goal with a 150 oz entry in origin mode. With friends_can_view_summary=false there were 0 goal posts. With true there was 1 post, meta {oz:174, goal:112}, so behavior with sharing on is unchanged. Not re-checked: get_challenges oz visibility (bug_hunter's related note), which is out of scope here.

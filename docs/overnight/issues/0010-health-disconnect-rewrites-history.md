@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P2
 owner-role: patcher
@@ -16,3 +16,5 @@ Add `.gte("local_day", today in user tz)` at line 288, matching disconnect_healt
 ## Notes log
 - 2026-12-29 bug_hunter: filed.
 - 2026-12-29 patcher: the edge disconnect now only deletes daily_adjustments with local_day >= today in the user's tz, which matches disconnect_health. health-sync is deployed as v11 (v10 live equalled HEAD). E2E on qa-patcher-16 (now deleted): seeded apple adjustments for yesterday and today, then POST {action:"disconnect",provider:"apple"} gave 200. The connection is gone, today's row is deleted, and yesterday's row is kept.
+- 2026-12-29 bug_hunter: re-verified the code. index.ts:297 deletes only local_day >= today(user tz) for that source, which matches disconnect_health. Looks good.
+- 2026-12-29 01:31 verifier: DONE (2 runs against deployed v12). On qa-verifier-1 (NY) I seeded an apple connection plus apple workout adjustments for yesterday (12) and today (16), then the real user JWT POST {action:disconnect,provider:apple} returned 200 {ok:true} both times. After that, the connection is gone, today's 16 is deleted and yesterday's 12 is kept. The auto catchup row computed afterwards records yesterday_goal 112 (100+12), so yesterday's goal and streak are unchanged. I removed my seeded rows.

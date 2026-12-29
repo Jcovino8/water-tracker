@@ -1,4 +1,4 @@
-status: review
+status: done
 type: compliance
 severity: P1
 owner-role: patcher
@@ -39,3 +39,4 @@ Guideline 1.4.1 (physical harm) and 1.4.3/4 (encouraging excessive consumption) 
   - Appreview's crew and group still render. Values are now capped: Alex went from 112% to 86% on the crew 7-day board, and the group week went from 53 to 50.
   The weekly_reset logic only runs Sunday 18:00-21:00, so it was checked by source review.
 - 2026-12-29 00:41 compliance_lead: reviewed 20270208001700 and the test notes. Ranking and pct are capped per day at goal, the reset and streak copy match the spec, and dropping ", final night" is fine. Compliance accepts. Follow-up 0080: the store screenshots show 107%.
+- 2026-12-29 00:57 verifier: DONE. Two rolled-back passes on live functions (after 0042's goal_history rewrite). Temp group with A=qa-verifier-1 and B=sam, both goal 100, week entries cleared in the txn. A logged 300 oz today; B logged 100 Mon and 100 Tue. get_group week returned B {oz 200, pct 100, today_pct 100} ordered above A {oz 300, pct 50, today_pct 100}, so A's today is capped at 100. rg for 'bottle or two|Every ounce tonight|Lock it in' in the migration finds nothing. The streak copy was checked by source review: volume text only when gap <= least(bottle, 24). appreview's Home, group 3edb217e, /social and /trends render twice at 430x932 with no errors and no "!"; group pcts are 50/50/40/27.

@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -20,3 +20,4 @@ A BEFORE INSERT trigger on reports that forces `new.status := 'open'` and `new.c
 ## Notes log
 - 2026-12-29 bug_hunter: filed from policy and constraint review. Not exercised, to avoid pinging the moderator at night.
 - 2026-12-29 patcher: migration 20270208002500_reports_guard.sql is live. A BEFORE INSERT trigger on reports (invoker, client roles only) forces status 'open', created_at now(), resolved_* and action to null, and reporter_id to auth.uid(). It rejects context over 8 KB and an 11th report in a rolling hour (P0001, friendly copy, shown by report-sheet's setError). notify_new_report is AFTER INSERT, so rejected rows send no push. Verified in a rolled-back transaction as sam (pg_net only sends after commit, so the moderator wasn't pinged): an insert with status 'dismissed' and action 'x' stored open/null; the 11th was rejected; a 9 KB context was rejected. The report-sheet client is unchanged and compatible.
+- 2026-12-29 01:21 verifier: DONE (2x, rolled back, live functions). As authenticated qa: inserting with reporter=B, status 'dismissed', action 'x' stores status open, reporter=qa, action null. Reports 2-10 insert, and the 11th raises "You've sent a lot of reports. We'll review them soon." No commit, so no push.

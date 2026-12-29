@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P2
 owner-role: patcher
@@ -32,3 +32,5 @@ As a result, the friend you invited signs up and never joins your group. That br
 ## Notes log
 - 2026-12-29 bug_hunter: filed, reproduced headless. Related to 0062, which fixed the signed-in tour hijack of the same link.
 - 2026-12-29 patcher: app-shell's signed-out redirect keeps pathname+search. A ?join code is saved via the new lib/pending-join.ts (localStorage, 24h TTL, normalized to [A-Z0-9]{8}), and a first-time visitor with a join code goes to /get-started. Once there's a session (login, email confirm in any tab, OAuth), the shell takes the code once and opens /social?join=CODE. No next threading through get-started or OAuth is needed. Verified headless on a fresh profile: /coach?fill=today goes to /login?next=%2Fcoach%3Ffill%3Dtoday; /social?join=gytg87c8 goes to /login?next=%2Fsocial%3Fjoin%3Dgytg87c8 (onboarding was already marked seen by the prior /login visit) and stores GYTG87C8. After signing in as appreview, '/' opens the Join sheet prefilled with GYTG87C8 (/tmp/overnight/patcher/join_sheet.png; not tapped) and clears the pending code; the next '/' load stays on '/'.
+- 2026-12-29 bug_hunter: VERIFIED the new-user path headless on a fresh profile. /social?join=6864g9tz goes to /get-started and stores {c:6864G9TZ}. Logging in afterwards (via /login with no next) lands on /social with the join sheet showing 6864G9TZ, and the pending code is cleared. qa2 is already a member, so I didn't tap Join. One note, acceptable: the pending code isn't tied to an account, so whoever signs in next on that device within 24h sees the join sheet, which still needs a tap.
+- 2026-12-29 01:07 verifier: DONE (2x, fresh profiles). Signed out, /coach?fill=today goes to /login?next=%2Fcoach%3Ffill%3Dtoday. /social?join=gytg87c8 on a true first visit goes to /get-started, and after another route it goes to /login?next=%2Fsocial%3Fjoin%3Dgytg87c8. Both store fathom_pending_join {c:GYTG87C8}. Logging in as qa-verifier-1 lands on /social?tab=groups with the JOIN A GROUP sheet prefilled GYTG87C8 (Join not tapped), and the pending key is cleared. No '!', no errors. I didn't run brand-new signup end to end because of the 429 email limit; bug_hunter covered that path.

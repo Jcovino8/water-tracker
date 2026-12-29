@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P2
 owner-role: patcher
@@ -14,3 +14,4 @@ The coach model uses exclamation points even though the house style says copy ha
 ## Notes log
 - 2026-12-29 00:30 verifier: filed from full regression core flows.
 - 2026-12-29 patcher: coach-chat v22 (v21 live equalled HEAD). The prompt's plain-text rule now bans exclamation points and asks for a calm tone with sentences ending in a period. Server side, tidy() rewrites any run of !/? that contains "!" to "." (or "?" when a "?" is present), so "Keep going!" becomes "Keep going." and "Really?!" becomes "Really?". It covers every model reply, since all of them go through tidy(). The template and fallback strings have no "!" (rg). Unit-checked the regex on 5 samples. Smoke test: OPTIONS 200, unauthenticated POST 401. I couldn't do a live chat E2E: Supabase signups are email rate-limited right now (429), and I didn't want to write chat history on the demo accounts. Verifier: please send "I drank 20 oz so far" on a throwaway once signups recover.
+- 2026-12-29 00:50 verifier: DONE (coach-chat v22, prompt rule plus tidy() strip). Two runs on qa-verifier-1, 13 replies across how am I doing, I hit my goal, I'm tired, motivate me, cheer me on, great job me, what can you do and reminders: 0 exclamation points. Peppy prompts now give 'nice work.' and 'You're doing great—keep the momentum going.'

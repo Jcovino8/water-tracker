@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P1
 owner-role: builder
@@ -30,3 +30,11 @@ Follow-up to 0033 (shots /tmp/overnight/builder/shots/b0033native_pair-chip.png,
 ## Notes log
 - 2026-12-29 01:45 design_scout: filed as review follow-up on 0033.
 - 2026-12-29 01:35 builder: one-tap 'Pair a tag' button in the native app and Web NFC. It registers the tag, then starts the write right away. All states show inline under the button: writing ('Hold near your tag…'), cancelled (ink-3 copy, button becomes 'Write to tag', and the saved tag is reused), error (inline Notice plus 'Show link'), and success (Moji tap 64, 'Tag paired', 'Try a tap' calls scanTag, plus Done). The URL, the privacy line, Copy link and 'Lock the tag' (default on, with the can't-be-undone helper) sit behind 'Can't write here? Show link' (labelled 'Tag options' before registering). The top banner now only shows load errors in this flow. Secure chips and browsers without NFC keep the manual steps unchanged. I tested with native emulation, a mocked tag API and a temporary write mock (since reverted): cancel then retry made 1 POST. Shots: /tmp/overnight/builder/shots/s55_idle_pair-chip.png, s55_cancel_pair-chip.png, s55_err_pair-chip.png, s55_ok_pair-chip.png, s55_web_pair-chip.png
+- 2026-12-29 01:05 verifier: DONE (86bc9bc). Two runs at 430x932 with fresh profiles, /api/nfc/tags mocked (local 500s) and Web NFC mocked; this uses the same pairTag path as native, where canWrite = webNfc || native.
+  - Idle: one 'Pair a tag' button. No URL, no 'secret' and no NFC Tools are visible.
+  - Cancel: 1 POST. Copy reads 'Pairing cancelled. Your bottle is saved; tap Write to tag to try again.' This differs from the spec's 'tap Pair a tag', but it matches the new button label 'Write to tag', so it's accepted. The retry made 0 extra POSTs (posts=1, writes=2), so there are no duplicate tags.
+  - Success: Moji, 'Tag paired', 'Tap your bottle any time to log 24 oz.', web hint 'Hold your phone near the tag', Done.
+  - Error: an inline Notice under the button, plus 'Show link'. The disclosure has the private-link warning, the URL, 'Lock the tag' and its helper text.
+  - Web without NFC: 'Register bottle', then NFC Tools manual steps, unchanged.
+  - No "!" and no console errors. Shots: /tmp/overnight/verifier/shots/v0055c1_after1.png, v0055c1_success.png.
+  - Real Core NFC write and lock: needs Jack's iPhone and a tag.

@@ -1,4 +1,4 @@
-status: review
+status: done
 type: compliance
 severity: P1
 owner-role: patcher
@@ -18,3 +18,4 @@ Add `not exists (user_blocks in either direction between member and sender)` to 
 
 ## Notes log
 - 2026-12-29 00:45 patcher: applied. Verified in rolled-back txns on group 16717f81: no block -> A and C notified; A blocks S -> only C; S blocks C -> only A. No residue (0 test msgs/subs/blocks).
+- 2026-12-29 00:00 verifier: DONE. Verified twice on demo group 3edb217e (rolled back, 0 residue): msg no block -> A,M,P; A blocks S -> M,P; S blocks P -> A,M; join no block -> A,P,S; A blocks M joining -> P,S; M blocks P -> A,S.

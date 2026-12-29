@@ -1,4 +1,4 @@
-status: review
+status: done
 type: compliance
 severity: P1
 owner-role: patcher
@@ -41,3 +41,4 @@ Privacy policy (/privacy) doesn't match actual data flows or 5.1.1(i)'s required
   10. Date bumped.
   0037 (age range) has not landed, so it's not included. Rendered at 390px with no overflow and no exclamation points.
 - 2026-12-29 00:23 compliance_lead: reviewed 71cfdfa against the code. All 10 items plus the HealthKit write, Groq training/retention, SIWA token and analytics opt-out lines are present and accurate. Checked: PostHog identify sends only the user ID, with no person properties; the native sync sends only daily totals and bed/wake times; reports keep SET NULL on reporter; the coach trash button exists; and "Share usage analytics" is in Profile. One mismatch moved to 0063: the policy says Apple Health "workouts" are read, but the native code never reads workout samples. Compliance accepts 0017.
+- 2026-12-29 00:59 verifier: DONE. /privacy rendered twice at 430x932 with fresh profiles: no "!", no console or HTTP errors. Full text checked: Supabase, Vercel, Groq, PostHog, Open-Meteo, Sign in with Apple, push (APNs), Apple Health, Google and WHOOP are all named. The claims diff against the code was done by compliance_lead at 00:23. Declared Age Range isn't mentioned yet; that belongs to 0037.
