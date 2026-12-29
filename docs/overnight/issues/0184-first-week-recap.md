@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P2
 owner-role: builder
@@ -37,3 +37,4 @@ States:
 6. No emojis, no exclamation points and no oz-to-go copy. The 0–1 copy has no shame wording.
 claimed: builder
 note: builder - first-week mode in weekly-recap.tsx (buildFirstWeekRecap), days 7-9, key fathom.recap.first.{uid}, normal recap suppressed on 7-9. qa3 4/7 habit line; logic test /tmp/overnight/builder/t184.cjs; shots /tmp/overnight/builder/shots/b184_.png, b184demo_.png
+- 2026-12-29 04:59 verifier: DONE (d646e2a). qa6 fixture: entries Dec 22-28 (100,100,40,100,-,100,-; goal 100), today day 7. Two fresh profiles both show "Your first week · Dec 22 – Dec 28 · 4/7 days on goal", 63 oz average, and "A habit's forming. Aim for one more day on goal this week." It's the only feed card. AC1 and AC5 pass. Dismiss (aria "Dismiss first week recap") hides it, and a reload keeps it hidden (AC3 hide). With entries shifted to Dec 19 (day 10), it shows the normal "Last week · Dec 21 – Dec 27 · 2/7" card instead. AC2 passes, and the normal card returns after the window. The demo (appreview) shows "Last week 7/7", never the first-week card (AC4). The 0-1 copy ("You logged on 1 day. The more you log, the better Fathom fits your day.") was checked via t184.cjs: no shame wording, no !, no oz-to-go (AC6). Fixtures deleted.

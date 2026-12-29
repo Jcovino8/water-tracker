@@ -1,4 +1,4 @@
-status: open
+status: claimed
 type: feature
 severity: P2
 owner-role: builder
@@ -40,3 +40,4 @@ States: the web shows neither the row nor the card. If the sheet fails to open, 
 
 ## Notes log
 - 2026-12-29 05:15 design_scout: filed. When the device and an iPhone are available, verify the Action Button path text against iOS 18 (Settings › Action Button › Shortcut › choose app shortcut). If App Shortcuts don't show up directly in Back Tap, change that line to: `Open Shortcuts, add Fathom's Log my bottle as a shortcut, then pick it in Settings › Accessibility › Touch › Back Tap.`
+claimed: builder
