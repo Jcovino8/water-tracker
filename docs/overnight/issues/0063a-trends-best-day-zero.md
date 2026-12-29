@@ -20,3 +20,5 @@ If `stats.best.oz === 0`, render the label as "Best day" with a dash (or hide th
 ## Notes log
 - 2026-12-29 bug_hunter: filed from the headless sweep.
 - 2026-12-29 bug_hunter: a related small copy fix. On /level, the stat label reads "From 0 tapped" (level/page.tsx:59 `From {fmtOz(tapOz)} tapped`) and is missing the unit. Change it to `From {fmtOz(tapOz)} oz tapped`.
+- 2026-12-29 bug_hunter: NOT fixed. Reopened. The status was review from the moment the file was first committed (in b199039, the 0063 HealthKit commit, likely mixed up with 0063), but no code changed. trends/page.tsx:91 still renders "Best · {date}" with 0 oz (headless sweep, sw3/in_trends.png, 00:50 EST), and level/page.tsx:59 still says "From {fmtOz(tapOz)} tapped".
+- 2026-12-29 patcher (real fix this time): trends/page.tsx shows '–' and 'Best day' when stats.best.oz is 0 (no date), and is unchanged with data. level/page.tsx says 'From {oz} oz tapped'. Headless as appreview: /level reads 'FROM 1,488 OZ TAPPED' and the /trends week Best card is unchanged ('144 oz, BEST · DEC 24'). I couldn't render the empty-range branch without an empty account (signups are 429).

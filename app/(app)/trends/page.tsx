@@ -87,8 +87,10 @@ export default function TrendsPage() {
               <Label className="mt-1">Total · {fmtOz(stats.total)} oz</Label>
             </Card>
             <Card className="p-4">
-              <p className="num text-[26px] font-bold leading-none">{fmtOz(stats.best.oz)}<span className="ml-1 text-[15px] text-ink-3">oz</span></p>
-              <Label className="mt-1">Best · {fmtDay(stats.best.date, { month: "short", day: "numeric" })}</Label>
+              {stats.best.oz > 0
+                ? <p className="num text-[26px] font-bold leading-none">{fmtOz(stats.best.oz)}<span className="ml-1 text-[15px] text-ink-3">oz</span></p>
+                : <p className="num text-[26px] font-bold leading-none text-ink-3">–</p>}
+              <Label className="mt-1">{stats.best.oz > 0 ? `Best · ${fmtDay(stats.best.date, { month: "short", day: "numeric" })}` : "Best day"}</Label>
             </Card>
             <Card className="p-4">
               <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[15px] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p>
