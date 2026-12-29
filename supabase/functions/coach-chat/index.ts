@@ -301,6 +301,9 @@ const clockLabel = (d: Date, tz: string) => d.toLocaleTimeString("en-US", { hour
 
 /** "Remind me at 3 PM" / "in an hour" / "at 5:30 tomorrow before my run" -> a fire time, without the model.
  *  Returns null when there's no clear time (the model then asks or uses set_reminder). */
+const PM_WORDS = /\b(tonight|this evening|in the evening|this afternoon|in the afternoon|at night)\b/i;
+const PM_WORDS_G = /\b(tonight|this evening|in the evening|this afternoon|in the afternoon|at night|this morning|in the morning|morning)\b/gi;
+
 function parseReminder(msg: string, now: Date, tz: string, todayStr: string): { at: Date; note: string | null } | null {
   if (!ASKS_TO_REMIND.test(msg)) return null;
   // Questions or complaints about reminders ("why did you remind me at 3?", "stop reminding me") aren't requests.
@@ -325,17 +328,23 @@ function parseReminder(msg: string, now: Date, tz: string, todayStr: string): { 
     if (h > 23 || mi > 59) return null;
     if (mer.startsWith("p") && h < 12) h += 12;
     else if (mer.startsWith("a") && h === 12) h = 0;
+    // "at 9 tonight", "7 this evening", "at 8 at night" are PM (0132).
+    else if (!mer && h >= 1 && h <= 11 && PM_WORDS.test(msg)) h += 12;
     else if (!mer && h >= 1 && h <= 6) h += 12; // "at 3" means the afternoon
     const tomorrow = /\btomorrow\b/i.test(msg);
     const dayOf = (k: number) => new Date(Date.parse(todayStr + "T12:00:00Z") + k * 86400_000).toISOString().slice(0, 10);
-    const hhmm = `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
-    at = zonedToUtc(dayOf(tomorrow ? 1 : 0), hhmm, tz);
-    if (!tomorrow && at.getTime() < now.getTime() - 60_000) at = zonedToUtc(dayOf(1), hhmm, tz); // already passed: tomorrow
+    const hhmm = (hh: number) => `${String(hh).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
+    at = zonedToUtc(dayOf(tomorrow ? 1 : 0), hhmm(h), tz);
+    if (!tomorrow && at.getTime() < now.getTime() - 60_000) {
+      // A bare "at 9" whose morning time has passed but whose evening hasn't means 9 PM today (0132).
+      const pm = !mer && h >= 7 && h <= 11 && !/\bmorning\b/i.test(msg) ? zonedToUtc(dayOf(0), hhmm(h + 12), tz) : null;
+      at = pm && pm.getTime() >= now.getTime() - 60_000 ? pm : zonedToUtc(dayOf(1), hhmm(h), tz); // otherwise tomorrow
+    }
     rest = rest.replace(abs[0], " ");
   }
   if (!at) return null;
   const note = rest.replace(/\b(please|can you|could you|will you|hey|coach)\b/gi, " ")
-    .replace(/\b(remind|ping|nudge) me\b|\b(set )?a reminder\b|\btoday\b|\btomorrow\b|\bfrom now\b/gi, " ")
+    .replace(/\b(remind|ping|nudge) me\b|\b(set )?a reminder\b|\btoday\b|\btomorrow\b|\bfrom now\b/gi, " ").replace(PM_WORDS_G, " ")
     .replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(?:(?:set|add|make|create|schedule|give)(?: me)?|i (?:need|want))(?:\s+|$)/i, "").replace(/^(to|about|that|at)\s+/i, "").slice(0, 80).trim();
   return { at, note: note.length >= 3 ? note[0].toUpperCase() + note.slice(1) : null };
 }
