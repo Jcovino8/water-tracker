@@ -1,4 +1,4 @@
-status: open
+status: review
 type: design
 severity: P3
 owner-role: builder
@@ -13,3 +13,5 @@ At 95 of 90 oz, Today's plan reads "Goal complete — 5 oz above target." That's
 ## Acceptance criteria
 1. A qa account at 95 of 90 oz: Today's plan reads "Goal complete for today." and no "above" or "+N" surplus shows anywhere on Home. Take a shot.
 2. `rg "above target" app components lib` returns nothing.
+claimed: builder
+note: builder - message always 'Goal complete for today.'; grep (above target/surplus/over goal/extra/past goal) found nothing else rendering surplus; Trends 'Averaging above goal' has no number, left as is. qa2 95/90 Home has no surplus text (only +25/+8 quick-add buttons). Shot /tmp/overnight/builder/shots/b185_plan.png

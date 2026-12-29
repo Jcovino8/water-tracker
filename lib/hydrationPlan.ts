@@ -250,10 +250,8 @@ export function getPaceStatus(params: {
       expectedOz: dailyGoalOz,
       currentOz,
       deltaOz: surplus,
-      message:
-        surplus > 0
-          ? `Goal complete — ${surplus} oz above target.`
-          : "Goal complete for today.",
+      // 0185: no surplus figure in copy; volume past the goal isn't praised. deltaOz keeps it for internal callers.
+      message: "Goal complete for today.",
       suggestion: null,
     };
   }
