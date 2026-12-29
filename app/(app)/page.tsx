@@ -258,6 +258,8 @@ export default function TodayPage() {
   const weekAvg = last7.reduce((a, d) => a + d.oz, 0) / Math.max(1, tracked.length || last7.length);
   const streak = overview.current_streak;
   const banked = overview.freezes_banked ?? 0;
+  const yDay = new Date(Date.parse(overview.today + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
+  const savedByFreeze = !!overview.frozen_days?.includes(yDay);
   const risk = streakRisk({ streak, todayOz, goal, quickOz, paceState: s.state, bedMinute: schedule.bed_minute, now });
   void riskDismissBump; // re-read the dismissal after the banner's X
   const riskBanner = risk.atRisk && !streakRiskDismissed(overview.today);
@@ -338,7 +340,7 @@ export default function TodayPage() {
 
       {/* Hidden while the fill-in card owns an empty day, so there's never two banners. */}
       {(todayOz > 0 || !riskBanner) && (
-        <StreakRiskBanner risk={risk} streak={streak} todayOz={todayOz} quickOz={quickOz} today={overview.today}
+        <StreakRiskBanner risk={risk} streak={streak} banked={banked} todayOz={todayOz} quickOz={quickOz} today={overview.today}
           busy={busy === quickOz} onLog={() => quickLog(quickOz, primary?.name)} onDismiss={() => setRiskDismissBump((n) => n + 1)} />
       )}
 
@@ -360,7 +362,7 @@ export default function TodayPage() {
             <Dial value={Math.min(1, streak / 7)} size={58} stroke={5} color="var(--warn)"><Moji name="flame" size={26} gray={!streak} /></Dial>
           </motion.div>}
           value={<>{streak}<small> {streak === 1 ? "day" : "days"}</small></>} spoken={`${streak} ${streak === 1 ? "day" : "days"}`}
-          sub={risk.atRisk ? (risk.safe ? `${fmtOz(risk.left)} oz to keep it` : "Resets at midnight") : streak && banked ? `${banked} ${banked === 1 ? "freeze" : "freezes"} saved` : streak ? "Goal hit in a row" : "Hit today's goal to start"} />
+          sub={risk.atRisk ? (risk.safe ? `${fmtOz(risk.left)} oz to keep it` : "Resets at midnight") : streak && savedByFreeze ? "Saved by a freeze" : streak ? "Goal hit in a row" : "Hit today's goal to start"} />
         <StatTile color="var(--hydro)" caption="7-day average"
           dial={<Dial value={Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
           value={<>{fmtOz(weekAvg)}<small> oz</small></>} spoken={`${fmtOz(weekAvg)} ounces`}

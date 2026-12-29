@@ -36,8 +36,8 @@ export function streakRiskDismissed(today: string) {
   try { return localStorage.getItem(KEY) === today; } catch { return false; }
 }
 
-export function StreakRiskBanner({ risk, streak, todayOz, quickOz, today, busy, onLog, onDismiss }: {
-  risk: StreakRisk; streak: number; todayOz: number; quickOz: number; today: string; busy: boolean;
+export function StreakRiskBanner({ risk, streak, banked = 0, todayOz, quickOz, today, busy, onLog, onDismiss }: {
+  risk: StreakRisk; streak: number; banked?: number; todayOz: number; quickOz: number; today: string; busy: boolean;
   onLog: () => void; onDismiss: () => void;
 }) {
   const [dismissed, setDismissed] = useState(() => streakRiskDismissed(today));
@@ -97,6 +97,8 @@ export function StreakRiskBanner({ risk, streak, todayOz, quickOz, today, busy, 
                   <Icon name="bottle" size={16} /> +{fmtOz(quickOz)} oz
                 </Button>
               )}
+              {/* 0110: the freeze is a backstop, not a free pass, so it follows the CTA. */}
+              {banked >= 1 && <p className="mt-2 text-[13px] text-ink-3">You have {banked} {banked === 1 ? "freeze" : "freezes"} saved if today slips.</p>}
             </div>
           )}
         </motion.div>

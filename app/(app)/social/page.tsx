@@ -102,12 +102,15 @@ export default function CrewPage() {
 
           <Segmented className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
 
+          {(() => { const rows = crew.leaderboard.filter((x) => !blocked.has(x.id)); return rows.length > 1 && rows.every((r) => !r.pct); })() && (
+            <p className="mt-3 text-[13px] text-ink-3">New day. First to log takes the lead.</p>
+          )}
           <ol data-tour="crew" className="mt-4 space-y-2">
-            {crew.leaderboard.filter((x) => !blocked.has(x.id)).map((p, i, rows) => { const rank = tieRanks(rows.map((r) => r.pct))[i]; return (
+            {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !r.pct); const rank = unranked ? "" : tieRanks(rows.map((r) => r.pct))[i]; return (
               <li key={p.id}>
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
                   className={`flex w-full items-center gap-3 rounded-[20px] border px-4 py-3 text-left transition enabled:active:scale-[0.99] ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
-                  {rank === "1" && p.pct != null && p.pct > 0 && rows.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className={`num w-[26px] text-center font-bold text-ink-3 ${rank.startsWith("T") ? "text-[13px]" : "text-[20px]"}`}>{rank}</span>}
+                  {unranked ? null : rank === "1" && p.pct != null && p.pct > 0 && rows.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className={`num w-[26px] text-center font-bold text-ink-3 ${rank.startsWith("T") ? "text-[13px]" : "text-[20px]"}`}>{rank}</span>}
                   <Avatar name={p.display_name} url={p.avatar_url} size={40} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold">{p.display_name}{p.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
@@ -281,4 +284,10 @@ function FormSheet({ open, onClose, title, label, placeholder, cta, maxLength, o
       </form>
     </Sheet>
   );
+}
+
+/** 0110: before anyone logs, ranks mean nothing. All-zero boards drop them and list you first, then by name. */
+function boardRows<T extends { pct: number | null; is_me: boolean; display_name: string }>(rows: T[]): T[] {
+  if (!rows.every((r) => !r.pct)) return rows;
+  return [...rows].sort((a, b) => Number(b.is_me) - Number(a.is_me) || a.display_name.localeCompare(b.display_name));
 }

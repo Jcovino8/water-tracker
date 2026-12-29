@@ -106,6 +106,7 @@ export default function TrendsPage() {
             <Card className="p-4">
               <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[15px] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p>
               <Label className="mt-1">Streak · best {o.best_streak}</Label>
+              {!!o.freezes_banked && <p className="mt-1 text-[12px] font-medium text-ink-3">{o.freezes_banked} {o.freezes_banked === 1 ? "freeze" : "freezes"} saved</p>}
             </Card>
           </section>
 

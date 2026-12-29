@@ -78,7 +78,10 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
       ) : (
         <div className="mt-5 space-y-3">
           {list.map((c) => {
-            const ranks = tieRanks(c.standings.map((s) => (s.status === "joined" ? s.score ?? 0 : null)));
+            // 0110: nobody has scored yet, so no ranks; list by name instead.
+            const unranked = c.standings.every((s) => s.status !== "joined" || !s.score);
+            const standings = unranked ? [...c.standings].sort((a, b) => a.display_name.localeCompare(b.display_name)) : c.standings;
+            const ranks = unranked ? standings.map(() => "") : tieRanks(standings.map((s) => (s.status === "joined" ? s.score ?? 0 : null)));
             const leaderScore = c.standings.find((s) => s.status === "joined")?.score;
             return (
               <Card key={c.id} className="p-4">
@@ -99,9 +102,9 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
                   </div>
                 ) : (
                   <ol className="mt-4 space-y-2">
-                    {c.standings.map((s, i) => (
+                    {standings.map((s, i) => (
                       <li key={s.id} className={`flex items-center gap-3 rounded-[14px] px-3 py-2 ${s.is_me ? "bg-hydro/[0.08]" : "bg-surface-2"}`}>
-                        <span className={`num min-w-5 text-center font-bold text-ink-3 ${ranks[i].startsWith("T") ? "text-[12px]" : "text-[15px]"}`}>{ranks[i]}</span>
+                        {!unranked && <span className={`num min-w-5 text-center font-bold text-ink-3 ${ranks[i].startsWith("T") ? "text-[12px]" : "text-[15px]"}`}>{ranks[i]}</span>}
                         <Avatar name={s.display_name} url={s.avatar_url} size={30} />
                         <span className="min-w-0 flex-1 truncate text-[15px]">{s.display_name}{s.is_me && <span className="text-ink-3"> (you)</span>}</span>
                         <span className="num text-[16px] font-bold">
