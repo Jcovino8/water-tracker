@@ -13,7 +13,7 @@ const FRAMES = [
   ["01-today.png", "02-today.png", "Know where you stand", "Your ring shows where you should be by now."],
   ["04-coach.png", "03-coach.png", "A coach that knows your day", "Ask anything, or tell it what you drank."],
   ["03-social.png", "04-crew.png", "Hydrate with your crew", "Friends, groups and weekly races."],
-  ["02-trends.png", "05-trends.png", "See your rhythm", "Streaks, best days and your dry spells."],
+  ["02-trends.png", "05-trends.png", "See your rhythm", "Streaks, habits and your dry spells."],
 ];
 
 fs.mkdirSync(out, { recursive: true });
