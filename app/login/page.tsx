@@ -22,7 +22,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
   const nextPath = safePath(typeof nextParam === "string" ? nextParam : null, "/");
   const router = useRouter();
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(typeof params.email === "string" ? params.email.slice(0, 254) : "");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);

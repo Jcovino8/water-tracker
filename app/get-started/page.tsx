@@ -6,6 +6,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
@@ -127,10 +128,11 @@ export default function GetStartedPage() {
       </div>
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-6 pb-[max(env(safe-area-inset-bottom),24px)] pt-[max(env(safe-area-inset-top),20px)]">
         <div className="flex h-11 items-center gap-3">
-          {step > 0 ? (
+          {step > 0 && !sentTo ? (
             <button type="button" onClick={back} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/70 backdrop-blur"><Icon name="back" size={18} /></button>
           ) : <span className="h-10 w-10 shrink-0" />}
-          <div className="flex flex-1 gap-1.5" aria-label={`Step ${step + 1} of 4`}>
+          {/* Hidden on the wait screen: going back would re-open the form for an account that already exists (0072). */}
+          <div className={`flex flex-1 gap-1.5 ${sentTo ? "invisible" : ""}`} aria-hidden={!!sentTo || undefined} aria-label={`Step ${step + 1} of 4`}>
             {TITLES.map((_, k) => <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors ${k <= step ? "bg-hydro" : "bg-ink/15"}`} />)}
           </div>
           <Link href="/login" className="shrink-0 rounded-full bg-white/70 px-3.5 py-2 text-[14px] font-semibold text-ink-2 backdrop-blur">Log in</Link>
@@ -269,6 +271,9 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
   // Auto-continue: try signing in while visible; "email not confirmed" is expected and silent. Network blips and 429s back off
   // and keep going (0084); only wrong credentials or the time cap end it, and then the copy says so.
   const [gaveUp, setGaveUp] = useState(false);
+  const [round, setRound] = useState(0); // bumping restarts polling for another POLL_MAX_MS
+  const [checking, setChecking] = useState(false);
+  const router = useRouter();
   useEffect(() => {
     if (!password) return;
     const started = Date.now();
@@ -301,7 +306,26 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
     window.addEventListener("online", now);
     schedule();
     return () => { stopped = true; if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", now); window.removeEventListener("online", now); };
-  }, [email, password]);
+  }, [email, password, round]);
+
+  // After polling stops (or after a reload, when the password is gone): one manual check, then keep waiting if needed.
+  async function continueNow() {
+    if (!password) { router.push(`/login?email=${encodeURIComponent(email)}`); return; }
+    setChecking(true); setErr("");
+    const { data, error } = await browserSupabase.auth.signInWithPassword({ email, password }).catch((e: unknown) => ({ data: { session: null }, error: e as { code?: string; message?: string } }));
+    setChecking(false);
+    if (data.session) { window.location.replace("/"); return; }
+    if (error?.code === "email_not_confirmed" || /not confirmed/i.test(error?.message ?? "")) {
+      setErr("Not confirmed yet. Tap the link in the email first.");
+      setGaveUp(false); setRound((r) => r + 1);
+      return;
+    }
+    if (error?.code === "invalid_credentials" || /invalid login credentials/i.test(error?.message ?? "")) {
+      router.push(`/login?email=${encodeURIComponent(email)}`); return;
+    }
+    setErr(errorText(error));
+  }
+  const stopped = gaveUp || !password;
 
   async function resend() {
     setResending(true); setErr("");
@@ -313,24 +337,28 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
   }
 
   return (
-    <div className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur" role="status" aria-live="polite">
+    <div className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur">
       <Moji name="sparkle" size={40} className="mx-auto" />
       <p className="mt-3 text-[19px] font-semibold">Check your email</p>
       <p className="mt-1 text-[15px] text-ink-2">We sent a link to <span className="break-all font-medium text-ink">{email}</span>. Tap it and you&apos;ll land right here, ready to log.</p>
       <div className="mt-5 space-y-2">
         {mail.apple && <Button size="lg" className="w-full" onClick={() => { window.location.href = "message://"; }}>Open Mail</Button>}
         {mail.gmail && <Button variant="secondary" className="w-full" onClick={() => { window.location.href = "googlegmail://"; }}>Open Gmail</Button>}
-        <Button variant={mail.apple ? "ghost" : "secondary"} className="w-full" loading={resending} disabled={wait > 0 || offline} onClick={resend}>
+        <Button variant={mail.apple ? "ghost" : "secondary"} className="w-full" loading={resending} disabled={wait > 0 || offline} onClick={resend} aria-live="off">
           {wait > 0 ? `Resend in ${wait}s` : "Resend link"}
         </Button>
         <button type="button" onClick={onChangeEmail} className="w-full py-2 text-[14px] font-medium text-ink-2">Use a different email</button>
       </div>
-      {err && <div className="mt-3 text-left"><Notice>{err}</Notice></div>}
-      <p className="mt-3 flex items-center justify-center gap-2 text-[12px] text-ink-3">
-        {gaveUp ? null : offline ? "You're offline. We'll keep checking when you're back." : (<><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-hydro motion-safe:animate-pulse" />Waiting for confirmation…</>)}
-      </p>
-      {gaveUp && (
-        <p className="mt-1 text-[13px] text-ink-2">Already confirmed? <Link href="/login" className="font-semibold text-hydro">Log in</Link></p>
+      <div role="status">{err && <div className="mt-3 text-left"><Notice>{err}</Notice></div>}</div>
+      {stopped ? (
+        <button type="button" onClick={continueNow} disabled={checking}
+          className="mt-3 inline-flex min-h-11 items-center justify-center px-3 text-[14px] text-ink-2 disabled:opacity-60">
+          Already confirmed?&nbsp;<span className="font-semibold text-hydro">{checking ? "Checking…" : "Continue"}</span>
+        </button>
+      ) : (
+        <p role="status" className="mt-3 flex items-center justify-center gap-2 text-[12px] text-ink-3">
+          {offline ? "You're offline. We'll keep checking when you're back." : (<><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-hydro motion-safe:animate-pulse" />Waiting for confirmation…</>)}
+        </p>
       )}
     </div>
   );
