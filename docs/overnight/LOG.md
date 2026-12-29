@@ -24,3 +24,4 @@
 - 2026-12-29 00:11 compliance: accepted 0018, REVIEW.md step 10 detail
 - 00:11 0047 lib/native.ts uses shared safePath (builder, for patcher)
 - 2026-12-29 00:12 patcher 0050: coach-chat prompt states real capabilities, no fake reminders; deployed coach-chat v17
+- 2026-12-29 00:12 compliance: reopened 0050 (coach says Fathom doesn't read weather; it does via Adjust for heat)
