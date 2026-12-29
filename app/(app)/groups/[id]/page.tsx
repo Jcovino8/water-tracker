@@ -556,11 +556,7 @@ function Members({ detail, userId, onRemove, onLeave, onReport }: { detail: Grou
   return (
     <div className="mt-5 space-y-5">
       <InviteFriends detail={detail} />
-      {g.join_code && <div className="rounded-[20px] border border-line bg-surface p-5 text-center">
-        <Label>Invite anyone</Label>
-        <p className="mx-auto mt-1 max-w-[290px] text-[0.875rem] text-ink-2">Text them this link. New to Fathom? They sign up and land right in {g.name}.</p>
-        <GroupInviteButtons name={g.name} code={g.join_code} />
-      </div>}
+      {g.join_code && <GroupInviteButtons name={g.name} code={g.join_code} />}
 
       <div className="overflow-hidden rounded-[20px] border border-line">
         {members.map((m) => (
@@ -688,7 +684,7 @@ function EditSheet({ open, onClose, detail, onSaved }: { open: boolean; onClose:
   );
 }
 
-/** One invite link does it all: copy it to text a friend, or open the share sheet. The code is a backup. */
+/** One compact row: copy the invite link (works for people new to Fathom), or send it. The code is a backup. */
 function GroupInviteButtons({ name, code }: { name: string; code: string }) {
   const [linkCopied, copyLink] = useCopied();
   const [codeCopied, copyCode] = useCopied();
@@ -696,19 +692,24 @@ function GroupInviteButtons({ name, code }: { name: string; code: string }) {
   const text = `Join my group "${name}" on Fathom: ${url}`;
   const canShare = typeof navigator !== "undefined" && !!navigator.share;
   return (
-    <>
-      <Button variant="primary" className="mt-4 w-full" onClick={() => copyLink(text).then((ok) => { if (!ok) toast(url); })}>
-        <CopyFlash copied={linkCopied} label="Link copied"><Icon name="copy" size={16} /> Copy invite link</CopyFlash>
-      </Button>
-      {canShare && (
-        <Button variant="secondary" className="mt-2 w-full" onClick={async () => {
-          if (await nativeShare({ text: `Join my group "${name}" on Fathom`, url })) return; // iOS app: native share sheet
-          await navigator.share({ text: `Join my group "${name}" on Fathom`, url }).catch(() => {});
-        }}><Icon name="share" size={16} /> Send via Messages</Button>
-      )}
-      <button type="button" onClick={() => copyCode(code)} className="mt-3 inline-flex h-9 items-center rounded-full px-3 text-[0.8125rem] text-ink-3 active:bg-ink/5">
-        <CopyFlash copied={codeCopied} label="Code copied">Or share the code <span className="num ml-1 font-bold tracking-[0.12em] text-ink-2">{code}</span></CopyFlash>
-      </button>
-    </>
+    <div>
+      <div className="flex gap-2">
+        <Button variant="secondary" className="flex-1" onClick={() => copyLink(text).then((ok) => { if (!ok) toast(url); })}>
+          <CopyFlash copied={linkCopied} label="Link copied"><Icon name="copy" size={16} /> Copy invite link</CopyFlash>
+        </Button>
+        {canShare && (
+          <button type="button" aria-label="Send invite link" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-surface-3 active:scale-95" onClick={async () => {
+            if (await nativeShare({ text: `Join my group "${name}" on Fathom`, url })) return; // iOS app: native share sheet
+            await navigator.share({ text: `Join my group "${name}" on Fathom`, url }).catch(() => {});
+          }}><Icon name="share" size={18} /></button>
+        )}
+      </div>
+      <p className="mt-1.5 text-center text-[0.75rem] text-ink-3">
+        Works for friends new to Fathom too ·{" "}
+        <button type="button" onClick={() => copyCode(code)} className="font-semibold text-ink-2">
+          <CopyFlash copied={codeCopied} label="Copied"><span className="num tracking-[0.1em]">Code {code}</span></CopyFlash>
+        </button>
+      </p>
+    </div>
   );
 }
