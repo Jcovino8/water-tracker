@@ -115,3 +115,4 @@
 - ff53ba1 0039 follow-ups: P0001 toast, HealthKit after save, migration 3600 (patcher, live, not pushed)
 - 01:20 builder 0036 dc4dfc2 manual-log chip rows: edge fade, selected chip into view, short custom time label (review)
 - d030efd 0021 remaining compliance items (patcher, not pushed)
+- 2026-12-29 01:20 compliance_lead: 0021 accept, REVIEW row 20 code done

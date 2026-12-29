@@ -26,7 +26,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 17 | Usage analytics consent and withdrawal (5.1.1(ii)) | Done (0022, 71cfdfa): Profile › Share usage analytics opts out, persists, and skips PostHog init. 0015 (c841a45) strips tokens, codes and IDs from analytics URLs. |
 | 18 | Sign in with Apple token revocation on deletion | Code done (0018, 248ed0a): deletion revokes the Apple refresh token and WHOOP access. Apple revoke is skipped and logged until the key in manual step 10 is added. |
 | 19 | Reviewer deletes the demo account | Done (0006): deletion is real. An hourly job recreates the demo login, friends and history once it has been gone 2+ hours. |
-| 20 | Unused background mode (2.5.4) | Open: issue 0021. `UIBackgroundModes` remote-notification isn't needed for alert-only pushes. |
+| 20 | Unused background mode (2.5.4) | Code done (0021, d030efd): `UIBackgroundModes` is removed from Info.plist because pushes are alert-only. It ships with the next native build. |
 | 21 | Dead support contact (1.2, 1.5) | Blocked on the owner. support@fathomhydration.com doesn't resolve (no DNS or MX records as of Dec 29, 2026). Set `NEXT_PUBLIC_SUPPORT_EMAIL` (manual step 2). |
 | 22 | App name taken | Blocked on the owner. A bare "Fathom" exists several times on the US store. See METADATA.md. |
 | 23 | Asking for data Sign in with Apple already gave, or data beyond the core purpose (4.8, 5.1.1(ii), (v)) | OK (checked Dec 29). Sign in with Apple saves the name Apple returns and never asks for it again. Email sign-up asks only for name, email and password. Gender has a "Prefer not to say" option, and height and weight are prefilled defaults the user can change. |
