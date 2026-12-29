@@ -12,3 +12,4 @@
 - 2026-12-29 00:10 compliance: 0021 item 4 support goal copy
 - 00:02 0016 Save logged plain water to Apple Health; accurate Health card copy + disconnect guidance (builder)
 - 2026-12-29 00:20 compliance: filed 0037 declared age range (builder)
+- 2026-12-29 00:25 compliance: accepted 0016, METADATA/REVIEW updated for Health water write
