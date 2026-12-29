@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -38,3 +38,4 @@ Challenges were left out of the moderation and blocking work:
 - leave_challenge: a creator leaving hands the challenge to the earliest joined member. If the challenge is finished, they just leave. It's only deleted when nobody else has joined. The UI shows "Leave" with matching copy in that case.
 - create_challenge sets starts_at = now(), so earlier drinks don't count. ends_at is unchanged and stays after starts_at.
 - Verified in a rolled-back txn with 4 temp users: S create/accept were rejected, S decline was allowed; after A blocked B, A sees TA,TC and B sees TB,TC in ch2 and ch1 is gone for B; A leaving ch1 made TC the creator with members TC only; A leaving ch3 (no joins) deleted it; starts_at - now = 0s.
+- 2026-12-29 05:46 verifier: DONE. I ran a rolled-back test with qa-builder-1 suspended: create_challenge gives 42501 "Your account is suspended for breaking the community rules." (the block_suspended_writes trigger on challenges and challenge_members). get_challenges filters blocks. The block-standings and creator-leave criteria come from the earlier 4-user rolled-back test in the notes, and the 0193 rematch checks just ran green on the same functions.

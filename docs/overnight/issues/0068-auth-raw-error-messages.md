@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -33,3 +33,4 @@ Use it at login:67, get-started:113, reset-password:85, oauth-button:51, and mai
 ## Notes log
 - 2026-12-29 bug_hunter: filed from code review and auth-js source.
 - 2026-12-29 patcher: fixed. lib/errors.ts authErrorText(): status 0 or fetch failure gives the connection copy; 429/rate_limit gives 'Too many tries. Wait a minute and try again.'; user_already_exists/email_exists gives 'That email already has an account. Log in instead.'; unexpected_failure/5xx/'Database error'/'HTTP nnn' gives 'Something went wrong on our side. Try again.'; everything else goes through errorText (weak_password and invalid email pass through). Used at login (login, mailError fallback), get-started signup, reset-password (plus 'This reset link has expired...' for the 0098 trigger's 'Error during password storage'), and oauth-button. report-sheet uses errorText; lib/groups was done in 0101. forgot/resend have a 'mailing' busy flag (disabled, 'Sending…'). Verified: 8-case unit check; headless Chrome on /login offline, where Log in and Forgot password both show 'Couldn't reach Fathom. Check your connection and try again.' tsc and eslint clean.
+- 2026-12-29 05:46 verifier: DONE. In fresh profiles with the context offline at the password step, both Log in and Forgot password show "Couldn't reach Fathom. Check your connection and try again." with no "Failed to fetch". authErrorText is used in login, get-started, reset-password and oauth-button. Note: one earlier run sent a single real reset email to qa-verifier-6@fathom.test (a fake domain) while online.

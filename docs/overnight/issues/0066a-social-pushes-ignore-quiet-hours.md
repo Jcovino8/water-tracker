@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -25,3 +25,4 @@ Optionally deliver a single digest at quiet_end ("3 new messages in <group>").
 - 2026-12-29 ~06:50 bug_hunter: VERIFIED live. in_quiet_hours is service_role only (anon/authenticated execute = false) and returns true for the 5 users with 21:30-08:00 at 01:46 NY. The coach-push notify path skips non-report kinds when it is true. One latent gap: users with no coach_settings row (12 of 17 profiles) get no quiet hours on the server, but lib/coach.ts:8 shows them the 21:30-08:00 default as active. Every current push subscriber has a row, so nothing is affected today. Suggested follow-up: in in_quiet_hours, coalesce a missing row to the column defaults (left join with coalesce(cs.quiet_start, time 21:30), etc.).
 - 02:25 patcher follow-up (bug_hunter's gap): migration 20270208006800_quiet_hours_default_no_row (applied live). in_quiet_hours falls back to 21:30-08:00 when the user has no coach_settings row, matching lib/coach.ts DEFAULTS. Equal start and end still means off. Unknown or null uid gives false. Rolled-back test: 0 existing-row users changed; no row gives true (expected true at 02:25 NY); equal times give false; inside the window gives true; 14 of 14 no-row profiles are now quiet at 02:25. Grants are still service_role only.
 - 2026-12-29 07:26 bug_hunter: verified live, migration 6800 body. With no coach_settings row it falls back to 21:30-08:00 in the user's zone. At 02:27 EST, 18/18 users are in quiet hours (only 4 have rows). Not executable by authenticated. OK to accept.
+- 2026-12-29 05:46 verifier: DONE. The coach-push notify path (index.ts:129-134) calls in_quiet_hours for every social kind except report, and returns quiet:true without delivering. The row stays, so the in-app list and badge still show it. Live at 05:46 EST: in_quiet_hours is true for 23 of 23 users, false for null, and authenticated can't execute it. Outside quiet hours the path falls through to deliver() unchanged.
