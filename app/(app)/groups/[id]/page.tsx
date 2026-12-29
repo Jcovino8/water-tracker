@@ -44,7 +44,7 @@ export default function GroupPage() {
   const { userId } = useSession();
   const [tab, setTab] = useState<Tab>("board");
   const reduceMotion = useReducedMotion();
-  const [period, setPeriod] = useState<GroupPeriod>("week");
+  const [period, setPeriod] = useState<GroupPeriod>("today");
   const [detail, setDetail] = useState<GroupDetail | null>(null);
   const [messages, setMessages] = useState<GroupMessage[] | null>(null);
   const [unread, setUnread] = useState(0);
@@ -53,6 +53,8 @@ export default function GroupPage() {
   const [reportingGroup, setReportingGroup] = useState(false);
   const tabRef = useRef(tab);
   useEffect(() => { tabRef.current = tab; }, [tab]);
+  const periodRef = useRef(period);
+  useEffect(() => { periodRef.current = period; }, [period]);
 
   const load = useCallback(async (p: GroupPeriod) => {
     try { setDetail(await fetchGroup(id, p)); setError(""); } catch (e) { setError(groupError(e)); }
@@ -68,7 +70,7 @@ export default function GroupPage() {
       setMessages((cur) => (cur && !cur.some((x) => x.id === m.id) ? [...cur, m] : cur));
       if (m.user_id !== userId) {
         if (tabRef.current === "chat") void markGroupRead(id); else setUnread((n) => n + 1);
-        if (m.kind === "system" && m.meta.type === "goal") void load(period);
+        if (m.kind === "system" && m.meta.type === "goal") void load(periodRef.current);
       }
     }, (mid) => setMessages((cur) => cur?.filter((x) => x.id !== mid) ?? cur));
     return () => { alive = false; off(); };
