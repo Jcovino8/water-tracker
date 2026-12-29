@@ -24,7 +24,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 15 | Privacy manifest vs. nutrition label | Open: issue 0019. `NSPrivacyCollectedDataTypes` is empty. The label answers are in METADATA.md. |
 | 16 | Doctor reminder (1.4.1) | Open: issue 0020. Only Terms and the coach footer have it. It needs to be on the goal screens too. |
 | 17 | Usage analytics consent and withdrawal (5.1.1(ii)) | Open: issue 0022. PostHog has no opt-out. Issue 0015 strips secrets from analytics URLs. |
-| 18 | Sign in with Apple token revocation on deletion | Open: issue 0018. Needs an Apple Sign in key (manual step 10). |
+| 18 | Sign in with Apple token revocation on deletion | Code done (0018, 248ed0a): deletion revokes the Apple refresh token and WHOOP access. Apple revoke is skipped and logged until the key in manual step 10 is added. |
 | 19 | Reviewer deletes the demo account | Done (0006): deletion is real. An hourly job recreates the demo login, friends and history once it has been gone 2+ hours. |
 | 20 | Unused background mode (2.5.4) | Open: issue 0021. `UIBackgroundModes` remote-notification isn't needed for alert-only pushes. |
 | 21 | Dead support contact (1.2, 1.5) | Blocked on the owner. support@fathomhydration.com doesn't resolve (no DNS or MX records as of Dec 29, 2026). Set `NEXT_PUBLIC_SUPPORT_EMAIL` (manual step 2). |
@@ -41,7 +41,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 7. App Store Connect: privacy nutrition labels (see Privacy Policy: contact info, health & fitness, user content, identifiers, usage data; none used for tracking), age rating, Privacy Policy URL `/privacy`, Support URL `/support`.
 8. Xcode: set the Development Team on the App target (none is set in the project). The app ships `App/PrivacyInfo.xcprivacy` (declares UserDefaults, reason CA92.1, used by the Sign in with Apple plugin); update it if you add SDKs that use required-reason APIs.
 9. Check after deploying: `https://water-tracker-blush.vercel.app/.well-known/apple-app-site-association` must show your real Team ID, not `TEAMID` (it showed `TEAMID` on Dec 28, 2026, so Universal Links and password AutoFill won't work yet).
-10. Sign in with Apple token revocation (issue 0018): in Apple Developer → Keys, create a key with Sign in with Apple enabled for `com.fathom.hydration`. Then insert into `app_secrets`: `apple_siwa_key_p8`, `apple_siwa_key_id`, `apple_team_id`.
+10. Sign in with Apple token revocation (issue 0018): in Apple Developer → Keys, create a key with Sign in with Apple enabled for `com.fathom.hydration`. Then insert into `app_secrets`: `apple_siwa_key_p8` (the full .p8 PEM contents), `apple_siwa_key_id` (the 10-character Key ID) and `apple_team_id`. Until then, account deletion skips the Apple revoke and logs `no_key`. Check by deleting a throwaway Apple-sign-in account and looking for `apple: "revoked"` in the delete-account function logs.
 11. App Store Connect → App Information → Age Ratings: answer the questionnaire as listed in METADATA.md (expected result 13+). The Shared Location and Dating and Relationships items must be answered by Jan 12, 2027.
 12. Metadata: name, subtitle, keywords, description, promotional text and privacy label answers are drafted in `docs/app-store/METADATA.md`.
 13. Build with Xcode 26 or later and the iOS 26 SDK. App Store Connect has required this for uploads since April 28, 2026 (developer.apple.com/support/upcoming-requirements). The deployment target of iOS 16 is fine. This Mac has Xcode 27.3.
