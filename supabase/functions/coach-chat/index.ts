@@ -280,8 +280,9 @@ const REMINDER_TOOL = {
     },
   },
 };
-/** Offer set_reminder only when they ask for one (0051). */
-const ASKS_TO_REMIND = /\b(remind|ping|nudge) me\b|\breminder\b/i;
+/** Offer set_reminder only when they ask for one (0051). A bare "reminder" isn't a request: "I have a dentist
+ *  reminder at 4" or "my phone reminder for 6 keeps going off" must not schedule anything (0127). */
+const ASKS_TO_REMIND = /\b(remind|ping|nudge) me\b|\b(set|add|make|create|schedule|give me|need|want)\b[^.?!]{0,12}\breminder\b/i;
 
 /** Wall-clock time in a zone -> UTC instant (two passes for DST edges). */
 function zonedToUtc(day: string, hhmm: string, tz: string): Date {
@@ -305,14 +306,16 @@ function parseReminder(msg: string, now: Date, tz: string, todayStr: string): { 
   // Questions or complaints about reminders ("why did you remind me at 3?", "stop reminding me") aren't requests.
   if (/^\s*(why|what|how|did|does|do|when|where|stop)\b|\b(did you|didn'?t|don'?t|stop|never|no more)\b/i.test(msg)) return null;
   let rest = msg, at: Date | null = null;
-  const rel = /\bin\s+(an?|one|half an|\d{1,3})\s*(minutes?|mins?|hours?|hrs?)\b/i.exec(msg);
+  // "in 2 hours", "for 20 minutes", "2 hours from now" are durations, not clock times (0127).
+  const rel = /\b(?:(?:in|for|after)\s+(an?|one|half an|\d{1,3})\s*(minutes?|mins?|hours?|hrs?)\b(?:\s+from\s+now\b)?|(an?|one|half an|\d{1,3})\s*(minutes?|mins?|hours?|hrs?)\s+from\s+now\b)/i.exec(msg);
   if (rel) {
-    const n = /half/i.test(rel[1]) ? 0.5 : /^(an?|one)$/i.test(rel[1]) ? 1 : Number(rel[1]);
-    const ms = n * (/^h/i.test(rel[2]) ? 3600_000 : 60_000);
+    const num = rel[1] ?? rel[3], unit = rel[2] ?? rel[4];
+    const n = /half/i.test(num) ? 0.5 : /^(an?|one)$/i.test(num) ? 1 : Number(num);
+    const ms = n * (/^h/i.test(unit) ? 3600_000 : 60_000);
     if (ms >= 60_000 && ms <= 7 * 86400_000) at = new Date(now.getTime() + ms);
     rest = rest.replace(rel[0], " ");
   } else {
-    const abs = /\b(?:at|for|around|by)\s+(noon|midday|\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?=\W|$)/i.exec(msg);
+    const abs = /\b(?:at|for|around|by)\s+(noon|midday|\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?=\W|$)(?!\s*(?:minutes?|mins?|hours?|hrs?)\b)/i.exec(msg);
     if (!abs) return null;
     let h = /noon|midday/i.test(abs[1]) ? 12 : Number(abs[1]);
     const mi = Number(abs[2] ?? 0), mer = (abs[3] ?? "").toLowerCase();
@@ -329,8 +332,8 @@ function parseReminder(msg: string, now: Date, tz: string, todayStr: string): { 
   }
   if (!at) return null;
   const note = rest.replace(/\b(please|can you|could you|will you|hey|coach)\b/gi, " ")
-    .replace(/\b(remind|ping|nudge) me\b|\b(set )?a reminder\b|\btoday\b|\btomorrow\b/gi, " ")
-    .replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(to|about|that|at)\s+/i, "").slice(0, 80).trim();
+    .replace(/\b(remind|ping|nudge) me\b|\b(set )?a reminder\b|\btoday\b|\btomorrow\b|\bfrom now\b/gi, " ")
+    .replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(?:(?:set|add|make|create|schedule|give)(?: me)?|i (?:need|want))(?:\s+|$)/i, "").replace(/^(to|about|that|at)\s+/i, "").slice(0, 80).trim();
   return { at, note: note.length >= 3 ? note[0].toUpperCase() + note.slice(1) : null };
 }
 
