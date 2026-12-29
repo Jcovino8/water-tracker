@@ -24,3 +24,5 @@ Privacy policy (/privacy) doesn't match actual data flows or 5.1.1(i)'s required
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed.
+
+- 2026-12-29 00:26 compliance_lead: since 0016 shipped, the HealthKit section must also say Fathom saves the plain water you log to Apple Health, and stops when you disconnect. Also add the 0037 age-range sentence if 0037 lands first.
