@@ -3,8 +3,8 @@
 import { isNative } from "@/lib/native";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CoachSettings, disableReminders, enableReminders, fetchAiConsent, fetchCoachSettings, setAiConsent, pushSupport, PushSupport, saveCoachSettings, sendTestReminder } from "@/lib/coach";
-import { clearChat, errorText } from "@/lib/tally";
+import { cancelOneOffReminder, CoachSettings, disableReminders, fetchOneOffReminders, type OneOffReminder, enableReminders, fetchAiConsent, fetchCoachSettings, setAiConsent, pushSupport, PushSupport, saveCoachSettings, sendTestReminder } from "@/lib/coach";
+import { clearChat, errorText, fmtTime } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { Button, Card, Field, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton, Toggle, toast } from "@/components/ui";
 
@@ -25,12 +25,14 @@ export default function CoachPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [ai, setAi] = useState<boolean | null>(null);
+  const [once, setOnce] = useState<OneOffReminder[]>([]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- environment detection on mount
     setSupport(pushSupport());
     fetchCoachSettings().then(setS).catch((e) => setError(errorText(e)));
     fetchAiConsent().then((c) => setAi(!!c)).catch(() => setAi(false));
+    fetchOneOffReminders().then(setOnce).catch(() => {});
     if (isNative()) { setHasDevice(true); return; }
     navigator.serviceWorker?.getRegistration("/").then((r) => r?.pushManager.getSubscription()).then((sub) => setHasDevice(!!sub)).catch(() => {});
   }, []);
@@ -94,6 +96,30 @@ export default function CoachPage() {
             )}
           </Card>
 
+          {once.length > 0 && (
+            <>
+              <SectionHeader title="Scheduled" />
+              <Card className="divide-y divide-line">
+                {once.map((r) => (
+                  <div key={r.id} className="flex items-center gap-3 py-2 pl-4 pr-1.5">
+                    <Moji name="hourglass" size={28} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold">{dayWord(r.fire_at)} · {fmtTime(r.fire_at)}</span>
+                      {r.note && <span className="block truncate text-[13px] text-ink-3">{r.note}</span>}
+                    </span>
+                    <button type="button" aria-label={`Remove reminder for ${dayWord(r.fire_at)} at ${fmtTime(r.fire_at)}`}
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-surface-2"
+                      onClick={async () => {
+                        const prev = once; setOnce((l) => l.filter((x) => x.id !== r.id));
+                        try { await cancelOneOffReminder(r.id); toast("Reminder removed"); } catch (e) { setOnce(prev); setError(errorText(e)); }
+                      }}><Icon name="close" size={16} /></button>
+                  </div>
+                ))}
+                {!on && <p className="px-4 py-3 text-[13px] text-ink-2">Notifications are off on this device. Turn on coach reminders above so these can reach you.</p>}
+              </Card>
+            </>
+          )}
+
           <SectionHeader title="Quiet hours" />
           <Card className="p-4">
             <div className="grid grid-cols-2 gap-3">
@@ -134,4 +160,13 @@ export default function CoachPage() {
       )}
     </div>
   );
+}
+
+function dayWord(iso: string) {
+  const d = new Date(iso), now = new Date();
+  const key = (x: Date) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
+  if (key(d) === key(now)) return "Today";
+  if (key(d) === key(tomorrow)) return "Tomorrow";
+  return d.toLocaleDateString("en-US", { weekday: "long" });
 }

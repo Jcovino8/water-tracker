@@ -143,3 +143,17 @@ export async function sendTestReminder() {
   }
   return data;
 }
+
+// ---------------------------------------------------------------- one-off reminders (0051)
+export type OneOffReminder = { id: string; fire_at: string; note: string | null };
+/** Reminders the coach scheduled ("Remind me at 3 PM") that haven't gone out yet. */
+export async function fetchOneOffReminders(): Promise<OneOffReminder[]> {
+  const { data, error } = await sb.from("coach_reminders_once").select("id, fire_at, note")
+    .is("sent_at", null).gt("fire_at", new Date(Date.now() - 12 * 3600_000).toISOString()).order("fire_at");
+  if (error) throw error;
+  return (data ?? []) as OneOffReminder[];
+}
+export async function cancelOneOffReminder(id: string) {
+  const { error } = await sb.from("coach_reminders_once").delete().eq("id", id);
+  if (error) throw error;
+}
