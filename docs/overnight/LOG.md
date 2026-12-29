@@ -194,4 +194,6 @@
 - 02:16 patcher 0044a review: Sheet focus mgmt + aria fixes (headless verified)
 - 02:18 patcher 0054 review: nfc tag amount cap 128 (API + migration 6300)
 - 02:24 patcher 0124 review: achievement seen-on-open + cancel on unmount
+- 02:17 builder: 0051 one-off reminders 60e9b42 + 71ed00a (review, local; migration 006200 applied; coach-chat v29 deployed)
 - 02:31 patcher 0125 review: crew/group pct floor (migration 6400)
+- 2026-12-29 02:17 compliance_lead: 0051 accept

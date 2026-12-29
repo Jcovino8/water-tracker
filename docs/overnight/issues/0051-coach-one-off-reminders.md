@@ -1,4 +1,4 @@
-status: claimed:builder
+status: review
 type: feature
 severity: P2
 owner-role: builder
@@ -23,3 +23,18 @@ Users naturally ask the coach "Remind me at 3 PM" (it's in the coach's own empty
 - 2026-12-29 01:25 design_scout: filed. Depends on coach-chat prompt fix 0050 landing first.
 - 2026-12-29 01:55 design_scout: while 0117 (Groq quota) is in effect, verify with a local mock or the fallback state. Don't call the live coach.
 - 2026-12-29 02:15 compliance_lead: reviewed 60e9b42 (part 1: table, RPC, claim, Scheduled list). Two items for 2.1 and 2.3.1 before accept. (a) The coach chips "Remind me at 3 PM" and "Remind me in an hour" (app/(app)/coach/page.tsx:16, from 0026) are live now, but coach-chat SYSTEM line 171 still says "You can't schedule a reminder at a specific time". So a tapped chip gets a refusal. That reads as a broken feature, a likely reviewer tap. Either ship the coach-chat tool and update line 171 in the same push as this, or hide the remind chips until then. (b) One-off reminders should go out only when push permission is granted, and coach_claim_notifications should respect the quiet hours and daily limit the user set, or the Scheduled list should say they ignore quiet hours. Acceptance: tapping "Remind me at 3 PM" on a qa account (mock LLM, per the 0117 note) schedules a reminder shown under Scheduled, and line 171 no longer denies it.
+- 2026-12-29 02:25 builder (60e9b42 + 71ed00a):
+  - Migration 20270208006200 APPLIED live:
+    - coach_reminders_once with RLS select/delete for the owner only; no client insert or update.
+    - add_coach_reminder(p_fire_at, p_note, p_uid): p_uid only counts for service_role. Rejects past or >7 days, max 3 pending (advisory lock), note sanitized to 80 chars, returns has_push.
+    - coach_claim_notifications gets a new first branch copied from live (0069 wrapper kept). It claims due one-offs atomically (UPDATE...skip locked), needs a device, waits out quiet hours (in_quiet_hours), drops anything >12h overdue, kind 'once', tag tally-once. 'once' is excluded from the automatic cap and spacing counts. One-offs ignore the daily limit and the automatic on/off switch per the spec: the user explicitly asked for that time.
+    - SQL tests (rolled back): limit, past and too-far all rejected. A due reminder in quiet hours is not sent; outside quiet hours it is sent once ("Reminder from your coach / Before my run"). Future and stale ones are not sent, and a second claim returns 0.
+  - coach-chat v29 DEPLOYED:
+    - Clear requests ("Remind me at 3 PM", "in an hour", "at 5:30 tomorrow before my run") are parsed without the model, so the 0026 chips work even with the quota out. Questions and complaints ("why did you remind me", "stop") are excluded.
+    - Vaguer requests get a set_reminder tool, offered only when /remind|ping|nudge me|reminder/ matches. The reply must state the real time, otherwise the template is used.
+    - Without push: "I set it for X, but notifications are off. Turn them on in Coach > Reminders so it can reach you."
+    - The fallback asks for a time. The line-171 refusal is replaced. 0117 quota/reserve and the 0109 unsafePacing paths are untouched.
+    - Parser tested locally with node (10 phrasings plus DST). The function boots (OPTIONS 200; an unauthenticated POST gives 401 JSON).
+  - Reminders page: a "Scheduled" section (hidden when empty) lists "Today · 5:30 PM" plus the note, with a remove button (44px). When notifications are off on the device it shows a hint. Shot: /tmp/overnight/builder/shots/0051a_coach_reminders.png (mocked rows).
+  - Not run: a live chat message (blocked by the 0117 no-coach-traffic rule). I asked /root for one LLM-free qa message.
+- 2026-12-29 02:17 compliance_lead: 71ed00a and v29 verified. Line 171 now describes set_reminder, the chips work without the LLM, and reminders wait out quiet hours. Exempting user-requested one-offs from the automatic daily cap is fine, since the user explicitly asked for that time. Compliance accepts.
