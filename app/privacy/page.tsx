@@ -63,7 +63,7 @@ export default function Privacy() {
       </ul>
 
       <h2>Retention and deletion</h2>
-      <p>We keep your data while your account exists. When you delete your account, we permanently erase your account and the data tied to it, revoke the Sign in with Apple and WHOOP access we hold for you, and stop all processing. Groups and challenges you created that other people belong to pass to another member, without your messages. We keep an Apple sign-in token only so we can revoke it at that point. Reports you filed are kept without your identity so we can finish handling them. Server backups expire on our hosting provider&apos;s schedule. Data is encrypted in transit and protected by per-user access rules.</p>
+      <p>We keep your data while your account exists. When you delete your account, we permanently erase your account and the data tied to it, revoke the Sign in with Apple and WHOOP access we hold for you, and stop all processing. Groups and challenges you created that other people belong to pass to another member, without your messages. We keep an Apple sign-in token only so we can revoke it at that point. Reports you filed are kept without your identity so we can finish handling them. Report details and context are deleted 180 days after a report is closed, or right away when you delete your account if the report is already closed. Server backups expire on our hosting provider&apos;s schedule. Data is encrypted in transit and protected by per-user access rules.</p>
 
       <h2>Children</h2>
       <p>Fathom is not directed to children under 13, and we do not knowingly collect their data. On iOS we may ask Apple for your age range to apply age protections. We keep only a broad age band, on your device, and don&apos;t share it.</p>
