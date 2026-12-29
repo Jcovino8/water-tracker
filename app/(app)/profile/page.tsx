@@ -22,6 +22,9 @@ import {
 import { useSession } from "@/components/app-shell";
 import { LevelCard, useLevelUp } from "@/components/level";
 import { computeLevel } from "@/lib/levels";
+import { ModerationPanel } from "@/components/moderation-panel";
+import { LEGAL_STYLE, PrivacyContent, SupportContent, TermsContent } from "@/components/legal/legal-content";
+import { LEGAL_UPDATED } from "@/lib/legal";
 import { ageFrom, MIN_AGE, todayISO, UNDERAGE_COPY } from "@/lib/age";
 import { AchievementShowcase } from "@/components/achievement-badge";
 import { AvatarPicker } from "@/components/avatar-picker";
@@ -45,7 +48,7 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const bottles = useBottles();
   const primaryB = bottles ? primaryOf(bottles) : null;
-  const [sheet, setSheetRaw] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete" | "blocked" | "supplements" | "tag" | "reminders" | "health" | "level">(null);
+  const [sheet, setSheetRaw] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete" | "blocked" | "supplements" | "tag" | "reminders" | "health" | "level" | "moderation" | "support" | "privacy" | "terms">(null);
   // Bumped on every open so form sheets start from saved values instead of a previously cancelled edit.
   const [sheetKey, setSheetKey] = useState(0);
   // Lifetime stat follows the cm · kg choice (liters) and reads in oz until the first gallon, never "0.1 gal".
@@ -151,14 +154,14 @@ export default function ProfilePage() {
         <ListRow icon="compass" title="Take the app tour" onClick={startTour} />
         <ListRow icon="user-x" title="Blocked people" onClick={() => setSheet("blocked")} />
         <ListRow icon="flag" title="Report a problem" detail="Bugs, wrong numbers or ideas" onClick={() => setSheet("report")} />
-        {isMod && <ListRow icon="lock" title="Moderation" detail="Review reports from the community" href="/moderation" />}
+        {isMod && <ListRow icon="lock" title="Moderation" detail="Review reports from the community" onClick={() => setSheet("moderation")} />}
       </ListGroup>
 
       <SectionHeader title="About" />
       <ListGroup>
-        <ListRow icon="wave" title="Support" href="/support" />
-        <ListRow icon="shield" title="Privacy Policy" href="/privacy" />
-        <ListRow icon="doc" title="Terms of Use" href="/terms" />
+        <ListRow icon="wave" title="Support" onClick={() => setSheet("support")} />
+        <ListRow icon="shield" title="Privacy Policy" onClick={() => setSheet("privacy")} />
+        <ListRow icon="doc" title="Terms of Use" onClick={() => setSheet("terms")} />
       </ListGroup>
 
       <div className="mt-6">
@@ -174,6 +177,10 @@ export default function ProfilePage() {
       <Sheet open={sheet === "reminders"} onClose={() => setSheet(null)} title="Reminders"><RemindersPanel /></Sheet>
       <Sheet open={sheet === "health"} onClose={() => { setSheet(null); load(); }} title="Health sync"><HealthPanel /></Sheet>
       <Sheet open={sheet === "level"} onClose={() => setSheet(null)} title="Level"><LevelPanel /></Sheet>
+      <Sheet open={sheet === "moderation"} onClose={() => setSheet(null)} title="Moderation"><ModerationPanel /></Sheet>
+      <Sheet open={sheet === "support"} onClose={() => setSheet(null)} title="Support"><div className={`pb-4 ${LEGAL_STYLE}`}><SupportContent /></div></Sheet>
+      <Sheet open={sheet === "privacy"} onClose={() => setSheet(null)} title="Privacy Policy"><div className={`pb-4 ${LEGAL_STYLE}`}><p className="text-[0.8125rem] text-ink-3">Last updated {LEGAL_UPDATED}</p><PrivacyContent /></div></Sheet>
+      <Sheet open={sheet === "terms"} onClose={() => setSheet(null)} title="Terms of Use"><div className={`pb-4 ${LEGAL_STYLE}`}><p className="text-[0.8125rem] text-ink-3">Last updated {LEGAL_UPDATED}</p><TermsContent /></div></Sheet>
       <BlockedSheet open={sheet === "blocked"} onClose={() => setSheet(null)} />
       <FasterLogSheet open={fasterLog} onClose={() => setFasterLog(false)} />
       <ReportSheet open={sheet === "report"} onClose={() => setSheet(null)} kind="bug" />

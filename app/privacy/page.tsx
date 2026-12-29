@@ -1,75 +1,10 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
-import { LEGAL_UPDATED, SUPPORT_EMAIL } from "@/lib/legal";
+import { PrivacyContent } from "@/components/legal/legal-content";
+import { LEGAL_UPDATED } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Privacy Policy · Fathom" };
 
 export default function Privacy() {
-  return (
-    <LegalPage title="Privacy Policy" updated={LEGAL_UPDATED}>
-      <p>Fathom helps you track how much you drink. This policy explains what we collect, why, who helps us run the app, and the choices you have.</p>
-
-      <h2>What we collect</h2>
-      <ul>
-        <li>Account details: email address, name, username and an optional profile photo. Profile photos are stored at a public link so friends can see them.</li>
-        <li>Birthday and body details: your birthday, gender, height and weight, used to recommend your daily goal. Your birthday also confirms you are 13 or older. You enter them at sign-up, where gender can be left as Prefer not to say and height and weight are prefilled with typical values you can change, and you can edit them any time in Profile.</li>
-        <li>Hydration data: drinks you log, bottle sizes, tag taps, goals, goal adjustments, streaks and settings.</li>
-        <li>Health data you choose to connect: exercise minutes, active energy and sleep from Apple Health, and workouts (with strain and heart rate), recovery, resting heart rate and sleep from WHOOP, used to adjust your daily goal.</li>
-        <li>Approximate location, only if you turn on Adjust for heat: your device rounds it to about 10 km to look up the day&apos;s forecast high. Fathom keeps the rounded location on your device to refresh the forecast once a day, and does not store it on our servers.</li>
-        <li>Social content: friends, groups, group chat messages, nudges and challenges.</li>
-        <li>Coach chats: messages you send the coach and short notes it remembers to personalize replies.</li>
-        <li>Reports you send us about bugs, people or content.</li>
-        <li>Device data: a push notification token if you turn on reminders, and app usage events (see Analytics).</li>
-      </ul>
-
-      <h2>How we use it</h2>
-      <p>To run the app: calculate goals, show your progress, send reminders you turn on, power the coach, and show friends the totals you choose to share. We do not sell your data or use it for advertising.</p>
-
-      <h2>Apple Health</h2>
-      <p>If you connect Apple Health in the iPhone app, Fathom reads your exercise minutes, active energy and sleep to adjust your daily goal, and saves the plain water you log in Fathom to Apple Health as Water. Coffee, alcohol and other drinks are not written. Fathom stops reading and writing when you disconnect in Health sync or turn off access in the iPhone Settings app. In a web browser, Apple Health data only reaches Fathom through a Shortcut you set up.</p>
-      <p>Health data from Apple Health is used only to adjust your goal and show it to you. It is never used for advertising, marketing or data mining, never sold, not stored in iCloud by Fathom, and not shared with third parties except the service providers listed below that we need to run the feature. We store only the daily totals that come from it (exercise minutes, active energy, sleep length, and bed and wake times) and the goal adjustments they produce. The individual samples stay on your iPhone.</p>
-
-      <h2>The AI coach</h2>
-      <p>The coach uses Groq, an outside AI provider. Nothing is sent to Groq until you allow it on the coach screen. After that, each message you send goes to Groq along with your hydration data: your name, goal, bottle size, wake and sleep times, drinks, streaks, patterns, goal adjustments (including workouts from connected health apps) and what the coach remembers about you. Groq processes it only to write the reply. Under its agreement with us, it may not use it to train AI models, and it may keep it for up to 30 days for reliability and abuse checks. You can turn the AI coach off any time in Coach &rarr; Reminders, and delete the conversation and memories there or with the trash button on the coach screen.</p>
-
-      <h2>Analytics</h2>
-      <p>We use PostHog to understand how the app is used. It receives your account ID and in-app events such as logging a drink (with the amount and drink type), reaching your goal or pairing a tag, plus the screen you were on and basic device and browser details. It does not receive your email, name, body details or health-app data, and we do not record your screen. Links are cleaned of codes and IDs before they are sent. You can turn this off in Profile &rarr; Share usage analytics.</p>
-
-      <h2>Who processes it</h2>
-      <p>Each provider processes data only on our instructions to run Fathom and is required to protect it at least as well as this policy does.</p>
-      <ul>
-        <li>Supabase: database, sign-in and file storage.</li>
-        <li>Vercel: website and app hosting.</li>
-        <li>Groq: AI replies for the coach, only after you allow it.</li>
-        <li>PostHog: product analytics, unless you turn it off.</li>
-        <li>Open-Meteo: receives your rounded location to return the forecast high, only if you turn on Adjust for heat.</li>
-        <li>Apple: Sign in with Apple if you use it, Apple Push Notification service to deliver reminders on iPhone, and Apple Health on your device if you connect it.</li>
-        <li>Your browser&apos;s push service (for example Apple, Google or Mozilla) to deliver reminders on the web.</li>
-        <li>Google: sign-in, only if you choose it.</li>
-        <li>WHOOP: only if you connect it.</li>
-      </ul>
-
-      <h2>What friends can see</h2>
-      <p>Your name, username and photo are visible to people who search for you. Your daily totals appear on friend and group leaderboards only while &ldquo;Share totals with friends&rdquo; is on. Your birthday, height, weight and health data are never shared with other people.</p>
-
-      <h2>Your choices</h2>
-      <ul>
-        <li>Edit your profile, body details, sharing and reminders any time in Profile.</li>
-        <li>Turn the AI coach off in Coach &rarr; Reminders.</li>
-        <li>Disconnect health sources in Health sync, or turn off Health access in the iPhone Settings app.</li>
-        <li>Turn off location for Fathom in your device settings, and notifications in Coach &rarr; Reminders or your device settings.</li>
-        <li>Turn off analytics in Profile &rarr; Share usage analytics.</li>
-        <li>Delete your account in Profile &rarr; Delete account.</li>
-      </ul>
-
-      <h2>Retention and deletion</h2>
-      <p>We keep your data while your account exists. When you delete your account, we permanently erase your account and the data tied to it, revoke the Sign in with Apple and WHOOP access we hold for you, and stop all processing. Groups and challenges you created that other people belong to pass to another member, without your messages. We keep an Apple sign-in token only so we can revoke it at that point. Reports you filed are kept without your identity so we can finish handling them. Report details and context are deleted 180 days after a report is closed, or right away when you delete your account if the report is already closed. Server backups expire on our hosting provider&apos;s schedule. Data is encrypted in transit and protected by per-user access rules.</p>
-
-      <h2>Children</h2>
-      <p>Fathom is not directed to children under 13, and we do not knowingly collect their data. If a birthday entered at sign-up is under 13, we stop there and do not save it. On iOS we may ask Apple for your age range to apply age protections. We keep only a broad age band, on your device, and don&apos;t share it.</p>
-
-      <h2>Contact</h2>
-      <p>Questions or requests: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
-    </LegalPage>
-  );
+  return <LegalPage title="Privacy Policy" updated={LEGAL_UPDATED}><PrivacyContent /></LegalPage>;
 }
