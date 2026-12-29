@@ -397,6 +397,17 @@ Deno.serve(async (req) => {
     if (uErr || !u.user) return json({ error: "Sign in again." }, 401);
     const uid = u.user.id;
 
+    // Server-side AI consent (0131, App Store 5.1.2(i)). Behind app_secrets enforce_ai_consent so the live main
+    // branch (no consent card yet) keeps working; once on, nothing is counted, read, stored or sent to the model
+    // until coach_settings.ai_consent_at is set. The value "true" enforces for everyone; a list of user ids enforces
+    // for just those (staged rollout and QA). Fails open only if the flag itself can't be read.
+    const { data: flag } = await admin.from("app_secrets").select("value").eq("key", "enforce_ai_consent").maybeSingle();
+    const flagVal = String(flag?.value ?? "");
+    if (/^\s*(true|1|on)\s*$/i.test(flagVal) || flagVal.includes(uid)) {
+      const { data: cs } = await admin.from("coach_settings").select("ai_consent_at").eq("user_id", uid).maybeSingle();
+      if (!cs?.ai_consent_at) return json({ error: "consent_required" }, 403);
+    }
+
     const askedAt = new Date();
     const body = await req.json().catch(() => ({}));
     const message = String(body.message ?? "").trim().slice(0, 500);

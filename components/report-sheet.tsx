@@ -6,16 +6,17 @@ import { blockUser, unblockUser } from "@/lib/blocks";
 import { errorText } from "@/lib/errors";
 import { Button, Field, Notice, Sheet, toast } from "@/components/ui";
 
-export type ReportKind = "user" | "message" | "coach" | "bug" | "other";
+export type ReportKind = "user" | "message" | "coach" | "bug" | "group" | "other";
 
 const REASONS: Record<ReportKind, string[]> = {
   user: ["Harassment or bullying", "Inappropriate name or photo", "Spam or fake account", "Something else"],
   message: ["Harassment or bullying", "Hate or threats", "Spam", "Sexual content", "Something else"],
   coach: ["Wrong or unsafe advice", "Logged the wrong thing", "Offensive reply", "Something else"],
   bug: ["Something isn't working", "Tag or logging issue", "Wrong numbers", "Feature idea", "Something else"],
+  group: ["Inappropriate name or photo", "Harassment", "Spam", "Something else"],
   other: ["Something else"],
 };
-const TITLES: Record<ReportKind, string> = { user: "Report user", message: "Report message", coach: "Report coach reply", bug: "Report a problem", other: "Report" };
+const TITLES: Record<ReportKind, string> = { user: "Report user", message: "Report message", coach: "Report coach reply", bug: "Report a problem", group: "Report group", other: "Report" };
 
 export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId, context }: {
   open: boolean; onClose: () => void; kind: ReportKind; targetUserId?: string; targetMessageId?: string; context?: Record<string, unknown>;
@@ -33,9 +34,10 @@ export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId
     setBusy(true); setError("");
     const { data: s } = await browserSupabase.auth.getSession();
     const { error: err } = await browserSupabase.from("reports").insert({
-      reporter_id: s.session?.user.id, kind, reason, details: details.trim() || null,
+      // Group reports are stored as kind "other" with context.report = "group" (the reports check is unchanged, 0131).
+      reporter_id: s.session?.user.id, kind: kind === "group" ? "other" : kind, reason, details: details.trim() || null,
       target_user_id: targetUserId ?? null, target_message_id: targetMessageId ?? null,
-      context: { ...context, path: window.location.pathname, ua: navigator.userAgent.slice(0, 200) },
+      context: { ...context, ...(kind === "group" ? { report: "group" } : {}), path: window.location.pathname, ua: navigator.userAgent.slice(0, 200) },
     });
     if (!err && alsoBlock && targetUserId && (kind === "user" || kind === "message")) await blockUser(targetUserId).catch(() => {});
     setBusy(false);

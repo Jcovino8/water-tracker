@@ -67,7 +67,8 @@ export default function CoachChatPage() {
       if (changed) setFill(null);
       setMessages((m) => [...(m ?? []), { id: crypto.randomUUID(), role: "assistant", content: tidyCoachText(reply), created_at: new Date().toISOString() }]);
     } catch (e) {
-      setError(errorText(e));
+      // The server refused because consent isn't on record (0131): show the consent card, not an error.
+      if (e instanceof Error && e.message === "consent_required") setConsent(null); else setError(errorText(e));
       setMessages((m) => (m ?? []).filter((x) => x.id !== mine.id));
       setInput(q);
     } finally { setThinking(false); }

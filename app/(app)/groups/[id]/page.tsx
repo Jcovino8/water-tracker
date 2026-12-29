@@ -43,6 +43,7 @@ export default function GroupPage() {
   const [unread, setUnread] = useState(0);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [reportingGroup, setReportingGroup] = useState(false);
   const tabRef = useRef(tab);
   useEffect(() => { tabRef.current = tab; }, [tab]);
 
@@ -117,7 +118,7 @@ export default function GroupPage() {
       {tab === "board" && <Board detail={detail} period={period} setPeriod={setPeriod} />}
       {tab === "chat" && <Chat groupId={id} userId={userId} messages={messages} setMessages={setMessages} people={people} />}
       {tab === "members" && (
-        <Members detail={detail} userId={userId}
+        <Members detail={detail} userId={userId} onReport={() => setReportingGroup(true)}
           onRemove={async (m) => {
             if (!confirm(`Remove ${m.display_name} from ${g.name}?`)) return;
             const r = await removeGroupMember(g.id, m.id).catch((e) => ({ ok: false, error: errorText(e) }));
@@ -133,6 +134,11 @@ export default function GroupPage() {
       )}
 
       <EditSheet open={editing} onClose={() => setEditing(false)} detail={detail} onSaved={() => load(period)} />
+      {!g.is_owner && (
+        <ReportSheet open={reportingGroup} onClose={() => setReportingGroup(false)} kind="group"
+          targetUserId={detail.members.find((m) => m.role === "owner")?.id}
+          context={{ group_id: g.id, group_name: g.name.slice(0, 120), description: g.description?.slice(0, 300) ?? null, photo_url: g.photo_url ?? null }} />
+      )}
     </div>
   );
 }
@@ -405,7 +411,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
 
 /* ---------------------------------------------------------------- members */
 
-function Members({ detail, userId, onRemove, onLeave }: { detail: GroupDetail; userId: string; onRemove: (m: GroupMember) => void; onLeave: () => void }) {
+function Members({ detail, userId, onRemove, onLeave, onReport }: { detail: GroupDetail; userId: string; onRemove: (m: GroupMember) => void; onLeave: () => void; onReport: () => void }) {
   const g = detail.group;
   const members = [...detail.members].sort((a, b) => (a.role === "owner" ? -1 : b.role === "owner" ? 1 : a.display_name.localeCompare(b.display_name)));
   return (
@@ -440,6 +446,7 @@ function Members({ detail, userId, onRemove, onLeave }: { detail: GroupDetail; u
       </div>
 
       <Button variant="danger" className="w-full" onClick={onLeave}>{g.is_owner ? "Delete group" : "Leave group"}</Button>
+      {!g.is_owner && <button type="button" onClick={onReport} className="mx-auto -mt-2 flex h-11 items-center px-3 text-[0.875rem] font-semibold text-ink-3">Report group</button>}
     </div>
   );
 }
