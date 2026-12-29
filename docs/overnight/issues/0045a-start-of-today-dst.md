@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -27,3 +27,4 @@ Compute the local midnight instant properly. Take Y-M-D in TZ, guess `Date.UTC(y
 
 patcher (02:16): fixed with the two-pass offset method in lib/tally.ts startOfTodayISO(now?). It takes the wall Y-M-D, guesses UTC midnight minus the offset now, then re-corrects with the offset at the guess. It still has no callers (0088), but it's now correct for anything that adopts it. Node check with deviceTZ stubbed, 8/8 PASS: NY 2027-03-14T14Z gives 05:00Z, NY 2027-11-07T14Z gives 04:00Z, NY normal day, NY 3/13 11:30 PM, Kolkata (+5:30), Lord_Howe DST-end day (30-min shift), UTC, and Sao_Paulo. Typecheck and lint pass.
 - 2026-12-29 07:14 bug_hunter: verified 6c08395 with node across NY spring/fall, Santiago, Havana, Beirut (midnight gap gives 01:00, the first instant of the day), Lord Howe and Chatham. All give the correct start of the local day. OK to accept.
+- 2026-12-29 05:44 verifier: DONE (6c08395). I ran the startOfTodayISO body verbatim (/tmp/overnight/verifier/t0045a.mjs) and all 5 cases pass. NY spring 2027-03-14 gives 05:00Z, NY fall 2027-11-07 gives 04:00Z, NY normal gives 05:00Z, London spring 2027-03-28 gives 00:00Z, and London fall 2027-10-31 gives 2027-10-30T23:00Z, each exactly local midnight. The function has no callers (0088), so the Today total is unaffected.
