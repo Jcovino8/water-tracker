@@ -94,3 +94,4 @@
 - d420e7a 0089 avatars insert policy: 12-object cap, app name shapes, no suspended (patcher, live, not pushed)
 - 2026-12-29 01:06 builder: 0058 best day capped at goal (local commit)
 - 2026-12-29 01:06 compliance_lead: 0058 compliance accept
+- 2026-12-29 01:07 builder: 0035 fun facts Tallymoji, off-brand and trademark entries removed (local commit)

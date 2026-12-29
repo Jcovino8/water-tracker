@@ -9,11 +9,13 @@ import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Avatar, Button, Dial, Field, Icon, Label, Notice, Segmented, Sheet, Skeleton, haptic, toast } from "@/components/ui";
-import { Moji } from "@/components/tallymoji";
+import { Moji, type MojiName } from "@/components/tallymoji";
+
+const FACT_MOJI: Record<FactKind, MojiName> = { volume: "bottle", rate: "wave", weight: "dumbbell", height: "up", other: "drop" };
 import { AvatarPicker } from "@/components/avatar-picker";
 import { useSession } from "@/components/app-shell";
 import { errorText, fetchCrew, fmtOz, leaveGroup, type CrewPerson } from "@/lib/tally";
-import { pickFacts } from "@/lib/fun-facts";
+import { pickFacts, type FactKind } from "@/lib/fun-facts";
 import { nativeShare } from "@/lib/native";
 import {
   fetchGroup, fetchMessages, inviteToGroup, markGroupRead, removeGroupMember, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
@@ -242,7 +244,7 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
             <motion.button key={hero.key + i} type="button" onClick={() => setI((n) => n + 1)} aria-label="Show another fun fact"
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}
               className="mt-4 flex w-full items-center gap-3 rounded-[18px] bg-white/60 p-3.5 text-left active:scale-[0.99]">
-              <span className="text-[34px] leading-none" aria-hidden>{hero.emoji}</span>
+              <Moji name={FACT_MOJI[hero.kind]} size={34} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold leading-snug">{/^(weighs|fills|could|would|is|equals|matches|covers)\b/i.test(hero.text) ? <>Your group&apos;s total {hero.text[0].toLowerCase() + hero.text.slice(1)}</> : <>That&apos;s {hero.text[0].toLowerCase() + hero.text.slice(1)}</>}</span>
                 <span className="mt-0.5 block text-[12px] text-ink-3">{hero.detail ?? "Tap for another"}</span>
@@ -256,7 +258,7 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
         {more.length > 0 && (
           <ul className="mt-3 space-y-2">
             {more.map((f) => (
-              <li key={f.key} className="flex items-center gap-2.5 text-[13px] text-ink-2"><span className="text-[18px] leading-none" aria-hidden>{f.emoji}</span><span className="min-w-0 flex-1">{f.text}</span></li>
+              <li key={f.key} className="flex items-center gap-2.5 text-[13px] text-ink-2"><Moji name={FACT_MOJI[f.kind]} size={28} /><span className="min-w-0 flex-1">{f.text}</span></li>
             ))}
           </ul>
         )}

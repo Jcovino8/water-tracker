@@ -1,6 +1,8 @@
 // Playful comparisons for how much water a group has logged. Values are rounded, everyday approximations.
 
-export type FunFact = { key: string; emoji: string; text: string; detail?: string; family?: string; nice?: boolean };
+/** `emoji` is kept for older consumers only; the UI renders a Tallymoji per `kind` (0035). */
+export type FunFact = { key: string; emoji: string; kind: FactKind; text: string; detail?: string; family?: string; nice?: boolean };
+export type FactKind = "volume" | "rate" | "weight" | "height" | "other";
 
 type Volume = { key: string; emoji: string; one: string; many: string; oz: number; note?: string };
 type Rate = { key: string; emoji: string; label: string; ozPerSec: number };
@@ -11,30 +13,24 @@ const GAL = 128;
 
 const VOLUMES: Volume[] = [
   { key: "espresso", emoji: "☕", one: "espresso shot", many: "espresso shots", oz: 1 },
-  { key: "shot", emoji: "🥃", one: "shot glass", many: "shot glasses", oz: 1.5 },
   { key: "teacup", emoji: "🫖", one: "teacup", many: "teacups", oz: 6 },
   { key: "coconut", emoji: "🥥", one: "coconut's worth", many: "coconuts' worth", oz: 8, note: "of coconut water" },
   { key: "can", emoji: "🥤", one: "soda can", many: "soda cans", oz: 12 },
   { key: "pint", emoji: "🍺", one: "pint glass", many: "pint glasses", oz: 16 },
   { key: "bottle", emoji: "💧", one: "standard water bottle", many: "standard water bottles", oz: 16.9 },
-  { key: "wine", emoji: "🍷", one: "wine bottle", many: "wine bottles", oz: 25.4 },
-  { key: "rambler", emoji: "🧊", one: "Yeti tumbler", many: "Yeti tumblers", oz: 30 },
-  { key: "nalgene", emoji: "🏕️", one: "Nalgene", many: "Nalgenes", oz: 32 },
-  { key: "quencher", emoji: "🥛", one: "Stanley Quencher", many: "Stanley Quenchers", oz: 40 },
-  { key: "soaker", emoji: "🔫", one: "full Super Soaker tank", many: "full Super Soaker tanks", oz: 67 },
+  { key: "rambler", emoji: "🧊", one: "insulated tumbler", many: "insulated tumblers", oz: 30 },
+  { key: "trailbottle", emoji: "🏕️", one: "wide-mouth trail bottle", many: "wide-mouth trail bottles", oz: 32 },
+  { key: "quencher", emoji: "🥛", one: "handled travel tumbler", many: "handled travel tumblers", oz: 40 },
   { key: "2liter", emoji: "🍾", one: "two-liter soda", many: "two-liter sodas", oz: 67.6 },
   { key: "gallon", emoji: "🥛", one: "gallon jug", many: "gallon jugs", oz: GAL },
   { key: "fishbowl", emoji: "🐠", one: "goldfish bowl", many: "goldfish bowls", oz: GAL },
-  { key: "flush", emoji: "🚽", one: "toilet flush", many: "toilet flushes", oz: 1.6 * GAL },
   { key: "wateringcan", emoji: "🪴", one: "watering can", many: "watering cans", oz: 2 * GAL },
   { key: "showermin", emoji: "🚿", one: "minute of showering", many: "minutes of showering", oz: 2.1 * GAL },
-  { key: "cooler", emoji: "🏈", one: "Gatorade dunk", many: "Gatorade dunks", oz: 5 * GAL, note: "on a winning coach" },
+  { key: "cooler", emoji: "🏈", one: "victory cooler dunk", many: "victory cooler dunks", oz: 5 * GAL, note: "on a winning coach" },
   { key: "jug", emoji: "🏢", one: "office water-cooler jug", many: "office water-cooler jugs", oz: 5 * GAL },
   { key: "sink", emoji: "🍽️", one: "full kitchen sink", many: "full kitchen sinks", oz: 6 * GAL },
   { key: "horse", emoji: "🐎", one: "horse's daily drink", many: "horses' daily drinks", oz: 10 * GAL },
   { key: "human", emoji: "🧍", one: "entire adult human's worth of body water", many: "adult humans' worth of body water", oz: 11 * GAL },
-  { key: "gastank", emoji: "⛽", one: "car gas tank", many: "car gas tanks", oz: 14 * GAL },
-  { key: "keg", emoji: "🍻", one: "full-size keg", many: "full-size kegs", oz: 15.5 * GAL },
   { key: "laundry", emoji: "🧺", one: "load of laundry", many: "loads of laundry", oz: 20 * GAL },
   { key: "shower", emoji: "🧼", one: "long hot shower", many: "long hot showers", oz: 21 * GAL },
   { key: "cow", emoji: "🐄", one: "dairy cow's daily drink", many: "dairy cows' daily drinks", oz: 30 * GAL },
@@ -100,7 +96,7 @@ export function allFacts(oz: number, people: number): FunFact[] {
     if (n < 0.5 || n > 2000) continue;
     const half = n < 1;
     const text = half ? `About ${Math.round(n * 100)}% of a ${v.one}` : n < 1.15 ? `A whole ${v.one}` : `${fmt(n)} ${v.many}`;
-    out.push({ key: v.key, emoji: v.emoji, text: text + (v.note ? ` ${v.note}` : ""), family: `v${v.oz}`, nice: n >= 1 && n <= 150 });
+    out.push({ key: v.key, emoji: v.emoji, kind: "volume", text: text + (v.note ? ` ${v.note}` : ""), family: `v${v.oz}`, nice: n >= 1 && n <= 150 });
   }
   for (const r of RATES) {
     const s = oz / r.ozPerSec;
@@ -110,25 +106,25 @@ export function allFacts(oz: number, people: number): FunFact[] {
     else if (s < 120) t = `${fmt(s)} seconds`;
     else if (s < 7200) t = `${fmt(s / 60)} minutes`;
     else if (s < 86400 * 3) t = `${fmt(s / 3600)} hours`;
-    if (t) out.push({ key: r.key, emoji: r.emoji, text: `${r.label[0].toUpperCase()}${r.label.slice(1)} running for ${t}` });
+    if (t) out.push({ key: r.key, emoji: r.emoji, kind: "rate", text: `${r.label[0].toUpperCase()}${r.label.slice(1)} running for ${t}` });
   }
   const lb = oz * 0.0652; // a fluid ounce of water weighs ~1.04 oz
   for (const w of WEIGHTS) {
     const n = lb / w.lb;
     if (n < 0.8 || n > 50) continue;
-    out.push({ key: w.key, emoji: w.emoji, text: n < 1.2 ? `Weighs about as much as ${w.label}` : `Weighs as much as ${fmt(n)} × ${w.label.replace(/^(a|an|the) /, "")}`, detail: `${fmt(lb)} lb of water` });
+    out.push({ key: w.key, emoji: w.emoji, kind: "weight", text: n < 1.2 ? `Weighs about as much as ${w.label}` : `Weighs as much as ${fmt(n)} × ${w.label.replace(/^(a|an|the) /, "")}`, detail: `${fmt(lb)} lb of water` });
   }
   const stackFt = (oz / 16.9) * (8.5 / 12); // standard bottles, stacked end to end
   for (const h of HEIGHTS) {
     const n = stackFt / h.ft;
     if (n < 1 || n > 20) continue;
-    out.push({ key: h.key, emoji: h.emoji, text: n < 1.3 ? `Stacked as bottles, taller than ${h.label}` : `Stacked as bottles, ${fmt(n)}× as tall as ${h.label}`, detail: `${fmt(stackFt)} ft of water bottles` });
+    out.push({ key: h.key, emoji: h.emoji, kind: "height", text: n < 1.3 ? `Stacked as bottles, taller than ${h.label}` : `Stacked as bottles, ${fmt(n)}× as tall as ${h.label}`, detail: `${fmt(stackFt)} ft of water bottles` });
   }
   const days = oz / 100;
-  if (days >= 1) out.push({ key: "hydrate", emoji: "🫶", text: days < 60 ? `Enough to hydrate one person for ${fmt(days)} days` : `Enough to hydrate one person for ${fmt(days / 30.4)} months` });
+  if (days >= 1) out.push({ key: "hydrate", emoji: "🫶", kind: "other", text: days < 60 ? `Enough to hydrate one person for ${fmt(days)} days` : `Enough to hydrate one person for ${fmt(days / 30.4)} months` });
   if (people > 1) {
     const each = oz / people / 16.9;
-    if (each >= 1) out.push({ key: "each", emoji: "🙌", text: `${fmt(each)} water bottles per member` });
+    if (each >= 1) out.push({ key: "each", emoji: "🙌", kind: "other", text: `${fmt(each)} water bottles per member` });
   }
   return out;
 }

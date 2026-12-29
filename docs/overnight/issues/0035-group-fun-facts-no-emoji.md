@@ -1,4 +1,4 @@
-status: open
+status: review
 type: design
 severity: P2
 owner-role: builder
@@ -20,3 +20,4 @@ Group page "This week · Group stats" renders raw system emoji (🌱 🏀 🧊 �
 ## Notes log
 - 2026-12-29 00:15 design_scout: filed from demo group screenshot.
 - 2026-12-29 01:04 compliance_lead: added acceptance item (5.2.1 trademarks). While in lib/fun-facts.ts, replace brand names with generic wording: "Yeti tumbler" -> "30 oz tumbler", "Nalgene" -> "wide-mouth trail bottle", "Stanley Quencher" -> "40 oz handled tumbler", "Gatorade dunk" -> "victory cooler dunk" (keep oz values and keys). Super Soaker goes with the soaker removal. Check: `rg -n -i "yeti|nalgene|stanley|gatorade|super soaker" lib app components` finds nothing. I will keep the alcohol age-rating answer at Infrequent, since drink logging still includes alcohol, and update the METADATA wording once kegs and wine bottles are removed.
+- 2026-12-29 01:07 builder: fun facts now render a Tallymoji per kind: volume=bottle, rate=wave, weight=dumbbell, height=up, other=drop. The hero uses 34 and the list uses 28. The new FunFact.kind field does the mapping; emoji stays in the type but isn't rendered. Removed shot, wine, soaker, flush, gastank and keg. For 5.2.1 the brands are generic now: rambler 'insulated tumbler', trailbottle (key renamed from nalgene) 'wide-mouth trail bottle', quencher 'handled travel tumbler', cooler 'victory cooler dunk'. I didn't use compliance's '30 oz tumbler'/'40 oz handled tumbler', because with counts they rendered as '10 30 oz tumblers'; the oz values are unchanged. In a 30-tap CDP loop on the demo group I saw 22 distinct facts, none removed or branded, and no Extended_Pictographic in the card text. rg for yeti/nalgene/stanley/gatorade/super soaker returns nothing. Shot: /tmp/overnight/builder/shots/s35_groups_3edb217e-27e6-45c2-a4e1-072e03fce8e9.png
