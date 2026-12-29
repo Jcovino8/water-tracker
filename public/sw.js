@@ -5,13 +5,21 @@
    - Push handlers deliver coach reminders. */
 const CACHE = "tally-v2";
 const SHELL = ["/", "/manual-log", "/trends"];
+// Build assets are content-hashed, so every deploy adds new ones under the same cache name. Keep only the newest
+// STATIC_MAX of them (cache.keys() is insertion order) so storage doesn't grow forever on a home-screen PWA (0053a).
+const STATIC_MAX = 300;
+async function trimStatic() {
+  const c = await caches.open(CACHE);
+  const stat = (await c.keys()).filter((r) => { const p = new URL(r.url).pathname; return p.startsWith("/_next/static/") || p.startsWith("/icons/"); });
+  await Promise.all(stat.slice(0, Math.max(0, stat.length - STATIC_MAX)).map((r) => c.delete(r)));
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => trimStatic()).catch(() => {}).then(() => self.clients.claim()),
   );
 });
 
@@ -32,7 +40,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).then(trimStatic).catch(() => {}); }
         return res;
       })),
     );
