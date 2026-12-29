@@ -244,17 +244,17 @@ type Pending = { id: string; nutrition?: Nutrition; amount_oz: number; bottle_na
 // `group` sets the ring color: water (blue), caffeinated (amber), other drinks (violet).
 export type DrinkType = "water" | "sparkling" | "electrolyte" | "tea" | "coffee" | "juice" | "milk" | "soda" | "sports" | "energy";
 export type DrinkGroup = "water" | "caffeine" | "other";
-export const DRINKS: { type: DrinkType; label: string; emoji: string; factor: number; caffeine: number; group: DrinkGroup; note: string }[] = [
-  { type: "water", emoji: "💧", label: "Water", factor: 1, caffeine: 0, group: "water", note: "" },
-  { type: "sparkling", emoji: "🫧", label: "Sparkling", factor: 1, caffeine: 0, group: "water", note: "Hydrates just like still water." },
-  { type: "electrolyte", emoji: "🧂", label: "Electrolytes", factor: 1, caffeine: 0, group: "other", note: "Sodium helps you hold on to fluid longer." },
-  { type: "sports", emoji: "🏃", label: "Sports drink", factor: 1, caffeine: 0, group: "other", note: "Hydrates like water. Best during long workouts." },
-  { type: "tea", emoji: "🍵", label: "Tea", factor: 1, caffeine: 0.15, group: "caffeine", note: "Counts in full. Moderate tea hydrates like water." },
-  { type: "coffee", emoji: "☕", label: "Coffee", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full. Moderate coffee hydrates like water." },
-  { type: "milk", emoji: "🥛", label: "Milk", factor: 1, caffeine: 0, group: "other", note: "One of the most hydrating drinks, thanks to protein and electrolytes." },
-  { type: "juice", emoji: "🧃", label: "Juice", factor: 1, caffeine: 0, group: "other", note: "Hydrates well, but it's high in sugar." },
-  { type: "soda", emoji: "🥤", label: "Soda", factor: 1, caffeine: 0.1, group: "other", note: "Counts in full, but it's high in sugar." },
-  { type: "energy", emoji: "⚡", label: "Energy drink", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full. Go easy on the caffeine." },
+export const DRINKS: { type: DrinkType; label: string; emoji: string; moji: MojiName; factor: number; caffeine: number; group: DrinkGroup; note: string }[] = [
+  { type: "water", moji: "drop", emoji: "💧", label: "Water", factor: 1, caffeine: 0, group: "water", note: "" },
+  { type: "sparkling", moji: "sparkling", emoji: "🫧", label: "Sparkling", factor: 1, caffeine: 0, group: "water", note: "Hydrates just like still water." },
+  { type: "electrolyte", moji: "salt", emoji: "🧂", label: "Electrolytes", factor: 1, caffeine: 0, group: "other", note: "Sodium helps you hold on to fluid longer." },
+  { type: "sports", moji: "sports", emoji: "🏃", label: "Sports drink", factor: 1, caffeine: 0, group: "other", note: "Hydrates like water. Best during long workouts." },
+  { type: "tea", moji: "tea", emoji: "🍵", label: "Tea", factor: 1, caffeine: 0.15, group: "caffeine", note: "Counts in full. Moderate tea hydrates like water." },
+  { type: "coffee", moji: "coffee", emoji: "☕", label: "Coffee", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full. Moderate coffee hydrates like water." },
+  { type: "milk", moji: "milk", emoji: "🥛", label: "Milk", factor: 1, caffeine: 0, group: "other", note: "One of the most hydrating drinks, thanks to protein and electrolytes." },
+  { type: "juice", moji: "juice", emoji: "🧃", label: "Juice", factor: 1, caffeine: 0, group: "other", note: "Hydrates well, but it's high in sugar." },
+  { type: "soda", moji: "soda", emoji: "🥤", label: "Soda", factor: 1, caffeine: 0.1, group: "other", note: "Counts in full, but it's high in sugar." },
+  { type: "energy", moji: "energy", emoji: "⚡", label: "Energy drink", factor: 1, caffeine: 0.3, group: "caffeine", note: "Counts in full. Go easy on the caffeine." },
 ];
 /** Drinks offered in pickers. Electrolytes stays in DRINKS so older logs still render; Sports drink covers it. */
 export const PICKABLE_DRINKS = DRINKS.filter((d) => d.type !== "electrolyte");

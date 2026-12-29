@@ -22,7 +22,7 @@ export function useShortcuts() {
   return [list, save] as const;
 }
 
-export const shortcutLabel = (s: Shortcut) => `${drinkInfo(s.drink).emoji} ` + (s.drink === "water" ? `+${fmtOz(s.oz)} oz` : `+${fmtOz(s.oz)} ${drinkInfo(s.drink).label}`);
+export const shortcutLabel = (s: Shortcut) => (s.drink === "water" ? `+${fmtOz(s.oz)} oz` : `+${fmtOz(s.oz)} ${drinkInfo(s.drink).label}`);
 
 /** Tap to log; press and hold to customize. */
 export function useLongPress(onLong: () => void) {

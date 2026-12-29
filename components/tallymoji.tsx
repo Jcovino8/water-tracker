@@ -7,12 +7,17 @@
  *  - Palette pulls from the app tokens: hydro cyan, good green, warn amber, bad red
  */
 import { useId } from "react";
+import { MONO } from "@/components/tallymoji-mono";
+
+/** Which set the app draws: "mono" (black and white, Tallymoji Mono) or "color" (the original gradients). */
+export const MOJI_STYLE: "mono" | "color" = "mono";
 
 export type MojiName =
   | "drop" | "flame" | "trophy" | "star" | "tap" | "calendar" | "bolt" | "wave"
   | "check" | "up" | "down" | "lock" | "crew" | "crown" | "party" | "rocket"
   | "hourglass" | "sunrise" | "moon" | "shield" | "target" | "bottle" | "hundred" | "sparkle" | "scoop"
-  | "bed" | "dumbbell" | "shoe" | "wine" | "sun" | "coffee" | "steam" | "heart";
+  | "bed" | "dumbbell" | "shoe" | "wine" | "sun" | "coffee" | "steam" | "heart"
+  | "sparkling" | "salt" | "sports" | "tea" | "milk" | "juice" | "soda" | "energy";
 
 type G = (id: (k: string) => string) => React.ReactNode;
 
@@ -25,7 +30,7 @@ const lg = (id: string, a: string, b: string, x2 = 1, y2 = 1) => (
 
 const HL = "rgba(255,255,255,0.38)";
 
-const glyphs: Record<MojiName, G> = {
+const glyphs: Record<Exclude<MojiName, DrinkMoji>, G> = {
   drop: (id) => (<>
     <defs>{lg(id("a"), "#9AF0FF", "#14A9D6")}</defs>
     <path d="M16 3c4.6 5.8 9.5 11.3 9.5 17A9.5 9.5 0 0 1 6.5 20C6.5 14.3 11.4 8.8 16 3z" fill={`url(#${id("a")})`} />
@@ -261,16 +266,18 @@ const glyphs: Record<MojiName, G> = {
   </>),
 };
 
+type DrinkMoji = "sparkling" | "salt" | "sports" | "tea" | "milk" | "juice" | "soda" | "energy";
+
 export function Moji({ name, size = 24, className = "", title, gray }: { name: MojiName; size?: number; className?: string; title?: string; gray?: boolean }) {
   const uid = useId().replace(/:/g, "");
   const id = (k: string) => `m${uid}${k}`;
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={`shrink-0 ${className}`}
       role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}
-      style={gray ? { filter: "grayscale(1) brightness(0.7)", opacity: 0.6 } : undefined}>
-      {glyphs[name](id)}
+      style={gray ? (MOJI_STYLE === "mono" ? { opacity: 0.35 } : { filter: "grayscale(1) brightness(0.7)", opacity: 0.6 }) : undefined}>
+      {MOJI_STYLE === "mono" || !(name in glyphs) ? MONO[name] : glyphs[name as Exclude<MojiName, DrinkMoji>](id)}
     </svg>
   );
 }
 
-export const MOJI_NAMES = Object.keys(glyphs) as MojiName[];
+export const MOJI_NAMES = Object.keys(MONO) as MojiName[];

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Field, Icon, Notice, Sheet } from "@/components/ui";
 import { drinkInfo, fmtOz } from "@/lib/tally";
+import { Moji } from "@/components/tallymoji";
 import { drinkTitle, searchDrinks, type DbDrink } from "@/lib/drink-db";
 
 /** Search the drink database. A picked drink is saved and shows up as a box on the log screen. */
@@ -36,7 +37,7 @@ export function DrinkFinder({ open, onClose, onPick, saved, onForget }: { open: 
   const row = (d: DbDrink, right?: React.ReactNode) => (
     <div key={d.code} className="flex items-center border-b border-line last:border-b-0">
       <button type="button" onClick={() => pick(d)} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left active:opacity-70">
-        <span aria-hidden className="text-[1.375rem]">{drinkInfo(d.type).emoji}</span>
+        <Moji name={drinkInfo(d.type).moji} size={24} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.9375rem] font-semibold text-ink">{drinkTitle(d)}</span>
           <span className="block truncate text-[0.75rem] text-ink-3">

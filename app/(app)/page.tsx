@@ -563,11 +563,11 @@ export default function TodayPage() {
           </button>
           {recents.map((r, i) => {
             const label = r.name ? `+${fmtOz(r.oz)} ${r.name}` : r.drink === "water" ? `+${fmtOz(r.oz)} oz` : `+${fmtOz(r.oz)} ${drinkInfo(r.drink).label}`;
-            const emoji = drinkInfo(r.drink).emoji;
+            const moji = drinkInfo(r.drink).moji;
             return (
               <button key={`${r.drink}${r.oz}`} type="button" disabled={busy !== null} onClick={() => { const db = r.code ? readSavedDrinks().find((d) => d.code === r.code) : undefined; quickLog(r.oz, r.name ?? (r.drink === "water" ? undefined : drinkInfo(r.drink).label), `rc${i}`, r.drink, true, db ? nutritionFor(db, r.oz) : undefined); }}
                 aria-label={`${label}, log again`}
-                className="flex h-9 max-w-[200px] shrink-0 snap-start items-center self-center truncate rounded-full bg-surface-3 px-3 text-[0.8125rem] font-semibold text-ink-2 transition active:scale-95 disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : <><span aria-hidden className="mr-1.5 text-[1rem] leading-none">{emoji}</span>{label}</>}</button>
+                className="flex h-9 max-w-[200px] shrink-0 snap-start items-center self-center truncate rounded-full bg-surface-3 px-3 text-[0.8125rem] font-semibold text-ink-2 transition active:scale-95 disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : <><Moji name={moji} size={16} className="mr-1.5" />{label}</>}</button>
             );
           })}
           <Link href="/manual-log" aria-label="Custom amount" className="flex h-9 shrink-0 items-center self-center rounded-full border border-dashed border-ink/25 px-3 text-[0.8125rem] font-semibold text-ink-2">Custom</Link>
@@ -716,7 +716,7 @@ export default function TodayPage() {
             <div key={e.id} className="flex items-center">
               <button type="button" onClick={() => setSelected(e)} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left active:bg-ink/5">
                 <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2">
-                  {e.source !== "nfc" && (e.drink_type ?? "water") !== "water" ? <span aria-hidden className="text-[1.25rem] leading-none">{drinkInfo(e.drink_type).emoji}</span> : <Moji name={e.source === "nfc" ? "tap" : "drop"} size={24} />}
+                  {e.source !== "nfc" && (e.drink_type ?? "water") !== "water" ? <Moji name={drinkInfo(e.drink_type).moji} size={24} /> : <Moji name={e.source === "nfc" ? "tap" : "drop"} size={24} />}
                   {entrySupplements(e).slice(0, 1).map((k) => <span key={k} className="absolute -bottom-1 -right-1"><Moji name={supplementInfo(k)!.moji} size={16} /></span>)}
                 </span>
                 <span className="min-w-0 flex-1">
