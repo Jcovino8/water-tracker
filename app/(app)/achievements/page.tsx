@@ -10,13 +10,18 @@ export default function AchievementsPage() {
   const [list, setList] = useState<Achievement[] | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<Achievement | null>(null);
+  // 0155: on a fresh account the rest stays collapsed behind "Show all"; remembered for the session.
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => { const t = setTimeout(() => { try { if (sessionStorage.getItem("fathom:ach:all") === "1") setShowAll(true); } catch { /* storage off */ } }, 0); return () => clearTimeout(t); }, []);
+  const expand = () => { setShowAll(true); try { sessionStorage.setItem("fathom:ach:all", "1"); } catch { /* storage off */ } };
 
   useEffect(() => {
     fetchOverview(1).then((o) => setList(buildAchievements(o))).catch((e) => setError(errorText(e)));
   }, []);
 
   const unlocked = list?.filter((a) => a.unlocked) ?? [];
-  const locked = (list?.filter((a) => !a.unlocked) ?? []).sort((a, b) => b.value / b.target - a.value / a.target);
+  const locked = (list?.filter((a) => !a.unlocked) ?? []).sort((a, b) => b.value / b.target - a.value / a.target || a.points - b.points);
+  const upNext = locked.slice(0, 3), more = locked.slice(3);
 
   return (
     <div>
@@ -33,13 +38,22 @@ export default function AchievementsPage() {
             </Dial>
             <div>
               <p className="text-[1.0625rem] font-semibold">{unlocked.length === list.length ? "Every badge earned" : `${list.length - unlocked.length} left to unlock`}</p>
-              {locked[0] && <p className="mt-1 text-[0.875rem] text-ink-2">Closest: <span className="text-ink">{locked[0].title}</span> · {Math.round((locked[0].value / locked[0].target) * 100)}%</p>}
+              {locked[0] && (unlocked.length === 0
+                ? <p className="mt-1 text-[0.875rem] text-ink-2">Start with <span className="text-ink">{locked[0].title}</span>. {locked[0].detail.replace(/[.]?$/, ".")}</p>
+                : <p className="mt-1 text-[0.875rem] text-ink-2">Closest: <span className="text-ink">{locked[0].title}</span> · {Math.round((locked[0].value / locked[0].target) * 100)}%</p>)}
             </div>
           </section>
 
+          {upNext.length > 0 && <>
+            <SectionHeader title="Up next" />
+            <div className="space-y-2">{upNext.map((a) => <UpNextRow key={a.key} a={a} onOpen={setOpen} />)}</div>
+          </>}
           {unlocked.length > 0 && <><SectionHeader title="Earned" /><Grid items={unlocked} onOpen={setOpen} /></>}
-          <SectionHeader title="In progress" />
-          <Grid items={locked} onOpen={setOpen} />
+          {more.length > 0 && (unlocked.length === 0 && !showAll ? (
+            <button type="button" onClick={expand} className="mt-4 flex h-12 w-full items-center justify-between rounded-[16px] border border-line bg-surface px-4 text-[0.9375rem] font-semibold active:scale-[0.99]">
+              Show all {more.length}<Icon name="chevron" size={16} className="text-ink-3" />
+            </button>
+          ) : <><SectionHeader title="More to unlock" /><Grid items={more} onOpen={setOpen} /></>)}
         </>
       )}
 
@@ -65,9 +79,26 @@ function Grid({ items, onOpen }: { items: Achievement[]; onOpen: (a: Achievement
         <button key={a.key} type="button" onClick={() => onOpen(a)} className="flex flex-col items-center rounded-[20px] border border-line bg-surface px-2 pb-3 pt-4 transition active:scale-[0.97]">
           <Badge a={a} size={72} />
           <p className={`mt-2.5 line-clamp-2 min-h-[2lh] text-balance text-center text-[0.8125rem] font-semibold leading-tight ${a.unlocked ? "" : "text-ink-2"}`}>{a.title}</p>
-          <p className="num text-[12px] text-ink-3">{a.unlocked ? "Earned" : `${Math.round((a.value / a.target) * 100)}%`} · <span className={a.unlocked ? "text-hydro" : ""}>{a.points} pts</span></p>
+          <p className="num text-[12px] text-ink-3">{a.unlocked ? "Earned · " : a.value > 0 ? `${Math.round((a.value / a.target) * 100)}% · ` : ""}<span className={a.unlocked ? "text-hydro" : ""}>{a.points} pts</span></p>
         </button>
       ))}
     </div>
+  );
+}
+
+/** A reachable locked badge as a full-width row with its progress (0155). */
+function UpNextRow({ a, onOpen }: { a: Achievement; onOpen: (a: Achievement) => void }) {
+  const pct = Math.max(0, Math.min(100, Math.round((a.value / a.target) * 100)));
+  return (
+    <button type="button" onClick={() => onOpen(a)} aria-label={`${a.title}, ${a.detail}, ${pct} percent, ${a.points} points`}
+      className="flex w-full items-center gap-3 rounded-[20px] border border-line bg-surface p-3 pr-4 text-left transition active:scale-[0.99]">
+      <Badge a={a} size={48} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[0.9375rem] font-semibold">{a.title}</span>
+        <span className="block truncate text-[0.8125rem] text-ink-2">{a.detail}</span>
+        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-ink/10"><span className="block h-full rounded-full bg-warn" style={{ width: `${pct}%` }} /></span>
+      </span>
+      <span className="num shrink-0 text-[15px] font-bold text-hydro">+{a.points}</span>
+    </button>
   );
 }

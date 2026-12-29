@@ -56,7 +56,7 @@ export default function LevelPage() {
             </div>
             <div className="text-center">
               <p className="num text-[26px] font-bold leading-none">{info.tapPoints.toLocaleString()}</p>
-              <Label className="mt-1.5">From {fmtOz(tapOz)} oz tapped</Label>
+              <Label className="mt-1.5">{tapOz > 0 ? `From ${fmtOz(tapOz)} oz of taps` : "From taps"}</Label>
             </div>
           </Card>
 
