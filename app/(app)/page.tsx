@@ -352,6 +352,10 @@ export default function TodayPage() {
   const wakeClock = clock12(schedule.wake_minute);
   const firstCp = pace.plan.checkpoints[0] ?? null;
   const hhmmToMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  // 0177: tomorrow's card uses the usual wake time, not today's measured one (a one-off late morning shouldn't carry over).
+  const tomorrowWake = schedule.woke_today && schedule.usual_wake_minute != null ? schedule.usual_wake_minute : schedule.wake_minute;
+  const tomorrowCp = tomorrowWake === schedule.wake_minute ? firstCp
+    : buildHydrationPlan({ dailyGoalOz: goal, wakeTime: minToHHMM(tomorrowWake), sleepTime: minToHHMM(schedule.bed_minute) }).checkpoints[0] ?? null;
   const nextCp = pace.plan.checkpoints.find((c) => c.time > nowHHMM && todayOz < c.targetOz);
   const dialLine: { text: string; color: string } =
     todayOz >= goal ? { text: "Goal hit", color: "var(--good)" }
@@ -509,7 +513,7 @@ export default function TodayPage() {
 
       {/* 0139: at most two of these at a time, in pickCards order. */}
       <ReminderAsk show={inFeed("reminderAsk")} canAsk={canAskReminders} onEligible={report.reminderAsk} />
-      <TomorrowCard show={inFeed("tomorrow")} userId={userId} wake={wakeClock} firstCheckpoint={firstCp ? clock12(hhmmToMin(firstCp.time)) : ""} goalMet={todayAtGoal} earlyDays={daysIn < 2} />
+      <TomorrowCard show={inFeed("tomorrow")} userId={userId} wake={clock12(tomorrowWake)} firstCheckpoint={tomorrowCp ? clock12(hhmmToMin(tomorrowCp.time)) : ""} goalMet={todayAtGoal} earlyDays={daysIn < 2} />
       <FirstWeek overview={overview} userId={userId} show={inFeed("firstWeek")} onEligible={report.firstWeek} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
       <WeeklyRecap today={overview.today} name={profile.display_name} show={inFeed("recap")} onEligible={report.recap} />
       {inFeed("coach") && (
