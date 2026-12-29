@@ -186,6 +186,7 @@ function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSav
         <Field label="Daily goal (oz)" type="number" inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)}
           hint={<>Recommended: <button type="button" className="font-semibold text-hydro" onClick={() => setGoal(String(recommended))}>{recommended} oz</button> {gender === "male" || gender === "female" ? "from drinks, based on National Academies guidance and your height and weight" : "(100 for men, 75 for women)"}. Workouts, heat and alcohol add to it.</>} />
         <p className="text-[13px] text-ink-3">Your daily plan runs 7 AM – 11 PM. Connect WHOOP or Apple Health and it adapts to when you actually wake up and usually go to bed. It front-loads drinking earlier and wraps up an hour before bed.</p>
+        <p className="text-[12px] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={save}>Save</Button>
       </div>

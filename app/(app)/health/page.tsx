@@ -112,6 +112,7 @@ export default function HealthPage() {
         ))}
       </Card>
       <p className="mt-3 text-center text-[12px] text-ink-3">Tap × on any adjustment on Today to remove it for the day.</p>
+      <p className="mt-2 px-2 text-center text-[12px] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
 
       <AppleSheet open={appleOpen} onClose={() => { setAppleOpen(false); load(); }} hasToken={!!conn("apple")} />
     </div>

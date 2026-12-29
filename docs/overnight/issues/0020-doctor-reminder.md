@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P2
 owner-role: patcher
@@ -20,3 +20,4 @@ Add one short muted line (text-[12px] text-ink-3, matching existing footnotes):
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed.
+- 2026-12-29 patcher: added the spec line (12px, text-ink-3) to Profile > Goal & schedule (under the plan paragraph) and to /health under "How your goal adapts" (below the existing footnote). Checked at 390px with headless qa-patcher-15 (now deleted): it wraps cleanly and is legible. app/get-started/page.tsx is locked by builder (0038), and I sent builder the exact markup for the goal step. Verifier: the get-started placement lands with builder's commit.
