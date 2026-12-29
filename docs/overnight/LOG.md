@@ -289,3 +289,4 @@
 - 04:49 patcher 0186 review: migration 8800 applied; rolled-back test: own update ok, rename to evil.png and suspended overwrite denied (rename was allowed before)
 - 05:00 patcher 0190 review: migration 8900 applied; rolled-back: text insert with 50KB meta stored as {} (was 50017 bytes), system goal meta kept
 - 05:42 patcher 0021 review: profile row reads 'WHOOP and Apple Health'; soon field, badge and gate removed from health PROVIDERS; tsc+eslint green
+- 05:49 patcher 0093 review: Accept (friend-search) and Cheer pill fills -> var(--good-ink) (#2d7356, white 5.68:1); bg-hydro primary button left as brand call (Needs Jack)
