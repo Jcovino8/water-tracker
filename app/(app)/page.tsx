@@ -147,9 +147,9 @@ export default function TodayPage() {
   // 0157: one toast when a streak freeze is earned (never on the very first load), queued after celebrations.
   const bankedNow = data?.overview.freezes_banked;
   useEffect(() => {
-    if (bankedNow == null) return;
-    if (freezeEarnedSinceLastSeen(bankedNow)) celebrateFreezeEarned();
-  }, [bankedNow]);
+    if (bankedNow == null || !userId) return;
+    if (freezeEarnedSinceLastSeen(bankedNow, userId)) celebrateFreezeEarned();
+  }, [bankedNow, userId]);
   const achievements = useMemo(() => (data ? buildAchievements(data.overview) : null), [data]);
   const level = useMemo(() => (achievements && tapOz !== null ? computeLevel(achievements, tapOz) : null), [achievements, tapOz]);
   useLevelUp(level);

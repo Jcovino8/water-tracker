@@ -99,12 +99,13 @@ function Mini({ label, value }: { label: string; value: string }) {
   );
 }
 
-const SEEN = "fathom:freezes:seen";
-/** True once when the bank grew since the last look (never on the first load ever). Records the new value. */
-export function freezeEarnedSinceLastSeen(banked: number): boolean {
+/** True once when this account's bank grew since its last look on this device (never on its first look).
+ * Keyed per user like tally_level_seen, so switching accounts can't fire it (0166). Records the new value. */
+export function freezeEarnedSinceLastSeen(banked: number, userId: string): boolean {
   try {
-    const prev = window.localStorage.getItem(SEEN);
-    window.localStorage.setItem(SEEN, String(banked));
+    const key = `fathom:freezes:seen:${userId}`;
+    const prev = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, String(banked));
     return prev != null && banked > Number(prev);
   } catch { return false; }
 }
