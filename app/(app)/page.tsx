@@ -18,7 +18,7 @@ import {
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
-import { buildInsights, fetchHabitProfile, Insight } from "@/lib/habits";
+import { buildInsights, fetchHabitProfile, type HabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
 import { SmartGoal } from "@/components/smart-goal";
 import { FillInCard } from "@/components/fill-in-card";
@@ -48,7 +48,7 @@ export default function TodayPage() {
   const [selected, setSelected] = useState<Entry | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [now, setNow] = useState(() => nowInTZ());
-  const [tip, setTip] = useState<Insight | null>(null);
+  const [habits, setHabits] = useState<HabitProfile | null>(null);
   const { userId } = useSession();
   const [pending, setPending] = useState<Entry[]>([]);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
@@ -58,7 +58,7 @@ export default function TodayPage() {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    fetchHabitProfile().then((p) => setTip(buildInsights(p)[0] ?? null)).catch(() => {});
+    fetchHabitProfile().then(setHabits).catch(() => {});
   }, []);
 
   const load = useCallback(async () => {
@@ -257,6 +257,8 @@ export default function TodayPage() {
   const dialLabel = `Hydration: ${fmtOz(todayOz)} of ${fmtOz(goal)} ounces, ${Math.round(Math.min(1, todayOz / Math.max(1, goal)) * 100)} percent. ${paceSentence}.`;
   const daysIn = overview.first_day ? (Date.parse(overview.today + "T12:00:00Z") - Date.parse(overview.first_day + "T12:00:00Z")) / 864e5 : 0;
   const showLegend = daysIn < 3;
+  // Coach tip counts logging days from the first log (0030a).
+  const tip: Insight | null = habits ? buildInsights(habits, { trackedDays: overview.first_day ? Math.round(daysIn) + 1 : 0 })[0] ?? null : null;
   const day1Pace = noLogsEver || (isFirstDay && s.state === "after-window");
 
   return (

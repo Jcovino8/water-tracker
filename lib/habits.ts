@@ -50,7 +50,8 @@ const hourLabel = (h: number) => clock(h * 60);
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
 /** Turns the learned profile into plain-English observations, most useful first. */
-export function buildInsights(p: HabitProfile): Insight[] {
+/** `trackedDays` = days since the first log, when known. The logging-rate insight only counts those days (0030a). */
+export function buildInsights(p: HabitProfile, opts: { trackedDays?: number } = {}): Insight[] {
   if (p.status === "learning") {
     return [{ key: "learning", moji: "sparkle", title: "Learning your rhythm", body: `Log on ${Math.max(1, 3 - p.active_days)} more ${3 - p.active_days === 1 ? "day" : "days"} and your coach will start spotting patterns.` }];
   }
@@ -86,7 +87,10 @@ export function buildInsights(p: HabitProfile): Insight[] {
   }
   if (p.goal_hit_rate >= 0.6) out.push({ key: "goal", moji: "trophy", score: 4, title: `You hit your goal ${Math.round(p.goal_hit_rate * p.window_days)} of the last ${p.window_days} days`, body: "Strong consistency. Consider nudging your goal up." });
   else if (p.avg_daily_oz > 0) out.push({ key: "goal", moji: "target", score: 5, title: `Averaging ${fmtOz(p.avg_daily_oz)} of ${fmtOz(p.goal_oz)} oz`, body: (() => { const n = Math.max(1, Math.round((p.goal_oz - p.avg_daily_oz) / 8)); return `About ${n} more ${n === 1 ? "glass" : "glasses"} a day would close the gap.`; })() });
-  if (p.logged_day_rate < 0.75) out.push({ key: "logging", moji: "drop", score: 7, title: `You logged on ${Math.round(p.logged_day_rate * p.window_days)} of ${p.window_days} days`, body: "Missed days hide your real pattern. Bottle taps make logging automatic." });
+  // Count from the first log so a new account isn't told it missed days before it existed; skip it in the first week.
+  const span = Math.min(p.window_days, opts.trackedDays ?? p.window_days);
+  const loggedDays = Math.min(span, Math.round(p.logged_day_rate * p.window_days));
+  if (span >= 7 && loggedDays / span < 0.75) out.push({ key: "logging", moji: "drop", score: 7, title: `You logged on ${loggedDays} of ${span} days`, body: "Missed days hide your real pattern. Bottle taps make logging automatic." });
 
   return out.sort((a, b) => b.score - a.score).map((i) => ({ key: i.key, moji: i.moji, title: i.title, body: i.body }));
 }

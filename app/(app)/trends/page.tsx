@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview } from "@/lib/tally";
-import { Card, Dial, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
+import { Card, Dial, EmptyState, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, clock, fetchHabitProfile, HabitProfile } from "@/lib/habits";
 
@@ -28,13 +29,15 @@ export default function TrendsPage() {
     // Stats only cover days since the first log, so a new account's empty pre-signup days don't drag the numbers down.
     const since = o.first_day ? o.daily.filter((d) => d.date >= o.first_day!) : [];
     const days = since.length ? since : o.daily;
+    const tracked = since.length;
     const total = days.reduce((a, d) => a + d.oz, 0);
     const logged = days.filter((d) => d.oz > 0);
     const hit = days.filter((d) => d.oz >= (d.goal ?? o.goal_oz)).length;
     const avg = total / days.length;
     const best = days.reduce((b, d) => (d.oz > b.oz ? d : b), days[0]);
     const byWeekday = Array.from({ length: 7 }, () => ({ sum: 0, n: 0 }));
-    days.forEach((d) => { const w = new Date(`${d.date}T12:00:00`).getDay(); byWeekday[w].sum += d.oz; byWeekday[w].n += 1; });
+    // Weekday averages skip today, which is still in progress.
+    days.filter((d) => d.date !== o.today).forEach((d) => { const w = new Date(`${d.date}T12:00:00`).getDay(); byWeekday[w].sum += d.oz; byWeekday[w].n += 1; });
     const wd = byWeekday.map((x, i) => ({ i, avg: x.n ? x.sum / x.n : 0 }));
     const strongest = [...wd].sort((a, b) => b.avg - a.avg)[0];
     const weakest = [...wd].filter((x) => byWeekday[x.i].n).sort((a, b) => a.avg - b.avg)[0];
@@ -43,7 +46,7 @@ export default function TrendsPage() {
     const half = Math.floor(done.length / 2);
     const recent = done.slice(half).reduce((a, d) => a + d.oz, 0) / Math.max(1, done.length - half);
     const earlier = done.slice(0, half).reduce((a, d) => a + d.oz, 0) / Math.max(1, half);
-    return { total, avg, hit, best, logged: logged.length, n: days.length, strongest, weakest, change: earlier ? (recent - earlier) / earlier : 0 };
+    return { total, avg, hit, best, logged: logged.length, n: days.length, tracked, strongest, weakest, change: earlier ? (recent - earlier) / earlier : 0 };
   }, [o]);
 
   const names = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
@@ -51,11 +54,17 @@ export default function TrendsPage() {
   return (
     <div>
       <PageHeader title="Trends" subtitle="Hydration history" />
-      <Segmented className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "1 week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />
+      {(!o || o.first_day) && <Segmented className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "1 week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!o || !stats ? (
         <div className="mt-5 space-y-3"><Skeleton className="h-[300px]" /><div className="grid grid-cols-2 gap-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div></div>
+      ) : !o.first_day ? (
+        <Card className="mt-5 glass-clear">
+          <EmptyState moji="up" title="Your trends start with your first drink"
+            body="Log today and you'll see your average, best day and streak here. After 3 days of logging, your coach starts spotting patterns."
+            action={<Link href="/manual-log" className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-5 text-[15px] font-semibold text-white">Log a drink</Link>} />
+        </Card>
       ) : (
         <>
           <div data-tour="trends">
@@ -73,7 +82,7 @@ export default function TrendsPage() {
                 </span>
               )}
             </div>
-            {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} hover={hover} onHover={setHover} /> : <BarChart days={o.daily} goal={o.goal_oz} hover={hover} onHover={setHover} />}
+            {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} /> : <BarChart days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} />}
           </Card>
           </div>
 
@@ -100,19 +109,21 @@ export default function TrendsPage() {
 
           <SectionHeader title="Insights" />
           <Card className="divide-y divide-line">
-            <Insight moji="calendar" title={stats.logged === stats.n ? (stats.n === 1 ? "You logged today" : "You logged every day") : `You logged on ${stats.logged} of ${stats.n} ${stats.n === 1 ? "day" : "days"}`}
-              body={stats.logged === stats.n ? "Consistency is the whole game. Keep it going." : "Days with no logs drag your average down the most."} />
+            {stats.tracked > 0 && stats.tracked < 3 ? (
+              <Insight moji="sparkle" title={`Day ${stats.tracked} of tracking`} body="Insights appear after 3 days of logs." />
+            ) : <Insight moji="calendar" title={stats.logged === stats.n ? (stats.n === 1 ? "You logged today" : "You logged every day") : `You logged on ${stats.logged} of ${stats.n} ${stats.n === 1 ? "day" : "days"}`}
+              body={stats.logged === stats.n ? "Consistency is the whole game. Keep it going." : "Days with no logs drag your average down the most."} />}
             {stats.n >= 7 && stats.strongest.avg > 0 && (
               <Insight moji="trophy" title={`${names[stats.strongest.i]} are your strongest`} body={`You average ${fmtOz(stats.strongest.avg)} oz on ${names[stats.strongest.i]}.`} />
             )}
             {stats.n >= 7 && stats.weakest && stats.weakest.i !== stats.strongest.i && stats.weakest.avg < o.goal_oz && (
               <Insight moji="hourglass" title={`${names[stats.weakest.i]} need work`} body={`Only ${fmtOz(stats.weakest.avg)} oz on average. Set a reminder or keep your bottle in sight.`} />
             )}
-            <Insight moji="target" title={stats.avg >= o.goal_oz ? "Averaging above goal" : `${fmtOz(o.goal_oz - stats.avg)} oz short per day`}
-              body={stats.avg >= o.goal_oz ? "Your daily average beats your goal. Consider raising it." : ((g) => `That's about ${g} extra ${g === 1 ? "glass" : "glasses"} a day to close the gap.`)(Math.max(1, Math.round((o.goal_oz - stats.avg) / 8)))} />
+            {!(stats.tracked > 0 && stats.tracked < 3) && <Insight moji="target" title={stats.avg >= o.goal_oz ? "Averaging above goal" : `${fmtOz(o.goal_oz - stats.avg)} oz short per day`}
+              body={stats.avg >= o.goal_oz ? "Your daily average beats your goal. Consider raising it." : ((g) => `That's about ${g} extra ${g === 1 ? "glass" : "glasses"} a day to close the gap.`)(Math.max(1, Math.round((o.goal_oz - stats.avg) / 8)))} />}
           </Card>
 
-          <HabitSection />
+          <HabitSection trackedDays={stats.tracked} />
         </>
       )}
     </div>
@@ -129,7 +140,7 @@ function Insight({ moji, title, body }: { moji: MojiName; title: string; body: s
 }
 
 /** Last ~30 days as a calendar: a ring per day, green when the goal was hit, blue otherwise. */
-function MonthCalendar({ days, goal, hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; hover: number | null; onHover: (i: number | null) => void }) {
+function MonthCalendar({ days, goal, firstDay, hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; firstDay: string | null; hover: number | null; onHover: (i: number | null) => void }) {
   const lead = days.length ? new Date(`${days[0].date}T12:00:00`).getDay() : 0;
   const last = days.length - 1;
   return (
@@ -144,6 +155,13 @@ function MonthCalendar({ days, goal, hover, onHover }: { days: { date: string; o
           const color = met ? "var(--good)" : "var(--hydro)";
           const date = new Date(`${d.date}T12:00:00`);
           const first = i === 0 || date.getDate() === 1;
+          // Before the first log: just the date, faded, no ring and not tappable (0030a).
+          if (firstDay && d.date < firstDay) return (
+            <span key={d.date} className="relative mx-auto grid h-10 w-10 place-items-center opacity-40">
+              <span className="num text-[12px] font-bold text-ink-3">{date.getDate()}</span>
+              {first && <span className="caps absolute -top-2.5 left-1/2 -translate-x-1/2 text-[8px] text-ink-3">{date.toLocaleString("en-US", { month: "short" })}</span>}
+            </span>
+          );
           return (
             <button key={d.date} type="button" aria-label={`${fmtDay(d.date)}: ${fmtOz(d.oz)} oz${met ? ", goal hit" : ""}`}
               onClick={() => onHover(hover === i ? null : i)}
@@ -167,7 +185,8 @@ function MonthCalendar({ days, goal, hover, onHover }: { days: { date: string; o
   );
 }
 
-function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; hover: number | null; onHover: (i: number | null) => void }) {
+function BarChart({ days, goal, firstDay, hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; firstDay: string | null; hover: number | null; onHover: (i: number | null) => void }) {
+  const pre = (d: { date: string }) => !!firstDay && d.date < firstDay;
   const max = Math.max(goal * 1.15, ...days.map((d) => d.oz));
   const goalPct = (goal / max) * 100;
   const n = days.length;
@@ -180,7 +199,7 @@ function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: nu
           <span className="caps absolute -top-5 right-0 rounded bg-surface/85 px-1 text-[10px] text-ink-2">Goal {fmtOz(goal)}</span>
         </div>
         <div className="absolute inset-0 flex items-end" style={{ gap }}>
-          {days.map((d, i) => (
+          {days.map((d, i) => pre(d) ? <span key={d.date} className="h-full flex-1" aria-hidden /> : (
             <button
               key={d.date} type="button" aria-label={`${fmtDay(d.date)}: ${fmtOz(d.oz)} oz`}
               onPointerEnter={() => onHover(i)} onClick={() => onHover(hover === i ? null : i)}
@@ -198,7 +217,7 @@ function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: nu
       </div>
       <div className="mt-2 flex" style={{ gap }}>
         {days.map((d, i) => (
-          <span key={d.date} className="caps flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-ink-3">
+          <span key={d.date} className={`caps flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-ink-3 ${pre(d) ? "opacity-40" : ""}`}>
             {(n - 1 - i) % labelEvery === 0 ? (n <= 7 ? fmtDay(d.date, { weekday: "short" }) : fmtDay(d.date, { month: "short", day: "numeric" })) : ""}
           </span>
         ))}
@@ -207,11 +226,11 @@ function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: nu
   );
 }
 
-function HabitSection() {
+function HabitSection({ trackedDays }: { trackedDays: number }) {
   const [p, setP] = useState<HabitProfile | null>(null);
   useEffect(() => { fetchHabitProfile().then(setP).catch(() => {}); }, []);
   if (!p) return null;
-  const insights = buildInsights(p);
+  const insights = buildInsights(p, { trackedDays });
   const max = Math.max(1, ...p.hourly_avg_oz);
   const s = p.slump_start_hour;
   return (
