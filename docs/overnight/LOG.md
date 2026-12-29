@@ -61,3 +61,4 @@
 - 9a6d7fa 0078 rankings capped at daily goal (crew/group/challenges), neutral weekly reset + streak copy, migration 20270208001700 applied live (patcher, not pushed per 0075)
 - 2026-12-29 00:41 compliance: accepted 0078, filed 0080 screenshots (builder)
 - c6fd902 0066 coach-chat no '!' (prompt rule + tidy strip), deployed v22 (patcher, not pushed per 0075)
+- 2026-12-29 00:42 builder: 0024 day-1 Home start line (local commit)

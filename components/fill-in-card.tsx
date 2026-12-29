@@ -23,7 +23,8 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay }: { overvi
   const y = overview.daily.find((d) => d.date === yDate);
   const trackedBefore = !!firstDay && firstDay < yDate; // brand-new users get a pass on yesterday
   const yesterdayLow = trackedBefore && !!y && y.oz < y.goal * LOW;
-  const todayLow = expectedOz >= 32 && todayOz < expectedOz * LOW; // only once there's real pace to compare against
+  // Only once there's real pace to compare against, and never on the signup day (nothing to forget yet).
+  const todayLow = !!firstDay && firstDay < overview.today && expectedOz >= 32 && todayOz < expectedOz * LOW;
 
   const day = todayLow ? "today" : yesterdayLow ? "yesterday" : null;
   const key = day ? `${overview.today}:${day}` : "";

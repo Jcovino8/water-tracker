@@ -227,6 +227,17 @@ export default function TodayPage() {
   void riskDismissBump; // re-read the dismissal after the banner's X
   const riskBanner = risk.atRisk && !streakRiskDismissed(overview.today);
   const left = Math.max(0, goal - todayOz);
+  // Day one: the first screen after signup is a start line, not a deficit (0024).
+  const isFirstDay = !overview.first_day || overview.first_day === overview.today;
+  const noLogsEver = !overview.first_day && entries.length === 0;
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const bedMin = schedule.bed_minute < 360 ? schedule.bed_minute + 1440 : schedule.bed_minute;
+  const lateStart = noLogsEver && nowMin >= bedMin - 120;
+  const firstDayIdx = overview.first_day ? last7.findIndex((d) => d.date >= overview.first_day!) : last7.length - 1;
+  const firstWeek = firstDayIdx > 0 || isFirstDay; // some of the last 7 days are before signup
+  const weekDays = firstWeek ? last7.slice(Math.max(0, firstDayIdx)) : last7;
+  const dayOfFirstWeek = weekDays.length;
+  const day1Pace = noLogsEver || (isFirstDay && s.state === "after-window");
 
   return (
     <div>
@@ -262,6 +273,7 @@ export default function TodayPage() {
           </div>
         )}
         <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-ink" /> where you should be by now</p>
+        {lateStart && <p className="mt-2 max-w-[300px] text-center text-[13px] text-ink-2">Late start. Log what you can tonight; tomorrow is your first full day.</p>}
       </section>
 
       {/* Hidden while the fill-in card owns an empty day, so there's never two banners. */}
@@ -271,10 +283,17 @@ export default function TodayPage() {
       )}
 
       <section className="mt-6 grid grid-cols-3 gap-2.5">
-        <StatTile color={toneColor} caption="Today's pace"
-          dial={<Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={58} stroke={5} color={toneColor}><Moji name={paceMoji} size={26} /></Dial>}
-          value={<>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
-          sub={({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
+{day1Pace ? (
+          <StatTile color="var(--hydro)" caption="Today's pace"
+            dial={<Dial value={noLogsEver ? 0 : Math.min(1, todayOz / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="sunrise" size={26} /></Dial>}
+            value={<>Day 1</>}
+            sub={noLogsEver ? "Log your first drink" : `Day 1 · ${fmtOz(todayOz)} oz in`} />
+        ) : (
+                <StatTile color={toneColor} caption="Today's pace"
+            dial={<Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={58} stroke={5} color={toneColor}><Moji name={paceMoji} size={26} /></Dial>}
+            value={<>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
+            sub={({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
+        )}
         <StatTile color="var(--warn)" caption="Streak"
           dial={<motion.div key={risk.atRisk ? "risk" : "calm"} initial={false} animate={risk.atRisk && !reduceMotion ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ duration: 0.6 }}>
             <Dial value={Math.min(1, streak / 7)} size={58} stroke={5} color="var(--warn)"><Moji name="flame" size={26} gray={!streak} /></Dial>
@@ -342,6 +361,10 @@ export default function TodayPage() {
 
       <SectionHeader title="Today's plan" />
       <Card className="p-5">
+        {noLogsEver ? (<>
+          <p className="text-[15px] font-semibold">Your first day</p>
+          <p className="mt-1 text-[14px] text-ink-2">Tap your bottle or the +{fmtOz(quickOz)} oz button. Your plan and pace start with your first drink.</p>
+        </>) : (<>
         <p className="text-[15px] font-medium">{s.message}</p>
         {s.suggestion && <p className="mt-1 text-[14px] text-ink-2">{s.suggestion}</p>}
         <ScheduleNote schedule={schedule} />
@@ -361,18 +384,19 @@ export default function TodayPage() {
             );
           })}
         </ol>
+        </>)}
       </Card>
 
       <SectionHeader title="This week" action={<Link href="/trends" className="caps text-[11px] text-hydro">Trends</Link>} />
       <Link href="/trends" className="block rounded-[20px] border border-line bg-surface px-4 pb-4 pt-5 active:scale-[0.99]">
         <div className="flex h-28 items-end gap-2">
-          {last7.map((d, i) => {
-            const isToday = i === last7.length - 1;
+          {weekDays.map((d, i) => {
+            const isToday = i === weekDays.length - 1;
             const oz = isToday ? todayOz : d.oz;
             const dayGoal = isToday ? goal : (d.goal ?? goal);
             const h = Math.max(4, Math.min(1, oz / dayGoal) * 100);
             return (
-              <div key={d.date} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+              <div key={d.date} className={`flex h-full flex-col items-center justify-end gap-2 ${firstWeek ? "w-[calc((100%-48px)/7)] shrink-0" : "flex-1"}`}>
                 <div className="relative w-full flex-1">
                   <div className="absolute inset-x-0 bottom-0 rounded-md transition-all" style={{ height: `${h}%`, background: oz >= dayGoal ? "var(--good)" : isToday ? "var(--hydro)" : "rgba(47,211,240,0.35)" }} />
                 </div>
@@ -381,6 +405,7 @@ export default function TodayPage() {
             );
           })}
         </div>
+        {firstWeek && <p className="mt-3 text-[12px] text-ink-3">Day {dayOfFirstWeek} of your first week</p>}
       </Link>
 
       <CreatineRow settings={settings} status={creatine} entries={entries}
