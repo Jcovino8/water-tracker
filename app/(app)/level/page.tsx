@@ -1,4 +1,5 @@
 "use client";
+import { useCachedState } from "@/lib/view-cache";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -9,13 +10,13 @@ import { buildAchievements, errorText, fetchOverview, fetchTapOz, fmtOz, type Ov
 import { TAP_POINTS_PER_100_OZ, computeLevel, levelTitle, pointsForLevel } from "@/lib/levels";
 
 export default function LevelPage() {
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [tapOz, setTapOz] = useState(0);
+  const [overview, setOverview] = useCachedState<Overview | null>("level.overview", null);
+  const [tapOz, setTapOz] = useCachedState("level.tapOz", 0);
   const [error, setError] = useState("");
 
   useEffect(() => {
     Promise.all([fetchOverview(1), fetchTapOz()]).then(([o, t]) => { setOverview(o); setTapOz(t); }).catch((e) => setError(errorText(e)));
-  }, []);
+  }, [setOverview, setTapOz]);
 
   const achievements = useMemo(() => (overview ? buildAchievements(overview) : []), [overview]);
   const info = useMemo(() => (overview ? computeLevel(achievements, tapOz) : null), [overview, achievements, tapOz]);

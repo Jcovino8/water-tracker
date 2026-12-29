@@ -1,8 +1,9 @@
 "use client";
+import { useCachedState } from "@/lib/view-cache";
 import { NotificationBell } from "@/components/inbox";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview, dailyAverageOz, type DayTotal } from "@/lib/tally";
 import { Card, Dial, Icon, EmptyState, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -12,14 +13,17 @@ type Range = "7" | "30" | "90";
 
 export default function TrendsPage() {
   const [range, setRange] = useState<Range>("7");
-  const [data, setData] = useState<Record<string, Overview>>({});
+  const [data, setData] = useCachedState<Record<string, Overview>>("trends.data", {});
   // 0153: the window before the current one, for the change pill. null = unavailable (no pill).
-  const [prior, setPrior] = useState<Record<string, DayTotal[] | null>>({});
+  const [prior, setPrior] = useCachedState<Record<string, DayTotal[] | null>>("trends.prior", {});
   const [error, setError] = useState("");
+  const fresh = useRef(new Set<string>());
   const [hover, setHover] = useState<number | null>(null);
 
   useEffect(() => {
-    if (data[range]) return;
+    // Cached data paints at once; each range still refreshes once per visit.
+    if (fresh.current.has(range)) return;
+    fresh.current.add(range);
     const n = Number(range);
     // One 2N request: the last N days drive the page, the N before them are the pill's baseline.
     fetchOverview(2 * n)
@@ -31,7 +35,7 @@ export default function TrendsPage() {
       .catch(() => fetchOverview(n)
         .then((o) => { setPrior((p) => ({ ...p, [range]: null })); setData((d) => ({ ...d, [range]: o })); })
         .catch((e) => setError(errorText(e))));
-  }, [range, data]);
+  }, [range, data, setData, setPrior]);
 
   const o = data[range];
 

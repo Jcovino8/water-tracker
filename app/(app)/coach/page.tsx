@@ -1,4 +1,5 @@
 "use client";
+import { useCachedState } from "@/lib/view-cache";
 import { NotificationBell } from "@/components/inbox";
 
 import Link from "next/link";
@@ -31,7 +32,7 @@ function starters(o: Overview | null, hour: number): string[] {
 }
 
 export default function CoachChatPage() {
-  const [messages, setMessages] = useState<ChatMessage[] | null>(null);
+  const [messages, setMessages] = useCachedState<ChatMessage[] | null>("coach.messages", null);
   const [input, setInput] = useState("");
   const [reported, setReported] = useState<ChatMessage | null>(null);
   const [thinking, setThinking] = useState(false);
@@ -52,7 +53,7 @@ export default function CoachChatPage() {
 
   // The fill-in prompt stays where it was asked (after the history that existed on open), not pinned below new replies.
   const [fillAt, setFillAt] = useState(0);
-  useEffect(() => { fetchChat().then((m) => { setFillAt(m.length); setMessages(m); }).catch((e) => { setMessages([]); setError(errorText(e)); }); }, []);
+  useEffect(() => { fetchChat().then((m) => { setFillAt(m.length); setMessages(m); }).catch((e) => { setMessages([]); setError(errorText(e)); }); }, [setMessages]);
   useEffect(() => { fetchAiConsent().then(setConsent).catch(() => setConsent(null)); }, []);
   const [overview, setOverview] = useState<Overview | null>(null);
   useEffect(() => { fetchOverview(30).then(setOverview).catch(() => {}); }, [messages?.length]);

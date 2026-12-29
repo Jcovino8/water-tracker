@@ -120,15 +120,23 @@ function timeLeft(end: string, now: number) {
   return d > 0 ? `${d}d ${h}h left` : `${h}h left`;
 }
 
+let cached: Challenge[] | null = null;
+let inflight: Promise<Challenge[]> | null = null;
+/** Warms the list while Friends is showing, so the Challenges tab opens with data. */
+export function prefetchChallenges() {
+  inflight ??= fetchChallenges().then((l) => { cached = l; return l; }).finally(() => { inflight = null; });
+  return inflight;
+}
+
 export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends"]; onAddFriend?: () => void }) {
-  const [list, setList] = useState<Challenge[] | null>(null);
+  const [list, setList] = useState<Challenge[] | null>(() => cached);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState<null | { picked: string[]; days?: string }>(null);
-  const [now, setNow] = useState(0);
+  const [now, setNow] = useState(() => (cached ? Date.now() : 0));
 
   const load = useCallback(async () => {
     try {
-      const l = await fetchChallenges();
+      const l = await prefetchChallenges();
       setList(l); setNow(Date.now()); setError("");
       for (const c of l) if (myResult(c)) markSeen(c.id); // 0193: seeing the result here retires the Home card
     } catch (e) { setError(errorText(e)); setList([]); }

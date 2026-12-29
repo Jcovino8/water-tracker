@@ -1,4 +1,5 @@
 "use client";
+import { useCachedState } from "@/lib/view-cache";
 import { NotificationBell } from "@/components/inbox";
 
 import { resetAnalytics, track } from "@/lib/analytics";
@@ -26,12 +27,12 @@ import { cmToInches, defaultBodyUnits, inchesToCm, kgToLbs, lbsToKg, saveBodyUni
 
 export default function ProfilePage() {
   const { email } = useSession();
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useCachedState<Profile | null>("profile.profile", null);
   const native = useIsNative();
   const [fasterLog, setFasterLog] = useState(false);
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [tapOz, setTapOz] = useState<number | null>(null);
+  const [settings, setSettings] = useCachedState<Settings | null>("profile.settings", null);
+  const [overview, setOverview] = useCachedState<Overview | null>("profile.overview", null);
+  const [tapOz, setTapOz] = useCachedState<number | null>("profile.tapOz", null);
   const [isMod, setIsMod] = useState(false);
   const [wearable, setWearable] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -52,7 +53,7 @@ export default function ProfilePage() {
       setProfile(p); setSettings(s); setOverview(o);
       fetchSchedule().then((sc) => setWearable(sc.source)).catch(() => {});
     } catch (e) { setError(errorText(e)); }
-  }, []);
+  }, [setOverview, setProfile, setSettings, setTapOz]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
     load();

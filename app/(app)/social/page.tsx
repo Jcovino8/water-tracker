@@ -16,30 +16,35 @@ import {
 import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { ChallengesTab, tieRanks } from "@/components/challenges";
+import { ChallengesTab, prefetchChallenges, tieRanks } from "@/components/challenges";
 import { ShareButton } from "@/components/share-card";
 import { cheerFriend, fetchMyCheersToday, nudgeFriend } from "@/lib/tally";
 
 type Tab = "friends" | "groups" | "challenges";
 type Period = "1" | "7" | "30";
 
+// Kept across visits so coming back to Crew, or switching tabs, shows the last data instantly while it refreshes.
+const mem: { tab?: Tab; crew?: Crew; cheered?: Set<string>; yesterday?: YesterdayRow[]; groups?: GroupSummary[]; invites?: GroupInvite[] } = {};
+
 export default function CrewPage() {
-  const [tab, setTab] = useState<Tab>("friends");
+  const [tab, setTab] = useState<Tab>(() => mem.tab ?? "friends");
   const [period, setPeriod] = useState<Period>("1");
   const blocked = useBlocked();
   const [reportUser, setReportUser] = useState<string | null>(null);
   const [person, setPerson] = useState<Crew["leaderboard"][number] | null>(null);
-  const [crew, setCrew] = useState<Crew | null>(null);
-  const [cheered, setCheered] = useState<Set<string>>(new Set());
+  const [crew, setCrew] = useState<Crew | null>(() => mem.crew ?? null);
+  const [cheered, setCheered] = useState<Set<string>>(() => mem.cheered ?? new Set());
   const [cheering, setCheering] = useState<string | null>(null);
   const [error, setError] = useState("");
   // 0149: yesterday's goal hits for the empty morning board. null = loading or failed (falls back to the "New day" line).
-  const [yesterday, setYesterday] = useState<YesterdayRow[] | null>(null);
+  const [yesterday, setYesterday] = useState<YesterdayRow[] | null>(() => mem.yesterday ?? null);
   useEffect(() => { browserSupabase.rpc("get_crew_yesterday").then(({ data, error }) => { if (!error && Array.isArray(data)) setYesterday(data as YesterdayRow[]); }); }, []);
   const [sheet, setSheet] = useState<null | "add" | "create" | "join">(null);
-  const [myGroups, setMyGroups] = useState<GroupSummary[] | null>(null);
-  const [invites, setInvites] = useState<GroupInvite[]>([]);
+  const [myGroups, setMyGroups] = useState<GroupSummary[] | null>(() => mem.groups ?? null);
+  const [invites, setInvites] = useState<GroupInvite[]>(() => mem.invites ?? []);
   const router = useRouter();
+  useEffect(() => { mem.tab = tab; if (crew && period === "1") mem.crew = crew; mem.cheered = cheered; if (yesterday) mem.yesterday = yesterday; if (myGroups) mem.groups = myGroups; mem.invites = invites; }, [tab, crew, period, cheered, yesterday, myGroups, invites]);
+  useEffect(() => { prefetchChallenges(); }, []);
   const loadGroups = useCallback(() => {
     fetchMyGroups().then(setMyGroups).catch(() => setMyGroups((g) => g ?? []));
     fetchGroupInvites().then(setInvites).catch(() => {});

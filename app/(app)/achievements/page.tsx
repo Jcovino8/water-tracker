@@ -1,4 +1,5 @@
 "use client";
+import { useCachedState } from "@/lib/view-cache";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -7,7 +8,7 @@ import { Dial, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Skeleton }
 import { Badge } from "@/components/achievement-badge";
 
 export default function AchievementsPage() {
-  const [list, setList] = useState<Achievement[] | null>(null);
+  const [list, setList] = useCachedState<Achievement[] | null>("ach.list", null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<Achievement | null>(null);
   // 0155: on a fresh account the rest stays collapsed behind "Show all"; remembered for the session.
@@ -17,7 +18,7 @@ export default function AchievementsPage() {
 
   useEffect(() => {
     fetchOverview(1).then((o) => setList(buildAchievements(o))).catch((e) => setError(errorText(e)));
-  }, []);
+  }, [setList]);
 
   const unlocked = list?.filter((a) => a.unlocked) ?? [];
   const locked = (list?.filter((a) => !a.unlocked) ?? []).sort((a, b) => b.value / b.target - a.value / a.target || a.points - b.points);
