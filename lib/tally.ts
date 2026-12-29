@@ -228,6 +228,12 @@ const isNetworkError = (e: unknown) =>
   (typeof navigator !== "undefined" && !navigator.onLine) ||
   (e instanceof TypeError) || /fetch|network|load failed/i.test(String((e as { message?: string })?.message ?? ""));
 
+// Expired or missing session: keep the log and retry after the token refreshes.
+const isAuthError = (e: unknown) => {
+  const x = e as { code?: string; message?: string; status?: number };
+  return x?.status === 401 || x?.status === 403 || /^PGRST3/.test(x?.code ?? "") || /jwt/i.test(x?.message ?? "");
+};
+
 /** Entries logged offline that haven't reached the server yet (for the current user). */
 export function pendingEntries(uid: string): Entry[] {
   return readOutbox().filter((p) => p.user_id === uid).map((p) => ({
@@ -285,14 +291,20 @@ let flushing: Promise<number> | null = null;
 export function flushOutbox(): Promise<number> {
   if (flushing) return flushing;
   flushing = (async () => {
-    let synced = 0;
+    let synced = 0, tooOld = 0;
+    const uid = await getUserId();
+    if (!uid) return 0;
     for (const p of readOutbox()) {
+      if (p.user_id !== uid) continue; // another account's log on this device: keep it until they sign back in
       try { await pushEntry(p); synced++; writeOutbox(readOutbox().filter((x) => x.id !== p.id)); }
       catch (e) {
-        if (isNetworkError(e)) break; // still offline; keep the rest
-        writeOutbox(readOutbox().filter((x) => x.id !== p.id)); // rejected by the server (e.g. too old): drop it
+        if (isNetworkError(e) || isAuthError(e)) { void sb.auth.refreshSession().catch(() => {}); break; } // retry later
+        // Rejected by the server (e.g. older than the 72 h window): drop it, and say so.
+        writeOutbox(readOutbox().filter((x) => x.id !== p.id));
+        if ((e as { code?: string })?.code === "23514") tooOld++;
       }
     }
+    if (tooOld) void import("@/components/ui").then((m) => m.toast(tooOld === 1 ? "1 offline log was too old to save." : `${tooOld} offline logs were too old to save.`));
     return synced;
   })().finally(() => { flushing = null; });
   return flushing;
