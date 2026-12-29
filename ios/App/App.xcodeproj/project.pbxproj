@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C01200000000000000000015 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C01200000000000000000014 /* PrivacyInfo.xcprivacy */; };
 		C01200000000000000000002 /* FathomWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01200000000000000000001 /* FathomWidget.swift */; };
 		C01200000000000000000011 /* FathomWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C01200000000000000000005 /* FathomWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C01200000000000000000013 /* WidgetBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01200000000000000000012 /* WidgetBridgePlugin.swift */; };
@@ -50,6 +51,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C01200000000000000000014 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C01200000000000000000001 /* FathomWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FathomWidget.swift; sourceTree = "<group>"; };
 		C01200000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C01200000000000000000004 /* FathomWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FathomWidget.entitlements; sourceTree = "<group>"; };
@@ -135,6 +137,7 @@
 				C01200000000000000000001 /* FathomWidget.swift */,
 				C01200000000000000000003 /* Info.plist */,
 				C01200000000000000000004 /* FathomWidget.entitlements */,
+				C01200000000000000000014 /* PrivacyInfo.xcprivacy */,
 			);
 			path = FathomWidget;
 			sourceTree = "<group>";
@@ -237,6 +240,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C01200000000000000000015 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

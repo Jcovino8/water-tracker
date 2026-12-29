@@ -27,6 +27,7 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             "nextAt": call.getDouble("nextAt") ?? 0,
             "dayDone": call.getBool("dayDone") ?? false,
             "day": call.getString("day") ?? "",
+            "bottleOz": call.getDouble("bottleOz") ?? 0,
             "updatedAt": Date().timeIntervalSince1970,
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: snap) else { call.reject("Bad snapshot"); return }

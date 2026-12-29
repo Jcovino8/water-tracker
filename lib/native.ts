@@ -344,7 +344,7 @@ export function consumeUntrustedNav(): boolean {
 }
 
 // ---------------------------------------------------------------- widget (0120)
-export type WidgetSnapshot = { todayOz: number; goalOz: number; streak: number; nextOz: number; nextTime: string; nextAt: number; dayDone: boolean; day: string };
+export type WidgetSnapshot = { todayOz: number; goalOz: number; streak: number; nextOz: number; nextTime: string; nextAt: number; dayDone: boolean; day: string; bottleOz: number };
 type WidgetBridgePlugin = { update(s: WidgetSnapshot): Promise<void>; clear(): Promise<void> };
 let widgetBridge: WidgetBridgePlugin | null = null;
 async function bridge() {

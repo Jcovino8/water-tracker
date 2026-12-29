@@ -14,6 +14,7 @@ struct Snapshot: Decodable {
     var dayDone: Bool
     var day: String
     var updatedAt: Double
+    var bottleOz: Double?
 
     static func load() -> Snapshot? {
         guard let data = UserDefaults(suiteName: "group.com.fathom.hydration")?.data(forKey: "fathom.widget.snapshot") else { return nil }
@@ -35,7 +36,7 @@ struct Entry: TimelineEntry {
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> Entry {
-        Entry(date: Date(), snap: Snapshot(todayOz: 48, goalOz: 96, streak: 6, nextOz: 64, nextTime: "2 PM", nextAt: 0, dayDone: false, day: Snapshot.today(), updatedAt: Date().timeIntervalSince1970))
+        Entry(date: Date(), snap: Snapshot(todayOz: 48, goalOz: 96, streak: 6, nextOz: 64, nextTime: "2 PM", nextAt: 0, dayDone: false, day: Snapshot.today(), updatedAt: Date().timeIntervalSince1970, bottleOz: 24))
     }
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
         completion(context.isPreview ? placeholder(in: context) : Entry(date: Date(), snap: Snapshot.load()))
@@ -82,9 +83,15 @@ struct State {
         }
         today = s.todayOz
         pct = min(1, s.todayOz / s.goalOz)
-        if s.todayOz >= s.goalOz { line = "Goal hit"; lineGood = true }
-        else if !s.dayDone && s.nextOz > s.todayOz && !s.nextTime.isEmpty { line = "\(oz(s.nextOz)) oz by \(s.nextTime)"; lineGood = false }
-        else { line = "\(oz(s.goalOz - s.todayOz)) oz to go"; lineGood = false }
+        // Amounts only when they're one easy drink away, like Home (0123): never a big "70 oz to go" at night.
+        let cap = min(s.bottleOz.flatMap { $0 > 0 ? $0 : nil } ?? 24, 24)
+        let left = s.goalOz - s.todayOz
+        lineGood = s.todayOz >= s.goalOz
+        if lineGood { line = "Goal hit" }
+        else if s.dayDone { line = "Day's wrapped up" }
+        else if s.nextOz > s.todayOz && !s.nextTime.isEmpty && s.nextOz - s.todayOz <= cap { line = "\(oz(s.nextOz - s.todayOz)) oz by \(s.nextTime)" }
+        else if left <= cap { line = "\(oz(left)) oz to go" }
+        else { line = "\(Int((pct * 100).rounded()))% of goal" }
         let hours = Int((e.date.timeIntervalSince1970 - s.updatedAt) / 3600)
         stale = hours >= 6 ? "Updated \(hours)h ago" : nil
     }
