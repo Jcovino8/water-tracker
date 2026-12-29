@@ -386,7 +386,7 @@ function unsafePacing(reply: string, o: Overview, bottleOz: number | null): bool
   });
 }
 
-function fallback(q: string, o: Overview, h: Habit, bottleOz?: number | null): string {
+function fallback(q: string, o: Overview, h: Habit, bottleOz?: number | null, changed = false): string {
   const s = q.toLowerCase();
   const left = ozLeft(o);
   // Only name an amount to drink when it's one sensible serving (0109, App Review 1.4.1): never a big catch-up.
@@ -398,7 +398,12 @@ function fallback(q: string, o: Overview, h: Habit, bottleOz?: number | null): s
   if (/afternoon|slump|dry|when/.test(s) && h.slump_start_hour != null) return `Your quietest stretch is ${clock(h.slump_start_hour * 60)}–${clock((h.slump_start_hour + 3) * 60)}. Try finishing a bottle right before it starts.`;
   if (/week|monday|tuesday|wednesday|thursday|friday|saturday|sunday|day of/.test(s) && h.worst_weekday != null && h.weekday_avg_oz) return `${DAYS[h.worst_weekday]}s are your lowest (${Math.round(h.weekday_avg_oz[h.worst_weekday])} oz avg) and ${DAYS[h.best_weekday ?? 0]}s your highest (${Math.round(h.weekday_avg_oz[h.best_weekday ?? 0])} oz).`;
   if (/morning|first|wake/.test(s) && h.first_sip_minute != null) return `Your first drink usually lands around ${clock(h.first_sip_minute)}. A glass right after waking makes the rest of the day easier.`;
-  return `You're at ${Math.round(o.today_oz)} of ${Math.round(o.today_goal_oz)} oz today${left ? "" : ". Goal hit"}. ${o.current_streak ? `Streak: ${o.current_streak} days.` : ""} Ask me about your streak, mornings, afternoons, or best and worst days.`.trim();
+  // A log request can't be saved without the AI (0117): say so plainly instead of answering past it.
+  const notLogged = !changed && /\b(had|drank|drink|log|logged|add|finished)\b/.test(s) && /\d\s*(oz|ounces?|ml|cups?|bottles?|glass(es)?)\b|\b(a|one|my|another) (bottle|glass|cup)\b/.test(s)
+    ? "I couldn't log that right now, so nothing was saved. Add it with the + button." : "";
+  return [notLogged, `You're at ${Math.round(o.today_oz)} of ${Math.round(o.today_goal_oz)} oz today${left ? "" : ". Goal hit"}.`,
+    o.current_streak ? `Streak: ${o.current_streak} days.` : "", notLogged ? "" : "Ask me about your streak, mornings, afternoons, or best and worst days."]
+    .filter(Boolean).join(" ");
 }
 
 Deno.serve(async (req) => {
@@ -672,7 +677,7 @@ Deno.serve(async (req) => {
     if (quotaOut && !reply && !changed && fill) return json({ reply: RESTING_FILL, ai: false, changed: false, ...(body.debug ? { trace } : {}) });
     const bottleOz = Number((st.data as { bottle_size_oz?: number } | null)?.bottle_size_oz) || null;
     if (reply && !changed && unsafePacing(reply, o, bottleOz)) { trace.push({ pacing_guard: reply }); reply = ""; ai = false; }
-    if (!reply) reply = fallback(message, o, h, bottleOz);
+    if (!reply) reply = fallback(message, o, h, bottleOz, changed);
 
     if (busy) return json({ reply, ai: false, changed, busy: true, ...(body.debug ? { trace } : {}) });
 
