@@ -14,7 +14,8 @@ import { browserSupabase } from "@/lib/supabase-browser";
 import { defaultGoalOz } from "@/lib/tally";
 import { markOnboardingSeen, readSignupProfile, saveSignupProfile, type SignupProfile } from "@/lib/onboarding";
 import { FathomMark } from "@/components/fathom-logo";
-import { Button, Field, haptic, Icon, Notice, toast } from "@/components/ui";
+import { Button, Field, haptic, Icon, Notice, Segmented, toast } from "@/components/ui";
+import { defaultBodyUnits, inchesToCm, lbsToKg, cmToInches, kgToLbs, mlToOz, saveBodyUnits, validCm, validKg, validMl, type BodyUnits } from "@/lib/body-units";
 import { Moji } from "@/components/tallymoji";
 import { errorText } from "@/lib/tally";
 import { isNative } from "@/lib/native";
@@ -46,6 +47,12 @@ export default function GetStartedPage() {
   const [dir, setDir] = useState(1);
   const [error, setError] = useState("");
   const [customBottle, setCustomBottle] = useState(false);
+  // Metric entry (0161): cm/kg and ml are input-only; answers are still kept in ft/in/lb and oz.
+  const [units, setUnits] = useState<BodyUnits>("imperial");
+  const [cm, setCm] = useState("");
+  const [kg, setKg] = useState("");
+  const [bottleUnit, setBottleUnit] = useState<"oz" | "ml">("oz");
+  const [ml, setMl] = useState("");
   const [emailOpen, setEmailOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -55,6 +62,8 @@ export default function GetStartedPage() {
   const socialOn = useSocialSignIn();
   useEffect(() => {
     markOnboardingSeen();
+    const u = defaultBodyUnits();
+    setTimeout(() => { setUnits(u); if (u === "metric") setBottleUnit("ml"); }, 0);
     // Restore saved answers after mount (reading storage during render breaks hydration).
     const saved = readSignupProfile();
     if (!saved) return;
@@ -81,10 +90,37 @@ export default function GetStartedPage() {
     const [f, i, w] = BODY[g] ?? ["5", "7", "160"];
     const next = { ...p, gender: g, heightFeet: p.heightFeet || f, heightInches: p.heightInches || i, weightLbs: p.weightLbs || w };
     setP(next);
+    if (units === "metric") metricFrom(next);
     if (step === 0) track("onboarding_started");
     setTimeout(() => go(1, next), 180);
   }
+  // Metric fields mirror the stored imperial answers whenever they're shown, so switching converts instead of resetting.
+  function metricFrom(src: SignupProfile) {
+    const f = Number(src.heightFeet), i = Number(src.heightInches || 0), w = Number(src.weightLbs);
+    if (f >= 3 && f <= 8) setCm(String(inchesToCm(f * 12 + i)));
+    if (w >= 60 && w <= 700) setKg(String(lbsToKg(w)));
+  }
+  function switchUnits(u: BodyUnits) {
+    if (u === units) return;
+    if (u === "metric") metricFrom(p);
+    else {
+      // Keep the raw text when it's invalid; convert only valid values back.
+      const next = { ...p };
+      if (validCm(cm)) { const h = cmToInches(Number(cm)); next.heightFeet = String(Math.floor(h / 12)); next.heightInches = String(h % 12); }
+      if (validKg(kg)) next.weightLbs = String(kgToLbs(Number(kg)));
+      setP(next);
+    }
+    setUnits(u); saveBodyUnits(u); setError(""); haptic(6);
+  }
   function confirmBody() {
+    if (units === "metric") {
+      if (!validCm(cm)) return setError("Enter a valid height.");
+      if (!validKg(kg)) return setError("Enter a valid weight in kilograms.");
+      const h = cmToInches(Number(cm));
+      const next = { ...p, heightFeet: String(Math.floor(h / 12)), heightInches: String(h % 12), weightLbs: String(kgToLbs(Number(kg))) };
+      setP(next);
+      return go(2, next);
+    }
     if (!(feet >= 3 && feet <= 8) || !(inches >= 0 && inches <= 11)) return setError("Enter a valid height.");
     if (!(weight >= 60 && weight <= 700)) return setError("Enter a valid weight in pounds.");
     go(2);
@@ -158,11 +194,19 @@ export default function GetStartedPage() {
 
               {step === 1 && (
                 <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); confirmBody(); }}>
+                  <Segmented value={units} onChange={switchUnits} className="bg-white/70 backdrop-blur" options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
+                  {units === "metric" ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Height cm" type="number" inputMode="numeric" value={cm} onFocus={(e) => e.target.select()} onChange={(e) => setCm(e.target.value)} />
+                    <Field label="Weight kg" type="number" inputMode="decimal" value={kg} onFocus={(e) => e.target.select()} onChange={(e) => setKg(e.target.value)} />
+                  </div>
+                  ) : (
                   <div className="grid grid-cols-3 gap-3">
                     <Field label="Height ft" type="number" inputMode="numeric" value={p.heightFeet} onFocus={(e) => e.target.select()} onChange={(e) => setP({ ...p, heightFeet: e.target.value })} />
                     <Field label="in" type="number" inputMode="numeric" value={p.heightInches} onFocus={(e) => e.target.select()} onChange={(e) => setP({ ...p, heightInches: e.target.value })} />
                     <Field label="Weight lb" type="number" inputMode="decimal" value={p.weightLbs} onFocus={(e) => e.target.select()} onChange={(e) => setP({ ...p, weightLbs: e.target.value })} />
                   </div>
+                  )}
                   <p className="text-[0.8125rem] text-ink-3">Only you can see this.</p>
                   {error && <Notice>{error}</Notice>}
                   <Button type="submit" size="lg" className="w-full">Continue</Button>
@@ -181,9 +225,25 @@ export default function GetStartedPage() {
                     ))}
                   </div>
                   {customBottle ? (
-                    <form className="flex items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (validBottle(p.bottleSize)) go(3); else setError("Enter 4 to 128 oz."); }}>
-                      <div className="flex-1"><Field label="Other size (oz)" type="number" inputMode="numeric" autoFocus value={p.bottleSize} onChange={(e) => setP({ ...p, bottleSize: e.target.value })} placeholder="28" /></div>
-                      <Button type="submit" size="lg">Next</Button>
+                    <form onSubmit={(e) => {
+                      e.preventDefault();
+                      if (bottleUnit === "ml") {
+                        if (!validMl(ml)) return setError("Enter 100 to 2000 ml.");
+                        const next = { ...p, bottleSize: String(Math.round(mlToOz(Number(ml)))) };
+                        setP(next); return go(3, next);
+                      }
+                      if (validBottle(p.bottleSize)) go(3); else setError("Enter 4 to 128 oz.");
+                    }}>
+                      <div className="flex items-end gap-3">
+                        <div className="flex-1">
+                          {bottleUnit === "ml"
+                            ? <Field label="Other size (ml)" type="number" inputMode="numeric" autoFocus value={ml} onChange={(e) => setMl(e.target.value)} placeholder="750" />
+                            : <Field label="Other size (oz)" type="number" inputMode="numeric" autoFocus value={p.bottleSize} onChange={(e) => setP({ ...p, bottleSize: e.target.value })} placeholder="28" />}
+                        </div>
+                        <Segmented value={bottleUnit} onChange={(u) => { setBottleUnit(u); setError(""); }} className="mb-1 w-[112px] shrink-0 bg-white/70 backdrop-blur" options={[{ value: "oz", label: "oz" }, { value: "ml", label: "ml" }]} />
+                        <Button type="submit" size="lg">Next</Button>
+                      </div>
+                      {bottleUnit === "ml" && validMl(ml) && <p className="mt-2 text-[0.8125rem] text-ink-3">About {Math.round(mlToOz(Number(ml)))} oz</p>}
                     </form>
                   ) : (
                     <button type="button" onClick={() => setCustomBottle(true)} className="w-full py-2 text-center text-[0.9375rem] font-medium text-ink-2">Different size</button>
@@ -198,6 +258,7 @@ export default function GetStartedPage() {
                     <span className="mx-auto grid h-12 w-12 place-items-center rounded-[14px] bg-hydro/10"><FathomMark size={30} color="var(--hydro)" /></span>
                     <p className="caps mt-3 text-[0.75rem] text-ink-2">Your daily goal</p>
                     <p className="num mt-1 text-[64px] font-bold leading-none">{goal}<span className="ml-1 text-[1.5rem] text-ink-2">oz</span></p>
+                    {units === "metric" && <p className="mt-1 text-[0.875rem] text-ink-3">About {(goal * 0.0295735).toFixed(1)} liters</p>}
                     <p className="mt-2 text-[0.9375rem] text-ink-2">{bottles ? `About ${bottles} of your ${p.bottleSize === "17" ? "16.9" : p.bottleSize} oz bottles.` : "a day"}</p>
                     <p className="mt-2 text-[0.75rem] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
                   </div>

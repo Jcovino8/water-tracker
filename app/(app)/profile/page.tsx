@@ -18,7 +18,8 @@ import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { BlockedSheet, ReportSheet } from "@/components/report-sheet";
 import { AnalyticsToggle } from "@/components/analytics-toggle";
-import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
+import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
+import { cmToInches, defaultBodyUnits, inchesToCm, kgToLbs, lbsToKg, saveBodyUnits, validCm, validKg, type BodyUnits } from "@/lib/body-units";
 
 export default function ProfilePage() {
   const { email } = useSession();
@@ -232,6 +233,23 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
   const [weight, setWeight] = useState(profile.weight_lbs ? String(profile.weight_lbs) : "");
   const [ft, setFt] = useState(profile.height_inches ? String(Math.floor(Number(profile.height_inches) / 12)) : "");
   const [inch, setInch] = useState(profile.height_inches ? String(Math.round(Number(profile.height_inches) % 12)) : "");
+  // Metric entry (0161): stored values stay inches and lb.
+  const [units, setUnits] = useState<BodyUnits>("imperial");
+  const [cm, setCm] = useState(profile.height_inches ? String(inchesToCm(Number(profile.height_inches))) : "");
+  const [kg, setKg] = useState(profile.weight_lbs ? String(lbsToKg(Number(profile.weight_lbs))) : "");
+  useEffect(() => { const u = defaultBodyUnits(); const t = setTimeout(() => setUnits(u), 0); return () => clearTimeout(t); }, []);
+  function switchUnits(u: BodyUnits) {
+    if (u === units) return;
+    if (u === "metric") {
+      const h = ft ? Number(ft) * 12 + Number(inch || 0) : NaN;
+      if (h >= 36 && h <= 107) setCm(String(inchesToCm(h)));
+      if (Number(weight) >= 60 && Number(weight) <= 700) setKg(String(lbsToKg(Number(weight))));
+    } else {
+      if (validCm(cm)) { const h = cmToInches(Number(cm)); setFt(String(Math.floor(h / 12))); setInch(String(h % 12)); }
+      if (validKg(kg)) setWeight(String(kgToLbs(Number(kg))));
+    }
+    setUnits(u); saveBodyUnits(u); setErr("");
+  }
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -239,10 +257,21 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
     const u = username.toLowerCase();
     if (!name.trim()) return setErr("Enter your name.");
     if (!/^[a-z0-9_]{3,24}$/.test(u)) return setErr("Usernames need 3-24 lowercase letters, numbers, or underscores.");
-    const w = weight ? Number(weight) : null;
-    if (w != null && !(w >= 60 && w <= 700)) return setErr("Enter a weight between 60 and 700 lb.");
-    const h = ft ? Number(ft) * 12 + Number(inch || 0) : null;
-    if (h != null && !(h >= 36 && h <= 107)) return setErr("Enter a valid height.");
+    let w: number | null, h: number | null;
+    if (units === "metric") {
+      if (cm.trim() && !validCm(cm)) return setErr("Enter a valid height.");
+      if (kg.trim() && !validKg(kg)) return setErr("Enter a valid weight in kilograms.");
+      h = cm.trim() ? cmToInches(Number(cm)) : null;
+      w = kg.trim() ? kgToLbs(Number(kg)) : null;
+      // Unchanged fields keep the exact stored value instead of a rounded round trip.
+      if (h != null && profile.height_inches != null && inchesToCm(Number(profile.height_inches)) === Number(cm)) h = Number(profile.height_inches);
+      if (w != null && profile.weight_lbs != null && lbsToKg(Number(profile.weight_lbs)) === Number(kg)) w = Number(profile.weight_lbs);
+    } else {
+      w = weight ? Number(weight) : null;
+      if (w != null && !(w >= 60 && w <= 700)) return setErr("Enter a weight between 60 and 700 lb.");
+      h = ft ? Number(ft) * 12 + Number(inch || 0) : null;
+      if (h != null && !(h >= 36 && h <= 107)) return setErr("Enter a valid height.");
+    }
     setBusy(true); setErr("");
     try {
       if (u !== profile.username) {
@@ -271,11 +300,19 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         <Field label="Username" value={username} autoCapitalize="off" autoCorrect="off" maxLength={24} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} hint="Friends add you with this." />
         <Field label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} placeholder="Optional" />
+        <Segmented value={units} onChange={switchUnits} options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
+        {units === "metric" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Height cm" type="number" inputMode="numeric" value={cm} onChange={(e) => setCm(e.target.value)} />
+          <Field label="Weight kg" type="number" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} />
+        </div>
+        ) : (
         <div className="grid grid-cols-3 gap-3">
           <Field label="Height ft" type="number" inputMode="numeric" value={ft} onChange={(e) => setFt(e.target.value)} />
           <Field label="in" type="number" inputMode="numeric" value={inch} onChange={(e) => setInch(e.target.value)} />
           <Field label="Weight lb" type="number" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
         </div>
+        )}
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={save}>Save</Button>
       </div>

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { errorText, saveSettings } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
-import { Button, Field, haptic, Notice, Sheet } from "@/components/ui";
+import { Button, Field, haptic, Notice, Segmented, Sheet } from "@/components/ui";
+import { defaultBodyUnits, mlToOz, validMl } from "@/lib/body-units";
 
 // Common bottle sizes (oz). 16.9 oz water bottles are stored as 17 (whole ounces).
 export const BOTTLE_PRESETS = [17, 20, 24, 25, 32, 40];
@@ -12,6 +13,10 @@ export const BOTTLE_PRESETS = [17, 20, 24, 25, 32, 40];
 export function BottleSizePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const n = Number(value);
   const custom = value !== "" && !BOTTLE_PRESETS.includes(n);
+  // ml entry (0161): converts to oz as you type; the stored size stays oz.
+  const [unit, setUnit] = useState<"oz" | "ml">("oz");
+  const [ml, setMl] = useState("");
+  useEffect(() => { const t = setTimeout(() => { if (defaultBodyUnits() === "metric") setUnit("ml"); }, 0); return () => clearTimeout(t); }, []);
   return (
     <div>
       <div className="grid grid-cols-3 gap-2">
@@ -23,10 +28,19 @@ export function BottleSizePicker({ value, onChange }: { value: string; onChange:
           </button>
         ))}
       </div>
-      <div className="mt-3">
-        <Field label="Other size (oz)" type="number" inputMode="numeric" min={4} max={128} placeholder="e.g. 28"
-          value={custom ? value : ""} onChange={(e) => onChange(e.target.value)} />
+      <div className="mt-3 flex items-end gap-3">
+        <div className="flex-1">
+          {unit === "ml" ? (
+            <Field label="Other size (ml)" type="number" inputMode="numeric" min={100} max={2000} placeholder="e.g. 750"
+              value={ml} onChange={(e) => { setMl(e.target.value); onChange(validMl(e.target.value) ? String(Math.round(mlToOz(Number(e.target.value)))) : ""); }} />
+          ) : (
+            <Field label="Other size (oz)" type="number" inputMode="numeric" min={4} max={128} placeholder="e.g. 28"
+              value={custom ? value : ""} onChange={(e) => onChange(e.target.value)} />
+          )}
+        </div>
+        <Segmented value={unit} onChange={setUnit} className="mb-1 w-[112px] shrink-0" options={[{ value: "oz", label: "oz" }, { value: "ml", label: "ml" }]} />
       </div>
+      {unit === "ml" && validMl(ml) && <p className="mt-2 text-[0.8125rem] text-ink-3">About {Math.round(mlToOz(Number(ml)))} oz</p>}
     </div>
   );
 }
