@@ -148,12 +148,15 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
   const order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;
   const me = ranked.findIndex((m) => m.is_me);
   const hits = ranked.reduce((s, m) => s + (m.goal_days ?? 0), 0);
+  // Nobody has logged yet: no podium, ranks or "#1" until someone does (0110, same rule as Crew).
+  const unranked = ranked.every((m) => !m.pct);
 
   return (
     <div className="mt-4">
       <Segmented value={period} onChange={setPeriod} options={[{ value: "today", label: "Today" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]} />
 
-      {podium.length > 0 && (
+      {unranked && ranked.length > 1 && <p className="mt-4 text-center text-[13px] text-ink-3">New day. First to log takes the lead.</p>}
+      {podium.length > 0 && !unranked && (
         <section className="mt-6 flex items-end justify-center gap-3">
           {order.map((m) => {
             const rank = ranked.indexOf(m) + 1;
@@ -176,7 +179,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
       )}
 
       <div className="mt-4 grid grid-cols-3 divide-x divide-line rounded-[20px] border border-line bg-surface py-3.5 text-center">
-        <div><p className="num text-[22px] font-bold leading-none">{me >= 0 ? `#${me + 1}` : "–"}</p><Label className="mt-1">Your rank</Label></div>
+        <div><p className="num text-[22px] font-bold leading-none">{me >= 0 && !unranked ? `#${me + 1}` : "–"}</p><Label className="mt-1">Your rank</Label></div>
         <div><p className="num text-[22px] font-bold leading-none">{hits}</p><Label className="mt-1">Goals hit</Label></div>
         <div><p className="num text-[22px] font-bold leading-none">{detail.days}</p><Label className="mt-1">{detail.days === 1 ? "Day" : "Days"}</Label></div>
       </div>
@@ -186,7 +189,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
         {ranked.map((m, i) => (
           <motion.li layout key={m.id} transition={{ type: "spring", stiffness: 260, damping: 26 }}
             className={`flex items-center gap-3 rounded-[20px] border px-4 py-3 ${m.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
-            {i === 0 && (m.pct ?? 0) > 0 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{i + 1}</span>}
+            {unranked ? null : i === 0 && (m.pct ?? 0) > 0 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{i + 1}</span>}
             <Avatar name={m.display_name} url={m.avatar_url} size={40} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-semibold">{m.display_name}{m.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
@@ -268,7 +271,7 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
         <Stat label="Avg per member" value={`${fmtOz(avg)} oz`} />
         <Stat label="Goal hit rate" value={goalSlots ? `${Math.round((hits / goalSlots) * 100)}%` : "–"} sub={`${hits} of ${goalSlots} member-days`} />
         <Stat label="Bottles' worth" value={fmtOz(total / 16.9)} sub="16.9 oz bottles" />
-        <Stat label="Top hydrator" value={top.is_me ? "You" : top.display_name.split(" ")[0]} sub={total > 0 ? `${topShare}% of the group total` : "No logs yet"} />
+        <Stat label="Top hydrator" value={total > 0 ? (top.is_me ? "You" : top.display_name.split(" ")[0]) : "–"} sub={total > 0 ? `${topShare}% of the group total` : "No logs yet"} />
       </div>
     </section>
   );
