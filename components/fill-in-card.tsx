@@ -24,7 +24,8 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay, show: allo
   const trackedBefore = !!firstDay && firstDay < yDate; // brand-new users get a pass on yesterday
   const yesterdayLow = trackedBefore && !!y && y.oz < y.goal * LOW;
   // Only once there's real pace to compare against, and never on the signup day (nothing to forget yet).
-  const todayLow = !!firstDay && firstDay < overview.today && expectedOz >= 32 && todayOz < expectedOz * LOW;
+  // Not before 2 pm: a quiet morning is normal, so the "today" prompt waits for the afternoon.
+  const todayLow = new Date().getHours() >= 14 && !!firstDay && firstDay < overview.today && expectedOz >= 32 && todayOz < expectedOz * LOW;
 
   // 0110: a freeze covering yesterday is the moment to explain it, so it outranks the plain fill-in prompt.
   const frozen = trackedBefore && !!overview.frozen_days?.includes(yDate);
