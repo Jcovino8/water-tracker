@@ -488,9 +488,9 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
   );
 }
 
-const CALC_MS = 3000;
+const CALC_MS = 3500;
 const CALC_LINES = ["Checking your body size", "Factoring in your age", "Sizing it to your bottle"];
-const FILL_S = 2.3; // logo fills to the brim, then spills over and the goal appears (CALC_MS)
+const FILL_S = 2.8; // logo fills to the brim, then spills over and the goal appears (CALC_MS)
 // The Fathom mark's shapes, used as the "glass" the water fills.
 const MARK = (<>
   <rect x="22" y="22" width="76" height="12" rx="6" /><rect x="22" y="48" width="56" height="12" rx="6" />
@@ -500,7 +500,7 @@ const DROPS = [{ x: 26, dx: -14, d: 0 }, { x: 40, dx: -6, d: 0.08 }, { x: 94, dx
 function Calculating() {
   const [i, setI] = useState(0);
   const id = useId().replace(/:/g, "");
-  useEffect(() => { const t = setInterval(() => setI((n) => Math.min(n + 1, CALC_LINES.length - 1)), 950); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => setI((n) => Math.min(n + 1, CALC_LINES.length - 1)), 1100); return () => clearInterval(t); }, []);
   const wave = "M-120 0 q15 -6 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V140 H-120 Z";
   return (
     <div role="status" aria-live="polite" className="flex min-h-[60vh] flex-col items-center justify-center text-center">
