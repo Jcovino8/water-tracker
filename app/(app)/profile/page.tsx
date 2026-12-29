@@ -122,7 +122,6 @@ export default function ProfilePage() {
         )}
         <ListRow icon="mail" title="Email" value={<span className="block max-w-[180px] truncate">{email}</span>} />
         <ListRow icon="star" title="Take the app tour" onClick={startTour} />
-        <ListRow icon="drop" title="Replay intro" href="/welcome" />
         <ListRow icon="flag" title="Report a problem" detail="Bugs, wrong numbers or ideas" onClick={() => setSheet("report")} />
       </ListGroup>
 

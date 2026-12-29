@@ -1,4 +1,7 @@
 "use client";
+// PARKED TEMPLATE: the intro "hype video". The leading underscore keeps this folder out of routing, so /welcome
+// is not reachable. To restore it, rename the folder back to app/welcome, swap the AI clips in public/intro for
+// real bottle footage, and route first visits back to /welcome in components/app-shell.tsx.
 
 // The welcome "hype video". Plays once on a fixed timeline locked to the soundtrack (the audio clock
 // drives the picture), with beat-synced haptics, push transitions in every direction, and a Skip

@@ -52,8 +52,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     browserSupabase.auth.getSession().then(({ data }) => {
       if (!alive) return;
       if (!data.session) {
-        // First visit goes to the intro and onboarding; returning users get the login screen.
-        window.location.replace(hasSeenOnboarding() || window.location.pathname !== "/" ? `/login?next=${encodeURIComponent(window.location.pathname)}` : "/welcome");
+        // First visit goes straight to onboarding (the intro video is parked until we have real bottle footage);
+        // returning users get the login screen.
+        window.location.replace(hasSeenOnboarding() || window.location.pathname !== "/" ? `/login?next=${encodeURIComponent(window.location.pathname)}` : "/get-started");
         return;
       }
       setSession({ userId: data.session.user.id, email: data.session.user.email ?? "" });
