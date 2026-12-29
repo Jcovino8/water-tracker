@@ -52,7 +52,7 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay, show: allo
         <Moji name={frozen ? "shield" : "sparkle"} size={32} />
         {frozen ? (
           <div>
-            <p className="text-[0.9375rem] font-semibold">A freeze saved your {overview.current_streak}-day streak</p>
+            <p className="text-[0.9375rem] font-semibold">{overview.current_streak >= 1 ? `A freeze saved your ${overview.current_streak}-day streak` : "A freeze covered yesterday"}</p>
             <p className="mt-0.5 text-[0.875rem] text-ink-2">{y && y.oz > 0 ? `Yesterday ended at ${Math.round(y.oz)} of ${Math.round(y.goal)} oz` : "Nothing was logged yesterday"}, so one of your saved freezes covered it. {banked ? `${banked} left.` : "That was your last one."}</p>
           </div>
         ) : (
