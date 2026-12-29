@@ -237,6 +237,9 @@ export default function GetStartedPage() {
 const RESEND_WAIT_S = 30;
 const POLL_MS = 4000;
 const POLL_MAX_MS = 15 * 60 * 1000;
+const POLL_SLOW_AFTER_MS = 2 * 60 * 1000;
+const POLL_SLOW_MS = 15000;
+const POLL_BACKOFF_MAX_MS = 30000;
 
 /** Wait screen after email signup: open Mail, resend, fix the address, and continue by itself once confirmed.
  *  The password stays in component memory only (never storage) so we can sign in as soon as the link is tapped anywhere. */
@@ -263,23 +266,41 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
     return () => clearTimeout(t);
   }, [wait]);
 
-  // Auto-continue: try signing in every few seconds while visible; "Email not confirmed" is expected and silent.
+  // Auto-continue: try signing in while visible; "email not confirmed" is expected and silent. Network blips and 429s back off
+  // and keep going (0084); only wrong credentials or the time cap end it, and then the copy says so.
+  const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
     if (!password) return;
     const started = Date.now();
-    let stopped = false, busy = false;
+    let stopped = false, busy = false, failures = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => { stopped = true; if (timer) clearTimeout(timer); setGaveUp(true); };
+    const schedule = () => {
+      if (stopped) return;
+      const base = Date.now() - started > POLL_SLOW_AFTER_MS ? POLL_SLOW_MS : POLL_MS;
+      const delay = failures ? Math.min(POLL_BACKOFF_MAX_MS, POLL_MS * 2 ** failures) : base;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(tick, Math.max(base, delay));
+    };
     const tick = async () => {
-      if (stopped || busy || document.visibilityState !== "visible" || !navigator.onLine) return;
-      if (Date.now() - started > POLL_MAX_MS) { stopped = true; return; }
+      if (stopped || busy) return;
+      if (Date.now() - started > POLL_MAX_MS) { stop(); return; }
+      if (document.visibilityState !== "visible" || !navigator.onLine) { schedule(); return; }
       busy = true;
-      const { data, error } = await browserSupabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await browserSupabase.auth.signInWithPassword({ email, password }).catch((e: unknown) => ({ data: { session: null }, error: e as { code?: string; message?: string } }));
       busy = false;
       if (stopped) return;
       if (data.session) { stopped = true; window.location.replace("/"); return; }
-      if (error && !/not confirmed/i.test(error.message)) stopped = true;
+      if (error?.code === "invalid_credentials" || /invalid login credentials/i.test(error?.message ?? "")) { stop(); return; }
+      failures = !error || error.code === "email_not_confirmed" || /not confirmed/i.test(error.message ?? "") ? 0 : failures + 1;
+      schedule();
     };
-    const id = setInterval(tick, POLL_MS);
-    return () => { stopped = true; clearInterval(id); };
+    // Coming back from Mail (or back online): check right away instead of waiting for the next tick.
+    const now = () => { if (!stopped && document.visibilityState === "visible") void tick(); };
+    document.addEventListener("visibilitychange", now);
+    window.addEventListener("online", now);
+    schedule();
+    return () => { stopped = true; if (timer) clearTimeout(timer); document.removeEventListener("visibilitychange", now); window.removeEventListener("online", now); };
   }, [email, password]);
 
   async function resend() {
@@ -306,8 +327,11 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
       </div>
       {err && <div className="mt-3 text-left"><Notice>{err}</Notice></div>}
       <p className="mt-3 flex items-center justify-center gap-2 text-[12px] text-ink-3">
-        {offline ? "You're offline. We'll keep checking when you're back." : (<><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-hydro motion-safe:animate-pulse" />Waiting for confirmation…</>)}
+        {gaveUp ? null : offline ? "You're offline. We'll keep checking when you're back." : (<><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-hydro motion-safe:animate-pulse" />Waiting for confirmation…</>)}
       </p>
+      {gaveUp && (
+        <p className="mt-1 text-[13px] text-ink-2">Already confirmed? <Link href="/login" className="font-semibold text-hydro">Log in</Link></p>
+      )}
     </div>
   );
 }
