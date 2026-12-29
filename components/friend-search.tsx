@@ -130,7 +130,7 @@ function RelationButton({ p, busy, onAdd }: { p: PersonResult; busy: boolean; on
   if (p.relation === "sent") return <span className="text-[0.8125rem] font-semibold text-ink-3">Requested</span>;
   return (
     <button type="button" disabled={busy} onClick={onAdd}
-      className={`h-9 shrink-0 rounded-full px-4 text-[0.8125rem] font-bold active:scale-95 disabled:opacity-60 ${p.relation === "received" ? "bg-good text-white" : "bg-hydro text-white"}`}>
+      className={`h-9 shrink-0 rounded-full px-4 text-[0.8125rem] font-bold active:scale-95 disabled:opacity-60 ${p.relation === "received" ? "bg-[var(--good-ink)] text-white" : "bg-hydro text-white"}`}>
       {busy ? "…" : p.relation === "received" ? "Accept" : "Add"}
     </button>
   );

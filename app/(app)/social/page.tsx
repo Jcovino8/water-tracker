@@ -162,7 +162,7 @@ export default function CrewPage() {
                   <button type="button" onClick={() => cheer(p.id, p.display_name)} disabled={cheered.has(p.id) || cheering === p.id}
                     aria-label={cheered.has(p.id) ? `Cheered ${p.display_name}` : `Cheer ${p.display_name}`}
                     className="absolute right-2 top-1/2 grid h-11 w-[76px] -translate-y-1/2 place-items-center">
-                    <span className={`flex h-9 items-center gap-1 rounded-full px-3 text-[0.8125rem] font-bold transition active:scale-95 ${cheered.has(p.id) ? "bg-good/10 text-good" : "bg-good text-white"}`}>
+                    <span className={`flex h-9 items-center gap-1 rounded-full px-3 text-[0.8125rem] font-bold transition active:scale-95 ${cheered.has(p.id) ? "bg-good/10 text-good" : "bg-[var(--good-ink)] text-white"}`}>
                       {cheered.has(p.id) ? <Icon name="check" size={16} /> : "Cheer"}
                     </span>
                   </button>
