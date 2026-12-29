@@ -556,8 +556,8 @@ export default function TodayPage() {
           <button type="button" disabled={busy !== null} aria-expanded={bottles!.length > 1 ? bottlePick : undefined}
             onClick={() => { if (bottles!.length === 1) quickLog(bottles![0].size_oz, bottles![0].name, bottles![0].id, undefined, false); else setBottlePick((v) => !v); }}
             aria-label={bottles!.length === 1 ? `+${fmtOz(bottles![0].size_oz)} oz, log from ${bottles![0].name}` : "Log from one of your bottles"}
-            className="flex h-9 shrink-0 snap-start items-center gap-1.5 self-center whitespace-nowrap rounded-full bg-hydro px-3 text-[0.8125rem] font-semibold text-white transition active:scale-95 disabled:opacity-60">
-            <Moji name="bottle" size={18} />
+            className="flex h-11 shrink-0 snap-start items-center gap-1.5 self-center whitespace-nowrap rounded-full bg-hydro px-4 text-[0.9375rem] font-semibold text-white transition active:scale-95 disabled:opacity-60">
+            <Moji name="bottle" size={20} />
             {busyId?.startsWith("bt:") ? "Logging…" : bottles!.length === 1 ? `+${fmtOz(bottles![0].size_oz)} oz ${bottles![0].name}` : "My bottles"}
             {bottles!.length > 1 && <Icon name="chevron" size={12} className={`shrink-0 transition ${bottlePick ? "-rotate-90" : "rotate-90"}`} />}
           </button>
@@ -568,17 +568,17 @@ export default function TodayPage() {
             return (
               <button key={`${r.drink}${r.oz}${r.code ?? ""}${(r.supps ?? []).join(",")}`} type="button" disabled={busy !== null} onClick={() => { const db = r.code ? readSavedDrinks().find((d) => d.code === r.code) : undefined; quickLog(r.oz, r.name ?? (r.drink === "water" ? undefined : drinkInfo(r.drink).label), `rc${i}`, r.drink, true, db ? nutritionFor(db, r.oz) : undefined, r.supps); }}
                 aria-label={`${label}, log again`}
-                className="flex h-9 max-w-[200px] shrink-0 snap-start items-center self-center truncate rounded-full bg-surface-3 px-3 text-[0.8125rem] font-semibold text-ink-2 transition active:scale-95 disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : <><Moji name={moji} size={16} className="mr-1.5" />{label}</>}</button>
+                className="flex h-11 max-w-[220px] shrink-0 snap-start items-center self-center truncate rounded-full bg-surface-3 px-4 text-[0.9375rem] font-semibold text-ink-2 transition active:scale-95 disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : <><Moji name={moji} size={19} className="mr-1.5" />{label}</>}</button>
             );
           })}
-          <Link href="/manual-log" aria-label="Custom amount" className="flex h-9 shrink-0 items-center self-center rounded-full border border-dashed border-ink/25 px-3 text-[0.8125rem] font-semibold text-ink-2">Custom</Link>
+          <Link href="/manual-log" aria-label="Custom amount" className="flex h-11 shrink-0 items-center self-center rounded-full border border-dashed border-ink/25 px-4 text-[0.9375rem] font-semibold text-ink-2">Custom</Link>
           {bottles!.length === 1 && (
             <button type="button" onClick={() => setBottleSheet(true)} aria-label="Add a bottle"
-              className="flex h-9 shrink-0 items-center gap-1 self-center rounded-full border border-dashed border-ink/25 px-3 text-[0.8125rem] font-semibold text-ink-2 active:scale-95"><Icon name="plus" size={14} /> Bottle</button>
+              className="flex h-11 shrink-0 items-center gap-1 self-center rounded-full border border-dashed border-ink/25 px-4 text-[0.9375rem] font-semibold text-ink-2 active:scale-95"><Icon name="plus" size={16} /> Bottle</button>
           )}
           {native && (
             <button type="button" aria-label="Scan your Fathom tag" onClick={async () => { const path = await scanTag(); if (path) window.location.href = path; }}
-              className="flex h-9 shrink-0 items-center gap-1.5 self-center rounded-full bg-surface-3 px-3 text-[0.8125rem] font-semibold text-ink-2 active:scale-95"><Icon name="tag" size={14} /> Scan tag</button>
+              className="flex h-11 shrink-0 items-center gap-1.5 self-center rounded-full bg-surface-3 px-4 text-[0.9375rem] font-semibold text-ink-2 active:scale-95"><Icon name="tag" size={16} /> Scan tag</button>
           )}
         </section>
         {bottlePick && bottles!.length > 1 && (
@@ -668,8 +668,12 @@ export default function TodayPage() {
             return (
               <li key={c.time} className="flex flex-col items-center text-center"
                 aria-label={`Checkpoint ${i + 1}, ${fmtOz(c.targetOz)} oz by ${c.label}${met ? ", done" : missed ? ", missed" : ""}`}>
-                {met ? <Moji name="check" size={36} /> : (
-                  <span aria-hidden className={`grid h-9 w-9 place-items-center rounded-full border-2 ${missed ? "border-warn/60 text-warn" : current ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}><span className="num text-[14px] font-bold">{i + 1}</span></span>
+                {met ? (
+                  <svg aria-hidden viewBox="0 0 36 36" width={36} height={36}><circle cx="18" cy="18" r="17" fill="var(--good)" /><path d="M11.5 18.5l4.3 4.3 8.7-9.3" stroke="#fff" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg>
+                ) : missed ? (
+                  <svg aria-hidden viewBox="0 0 36 36" width={36} height={36}><circle cx="18" cy="18" r="17" fill="var(--bad)" /><path d="M12.8 12.8l10.4 10.4M23.2 12.8L12.8 23.2" stroke="#fff" strokeWidth={3.2} strokeLinecap="round" fill="none" /></svg>
+                ) : (
+                  <span aria-hidden className={`grid h-9 w-9 place-items-center rounded-full border-2 ${current ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}><span className="num text-[14px] font-bold">{i + 1}</span></span>
                 )}
                 <span aria-hidden className="num mt-2 whitespace-nowrap text-[17px] font-bold leading-none">{fmtOz(c.targetOz)}<small className="text-[11px] font-semibold text-ink-3"> oz</small></span>
                 <span aria-hidden className="mt-1 text-[0.6875rem] text-ink-3">{time}</span>

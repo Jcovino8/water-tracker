@@ -287,7 +287,7 @@ export function Avatar({ name, url, size = 40, ring }: { name: string; url?: str
 export function ListRow({ icon, title, detail, value, onClick, danger, href }: { icon?: IconName; title: string; detail?: string; value?: ReactNode; onClick?: () => void; danger?: boolean; href?: string }) {
   const inner = (
     <>
-      {icon && <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ${danger ? "bg-bad/15 text-bad" : "bg-surface-3 text-ink"}`}><Icon name={icon} size={18} /></span>}
+      {icon && <span className={`grid h-9 w-9 shrink-0 place-items-center ${danger ? "text-bad" : "text-ink-2"}`}><Icon name={icon} size={20} /></span>}
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-[0.9375rem] font-medium ${danger ? "text-bad" : ""}`}>{title}</span>
         {detail && <span className="block truncate text-[0.8125rem] text-ink-3">{detail}</span>}
