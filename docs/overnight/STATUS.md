@@ -1,21 +1,19 @@
 # Overnight status (maintained by /root/verifier)
 
-Overall: GREEN. Typecheck, lint, iOS build (with the FathomWidget extension), route sweep and core flows all pass on 9efa135, pushed to origin overnight at 03:04 EST. Vercel preview: success.
-Last full regression: 9efa135, finished 2026-12-29 02:57 EST. Previous: 71ed00a at 02:25 EST.
-Open P0/P1: 1 (0138 first-sip card, P1, back to builder: the tour opens on top of the First Sip achievement sheet). 0075 (Vercel rate limit) is done; batched pushes deploy fine.
-Issues in review: 54. Open: 2. Done: 110.
+Overall: GREEN. Typecheck, lint, iOS build (with the FathomWidget extension), route sweep and core flows all pass on ee600ce (local, 47 commits past the last push 9efa135). Next push around 05:05.
+Last full regression: ee600ce, finished 2026-12-29 03:26 EST. Previous: 9efa135 at 02:57 EST.
+Open P0/P1: 0. 0138 (P1) was fixed in f9ca7b0 and verified.
+Issues in review: 49. Open: 1. Claimed: 1. Done: 121.
 
-## Last full regression results (9efa135)
-- Dev server health: /login 200 in 0.02 s.
-- Typecheck (whole project): PASS. Run in a clean git worktree at the sha, after `next typegen`, so uncommitted editor work is excluded.
-- ESLint (whole project): PASS (0 problems), in the same clean worktree.
-- Capacitor sync: PASS. server.url is https://water-tracker-blush.vercel.app and allowNavigation is only that host plus wlxxncpqcejeeapxpxvf.supabase.co.
-- iOS simulator build (Debug): PASS (BUILD SUCCEEDED). App.app/PlugIns/FathomWidget.appex is embedded and includes its PrivacyInfo.xcprivacy.
-- Route sweep: PASS (15 issues, the same expected set). The only issues are the expected local /api/nfc 500s (no service key), the /does-not-exist 404 test, a favicon 404 on the raw AASA JSON page, HMR full-reload warnings from in-flight edits, and a "Multiple GoTrueClient instances" warning on /login (a warning, not an error; noted for 0126 PKCE).
-- Core flows E2E on qa-verifier-11: PASS for sign-up, login, +bottle, manual log, edit, delete, trends, group create plus chat, coach composer (not sent, per the quota rule), profile edit and delete account. Add friend first failed when a dev-server HMR full reload from in-flight editor edits hit at the moment of the tap (the page went to the splash). A standalone re-run as qa-verifier-6 passed: Sam Carter shows Requested; the request was deleted afterward. Throwaway deleted: 0 auth rows, 0 entries, groups or friendships.
-- demo_restore(true,'0') in a rolled-back txn: OK, demo 116 entries / 59 nfc, 0 freezes (with the 0135 trigger present).
-- Password path in a rolled-back txn: no recovery gives 42501 "Password changes need a fresh reset link." After recovery_sent_at=now() it's allowed. The appreview password stays FathomReview2026 (demo lock).
-- Vercel preview for 9efa135: success, 'Deployment has completed' (https://vercel.com/covino/water-tracker/FTJrFJLbmuUXobLdBom9HzVQpL6n).
+## Last full regression results (ee600ce)
+- Dev server health: /login 200.
+- Typecheck (whole project): PASS. Run in a clean git worktree at the sha, so uncommitted editor work is excluded.
+- ESLint (whole project): PASS (0 problems), in the same worktree.
+- Capacitor sync: PASS. server.url is https://water-tracker-blush.vercel.app.
+- iOS simulator build (Debug): PASS (BUILD SUCCEEDED).
+- Route sweep: PASS (12 issues, all expected). The only issues are the local /api/nfc/tags and /api/nfc/tap 500s, because .env.local has no service key (a dev-only limitation; Vercel has the key), the /does-not-exist 404 test and the favicon 404 on the raw AASA page.
+- Core flows E2E on qa-verifier-17: PASS for sign-up, login, +bottle, manual log, edit, delete, trends, group create plus chat, coach composer (not sent, per the quota rule), profile edit and delete account. Add friend failed at first only because ebfe524 ("Smart friend search") renamed the button to "Add friend". I updated the harness selector, and a re-run as qa-verifier-6 passed: Sam Carter shows Requested, and the request was deleted. Throwaway deleted (0 auth rows).
+- Demo intact: appreview 116 entries / 59 nfc, and all 4 demo accounts are present.
 
 ## Push policy (from /root, 00:37)
 Editors commit locally only. The verifier pushes origin overnight at most once every ~2 hours, and only after a green full regression.
@@ -25,7 +23,7 @@ Editors commit locally only. The verifier pushes origin overnight at most once e
 Production deploys of main should be unaffected once the 24 h Vercel window resets. If the limit would still block a morning merge, it goes under Needs Jack.
 
 ## Done (verified twice by verifier)
-0001, 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015, 0016, 0017, 0019, 0020, 0022, 0023, 0024, 0025, 0027, 0028, 0030, 0030a, 0031, 0032, 0033, 0034, 0035, 0036, 0038, 0040, 0042, 0043, 0044, 0044a, 0045, 0046, 0047, 0048, 0049, 0050, 0051, 0052, 0053, 0055, 0056, 0057, 0060, 0062, 0063, 0063a, 0064, 0066, 0071, 0073, 0074, 0075, 0076, 0077, 0078, 0079, 0080a, 0083, 0085, 0086, 0088, 0089, 0090, 0094, 0096, 0098, 0099, 0100, 0102, 0103, 0104, 0107, 0109a, 0111, 0112, 0117, 0117a, 0119, 0120, 0121, 0122, 0123, 0124, 0125, 0126, 0127, 0128, 0130, 0131, 0132, 0133, 0135, 0136, 0137, 0137a, 0140, 0144, 0145, 0146, 0147, 0148a
+0001, 0002, 0003, 0004, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015, 0016, 0017, 0019, 0020, 0022, 0023, 0024, 0025, 0027, 0028, 0030, 0030a, 0031, 0032, 0033, 0034, 0035, 0036, 0038, 0039, 0040, 0042, 0043, 0044, 0044a, 0045, 0046, 0047, 0048, 0049, 0050, 0051, 0052, 0053, 0055, 0055a, 0056, 0057, 0058a, 0060, 0062, 0063, 0063a, 0064, 0066, 0071, 0073, 0074, 0075, 0076, 0077, 0078, 0079, 0080a, 0083, 0085, 0086, 0088, 0089, 0090, 0094, 0095, 0096, 0098, 0099, 0100, 0102, 0103, 0104, 0107, 0109, 0109a, 0111, 0112, 0113, 0117, 0117a, 0119, 0120, 0121, 0122, 0123, 0124, 0125, 0126, 0127, 0128, 0130, 0131, 0132, 0132a, 0133, 0135, 0136, 0137, 0137a, 0138, 0140, 0144, 0145, 0146, 0147, 0148a, 0150, 0151, 0152
 
 ## Verification log
 - 00:20 0047 done. 00:25 0015 done (no /flags request; URLs templated). 00:36 0034 done; filed 0076 (suspended users can still join groups). 00:38 0008 done. 00:40 filed 0066 (coach "!") and 0075 (Vercel rate limit).

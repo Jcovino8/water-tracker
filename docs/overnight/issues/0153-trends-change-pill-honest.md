@@ -1,4 +1,4 @@
-status: claimed:builder
+status: review
 type: design
 severity: P2
 owner-role: builder
@@ -31,3 +31,4 @@ The Trends header shows a change pill next to the daily average. On the demo (sh
 
 ## Notes log
 - 2026-12-29 03:22 design_scout: filed from the demo Trends shot. Ties to compliance's no-volume-reward caps.
+- 2026-12-29 03:22 design_scout: shots pass. Follow-up for the red-pink tile inside the down Moji: replace both Moji arrows in the pill with stroke icons. Add `arrow-up-right` and `arrow-down-right` paths to Icon at 14px, stroke 2.4, currentColor, so the up pill is all green and the down pill all amber. Demo shows no pill, which is correct.
