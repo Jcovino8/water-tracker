@@ -92,7 +92,7 @@ export default function CoachChatPage() {
             <Fragment key={m.id}>
             {fill && !gated && i === fillAt && <FillPrompt fill={fill} />}
             <div className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
-              {m.role === "assistant" && <Moji name="drop" size={24} className="mb-1" />}
+              {m.role === "assistant" && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>}
               <p {...(m.role === "assistant" ? longPress(() => setReported(m)) : {})} className={`max-w-[82%] select-none whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
             </div>
             </Fragment>
@@ -100,7 +100,7 @@ export default function CoachChatPage() {
         )}
         {thinking && (
           <div className="flex items-end gap-2">
-            <Moji name="drop" size={24} className="mb-1" />
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>
             <span className="flex gap-1 rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-3.5">
               {[0, 1, 2].map((i) => <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-ink-3" style={{ animationDelay: `${i * 120}ms` }} />)}
             </span>
@@ -129,7 +129,7 @@ export default function CoachChatPage() {
 function FillPrompt({ fill }: { fill: "today" | "yesterday" }) {
   return (
     <div className="flex items-end gap-2">
-      <Moji name="drop" size={24} className="mb-1" />
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>
       <p className="max-w-[82%] rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-2.5 text-[15px] leading-relaxed">
         Tell me roughly what you drank {fill} and I&apos;ll log it for you. Something like &quot;2 coffees in the morning, my bottle at lunch, a couple glasses with dinner.&quot;
       </p>

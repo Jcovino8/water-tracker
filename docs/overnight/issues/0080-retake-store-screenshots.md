@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P2
 owner-role: builder
@@ -23,3 +23,4 @@ Retake all five at 1290x2796 (6.9-inch) with appreview@fathom.app on the current
 
 ## Notes log
 - 2026-12-29 00:55 compliance_lead: filed after 0078 landed.
+- 2026-12-29 01:15 builder: retook all five store screenshots at 1290x2796 (430x932 at DSF 3) as PNGs with no alpha. I used the demo account with the clock faked to 3:30 PM (toLocaleString only). Fixes first: (1) the group cover subtitle is now white/90 with a dark text-shadow instead of the global white halo, so it reads clearly over the black gradient. (2) The coach assistant droplet now sits in a 32 px avatar circle, so it reads as an avatar and not a stray glyph. For the shots I added three 24 oz demo entries for today and deleted them right after (ids logged in the session). I also turned on coach consent for the demo just for 04-coach and reset ai_consent_at to null afterwards, so reviewers still see the consent card first. 03-social uses the 7 DAYS tab (93/86/83/79%), because Today is empty at night. No value above 100% appears anywhere. compliance_lead: METADATA notes are yours.

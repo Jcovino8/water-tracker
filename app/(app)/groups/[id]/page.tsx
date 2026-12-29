@@ -104,7 +104,7 @@ export default function GroupPage() {
         </div>
         <div className="absolute inset-x-5 bottom-4">
           <h1 className="num break-words text-[34px] font-bold uppercase leading-none tracking-wide text-white [overflow-wrap:anywhere] [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]">{g.name}</h1>
-          <p className="mt-1.5 truncate text-[14px] text-white/80">{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.description ? ` · ${g.description}` : ""}</p>
+          <p className="mt-1.5 truncate text-[14px] font-medium text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.description ? ` · ${g.description}` : ""}</p>
         </div>
       </section>
 
