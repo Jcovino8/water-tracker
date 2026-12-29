@@ -35,6 +35,9 @@ export default function ProfilePage() {
   const [sheet, setSheetRaw] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete" | "blocked">(null);
   // Bumped on every open so form sheets start from saved values instead of a previously cancelled edit.
   const [sheetKey, setSheetKey] = useState(0);
+  // Lifetime stat follows the cm · kg choice (liters) and reads in oz until the first gallon, never "0.1 gal".
+  const [lifeUnits, setLifeUnits] = useState<BodyUnits>("imperial");
+  useEffect(() => { if (sheet) return; const t = setTimeout(() => setLifeUnits(defaultBodyUnits()), 0); return () => clearTimeout(t); }, [sheet]);
   const setSheet = (s: typeof sheet) => { if (s) setSheetKey((k) => k + 1); setSheetRaw(s); };
 
   const load = useCallback(async () => {
@@ -94,8 +97,8 @@ export default function ProfilePage() {
 
       <Card className="mt-5 grid grid-cols-3 divide-x divide-line py-4">
         {[
-          { v: fmtGal(overview.lifetime_oz), u: "gal", l: "Lifetime" },
-          { v: overview.best_streak, u: "days", l: "Best streak" },
+          lifetimeStat(overview.lifetime_oz, lifeUnits),
+          { v: overview.best_streak, u: overview.best_streak === 1 ? "day" : "days", l: "Best streak" },
           { v: overview.goal_days, u: "", l: "Goal days" },
         ].map((s) => (
           <div key={s.l} className="text-center">
@@ -176,6 +179,14 @@ const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h
 const clock12 = (t: string) => { const n = toMin(t) % 1440, h = Math.floor(n / 60); return `${h % 12 || 12}:${String(n % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 /** Awake hours between wake and bed; a bed time before 4 PM means after midnight. */
 const dayHours = (wake: string, bed: string) => { const b = toMin(bed); return ((b < 960 ? b + 1440 : b) - toMin(wake)) / 60; };
+
+function lifetimeStat(oz: number, units: BodyUnits) {
+  if (units === "metric") {
+    const l = oz * 0.0295735;
+    return { v: l < 10 ? (Math.round(l * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 }) : Math.round(l).toLocaleString("en-US"), u: "L", l: "Lifetime" };
+  }
+  return oz < 128 ? { v: Math.round(oz).toLocaleString("en-US"), u: "oz", l: "Lifetime" } : { v: fmtGal(oz), u: "gal", l: "Lifetime" };
+}
 
 function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSaved, wearable }: { wearable: string | null; open: boolean; onClose: () => void; settings: Settings; gender: string | null; heightIn: number | null; weightLbs: number | null; onSaved: (s: Settings) => void }) {
   const [goal, setGoal] = useState(String(settings.daily_goal_oz));
