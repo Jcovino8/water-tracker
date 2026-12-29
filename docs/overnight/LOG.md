@@ -191,3 +191,4 @@
 - 02:14 patcher 0053a review: sw.js trims static cache to newest 300
 - 02:16 patcher 0045a review: startOfTodayISO two-pass DST-safe
 - 2026-12-29 02:15 compliance_lead: 0051 review note (chips vs prompt, quiet hours)
+- 02:16 patcher 0044a review: Sheet focus mgmt + aria fixes (headless verified)
