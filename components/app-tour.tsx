@@ -256,7 +256,7 @@ export function AppTour({ userId }: { userId: string }) {
         initial={false}
         animate={{ top: cardTop }}
         transition={{ type: "spring", stiffness: 170, damping: 26, mass: 0.9 }}
-        className="pointer-events-auto absolute inset-x-0 mx-auto w-[calc(100%-32px)] max-w-[420px] rounded-[24px] border border-line bg-surface p-5 shadow-2xl outline-none"
+        className="pointer-events-auto absolute inset-x-0 mx-auto w-[calc(100%-32px)] max-w-[420px] rounded-[24px] border border-line bg-white/95 backdrop-blur-xl p-5 shadow-2xl outline-none"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={`${i}-${phase}-${didLog}`} initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
