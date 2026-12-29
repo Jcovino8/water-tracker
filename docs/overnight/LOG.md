@@ -211,3 +211,5 @@
 - 02:27 builder: 0040 captioned App Store frames (docs/app-store/frames, screenshots/framed). (local)
 - 02:27 patcher 0129 (aria) review: aria-label on generic elements, level gradient ids
 - 2026-12-29 02:28 compliance_lead: 0040 METADATA screenshots line for framed uploads
+- 02:28 builder: 0130 dt21 Home nits (bottle row, before-wake Pace tile). (local)
+- 2026-12-29 02:28 compliance_lead: corrected 0131 (consent lives in coach_settings.ai_consent_at); REVIEW row 12 notes 0131
