@@ -42,11 +42,11 @@ export function TomorrowCard({ show, userId, wake, firstCheckpoint, goalMet, ear
         <Moji name="sun" size={28} />
         <div className="min-w-0 flex-1">
           <p className="text-[0.9375rem] font-semibold leading-snug">Tomorrow</p>
-          <p className="mt-0.5 text-[0.875rem] text-ink-2">
+          <p className="mt-0.5 text-pretty text-[0.875rem] text-ink-2">
             {goalMet ? "Your day starts at " : "Fresh start at "}<span className="whitespace-nowrap">{wake}.</span>
             {" First checkpoint by "}<span className="whitespace-nowrap">{firstCheckpoint}.</span>
           </p>
-          {line2 && <p className="mt-1 text-[0.875rem] text-ink-2">{line2}</p>}
+          {line2 && <p className="mt-1 text-pretty text-[0.875rem] text-ink-2">{line2}</p>}
         </div>
       </div>
     </motion.section>
