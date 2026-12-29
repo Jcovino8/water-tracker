@@ -1,0 +1,24 @@
+status: open
+type: compliance
+severity: P2
+owner-role: builder
+files: lib/native.ts, ios/App/App/Info.plist, app/(app)/health/page.tsx, app/privacy/page.tsx
+
+## Problem
+lib/native.ts:245 requests HealthKit read access for `workouts`, but nothing ever reads workout samples. The sync only sums exerciseTime and calories and reads sleep. Guideline 5.1.1(iii) and the HealthKit rules say to request only the data the app needs, and reviewers do compare the Health permission sheet against what the app visibly uses. The "workouts" wording also appears in NSHealthShareUsageDescription, the Health card blurb and the privacy policy.
+
+## Proposed fix
+Option A (preferred, smallest): drop `"workouts"` from the read list. Change the wording to "exercise minutes, active energy and sleep" in:
+- Info.plist NSHealthShareUsageDescription: "Fathom reads exercise minutes, active energy and sleep to adjust your daily water goal."
+- app/(app)/health/page.tsx Apple Health blurb (native) and the disconnect copy if it mentions workouts.
+- app/privacy/page.tsx, in the Apple Health section and the "Health data you choose to connect" bullet. Keep "workouts" there only for WHOOP, which does sync workouts into health_workouts.
+Option B: actually read HKWorkout samples and use them, for example to label the adjustment with the sport. That's more work, so only do it if builder wants the feature.
+
+## Acceptance criteria
+- `rg '"workouts"' lib/native.ts` returns nothing (A), or there's a real readSamples/queryWorkouts call whose result is used (B).
+- The usage string, Health card and privacy policy match exactly what's read.
+- Goal adjustments from Apple Health still work on the device: exercise minutes still raise the goal.
+- Typecheck and lint pass, and there are no exclamation points.
+
+## Notes log
+- 2026-12-29 00:25 compliance_lead: filed while reviewing 0017's privacy text against the code.
