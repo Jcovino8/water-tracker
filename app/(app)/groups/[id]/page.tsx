@@ -338,7 +338,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
 
   return (
     <div className="flex min-h-[calc(100dvh-420px)] flex-col">
-      <div className="flex-1 pb-4 pt-4">
+      <div className="flex-1 pb-4 pt-4" role="log" aria-live="polite" aria-relevant="additions" aria-label="Group chat">
         {messages === null ? (
           <div className="space-y-3"><Skeleton className="h-12 w-2/3" /><Skeleton className="ml-auto h-10 w-1/2" /></div>
         ) : messages.length === 0 ? (

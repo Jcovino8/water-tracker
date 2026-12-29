@@ -315,6 +315,7 @@ export default function TodayPage() {
 
   return (
     <div>
+      <h1 className="sr-only">Today</h1>
       <header className="flex items-center justify-between pb-3 pt-[calc(env(safe-area-inset-top)+20px)]">
         <Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link>
         <div className="flex flex-col items-center">
@@ -402,7 +403,7 @@ export default function TodayPage() {
         </section>
       ) : (
         <>
-          <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex w-full items-center gap-2 text-left text-[13px] text-ink-2 active:opacity-70">
+          <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex min-h-11 w-full items-center gap-2 text-left text-[13px] text-ink-2 active:opacity-70">
             <Moji name="bottle" size={18} />
             <span className="min-w-0 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
             <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro">Add bottle<Icon name="chevron" size={14} /></span>

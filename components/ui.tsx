@@ -3,7 +3,7 @@
 import { haptic as hapticImpl } from "@/lib/feedback";
 import { isNative, nativeHaptic, nativeSuccessHaptic } from "@/lib/native";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, useEffect, useId, useState } from "react";
+import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, useEffect, useId, useRef, useState } from "react";
 import { initials } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
 
@@ -218,10 +218,11 @@ export function Field({ label, hint, error, right, ...rest }: InputHTMLAttribute
     <label htmlFor={id} className="block">
       <span className="caps mb-2 block text-[11px] text-ink-2">{label}</span>
       <span className={`flex h-[52px] items-center rounded-[14px] border bg-surface-2 px-4 transition focus-within:border-ink/40 ${error ? "border-bad/60" : "border-line"}`}>
-        <input id={id} {...rest} className="h-full w-full min-w-0 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-3" />
+        <input id={id} aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${id}-msg` : undefined} {...rest}
+          className="h-full w-full min-w-0 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-3" />
         {right}
       </span>
-      {(error || hint) && <span className={`mt-1.5 block text-[12px] ${error ? "text-bad" : "text-ink-3"}`}>{error || hint}</span>}
+      {(error || hint) && <span id={`${id}-msg`} className={`mt-1.5 block text-[12px] ${error ? "text-bad" : "text-ink-3"}`}>{error || hint}</span>}
     </label>
   );
 }
@@ -287,29 +288,52 @@ export function Notice({ tone = "bad", children }: { tone?: "bad" | "good" | "in
 }
 
 // ---------------------------------------------------------------- sheet
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  // Callers pass inline onClose; a ref keeps the effect (and the focus moves) to open/close only.
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { close.current(); return; }
+      // Keep Tab inside the sheet (0044a).
+      if (e.key !== "Tab" || !panel.current) return;
+      const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+      if (!items.length) { e.preventDefault(); panel.current.focus(); return; }
+      const first = items[0], last = items[items.length - 1], at = document.activeElement;
+      if (e.shiftKey && (at === first || at === panel.current)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+      else if (!panel.current.contains(at)) { e.preventDefault(); first.focus(); }
+    };
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-  }, [open, onClose]);
+    // Move focus into the sheet, and give it back to the trigger on close (0044a).
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const t = setTimeout(() => { if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus({ preventScroll: true }); }, 30);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", onKey); document.body.style.overflow = prev;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [open]);
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal aria-label={title}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal aria-labelledby={titleId}>
           <motion.div className="absolute inset-0 bg-[#23263a]/30 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-          <motion.div
-            className="relative max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3"
+          <motion.div ref={panel} tabIndex={-1}
+            className="relative max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] outline-none border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3"
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => { if (info.offset.y > 120) onClose(); }}
           >
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-ink/20" />
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="num text-[22px] font-bold uppercase tracking-wide">{title}</h2>
+              <h2 id={titleId} className="num text-[22px] font-bold uppercase tracking-wide">{title}</h2>
               <IconButton name="close" label="Close" onClick={onClose} />
             </div>
             {children}

@@ -47,7 +47,7 @@ export function InstallPrompt() {
           <p className="text-[15px] font-semibold">Add Fathom to your Home Screen</p>
           <p className="mt-0.5 text-[13px] text-ink-2">Opens full screen like an app, and unlocks coach reminders.</p>
         </div>
-        <button type="button" aria-label="Dismiss" onClick={dismiss} className="text-ink-3"><Icon name="close" size={18} /></button>
+        <button type="button" aria-label="Dismiss" onClick={dismiss} className="-m-3 grid h-11 w-11 shrink-0 place-items-center text-ink-3"><Icon name="close" size={18} /></button>
       </div>
       {mode === "ios" ? (
         <ol className="mt-3 space-y-2 text-[14px] text-ink-2">

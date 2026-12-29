@@ -618,7 +618,7 @@ export function TapTheCap({ onDone, onNext }: SceneProps) {
 
       <div role="button" tabIndex={0} onClick={tap} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") tap(e as unknown as React.MouseEvent); }}
         aria-label={`Tap your phone to the Fathom tag to log ${BOTTLE_OZ} ounces`}
-        className="relative mt-2 w-full flex-1 cursor-pointer touch-manipulation outline-none">
+        className="relative mt-2 w-full flex-1 cursor-pointer touch-manipulation rounded-[20px] outline-none focus-visible:ring-2 focus-visible:ring-white/70">
         {/* Bottle with the Fathom tag */}
         <div className="absolute bottom-[6%] right-[4%] flex flex-col items-center">
           <div className="h-7 w-14 rounded-t-lg rounded-b-sm bg-gradient-to-b from-slate-200 to-slate-400" />

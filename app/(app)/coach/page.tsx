@@ -90,7 +90,7 @@ export default function CoachChatPage() {
           <Link href="/coach/reminders" aria-label="Reminder settings" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="clock" size={18} /></Link>
         </div>} />
 
-      <div className="flex-1 space-y-3 pb-4 pt-3">
+      <div className="flex-1 space-y-3 pb-4 pt-3" role="log" aria-live="polite" aria-relevant="additions" aria-label="Coach conversation">
         {messages === null ? (
           <><Skeleton className="h-16 w-3/4" /><Skeleton className="ml-auto h-12 w-1/2" /></>
         ) : gated && messages.length === 0 ? null : messages.length === 0 ? (
