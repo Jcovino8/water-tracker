@@ -122,7 +122,6 @@ export default function CrewPage() {
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
         {tab === "friends" ? "Tap a friend to cheer, nudge or see their profile." : tab === "groups" ? "Teams with their own chat and weekly leaderboard." : "Time-boxed races against friends."}
       </p>
-      {tab === "groups" && myGroups && myGroups.length > 0 && <WeeklyReset groups={myGroups} />}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!crew ? (
@@ -267,6 +266,7 @@ export default function CrewPage() {
               ))}
             </div>
           )}
+          {myGroups && myGroups.length > 0 && <div className="mt-2"><WeeklyReset groups={myGroups} /></div>}
         </>
       )}
 
