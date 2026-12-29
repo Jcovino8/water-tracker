@@ -38,6 +38,8 @@ export type Settings = {
   favorite_drinks: FavoriteDrink[];
   takes_creatine: boolean | null; // null = not asked yet
   creatine_grams: number;
+  /** Daily supplements the user mixes into water (keys from lib/supplements). */
+  supplements: string[];
   quick_amounts: number[];
 };
 export const DEFAULT_QUICK_AMOUNTS = [8, 12, 16.9, 20, 32];
@@ -64,7 +66,7 @@ export type Entry = {
   drink_type?: DrinkType | null;
   volume_oz?: number | null;
   created_at: string;
-  additions?: { id: string; addition_name: string }[];
+  additions?: { id: string; addition_name: string; addition_type?: string }[];
   pending?: boolean;
 };
 
@@ -167,7 +169,7 @@ export async function fetchSettings(): Promise<Settings> {
   const uid = await getUserId();
   const { data, error } = await sb
     .from("tracker_settings")
-    .select("daily_goal_oz, bottle_size_oz, wake_time, sleep_time, favorite_drinks, takes_creatine, creatine_grams, quick_amounts")
+    .select("daily_goal_oz, bottle_size_oz, wake_time, sleep_time, favorite_drinks, takes_creatine, creatine_grams, quick_amounts, supplements")
     .eq("id", uid!)
     .maybeSingle();
   if (error) throw error;
@@ -179,6 +181,7 @@ export async function fetchSettings(): Promise<Settings> {
     favorite_drinks: Array.isArray(data?.favorite_drinks) ? (data!.favorite_drinks as FavoriteDrink[]) : [],
     takes_creatine: typeof data?.takes_creatine === "boolean" ? data.takes_creatine : null,
     creatine_grams: Number(data?.creatine_grams ?? 5),
+    supplements: Array.isArray(data?.supplements) ? (data!.supplements as string[]) : (data?.takes_creatine ? ["creatine"] : []),
     quick_amounts: Array.isArray(data?.quick_amounts) ? (data!.quick_amounts as number[]).map(Number) : DEFAULT_QUICK_AMOUNTS,
   };
 }
@@ -213,7 +216,7 @@ export async function applyStreakFreeze(): Promise<{ applied: boolean; day?: str
 export async function fetchTodayEntries(): Promise<Entry[]> {
   const { data, error } = await sb
     .from("water_entries")
-    .select("id, amount_oz, source, bottle_name, drink_type, volume_oz, created_at, additions:water_entry_additions(id, addition_name)")
+    .select("id, amount_oz, source, bottle_name, drink_type, volume_oz, created_at, additions:water_entry_additions(id, addition_name, addition_type)")
     .eq("local_day", todayYMD())
     .order("created_at", { ascending: false });
   if (error) throw error;

@@ -1,4 +1,6 @@
 "use client";
+import { SupplementsSheet } from "@/components/supplements";
+import { supplementInfo } from "@/lib/supplements";
 import { useCachedState } from "@/lib/view-cache";
 import { NotificationBell } from "@/components/inbox";
 
@@ -38,7 +40,7 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const bottles = useBottles();
   const primaryB = bottles ? primaryOf(bottles) : null;
-  const [sheet, setSheetRaw] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete" | "blocked">(null);
+  const [sheet, setSheetRaw] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete" | "blocked" | "supplements">(null);
   // Bumped on every open so form sheets start from saved values instead of a previously cancelled edit.
   const [sheetKey, setSheetKey] = useState(0);
   // Lifetime stat follows the cm · kg choice (liters) and reads in oz until the first gallon, never "0.1 gal".
@@ -119,6 +121,7 @@ export default function ProfilePage() {
       <ListGroup>
         <ListRow icon="target" title="Goal & schedule" detail="Daily target and drinking plan" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
         <ListRow icon="bottle" title="Bottles" detail={primaryB ? `Primary: ${primaryB.name}` : "Logged each time you tap your tag"} value={bottles ? `${bottles.length} saved` : ""} onClick={() => setSheet("bottle")} />
+        {settings && <ListRow icon="pill" title="Supplements" detail={settings.supplements.length ? settings.supplements.map((k) => supplementInfo(k)?.label).filter(Boolean).join(", ") : "Creatine, greens, reds and more"} value={settings.supplements.length ? String(settings.supplements.length) : ""} onClick={() => setSheet("supplements")} />}
         <ListRow icon="tag" title="Fathom tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
         {native && <ListRow icon="bolt" title="Faster ways to log" detail="Widget, Siri and Back Tap" onClick={() => { track("faster_log", { from: "profile", action: "open" }); setFasterLog(true); }} />}
         <ListRow icon="drop" title="Coach" detail="Chat and reminders" href="/coach" />
@@ -140,16 +143,6 @@ export default function ProfilePage() {
           }} />
         </div>
         <AnalyticsToggle />
-        {settings && (
-          <div className="flex items-center gap-3 px-4 py-3.5">
-            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Icon name="pill" size={18} /></span>
-            <span className="min-w-0 flex-1"><span className="block text-[0.9375rem] font-medium">I take creatine</span><span className="block text-[0.8125rem] text-ink-3">Log it with a bottle, plus an evening reminder</span></span>
-            <Toggle label="I take creatine" checked={!!settings.takes_creatine} onChange={async (v) => {
-              setSettings({ ...settings, takes_creatine: v });
-              try { await saveSettings({ takes_creatine: v }); } catch (e) { setError(errorText(e)); setSettings(settings); }
-            }} />
-          </div>
-        )}
         <ListRow icon="mail" title="Email" value={<span className="block max-w-[180px] truncate">{email}</span>} />
         <ListRow icon="compass" title="Take the app tour" onClick={startTour} />
         <ListRow icon="user-x" title="Blocked people" onClick={() => setSheet("blocked")} />
@@ -178,6 +171,7 @@ export default function ProfilePage() {
       <ReportSheet open={sheet === "report"} onClose={() => setSheet(null)} kind="bug" />
       <DeleteAccountSheet open={sheet === "delete"} onClose={() => setSheet(null)} />
       <BottlesSheet open={sheet === "bottle"} onClose={() => setSheet(null)} bottles={bottles} />
+      {settings && <SupplementsSheet open={sheet === "supplements"} onClose={() => setSheet(null)} value={settings.supplements} onSaved={(keys) => setSettings({ ...settings, supplements: keys, takes_creatine: keys.includes("creatine") })} />}
       <ProfileSheet key={`p${sheetKey}`} open={sheet === "profile"} onClose={() => setSheet(null)} profile={profile}
         onSaved={(p, msg) => { setProfile(p); toast(msg ?? "Profile saved"); }} />
     </div>

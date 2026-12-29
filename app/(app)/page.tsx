@@ -1,4 +1,6 @@
 "use client";
+import { SupplementsSheet } from "@/components/supplements";
+import { entrySupplements, fetchSupplementsToday, setEntrySupplement, supplementInfo } from "@/lib/supplements";
 import { NotificationBell } from "@/components/inbox";
 import { ShortcutSheet, shortcutLabel, useLongPress, useShortcuts, type Shortcut } from "@/components/shortcuts";
 
@@ -17,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
+  applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, hasAddition, saveSettings, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, errorText, refreshMyGoal,
   takeNewCheers, cheerFriend, fetchCrew, fetchMyCheersToday, holdHealthMirror, releaseHealthMirror, dailyAverageOz,
 } from "@/lib/tally";
@@ -116,7 +118,8 @@ export default function TodayPage() {
   const [pending, setPending] = useState<Entry[]>([]);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [tapOz, setTapOz] = useState<number | null>(null);
-  const [creatine, setCreatine] = useState<CreatineStatus | null>(null);
+  const [suppsToday, setSuppsToday] = useState<string[]>([]);
+  const [suppSheet, setSuppSheet] = useState(false);
   const [riskDismissBump, setRiskDismissBump] = useState(0);
   const reduceMotion = useReducedMotion();
 
@@ -139,7 +142,7 @@ export default function TodayPage() {
       if (seq !== loadSeq.current) return;
       setSchedule(schedule);
       fetchTapOz().then(setTapOz).catch(() => {});
-      if (settings.takes_creatine) fetchCreatineStatus().then(setCreatine).catch(() => {});
+      if (settings.supplements.length) fetchSupplementsToday().then(setSuppsToday).catch(() => {});
       const next = { settings, overview, entries, profile };
       setData(next);
       if (freezeToast.current) { freezeToast.current = false; toast(`Streak freeze used for yesterday. ${overview.current_streak} ${overview.current_streak === 1 ? "day" : "days"} and counting.`); }
@@ -283,17 +286,20 @@ export default function TodayPage() {
     await toggleAddition(entry, "Electrolytes", on, () => setEntryElectrolytes(entry.id, on));
   }
 
-  /** Attach/detach creatine (one dose per day: adding it here moves it off any other log today). */
-  async function toggleCreatine(entry: Entry, on: boolean) {
-    await toggleAddition(entry, "Creatine", on, () => setEntryCreatine(entry.id, on));
-    fetchCreatineStatus().then(setCreatine).catch(() => {});
+  /** Attach/detach a supplement on a log. No daily limit. */
+  async function toggleSupplement(entry: Entry, key: string, on: boolean) {
+    const info = supplementInfo(key);
+    if (!info) return;
+    await toggleAddition(entry, info.label, on, () => setEntrySupplement(entry.id, key, on), key);
+    if (on) toast(`${info.label} logged. Nice work.`);
+    fetchSupplementsToday().then(setSuppsToday).catch(() => {});
   }
 
-  async function toggleAddition(entry: Entry, name: "Electrolytes" | "Creatine", on: boolean, save: () => Promise<void>) {
+  async function toggleAddition(entry: Entry, name: string, on: boolean, save: () => Promise<void>, type?: string) {
     const strip = (e: Entry) => (e.additions ?? []).filter((a) => a.addition_name !== name);
     const patch = (e: Entry): Entry => {
-      if (e.id === entry.id) return { ...e, additions: on ? [...strip(e), { id: `local-${name}`, addition_name: name }] : strip(e) };
-      return name === "Creatine" && on ? { ...e, additions: strip(e) } : e;
+      if (e.id === entry.id) return { ...e, additions: on ? [...strip(e), { id: `local-${name}`, addition_name: name, addition_type: type }] : strip(e) };
+      return e; // no once-a-day limit: other logs keep theirs
     };
     const before = data?.entries;
     setData((d) => (d ? { ...d, entries: d.entries.map(patch) } : d));
@@ -422,9 +428,9 @@ export default function TodayPage() {
   // 0107: no logs yet means no rhythm to report, even if a stale habit profile says otherwise. The card stays (tour target) with its generic copy.
   const tip: Insight | null = habits && overview.first_day ? buildInsights(habits, { trackedDays: overview.first_day ? Math.round(daysIn) + 1 : 0 })[0] ?? null : null;
   async function answerCreatine(yes: boolean) {
-    setData((d) => (d ? { ...d, settings: { ...d.settings, takes_creatine: yes } } : d));
-    try { await saveSettings({ takes_creatine: yes }); } catch (e) { setError(errorText(e)); }
-    if (yes) { fetchCreatineStatus().then(setCreatine).catch(() => {}); toast("Creatine tracking on"); }
+    if (yes) { setSuppSheet(true); return; }
+    setData((d) => (d ? { ...d, settings: { ...d.settings, takes_creatine: false } } : d));
+    try { await saveSettings({ takes_creatine: false }); } catch (e) { setError(errorText(e)); }
   }
   const canAskReminders = !tourOn && !offlineSince && (!!overview.first_day || entries.length > 0) && daysIn <= 14;
   // 0171a: end of a first-week day (goal hit, or within 2 h of sleep on the wake-day clock) -> say when tomorrow starts.
@@ -441,7 +447,7 @@ export default function TodayPage() {
     // The generic coach card stays on screen while the tour points at it.
     coach: (habits?.status === "ready" && !!tip) || tourOn,
     install: !native && !isFirstDay && !!elig.install,
-    creatine: settings.takes_creatine == null && entries.length > 0 && daysIn >= 3,
+    creatine: settings.takes_creatine == null && !settings.supplements.length && entries.length > 0 && daysIn >= 3,
     // 0189: native-only widget/Siri promo, last in the feed.
     fasterLog: native && !tourOn && !!elig.fasterLog,
   });
@@ -661,7 +667,7 @@ export default function TodayPage() {
         {firstWeek && weekElapsed > 0 && <p className="mt-3 text-[0.75rem] text-ink-3">Day {dayOfFirstWeek} of your first week</p>}
       </Link>
 
-      <CreatineRow settings={settings} status={creatine} entries={entries} onAdd={(e) => toggleCreatine(e, true)} />
+      <SupplementsRow keys={settings.supplements} done={suppsToday} entries={entries} onAdd={(e, k) => toggleSupplement(e, k, true)} />
 
       <SectionHeader title="Activity" action={<span className="caps text-[0.6875rem] text-ink-3">{entries.length} {entries.length === 1 ? "log" : "logs"}</span>} />
       {entries.length === 0 ? (
@@ -683,7 +689,7 @@ export default function TodayPage() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[0.9375rem] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
                   <span className="block truncate text-[0.8125rem] text-ink-3">
-                    {fmtTime(e.created_at)}{[hasAddition(e, "Electrolytes") && "electrolytes", hasAddition(e, "Creatine") && "creatine"].filter(Boolean).length ? ` · with ${[hasAddition(e, "Electrolytes") && "electrolytes", hasAddition(e, "Creatine") && "creatine"].filter(Boolean).join(" + ")}` : ""}{e.pending ? " · waiting to sync" : ""}
+                    {fmtTime(e.created_at)}{(() => { const w = [hasAddition(e, "Electrolytes") && "electrolytes", ...entrySupplements(e).map((k) => supplementInfo(k)!.label.toLowerCase())].filter(Boolean); return w.length ? ` · with ${w.join(" + ")}` : ""; })()}{e.pending ? " · waiting to sync" : ""}
                   </span>
                 </span>
                 <span className="num pr-1 text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[0.8125rem] text-ink-3">oz</span></span>
@@ -725,13 +731,17 @@ export default function TodayPage() {
                 <Toggle label="Electrolytes" checked={hasAddition(selected, "Electrolytes")} onChange={(v) => toggleElectrolytes(selected, v)} />
               </div>
             )}
-            {!selected.pending && settings.takes_creatine && (
-              <div className="flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
-                <span className="flex items-center gap-3">
-                  <Moji name="scoop" size={30} />
-                  <span><span className="block text-[0.9375rem] font-medium">Creatine</span><span className="block text-[0.8125rem] text-ink-3">Mixed into this drink</span></span>
-                </span>
-                <Toggle label="Creatine" checked={hasAddition(selected, "Creatine")} onChange={(v) => toggleCreatine(selected, v)} />
+            {!selected.pending && settings.supplements.length > 0 && (
+              <div className="rounded-[20px] border border-line bg-surface px-4 py-3.5">
+                <p className="text-[0.9375rem] font-medium">Supplements</p>
+                <p className="text-[0.8125rem] text-ink-3">Mixed into this drink</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {settings.supplements.map((k) => { const info = supplementInfo(k); if (!info) return null; const on = entrySupplements(selected).includes(k); return (
+                    <button key={k} type="button" aria-pressed={on} onClick={() => toggleSupplement(selected, k, !on)}
+                      className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition active:scale-95 ${on ? "bg-hydro text-white" : "bg-surface-3 text-ink-2"}`}>
+                      <Moji name={info.moji} size={18} gray={!on} />{info.label}
+                    </button>); })}
+                </div>
               </div>
             )}
             <Button variant="danger" size="lg" className="w-full" loading={deleting} onClick={removeSelected}>
@@ -741,6 +751,7 @@ export default function TodayPage() {
         )}
       </Sheet>
       <BottlesSheet open={bottleSheet} onClose={() => setBottleSheet(false)} bottles={bottles} />
+      <SupplementsSheet open={suppSheet} onClose={() => setSuppSheet(false)} value={settings.supplements} onSaved={(keys) => setData((d) => (d ? { ...d, settings: { ...d.settings, supplements: keys, takes_creatine: keys.includes("creatine") } } : d))} />
       <ShortcutSheet open={shortcutSheet} onClose={() => setShortcutSheet(false)} list={shortcuts} onSave={(l) => { saveShortcuts(l); setShortcutsTouched(true); try { localStorage.setItem("fathom.shortcuts.customized", "1"); } catch {} }} />
       <StreakSheet open={streakSheet} onClose={() => setStreakSheet(false)} overview={overview} />
     </div>
@@ -789,32 +800,31 @@ function CreatineAsk({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
   return (
       <div className="mt-4 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
         <Moji name="scoop" size={28} />
-        <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">Take creatine? Fathom can track it with your water.</p>
+        <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">Take creatine, greens or other supplements? Add them to your water.</p>
         <button type="button" onClick={() => onAnswer(false)} className="h-8 shrink-0 rounded-full px-3 text-[0.8125rem] font-semibold text-ink-3">No</button>
         <button type="button" onClick={() => onAnswer(true)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[0.8125rem] font-semibold">Yes</button>
       </div>
   );
 }
 
-/** Hidden entirely for people who said no or haven't answered. */
-function CreatineRow({ settings, status, entries, onAdd }: {
-  settings: Data["settings"]; status: CreatineStatus | null; entries: Entry[]; onAdd: (e: Entry) => void;
-}) {
-  if (settings.takes_creatine !== true) return null;
-  const today = status?.today || entries.some((e) => hasAddition(e, "Creatine"));
+/** Today's supplements: one chip each. Tap one to add it to your latest water. Hidden if none are picked. */
+function SupplementsRow({ keys, done, entries, onAdd }: { keys: string[]; done: string[]; entries: Entry[]; onAdd: (e: Entry, key: string) => void }) {
+  if (!keys.length) return null;
   const target = entries.find((e) => !e.pending && drinkInfo(e.drink_type).group === "water") ?? entries.find((e) => !e.pending);
+  const has = (k: string) => done.includes(k) || entries.some((e) => entrySupplements(e).includes(k));
   return (
-    <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
-      <Moji name="scoop" size={28} gray={!today} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[0.875rem] font-medium">Creatine</span>
-        <span className="block truncate text-[0.75rem] text-ink-3">
-          {today ? "Logged today" : "Not logged yet today"}
-        </span>
-      </span>
-      {today ? <span className="flex items-center gap-1 text-[0.8125rem] font-semibold text-good"><Icon name="check" size={14} /> Done</span>
-        : target ? <button type="button" onClick={() => onAdd(target)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[0.8125rem] font-semibold active:scale-95">Add to last bottle</button>
-        : <span className="text-[0.75rem] text-ink-3">Log a bottle first</span>}
+    <div className="mt-6 rounded-[20px] border border-line bg-surface px-4 py-3">
+      <div className="flex items-baseline justify-between">
+        <p className="text-[0.875rem] font-medium">Supplements</p>
+        <p className="text-[0.75rem] text-ink-3">{target ? "Tap to add to your last water" : "Log a drink first"}</p>
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {keys.map((k) => { const info = supplementInfo(k); if (!info) return null; const ok = has(k); const onLast = !!target && entrySupplements(target).includes(k); return (
+          <button key={k} type="button" disabled={onLast || !target} onClick={() => target && onAdd(target, k)} aria-label={onLast ? `${info.label}, on your last water` : `Add ${info.label} to your last water${ok ? ", logged earlier today" : ""}`}
+            className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold transition active:scale-95 disabled:active:scale-100 ${ok ? "bg-good/15 text-good" : "bg-surface-3 text-ink-2 disabled:opacity-50"}`}>
+            {ok ? <Icon name="check" size={14} stroke={3} /> : <Moji name={info.moji} size={18} />}{info.label}
+          </button>); })}
+      </div>
     </div>
   );
 }
