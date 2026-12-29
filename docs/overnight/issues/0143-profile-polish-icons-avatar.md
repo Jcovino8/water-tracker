@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -36,3 +36,4 @@ Profile is the second screen App Review and screenshot viewers see after Home (s
 ## Notes log
 - 2026-12-29 03:00 design_scout: filed from the demo Profile shot.
 - 2026-12-29 03:08 design_scout: review shots pass, design accepts. Small follow-ups are in 0148 (pace tile minus-with-check, 7-day tile on day 1, toggle off contrast).
+- 2026-12-29 05:51 verifier: DONE. Demo /profile full page in a fresh profile at 430x932 shows the AR initials. Row icons are distinct (Goal & schedule, Fathom tag, Coach, Health sync, Level, Edit profile, Share, Analytics, Creatine, Email, Tour, Blocked), each in an 18px stroke style. The empty-name dashed glyph was covered by design_scout's accepted shots.

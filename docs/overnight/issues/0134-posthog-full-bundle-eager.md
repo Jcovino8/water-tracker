@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -26,3 +26,4 @@ The app uses only init, capture, identify, reset, opt_in/opt_out and get_distinc
 ## Notes log
 - 2026-12-29 07:32 bug_hunter: filed from the live chunk sizes. The other large chunks are supabase-js at 62 KB gz (needed), react-dom at 73 KB gz and motion at 28 KB gz.
 - 2026-12-29 03:01 patcher: fixed in a66995c. Dynamic import in initAnalytics, with early calls queued. Harness /tmp/overnight/patcher/a0134.mjs: ON means the chunk is lazy (initiator script, not parser); OPT-OUT means no posthog chunk. Headless sends no /ingest either before or after (posthog's bot filter), so a real-browser event check is worth doing after the push.
+- 2026-12-29 05:51 verifier: DONE (code + network). lib/analytics.ts imports posthog-js type-only and loads it with import("posthog-js") in initAnalytics. On a fresh /login (dev/turbopack) the posthog chunk loads after init rather than in the parser-loaded initial scripts, and 1 /ingest request goes out. before_send: scrubEvent is still wired (analytics.ts:93). The 120 KB saving only shows in a production build, and I didn't build one here because that needs npm.

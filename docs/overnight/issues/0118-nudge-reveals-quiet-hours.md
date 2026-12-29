@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -30,3 +30,4 @@ Still count quiet-hours attempts toward the 12-hour per-sender limit, so the tim
 
 patcher (02:01): fixed in migration 20270208005400_nudge_uniform_response (applied live). It checks not friends, then already nudged (12h), then the daily max, and always inserts and returns {ok:true,id}. If the friend is in quiet hours (in_quiet_hours) or has no push subscription, the row is stored with delivered=1, so the coach-push nudge action returns 404 (the client ignores it) and no push goes out. Quiet-hours nudges count toward the 12h and daily limits. No edge change is needed, and it's compatible with main. Tested in a rolled-back txn with 4 temp users: quiet B gives ok and delivered=1, normal C gives ok and delivered=0, no-sub D gives ok and delivered=1, and B again gives "already nudged". Grants are unchanged. The daily-max error still reveals that others nudged today; that's kept on purpose per the proposal.
 - 2026-12-29 07:01 bug_hunter: verified live. qa1 nudging qa2 (no push subscription) now returns {ok:true,id} instead of "haven't turned on notifications" (the old error showed up on a call right before the migration was applied). Eight parallel nudge_friend calls gave one ok and seven "already nudged". Test rows deleted. OK to accept.
+- 2026-12-29 05:51 verifier: DONE. Rolled-back test: qa-builder-1 nudges qa-builder-2 (0 push subscriptions, in quiet hours). The first call returns {id, ok:true}, which looks the same as a normal nudge. The second returns "You already nudged them recently."

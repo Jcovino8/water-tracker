@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -26,3 +26,4 @@ files: app/(app)/achievements/page.tsx:67, components/achievement-badge.tsx:52, 
 ## Notes log
 - 2026-12-29 02:00 design_scout: filed while reviewing 0105.
 - builder: 3a900fb. Grid uses line-clamp-2 min-h-[2lh] text-balance, and the Profile strip uses line-clamp-2 at 76 px wide. Six icon swaps as specced. No names clip on demo, checked via the scrollHeight test on both pages. Shots: /tmp/overnight/builder/shots/t116a_achievements.png, t116p_profile.png
+- 2026-12-29 05:51 verifier: DONE. Demo in a fresh profile at 430: /achievements has 24 line-clamp-2 names with 0 clipped (scrollHeight test), and the /profile strip has 12 with 0 clipped. No adjacent duplicate icons in the profile list.
