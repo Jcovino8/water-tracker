@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P1
 owner-role: patcher
@@ -29,3 +29,12 @@ Guideline 1.4.1 (physical harm) and 1.4.3/4 (encouraging excessive consumption) 
 
 ## Notes log
 - 2026-12-29 00:50 compliance_lead: filed during the pass-2 safety review of push copy and contests. METADATA age rating already answers Contests as frequent. This issue is about not rewarding overconsumption.
+- 2026-12-29 patcher: migration 20270208001700_no_overdrinking_incentive.sql (live, create or replace, same signatures).
+  1. get_crew: per-person daily sums, with rank and pct using sum(least(day_oz, day_goal)). get_group: agg.oz_c = sum(least(oz, goal)), and rank, pct and today_pct are capped at 100. Raw `oz` is still returned. get_challenges' 'oz' metric now sums least(day_oz, day_goal) per local day (the 'days' metric was already goal-based).
+  2. claim_weekly_reset_notifications bodies are exactly the spec strings. The top-3 title drops ", final night" and is now "#N in GROUP". `rg "bottle or two|Every ounce tonight|Lock it in"` on the new file gives no matches.
+  3. Streak push: "N oz to go before bed. One more bottle gets you there." only when the gap is at most least(bottle, 24). Otherwise the title is "Your N-day streak" with the body "Log what you've had today. If you're short, tomorrow's a fresh start."
+  Verified with rolled-back SQL (signups were email rate-limited, so I used demo accounts inside rolled-back transactions; nothing persisted):
+  - In a temp group with goal 100, A (sam) logged 300 oz today and B (priya) logged 100 oz on Mon and Tue. Group week: B pct 100 ranks first, A pct 50 with today_pct 100. get_crew(2) shows the same.
+  - Streak push, 2 h before bed with goal 70: 25 oz logged (gap 45) gives the safe text; 50 oz logged (gap 20) gives "20 oz to go before bed. One more bottle gets you there."
+  - Appreview's crew and group still render. Values are now capped: Alex went from 112% to 86% on the crew 7-day board, and the group week went from 53 to 50.
+  The weekly_reset logic only runs Sunday 18:00-21:00, so it was checked by source review.
