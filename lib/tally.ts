@@ -370,6 +370,9 @@ export async function logWater(amountOz: number, opts: { bottleName?: string; el
 }
 
 export async function deleteEntry(id: string) {
+  // If the insert's response was lost, the same entry may also sit in the outbox; drop it so the next flush
+  // can't bring the deleted drink back (0113).
+  discardPending(id);
   const { error } = await sb.from("water_entries").delete().eq("id", id);
   if (error) throw error;
 }
