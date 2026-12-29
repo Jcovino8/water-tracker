@@ -119,3 +119,4 @@
 - 01:20 builder 0100 3f1a03f trends Best tile uses min(oz/goal,1) rule, ties later (review)
 - 2026-12-29 01:20 compliance_lead: 0100 accept
 - 1baea66 0098 auth.users password-change trigger (patcher, live, not pushed)
+- 1debff0 0099 Today double load + loadSeq guard (patcher, not pushed)
