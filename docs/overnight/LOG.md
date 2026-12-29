@@ -64,3 +64,4 @@
 - 2026-12-29 00:42 builder: 0024 day-1 Home start line (local commit)
 - 0680984 0080a recovered 15 prod-only migrations + 20270208001900_live_function_sync (patcher, not pushed per 0075)
 - 57eb7b2 0020 reopen: /health footnotes moved into the 'How your goal adapts' card (patcher, local)
+- 2026-12-29 00:44 builder: 0027 first-week checklist (local commit)
