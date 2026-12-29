@@ -5,11 +5,10 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { fetchCreatineStatus, fetchOverview, fetchSettings, fmtOz, setEntryCreatine, setEntryElectrolytes, undoEntry } from "@/lib/tally";
+import { fetchCreatineStatus, fetchOverview, fetchSettings, fmtOz, mirrorToHealthLater, setEntryCreatine, setEntryElectrolytes, undoEntry } from "@/lib/tally";
 import { haptic } from "@/lib/feedback";
 import { Dial } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
-import { saveWaterToHealth } from "@/lib/native";
 
 type TapState =
   | { kind: "working" }
@@ -118,7 +117,7 @@ export default function NfcTapPage({
 
         if (data.status === "logged") {
           track("water_logged", { via: "tap", oz: Number(data.entry?.amount_oz ?? 0), drink: "water" });
-          void saveWaterToHealth(Number(data.entry?.amount_oz ?? 0), undefined, data.entry?.id ?? null);
+          mirrorToHealthLater(Number(data.entry?.amount_oz ?? 0), undefined, data.entry?.id ?? null); // after the Undo chance (0144)
           navigator.vibrate?.([20, 40, 20]);
           setState({
             kind: "logged",

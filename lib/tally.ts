@@ -315,6 +315,20 @@ export async function setEntryElectrolytes(entryId: string, on: boolean) {
   if (!r.ok) throw new Error(r.error || "Couldn't update that log.");
 }
 
+/** Health has no delete, so a log is mirrored only after its Undo window (10 s toast, 0146) has passed;
+ *  undoEntry cancels a pending mirror (0144). If the app is killed first, the sample is skipped, never doubled. */
+const HEALTH_DELAY_MS = 12_000;
+const healthTimers = new Map<string, ReturnType<typeof setTimeout>>();
+export function mirrorToHealthLater(oz: number, at?: string, entryId?: string | null) {
+  if (!entryId) { void saveWaterToHealth(oz, at, entryId); return; }
+  if (healthTimers.has(entryId)) return;
+  healthTimers.set(entryId, setTimeout(() => { healthTimers.delete(entryId); void saveWaterToHealth(oz, at, entryId); }, HEALTH_DELAY_MS));
+}
+function cancelHealthMirror(id: string) {
+  const t = healthTimers.get(id);
+  if (t) { clearTimeout(t); healthTimers.delete(id); }
+}
+
 let flushing: Promise<number> | null = null;
 /** Sends queued offline entries. Returns how many synced. */
 export function flushOutbox(): Promise<number> {
@@ -325,10 +339,11 @@ export function flushOutbox(): Promise<number> {
     if (!uid) return 0;
     for (const p of readOutbox()) {
       if (p.user_id !== uid) continue; // another account's log on this device: keep it until they sign back in
+      if (!readOutbox().some((x) => x.id === p.id)) continue; // undone while this flush was running (0144)
       try {
         await pushEntry(p); synced++; writeOutbox(readOutbox().filter((x) => x.id !== p.id));
         // Mirror to Apple Health only once Fathom has kept the log, so a dropped log leaves no sample behind (0039).
-        if ((p.drink_type ?? "water") === "water") void saveWaterToHealth(p.amount_oz, p.created_at, p.id);
+        if ((p.drink_type ?? "water") === "water") mirrorToHealthLater(p.amount_oz, p.created_at, p.id);
       }
       catch (e) {
         if (isNetworkError(e) || isAuthError(e)) { void sb.auth.refreshSession().catch(() => {}); break; } // retry later
@@ -361,7 +376,7 @@ export async function logWater(amountOz: number, opts: { bottleName?: string; el
     electrolytes: !!opts.electrolytes, created_at: new Date(at).toISOString(), drink_type: opts.drinkType ?? "water" };
   track("water_logged", { via: opts.via ?? "quick", oz: amount, backdated: at < now - 60_000, drink: p.drink_type ?? "water", electrolytes: p.electrolytes, offline: typeof navigator !== "undefined" && !navigator.onLine });
   // Mirror plain water to Apple Health once Fathom has saved the log; queued logs are mirrored by flushOutbox (0039).
-  const toHealth = () => { if (p.drink_type === "water") void saveWaterToHealth(p.amount_oz, p.created_at, p.id); };
+  const toHealth = () => { if (p.drink_type === "water") mirrorToHealthLater(p.amount_oz, p.created_at, p.id); };
   if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); return { id: p.id, queued: true }; }
   try {
     await pushEntry(p);
@@ -385,6 +400,9 @@ export async function deleteEntry(id: string) {
 /** Undo for a just-logged drink (0137). A copy still in the outbox is removed locally, so this works offline;
  *  anything that may have reached the server is deleted there too. Throws only if a sent entry couldn't be deleted. */
 export async function undoEntry(id: string) {
+  cancelHealthMirror(id);
+  // An in-flight flush may be inserting this entry right now: let it land first so the delete wins (0144).
+  if (flushing) { await flushing.catch(() => 0); cancelHealthMirror(id); } // that flush may have scheduled a mirror
   const queued = readOutbox().some((x) => x.id === id);
   discardPending(id);
   if (queued && typeof navigator !== "undefined" && !navigator.onLine) return;
