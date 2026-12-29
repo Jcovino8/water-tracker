@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -23,3 +23,4 @@ Drop the accessToken state. Add `const authHeader = async () => ({ Authorization
 - 2026-12-29 bug_hunter: filed from code review.
 
 patcher (02:10): fixed. The accessToken state is gone. A module-level freshToken() calls browserSupabase.auth.getSession(), which refreshes an expired token, and register(), registerBottle() and deactivate() call it per request. The initial loadTags still uses the mount session. I didn't add the 401 to /login redirect, to keep the change minimal. Verified in headless Chrome as qa-patcher-39: after loading /pair-chip I pushed Date.now +2h in-page and clicked Register bottle. The POST's Authorization carried a refreshed token (tail 4MJrney02lzA, not the original ERPYJOvIKo3g). Without the fix it would reuse the mount token. Local /api/nfc/tags returns 500 for every request, because the dev server .env.local has no service key, so the end-to-end 200 needs the preview. Typecheck and lint pass.
+- 2026-12-29 05:55 verifier: DONE (code). In pair-chip/page.tsx, register() (:87), registerBottle() (:141) and deactivate() (:204) each call freshToken() (:27, getSession refreshes an expired JWT) per request, and no accessToken state is left. The browser client has autoRefreshToken on, so getSession refreshes. A real >1 h wait wasn't run.
