@@ -30,7 +30,9 @@ function groupError(e: unknown) {
   const raw = e && typeof e === "object" ? e as { message?: unknown; code?: unknown } : { message: e };
   const m = String(raw.message ?? ""), code = typeof raw.code === "string" ? raw.code : "";
   if (code === "22P02" || /invalid input syntax for type uuid/i.test(m)) return "That group link isn't valid.";
-  if (code === "42501" || /not a member|row-level security|violates/i.test(m)) return "You're not in this group anymore. It may have been deleted, or the owner removed you.";
+  // block_suspended_writes also raises 42501; its own sentence is already user-facing.
+  if (/suspended/i.test(m)) return "Your account is suspended for breaking the community rules.";
+  if (code === "42501" || /not a member|row-level security/i.test(m)) return "You're not in this group anymore. It may have been deleted, or the owner removed you.";
   return errorText(e);
 }
 
