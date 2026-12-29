@@ -89,13 +89,15 @@ struct State {
         let cap = min(s.bottleOz.flatMap { $0 > 0 ? $0 : nil } ?? 24, 24)
         let left = s.goalOz - s.todayOz
         lineGood = s.todayOz >= s.goalOz
+        let hours = Int((e.date.timeIntervalSince1970 - s.updatedAt) / 3600)
+        stale = hours >= 6 ? "Updated \(hours)h ago" : nil
+        // A pace line from hours ago is probably wrong now (0120), so a stale snapshot only says how to refresh.
         if lineGood { line = "Goal hit" }
         else if s.dayDone { line = "Day's wrapped up" }
+        else if stale != nil { line = "Open Fathom to update" }
         else if s.nextOz > s.todayOz && !s.nextTime.isEmpty && s.nextOz - s.todayOz <= cap { line = "\(oz(s.nextOz - s.todayOz)) oz by \(s.nextTime)" }
         else if left <= cap { line = "\(oz(left)) oz to go" }
         else { line = "\(Int((pct * 100).rounded()))% of goal" }
-        let hours = Int((e.date.timeIntervalSince1970 - s.updatedAt) / 3600)
-        stale = hours >= 6 ? "Updated \(hours)h ago" : nil
     }
 }
 
@@ -105,7 +107,7 @@ struct SmallView: View {
         VStack(spacing: 6) {
             ZStack {
                 Circle().stroke(hydro.opacity(0.15), lineWidth: 9)
-                Circle().trim(from: 0, to: st.pct).stroke(st.lineGood ? good : hydro, style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
+                Circle().trim(from: 0, to: st.pct).stroke(st.lineGood ? good : hydro, style: StrokeStyle(lineWidth: 9, lineCap: st.pct >= 1 ? .butt : .round)).rotationEffect(.degrees(-90))
                 VStack(spacing: 0) {
                     Text(st.empty ? "–" : oz(st.today)).font(numeral(38)).monospacedDigit().foregroundStyle(ink)
                     if !st.empty { Text("of \(oz(st.goal)) oz").font(.system(size: 11, weight: .medium)).foregroundStyle(ink.opacity(0.6)) }
@@ -121,13 +123,26 @@ struct SmallView: View {
 struct CircularView: View {
     let st: State
     var body: some View {
-        Gauge(value: st.pct) {
-            Image(systemName: "drop.fill")
-        } currentValueLabel: {
+        // Drawn ring instead of the system capacity gauge so a full ring has no cap nub (0120).
+        ZStack {
+            AccessoryWidgetBackgroundCompat()
+            Circle().stroke(.primary.opacity(0.3), lineWidth: 6)
+            Circle().trim(from: 0, to: st.pct).stroke(.primary, style: StrokeStyle(lineWidth: 6, lineCap: st.pct >= 1 ? .butt : .round)).rotationEffect(.degrees(-90))
             if st.lineGood { Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)) }
             else { Text(st.empty ? "–" : "\(Int((st.pct * 100).rounded()))").font(numeral(22)) }
         }
-        .gaugeStyle(.accessoryCircularCapacity)
+        .padding(3)
+    }
+}
+
+/// The Lock Screen's translucent disc where available; nothing elsewhere.
+struct AccessoryWidgetBackgroundCompat: View {
+    var body: some View {
+        #if os(iOS)
+        AccessoryWidgetBackground()
+        #else
+        Color.clear
+        #endif
     }
 }
 
@@ -137,7 +152,7 @@ struct RectView: View {
         HStack(spacing: 8) {
             ZStack {
                 Circle().stroke(.primary.opacity(0.3), lineWidth: 3.5)
-                Circle().trim(from: 0, to: st.pct).stroke(.primary, style: StrokeStyle(lineWidth: 3.5, lineCap: .round)).rotationEffect(.degrees(-90))
+                Circle().trim(from: 0, to: st.pct).stroke(.primary, style: StrokeStyle(lineWidth: 3.5, lineCap: st.pct >= 1 ? .butt : .round)).rotationEffect(.degrees(-90))
                 Image(systemName: st.lineGood ? "checkmark" : "drop.fill").font(.system(size: 10, weight: .bold))
             }
             .frame(width: 28, height: 28)
