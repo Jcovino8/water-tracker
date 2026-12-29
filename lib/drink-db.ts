@@ -43,7 +43,7 @@ const RULES: [RegExp, DrinkType][] = [
   [/juice|lemonade|smoothie|tropicana|simply|naked|ocean spray|minute maid/i, "juice"],
   [/sparkling|seltzer|la ?croix|bubly|perrier|san pellegrino|topo chico|polar|spindrift|mineral water/i, "sparkling"],
   [/cola|coke|pepsi|sprite|fanta|dr\.? ?pepper|mountain dew|mtn dew|ginger ale|root beer|soda|7 ?up|olipop|poppi|schweppes/i, "soda"],
-  [/water/i, "water"],
+  [/water|poland spring|dasani|aquafina|fiji|evian|essentia|smartwater|core hydration|deer park|crystal geyser|ice mountain|zephyrhills|arrowhead|ozarka|voss|liquid death/i, "water"],
 ];
 export function guessType(text: string): DrinkType {
   for (const [re, t] of RULES) if (re.test(text)) return t;
@@ -62,7 +62,8 @@ function toDrink(h: Hit): DbDrink | null {
   const sugar = per100(n, "sugars"), caf = per100(n, "caffeine"), na = per100(n, "sodium");
   // Values are per 100 g/ml; sodium and caffeine are stored in grams.
   const f = ML_PER_OZ / 100;
-  const sugarPerOz = sugar != null && sugar <= 60 ? sugar * f : null;
+  // Over ~16 g per 100 ml is a powder or concentrate listed per 100 g (drink mixes), not the drink as poured.
+  const sugarPerOz = sugar != null && sugar <= 16 ? sugar * f : null;
   const caffeinePerOz = caf != null && caf < 1 ? caf * 1000 * f : null;
   const sodiumPerOz = na != null && na < 2 ? na * 1000 * f : null;
   const type = guessType(`${name} ${brand ?? ""}`);
@@ -80,9 +81,15 @@ export async function searchDrinks(q: string, signal?: AbortSignal): Promise<DbD
   url.searchParams.set("q", `${term} categories:"en:beverages"`);
   url.searchParams.set("page_size", "30"); // best match first; popularity sorting buries fuzzy hits
   url.searchParams.set("fields", "code,product_name,brands,serving_quantity,serving_quantity_unit,nutriments");
-  const r = await fetch(url, { signal });
-  if (!r.ok) throw new Error("The drink database isn't answering. Try again in a moment.");
-  const j = (await r.json()) as { hits?: Hit[] };
+  const get = async () => {
+    const r = await fetch(url, { signal });
+    if (!r.ok) throw new Error("The drink database isn't answering. Try again in a moment.");
+    return ((await r.json()) as { hits?: Hit[] }).hits ?? [];
+  };
+  let hits = await get();
+  // Some drinks (drink mixes like Liquid I.V.) aren't filed under beverages; look again without that filter.
+  if (!hits.length) { url.searchParams.set("q", term); hits = await get(); }
+  const j = { hits };
   return groupDrinks((j.hits ?? []).map(toDrink).filter((d): d is DbDrink => !!d && /[a-z]/i.test(d.name)), words);
 }
 
@@ -96,7 +103,7 @@ const BRANDS: [RegExp, string][] = [
   [/mountain dew|mtn dew/i, "Mountain Dew"], [/7 ?up/i, "7UP"], [/canada dry/i, "Canada Dry"], [/a ?& ?w\b/i, "A&W"],
   [/monster/i, "Monster"], [/red ?bull/i, "Red Bull"], [/cel[cs]ius/i, "Celsius"], [/\bbang\b/i, "Bang"], [/rockstar/i, "Rockstar"], [/\bghost\b/i, "Ghost"], [/alani/i, "Alani Nu"],
   [/gatorade/i, "Gatorade"], [/powerade/i, "Powerade"], [/body ?armor/i, "BodyArmor"], [/\bprime\b/i, "Prime"], [/liquid ?i\.?v/i, "Liquid I.V."], [/pedialyte/i, "Pedialyte"],
-  [/la ?croix/i, "LaCroix"], [/bubly/i, "bubly"], [/perrier/i, "Perrier"], [/pellegrino/i, "San Pellegrino"], [/topo chico/i, "Topo Chico"], [/polar/i, "Polar"],
+  [/smart ?water|glaceau/i, "smartwater"], [/la ?croix/i, "LaCroix"], [/bubly/i, "bubly"], [/perrier/i, "Perrier"], [/pellegrino/i, "San Pellegrino"], [/topo chico/i, "Topo Chico"], [/polar/i, "Polar"],
   [/starbucks/i, "Starbucks"], [/dunkin/i, "Dunkin'"], [/arizona/i, "AriZona"], [/snapple/i, "Snapple"], [/lipton/i, "Lipton"], [/fairlife/i, "fairlife"],
   [/tropicana/i, "Tropicana"], [/simply/i, "Simply"], [/minute maid/i, "Minute Maid"], [/ocean spray/i, "Ocean Spray"], [/olipop/i, "Olipop"], [/poppi/i, "Poppi"],
 ];
@@ -104,7 +111,7 @@ const titleCase = (b: string) => b.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (c)
 function brandOf(d: DbDrink): string {
   const text = `${d.brand ?? ""} ${d.name}`;
   for (const [re, b] of BRANDS) if (re.test(text)) return b;
-  return titleCase((d.brand || d.name.split(/\s+/).slice(0, 2).join(" ")).replace(/-/g, " ").trim());
+  return titleCase((d.brand || d.name.split(/\s+/).slice(0, 2).join(" ")).replace(/-/g, " ").replace(/[,;:/]+/g, " ").replace(/\s+/g, " ").trim());
 }
 const brandKey = (b: string) => b.toLowerCase().replace(/[^a-z0-9]/g, "");
 function lev(a: string, b: string) {
@@ -114,8 +121,13 @@ function lev(a: string, b: string) {
 }
 /** Does the brand match what was typed (prefix, or a typo or two)? */
 function matches(brand: string, words: string[]) {
-  const toks = brand.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).concat(brandKey(brand));
-  return words.some((w) => toks.some((t) => t.startsWith(w) || w.startsWith(t) && t.length >= 3 || (w.length >= 4 && lev(w, t.slice(0, w.length + 1)) <= 2)));
+  const toks = brand.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (toks.some((t) => words.some((w) => t.startsWith(w) || (w.startsWith(t) && t.length >= 3)))) return true;
+  // Typos: compare what was typed with the start of the whole brand name ("celcius" ~ "celsius", "dr peper" ~ "drpepper").
+  const q = words.join(""), b = brandKey(brand);
+  if (q.length < 4) return false;
+  const max = q.length >= 8 ? 2 : 1;
+  return Math.min(lev(q, b.slice(0, q.length)), lev(q, b.slice(0, q.length + 1)), lev(q, b)) <= max;
 }
 
 /**
@@ -127,7 +139,8 @@ export function groupDrinks(list: DbDrink[], words: string[] = []): DbDrink[] {
   const brands = new Map<string, string>();
   for (const d of list) {
     const b = brandOf(d);
-    const k = `${brandKey(b)}|${isZero(d) ? "z" : "r"}`;
+    const plain = d.type === "water" || d.type === "sparkling"; // water has no "zero sugar" version
+    const k = `${brandKey(b)}|${!plain && isZero(d) ? "z" : "r"}`;
     brands.set(k, b);
     groups.set(k, [...(groups.get(k) ?? []), d]);
   }
@@ -136,14 +149,17 @@ export function groupDrinks(list: DbDrink[], words: string[] = []): DbDrink[] {
   const hit = all.filter(([k]) => matches(brands.get(k)!, words));
   // A regular group with no sugar listed next to a zero-sugar one is the same drink (e.g. Celsius).
   const known = (ds: DbDrink[]) => ds.some((d) => d.sugarPerOz != null);
-  const pool = (hit.length ? hit : all).filter(([k, ds]) => !(k.endsWith("|r") && !known(ds) && groups.has(k.slice(0, -1) + "z")));
+  // A "regular" group whose sugar is unknown or near zero, next to a zero-sugar one, is that same drink (e.g. Celsius).
+  const lowSugar = (ds: DbDrink[]) => { const m = median(ds.map((d) => d.sugarPerOz)); return m == null || m < 0.15; };
+  const pool = (hit.length ? hit : all).filter(([k, ds]) => !(k.endsWith("|r") && (!known(ds) || lowSugar(ds)) && groups.has(k.slice(0, -1) + "z")));
   return pool.sort((a, b) => b[1].length - a[1].length).slice(0, 6).map(([k, ds]) => {
     const brand = brands.get(k)!;
     const zero = k.endsWith("|z");
     // The size most people log (a 12 oz can, a 20 oz bottle); it can be changed on the log screen.
     const sizes = ds.map((d) => snap(d.servingOz));
     const oz = sizes.sort((a, b) => sizes.filter((x) => x === b).length - sizes.filter((x) => x === a).length)[0];
-    const sugar = zero ? (median(ds.map((d) => d.sugarPerOz)) ?? 0) : median(ds.map((d) => d.sugarPerOz));
+    const plain = ds[0].type === "water" || ds[0].type === "sparkling";
+    const sugar = zero || (plain && ds.some((d) => d.sugarPerOz === 0)) ? 0 : median(ds.map((d) => d.sugarPerOz));
     return {
       code: `g:${k}`.slice(0, 40), brand: undefined, name: `${brand}${zero ? " Zero Sugar" : ""}`.slice(0, 80),
       type: ds[0].type, servingOz: oz, sugarPerOz: sugar, caffeinePerOz: median(ds.map((d) => d.caffeinePerOz)), sodiumPerOz: median(ds.map((d) => d.sodiumPerOz)),
