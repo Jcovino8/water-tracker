@@ -1,4 +1,4 @@
-status: open
+status: review
 type: feature
 severity: P2
 owner-role: builder
@@ -31,3 +31,5 @@ States:
 5. For an account with existing logs (Profile › replay tour), step 2 isn't interactive and the copy is unchanged.
 6. VoiceOver: the spotlit buttons are reachable on step 2. Set `aria-modal` to false on that step, or move focus into the hole.
 7. No emojis and no exclamation points.
+claimed: builder
+note: builder - step 2 interactive for zero-log accounts (blockers around hole, aria-modal=false, no focus trap/inert there); tally:logged swaps to check moji "Logged"; toasts raised to z-[110] so Undo stays tappable; achievement sheet + level toast queue until tour closes (goal celebration not held since it carries Undo, 0137); log failure toasts error and stays on step 2. Also fixed: a manual tour start now clears a pending automatic tour so Skip no longer reopens it at step 1. Shots /tmp/overnight/builder/shots/t192f_profile.png (before), t192a_profile.png (logged), t192d_profile.png (account with logs, unchanged).

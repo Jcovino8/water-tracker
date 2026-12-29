@@ -26,7 +26,7 @@ import { TomorrowCard } from "@/components/tomorrow-card";
 import { ReminderAsk } from "@/components/reminder-ask";
 import { InstallPrompt } from "@/components/install-prompt";
 import { FirstSipCard } from "@/components/first-sip-card";
-import { useTourOpen } from "@/components/app-tour";
+import { announceLogged, useTourOpen } from "@/components/app-tour";
 import { SmartGoal } from "@/components/smart-goal";
 import { FillInCard } from "@/components/fill-in-card";
 import { FirstWeek } from "@/components/first-week";
@@ -227,6 +227,7 @@ export default function TodayPage() {
     setBusy(oz); setBusyId(id ?? null);
     try {
       const r = await logWater(oz, { bottleName: name });
+      announceLogged(); // 0192: the tour's log step listens; an offline (queued) log counts too
       // The log that crosses the goal gets the goal-hit toast and haptic instead (fired once the reload lands, 0025).
       const goalOz = data ? data.overview.today_goal_oz ?? data.settings.daily_goal_oz : Infinity;
       const crosses = !r.queued && todayOz < goalOz && todayOz + oz >= goalOz;
@@ -251,6 +252,7 @@ export default function TodayPage() {
       }, 400);
     } catch (e) {
       setError(errorText(e));
+      if (tourOn) toast(errorText(e)); // the inline notice sits under the tour's dim layer (0192)
     } finally {
       setBusy(null); setBusyId(null);
     }

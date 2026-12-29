@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -25,6 +25,14 @@ const TAB: Record<string, string> = { "/": "Today", "/trends": "Trends", "/manua
 const HANDOFF_MS = 1100;
 
 export function startTour() { window.dispatchEvent(new Event("tally:tour")); }
+
+/** Home's quick log fires this on success (0192), so the tour's "Log in one tap" step can react to a real log. */
+export const LOGGED_EVENT = "tally:logged";
+export function announceLogged() { window.dispatchEvent(new Event(LOGGED_EVENT)); }
+
+/** Is the tour on screen right now (for code outside React, like the achievement hold). */
+let tourOpenNow = false;
+export function isTourOpen() { return tourOpenNow; }
 
 // Something on Today that must be answered first (the first-sip card, 0138) can hold the automatic tour.
 // A held tour waits and opens when the hold is released; a manual start from Profile is never held.
@@ -80,7 +88,8 @@ export function AppTour({ userId }: { userId: string }) {
       setReturning(ret);
       setI(0); setOpen(true);
     });
-    const manual = () => { auto.current = false; setReturning(false); setI(0); setOpen(true); };
+    // A manual start also answers a pending automatic one, so it doesn't reopen at step 1 after Skip.
+    const manual = () => { deferred.current = null; auto.current = false; setReturning(false); setI(0); setOpen(true); };
     // A hold that lands just after an automatic tour opened (Today's data loads after check-in) puts it back on hold.
     const hold = () => {
       setHoldTick((t) => t + 1);
@@ -90,7 +99,19 @@ export function AppTour({ userId }: { userId: string }) {
     window.addEventListener("tally:tour-hold", hold);
     return () => { alive = false; window.removeEventListener("tally:tour", manual); window.removeEventListener("tally:tour-hold", hold); };
   }, [userId]);
-  useEffect(() => { window.dispatchEvent(new CustomEvent("tally:tour-open", { detail: open })); }, [open]);
+  useEffect(() => { tourOpenNow = open; window.dispatchEvent(new CustomEvent("tally:tour-open", { detail: open })); }, [open]);
+
+  // 0192: for someone with no logs ever, the "Log in one tap" step lets taps through to the spotlit buttons.
+  // Null until known; a failed check keeps the step non-interactive.
+  const [noLogs, setNoLogs] = useState<boolean | null>(null);
+  const [logged, setLogged] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    sb.from("water_entries").select("id", { count: "exact", head: true }).eq("user_id", userId)
+      .then(({ count, error }) => { if (alive) setNoLogs(!error && (count ?? 0) === 0); }, () => { if (alive) setNoLogs(false); });
+    return () => { alive = false; };
+  }, [open, userId]);
 
   useEffect(() => {
     if (pathname !== "/" || !deferred.current || open || tourHeld) return;
@@ -103,6 +124,14 @@ export function AppTour({ userId }: { userId: string }) {
   }, [pathname, open, holdTick]);
 
   const step = STEPS[i];
+  const interactive = open && step?.target === "quick" && phase === "page" && noLogs === true;
+  useEffect(() => {
+    if (!interactive) return;
+    const f = () => { setLogged(true); haptic(); };
+    window.addEventListener(LOGGED_EVENT, f);
+    return () => window.removeEventListener(LOGGED_EVENT, f);
+  }, [interactive]);
+  const reduceMotion = useReducedMotion();
 
   const tabName = step ? TAB[step.route] ?? "" : "";
   const target = phase === "handoff" ? `nav-${tabName.toLowerCase()}` : step?.target;
@@ -158,6 +187,7 @@ export function AppTour({ userId }: { userId: string }) {
   const go = (k: number) => {
     if (phase === "handoff") return; // let the tab switch finish first
     setPhase(STEPS[k].route !== step.route ? "handoff" : "page");
+    setLogged(false);
     setI(k);
   };
   const next = () => { haptic(); if (i >= STEPS.length - 1) finish(); else go(i + 1); };
@@ -167,8 +197,9 @@ export function AppTour({ userId }: { userId: string }) {
   // The under-13 gate owns the screen; the tour never shows over it, so two focus traps can't fight (0150).
   const gated = useAgeBand() === "under13";
   const shown = open && !!step && !gated;
-  useModalFocus(shown, cardRef, () => { void finish(); });
-  useInertApp(shown);
+  // On the interactive log step the spotlit buttons must stay reachable (taps and VoiceOver), so no inert or focus trap there.
+  useModalFocus(shown && !interactive, cardRef, () => { void finish(); });
+  useInertApp(shown && !interactive);
 
   if (!shown) return null;
 
@@ -181,13 +212,25 @@ export function AppTour({ userId }: { userId: string }) {
     : cardBelow ? Math.min(hole.y + hole.h + 16, vh - cardH - 16)
     : Math.max(16, hole.y - 16 - cardH);
   const handoff = phase === "handoff";
-  const title = handoff ? `Next: ${tabName}` : i === 0 && returning ? "Welcome back" : step.title;
+  const didLog = interactive && logged;
+  const title = handoff ? `Next: ${tabName}` : didLog ? "Logged" : i === 0 && returning ? "Welcome back" : step.title;
   const body = handoff ? `Opening the ${tabName} tab. Tap it in the bar below any time to come back here.`
+    : didLog ? "That's all it takes. Every tap adds to today's ring."
+    : interactive ? "Tap a bottle button now if you've had water, or tap your Fathom tag with your phone."
     : i === 0 && returning ? `It's been a while, so here's a quick refresher. ${step.body}` : step.body;
-  const moji: MojiName = handoff ? "rocket" : step.moji;
+  const moji: MojiName = handoff ? "rocket" : didLog ? "check" : step.moji;
+  // Interactive step: four blockers around the hole instead of one over everything, so the hole is tappable.
+  const blockers = interactive && hole
+    ? [
+        { left: 0, top: 0, width: "100%", height: Math.max(0, hole.y) },
+        { left: 0, top: hole.y + hole.h, width: "100%", bottom: 0 },
+        { left: 0, top: hole.y, width: Math.max(0, hole.x), height: hole.h },
+        { left: hole.x + hole.w, top: hole.y, right: 0, height: hole.h },
+      ]
+    : null;
 
   return (
-    <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label="App tour">
+    <div className={`fixed inset-0 z-[100] ${blockers ? "pointer-events-none" : ""}`} role="dialog" aria-modal={!blockers} aria-label="App tour">
       {/* Dim layer with a spotlight cut out around the target */}
       <motion.div
         className="absolute rounded-[22px]"
@@ -203,7 +246,9 @@ export function AppTour({ userId }: { userId: string }) {
           initial={{ opacity: 0.9, scale: 1 }} animate={{ opacity: 0, scale: 1.6 }} transition={{ duration: 0.9, repeat: Infinity, ease: "easeOut" }} />
       )}
       {/* Block taps on the app underneath */}
-      <div className="absolute inset-0" onClick={next} />
+      {blockers
+        ? blockers.map((b, k) => <div key={k} className="pointer-events-auto absolute" style={b} onClick={next} />)
+        : <div className="absolute inset-0" onClick={next} />}
 
       <motion.div
         ref={cardRef}
@@ -211,13 +256,13 @@ export function AppTour({ userId }: { userId: string }) {
         initial={false}
         animate={{ top: cardTop }}
         transition={{ type: "spring", stiffness: 170, damping: 26, mass: 0.9 }}
-        className="absolute inset-x-0 mx-auto w-[calc(100%-32px)] max-w-[420px] rounded-[24px] border border-line bg-surface p-5 shadow-2xl outline-none"
+        className="pointer-events-auto absolute inset-x-0 mx-auto w-[calc(100%-32px)] max-w-[420px] rounded-[24px] border border-line bg-surface p-5 shadow-2xl outline-none"
       >
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={`${i}-${phase}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
+          <motion.div key={`${i}-${phase}-${didLog}`} initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
           <div className="flex items-start gap-3">
             <Moji name={moji} size={36} />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1" aria-live={interactive ? "polite" : undefined}>
               <p className="text-[1.125rem] font-semibold leading-tight">{title}</p>
               <p className="mt-1.5 text-[0.875rem] leading-relaxed text-ink-2">{body}</p>
             </div>
