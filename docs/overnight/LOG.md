@@ -148,3 +148,4 @@
 - 01:44 patcher 0066a review (5aec637): migration 4900 in_quiet_hours, coach-push v14 holds social pushes during the recipient's quiet hours.
 - 01:45 builder 0026 9e5362a data-aware coach chips (review)
 - 2026-12-29 01:45 compliance_lead: filed 0109 coach streak catch-up volume (P2, patcher)
+- 01:46 patcher 0069 review (82fa9aa): migration 5000 per-user exception blocks in 5 cron functions; coach-push v15 claims independent.
