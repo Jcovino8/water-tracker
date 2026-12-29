@@ -324,6 +324,8 @@ const healthTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const HOLD_MAX_MS = 10 * 60_000;
 const healthHolds = new Map<string, ReturnType<typeof setTimeout>>();
 const healthDue = new Map<string, () => void>();
+/** The amount a pending mirror will write; an edit before it runs changes it (0144 follow-up). */
+const healthOz = new Map<string, { oz: number }>();
 export function holdHealthMirror(id: string) {
   clearTimeout(healthHolds.get(id));
   healthHolds.set(id, setTimeout(() => releaseHealthMirror(id), HOLD_MAX_MS));
@@ -338,7 +340,9 @@ export function mirrorToHealthLater(oz: number, at?: string, entryId?: string | 
   const when = at ?? new Date().toISOString(); // a late mirror still records when it was drunk
   if (!entryId) { void saveWaterToHealth(oz, when, entryId); return; }
   if (healthTimers.has(entryId) || healthDue.has(entryId)) return;
-  const run = () => void saveWaterToHealth(oz, when, entryId);
+  const rec = { oz };
+  healthOz.set(entryId, rec);
+  const run = () => { healthOz.delete(entryId); void saveWaterToHealth(rec.oz, when, entryId); };
   healthTimers.set(entryId, setTimeout(() => {
     healthTimers.delete(entryId);
     if (healthHolds.has(entryId)) healthDue.set(entryId, run); else run();
@@ -347,7 +351,7 @@ export function mirrorToHealthLater(oz: number, at?: string, entryId?: string | 
 function cancelHealthMirror(id: string) {
   const t = healthTimers.get(id);
   if (t) { clearTimeout(t); healthTimers.delete(id); }
-  healthDue.delete(id);
+  healthDue.delete(id); healthOz.delete(id);
   clearTimeout(healthHolds.get(id)); healthHolds.delete(id);
 }
 
@@ -415,6 +419,7 @@ export async function deleteEntry(id: string) {
   // If the insert's response was lost, the same entry may also sit in the outbox; drop it so the next flush
   // can't bring the deleted drink back (0113).
   discardPending(id);
+  cancelHealthMirror(id); // deleted before its Health copy was written: never write it
   const { error } = await sb.from("water_entries").delete().eq("id", id);
   if (error) throw error;
 }
@@ -436,6 +441,8 @@ export async function updateEntryAmount(id: string, volumeOz: number): Promise<{
   if (error) throw error;
   track("entry_amount_edited");
   const r = data as { amount_oz: number; volume_oz: number };
+  const pending = healthOz.get(id); // not mirrored yet: Health gets the corrected amount
+  if (pending && Number(r.volume_oz) > 0) pending.oz = Number(r.volume_oz);
   return { amount_oz: Number(r.amount_oz), volume_oz: Number(r.volume_oz) };
 }
 export async function saveSettings(patch: Partial<Settings>) {
