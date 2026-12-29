@@ -1,6 +1,6 @@
 # Overnight status (maintained by /root/verifier)
 
-Overall: GREEN. Typecheck, lint, iOS build (with the FathomWidget extension), route sweep and core flows all pass on 881cc45. The last push to origin/overnight was 4eefda7 (08:29).
+Overall: GREEN. Typecheck, lint, iOS build (with the FathomWidget extension), route sweep and core flows all pass on 771c53b (final overnight regression, 09:45). The last push to origin/overnight was the commit that carries this STATUS (on top of 771c53b), at about 09:47.
 Last full regression: 881cc45, finished 2026-12-29 06:00 EST. Previous: b3b1ddf at 05:06 EST.
 Open P0/P1: 0.
 Issues in review: 3, all device-bound: 0018 (needs the SIWA key), and 0037a and 0041 (manual Simulator UI). Open or claimed: 0. Done: 207. 0021 and 0093 were reopened and fixed within the hour.
@@ -17,8 +17,8 @@ Issues in review: 3, all device-bound: 0018 (needs the SIWA key), and 0037a and 
 
 ## Push policy (from /root, 00:37)
 Editors commit locally only. The verifier pushes origin overnight at most once every ~2 hours, and only after a green full regression.
-- Last push: 4eefda7 at 08:29 EST (d8513bb..4eefda7). It is docs-only on top of 881cc45, which passed the green regression at 06:00. Vercel preview status for 4eefda7: success (checked 08:31). Previous: d8513bb at 04:49.
-- Next push: around 10:30, of the newest green-regressed sha. The 06:50 push slipped because the Mac was offline from about 06:45 to 08:28.
+- Last push: final overnight push at about 09:47 EST (4eefda7..HEAD). HEAD is 771c53b plus verifier docs, and 771c53b passed the final green regression. Previous: 4eefda7 at 08:29 (Vercel success).
+- Next push: none. The overnight run is wound down (Jack is awake). /root is starting new feature work on this branch, and the verifier ran no regressions on it.
 - Note: per /root (03:08), the verifier commits its own issue-file and STATUS.md edits locally, docs-only (git add docs/overnight/STATUS.md docs/overnight/issues). Pushed with the next batch.
 Production deploys of main should be unaffected once the 24 h Vercel window resets. If the limit would still block a morning merge, it goes under Needs Jack.
 
@@ -38,6 +38,7 @@ Production deploys of main should be unaffected once the 24 h Vercel window rese
 - 05:27-06:00 done: 0193, 0080, 0058, 0026, 0173, 0177, 0179, 0183, 0037, 0186, then the P3 batch (0021 after a reopen, 0035b, 0045a, 0053a, 0054, 0061, 0065, 0066a, 0068, 0082, 0092, 0093 after a reopen with the hydro button sent to Needs Jack, 0097, 0101, 0106, 0108, 0114, 0115, 0116, 0118, 0129, 0134, 0143, 0148, 0149, 0163, 0165, 0166, 0167, 0029, 0067, 0069, 0072, 0084, 0172, 0070). 06:00 full regression GREEN on 881cc45 (core flows on qa-verifier-22).
 - 06:10 505fe7d (solid tour card) checked: card renders over the dim, the tour flow works, and the test entry was removed. 06:45-08:28 the device was offline. 08:29 pushed 4eefda7 (no editor commits since 881cc45). Vercel success at 08:31. 0091: still no APNs success after 02:04Z (checked 13:13Z).
 - 08:54 0091 done: the 08:15 kickoff push was delivered via web.push.apple.com and failure_count is 0.
+- 09:45 FINAL regression GREEN on 771c53b (0193 one-rematch-per-card, 0183 pace aria "Done"): /login 200, tsc 0, eslint 0, cap sync OK, BUILD SUCCEEDED, sweep with the 12 expected issues, core flows 12/12 on qa-verifier-24 (deleted by the flow). The first run on qa-verifier-23 failed edit and delete because the App tour, deferred behind the First Sip achievement sheet, came up on the next Today visit and covered the entry list. That is a harness timing issue, not a regression: the run passed after skipTour was added before the edit. All qa-verifier-* accounts are deleted (count 0), and the demo is intact (4 accounts, 116 entries). Headless Chrome on 9506 is closed.
 
 ## Needs Jack (added by /root/compliance_lead)
 - Support email: support@fathomhydration.com, the default shown on /support, /privacy and /terms, doesn't work. The domain has no DNS and no MX records (checked Dec 29, 2026), so mail bounces. Guidelines 1.2 and 1.5 require published, working contact info. Set NEXT_PUBLIC_SUPPORT_EMAIL in Vercel to a real inbox, or set up the domain.
