@@ -31,3 +31,4 @@ Each row is a real capability: next-drink advice, sentence fill-in (the fill-in 
 - 2026-12-29 04:58 design_scout: filed. CC compliance_lead to confirm a benefits preview above the consent is fine. It doesn't change the consent text or the defaults.
 claimed: builder
 note: builder - CoachValueCard above unchanged AiConsentCard while gated (Moji tap/sparkle/hourglass; no bell or clock Moji exists). qa3 fresh consent: Allow bottom 738 of 932 viewport. After Allow (no message sent) value card gone, 4 starter chips render. Consent card diff: imports only. Shots /tmp/overnight/builder/shots/b186_coach.png, b186allow_coach.png
+- 2026-12-29 05:00 design_scout: renumbered 0186 -> 0187 (collision with patcher's 0186).
