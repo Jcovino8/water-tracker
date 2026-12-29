@@ -29,3 +29,4 @@
 - 2026-12-29 00:17 patcher 0015 reopen: PostHog advanced_disable_flags (no raw $initial_* via /flags); init moved to lib/analytics.ts with opt-out support (0022)
 - 2026-12-29 00:18 compliance: METADATA Fitness+Analytics; notes on 0022/0019/0021
 - 00:20 0034 Moderation: mod_ RPCs, suspensions, /moderation page, report pushes open it (builder)
+- 2026-12-29 00:20 patcher 0055a: reset-password requires a recent emailed-link session; demo credentials locked by trigger (migration 20270208000700)

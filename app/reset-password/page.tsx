@@ -5,6 +5,22 @@ import { browserSupabase } from "@/lib/supabase-browser";
 import { AuthFrame } from "@/components/auth-frame";
 import { Button, Field, Notice } from "@/components/ui";
 
+/** Shared App Review demo logins: their password is locked server-side too (demo_credentials_lock). */
+const DEMO_EMAILS = ["appreview@fathom.app", "sam.demo@fathom.app", "priya.demo@fathom.app", "marcus.demo@fathom.app"];
+/** How long after opening a reset link the new password can be set. */
+const RECOVERY_WINDOW_S = 30 * 60;
+
+/** True only for a session created from an emailed link (reset, or a confirmation link) in the last 30 minutes,
+ *  so an unlocked phone with a normal signed-in session can't be used to change the password. */
+function isRecentRecoverySession(accessToken: string) {
+  try {
+    const b64 = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4))) as { amr?: { method: string; timestamp: number }[] };
+    const now = Date.now() / 1000;
+    return (claims.amr ?? []).some((a) => (a.method === "otp" || a.method === "recovery") && now - a.timestamp < RECOVERY_WINDOW_S);
+  } catch { return false; }
+}
+
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -12,6 +28,7 @@ export default function ResetPasswordPage() {
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isCheckingSession, setIsCheckingSession] = useState(true);
+  const [blocked, setBlocked] = useState<"" | "demo" | "no-link">("");
 
   useEffect(() => {
     let isMounted = true;
@@ -27,6 +44,9 @@ export default function ResetPasswordPage() {
       }
 
       if (isMounted) {
+        const email = session.user.email?.toLowerCase() ?? "";
+        if (DEMO_EMAILS.includes(email)) setBlocked("demo");
+        else if (!isRecentRecoverySession(session.access_token)) setBlocked("no-link");
         setIsCheckingSession(false);
       }
     }
@@ -54,6 +74,7 @@ export default function ResetPasswordPage() {
       return;
     }
 
+    if (blocked) return;
     setIsSubmitting(true);
 
     const { error } = await browserSupabase.auth.updateUser({
@@ -78,6 +99,16 @@ export default function ResetPasswordPage() {
 
   if (isCheckingSession) {
     return <AuthFrame title="One sec" subtitle="Checking your password-reset link…" />;
+  }
+
+  if (blocked) {
+    return (
+      <AuthFrame title="Reset link needed" subtitle={blocked === "demo"
+        ? "The demo account's password can't be changed."
+        : "To change your password, sign out, tap Forgot password on the sign-in screen, and open the link we email you within 30 minutes."}>
+        <Button size="lg" className="w-full" onClick={() => window.location.replace("/profile")}>Back to Profile</Button>
+      </AuthFrame>
+    );
   }
 
   return (
