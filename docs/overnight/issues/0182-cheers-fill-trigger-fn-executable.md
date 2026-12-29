@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -12,3 +12,4 @@ Run `revoke execute on function public.group_message_cheers_fill() from public, 
 
 ## Note
 - 2026-12-29 patcher: migration 20270208008700 is applied. I ran a rolled-back test as qa-patcher-40 that re-inserted its cheer. The trigger still filled group_id, and a direct call to the function now gets 'permission denied'. The security advisor no longer lists the function. The remaining anon findings (get_vapid_public_key, is_username_available) are intentional public endpoints.
+- 2026-12-29 04:38 verifier: DONE (396f608, migration 8700). has_function_privilege on group_message_cheers_fill() for execute is false for both anon and authenticated. Rolled-back test: qa6 as authenticated inserted a cheer on qa1's goal message 3974ffba with no group_id, and the trigger filled 498d5efd (so it still works after the revoke). The live security advisor no longer mentions group_message_cheers_fill.
