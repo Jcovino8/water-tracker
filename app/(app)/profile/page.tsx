@@ -300,7 +300,7 @@ function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: () => v
   }
   return (
     <Sheet open={open} onClose={() => { setConfirm(""); setErr(""); onClose(); }} title="Delete account">
-      <p className="text-[15px] text-ink-2">This permanently deletes your account and everything in it: drinks, streaks, friends, groups, coach history and paired tags. It can&apos;t be undone.</p>
+      <p className="text-[15px] text-ink-2">This permanently deletes your account and everything in it: drinks, streaks, friends, coach history and paired tags. Groups and challenges you created pass to another member. It can&apos;t be undone.</p>
       <div className="mt-4"><Field label='Type DELETE to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} autoCapitalize="characters" autoCorrect="off" autoComplete="off" /></div>
       {err && <div className="mt-3"><Notice>{err}</Notice></div>}
       <Button variant="danger" size="lg" className="mt-4 w-full" loading={busy} disabled={confirm.trim().toUpperCase() !== "DELETE"} onClick={del}>Delete my account</Button>
