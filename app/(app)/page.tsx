@@ -506,7 +506,7 @@ export default function TodayPage() {
         <StatTile color="var(--hydro)" caption="7-day average"
           dial={<Dial value={avgBuilding ? 0 : Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
           value={avgBuilding ? <>—</> : <>{fmtOz(weekAvg)}<small> oz</small></>} spoken={avgBuilding ? "not ready yet" : `${fmtOz(weekAvg)} ounces`}
-          sub={avgBuilding ? "Builds over your first week" : `${Math.round((weekAvg / Math.max(1, goal)) * 100)}% of daily goal`} />
+          sub={avgBuilding ? "Builds over your first week" : weekAvg >= goal ? "At your daily goal" : `${Math.round((weekAvg / Math.max(1, goal)) * 100)}% of daily goal`} />
       </section>
 
       {(bottles?.length ?? 0) > 1 ? (
