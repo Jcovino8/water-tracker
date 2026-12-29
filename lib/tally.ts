@@ -679,12 +679,18 @@ export async function takeNewCheers(userId: string): Promise<string[]> {
   const key = `fathom.cheers.seen.${userId}`;
   let since = "";
   try { since = localStorage.getItem(key) ?? ""; } catch {}
-  const now = new Date().toISOString();
-  if (!since) { try { localStorage.setItem(key, now); } catch {} return []; }
-  const { data, error } = await sb.from("coach_notifications").select("title, sent_at").eq("user_id", userId).eq("kind", "cheer")
-    .gt("sent_at", since).order("sent_at", { ascending: false }).limit(20);
+  // The marker is the newest cheer's server sent_at, never the device clock, so clock skew can't hide or repeat cheers (0136).
+  const cheers = () => sb.from("coach_notifications").select("title, sent_at").eq("user_id", userId).eq("kind", "cheer");
+  if (!since) {
+    // First run on this device: older cheers count as seen.
+    const { data, error } = await cheers().order("sent_at", { ascending: false }).limit(1);
+    if (error) return [];
+    try { localStorage.setItem(key, data?.[0]?.sent_at ?? "1970-01-01T00:00:00Z"); } catch {}
+    return [];
+  }
+  const { data, error } = await cheers().gt("sent_at", since).order("sent_at", { ascending: false }).limit(20);
   if (error) return [];
-  try { localStorage.setItem(key, now); } catch {}
+  if (data?.length) { try { localStorage.setItem(key, data[0].sent_at); } catch {} }
   return (data ?? []).map((n) => String(n.title).replace(/ cheered your goal$/, ""));
 }
 
