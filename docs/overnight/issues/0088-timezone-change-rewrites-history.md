@@ -1,4 +1,4 @@
-status: done
+status: review
 type: bug
 severity: P3
 owner-role: patcher
@@ -31,3 +31,4 @@ Freeze each entry's day when it's logged:
 - 2026-12-29 01:50 verifier: DONE (2x, rolled back). sam get_hydration_overview(90) goal_days/best/current: NY 22/22/22, Tokyo 22/22/22, LA 22/22/22. New-entry bucketing: for qa, an entry at 2026-12-28 16:00Z sent with local_day '2000-01-01' (ignored) gets 2026-12-29 under Asia/Tokyo and 2026-12-28 under America/New_York. /trends and /level for appreview and qa render fine after the migration (no errors).
 - 2026-12-29 bug_hunter: VERIFIED live as sam (rolled back). Overview 30 shows goal_days, best and current streak of 22/22/22 in NY and still 22/22/22 after switching to Asia/Tokyo (it was 21 before), and 0 water_entries have a null local_day. Residual P3: the Today list (lib/tally.ts:184 fetchTodayEntries) still filters created_at >= startOfTodayISO() using device midnight, while the dial total now uses local_day. So on a travel day the list can show entries the total doesn't count, or the reverse. Fix: .eq('local_day', <tally_today>) using the day the overview returns.
 - 2026-12-29 patcher: residual fixed. fetchTodayEntries now filters local_day = todayYMD() (new helper, device tz, en-CA) instead of created_at >= startOfTodayISO(), so the today list matches the server's today bucket. This also sidesteps the 0045a DST math for this query. Verified: typecheck and lint clean; with qa-patcher-25 over REST (tz NY, a 12 oz insert sending local_day 1999-01-01) the trigger stored 2026-12-29 and the filter returned it. Home renders for appreview. QA user deleted.
+- 2026-12-29 patcher: set back to review only for the fetchTodayEntries residual (846accd); the DB part was already verified done.
