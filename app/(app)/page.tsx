@@ -369,8 +369,17 @@ export default function TodayPage() {
   const firstSipEligible = noLogsEver && now.getTime() - new Date(profile.created_at).getTime() < 864e5 && nowMin >= schedule.wake_minute + 60;
   const firstDayIdx = overview.first_day ? last7.findIndex((d) => d.date >= overview.first_day!) : last7.length - 1;
   const firstWeek = firstDayIdx > 0 || isFirstDay; // some of the last 7 days are before signup
-  const weekDays = firstWeek ? last7.slice(Math.max(0, firstDayIdx)) : last7;
-  const dayOfFirstWeek = weekDays.length;
+  const dayOfFirstWeek = (firstWeek ? last7.slice(Math.max(0, firstDayIdx)) : last7).length;
+  // This week = Monday to Sunday, filling in as the days go by (the recap at the bottom covers last week).
+  const todayMs = Date.parse(overview.today + "T12:00:00Z");
+  const dow = (new Date(todayMs).getUTCDay() + 6) % 7; // Monday = 0
+  const calWeek = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(todayMs + (i - dow) * 864e5).toISOString().slice(0, 10);
+    const d = last7.find((x) => x.date === date);
+    const before = !!overview.first_day && date < overview.first_day;
+    return { date, oz: d?.oz ?? 0, goal: d?.goal, future: i > dow, before, isToday: i === dow };
+  });
+  const weekDays = calWeek.slice(0, dow + 1).filter((d) => !d.before);
   // Week summary (0160): past days in the window, plus today only once it's at goal, so mornings don't read "6 of 7".
   const todayAtGoal = goal > 0 && todayOz >= goal;
   const pastWeek = weekDays.slice(0, -1);
@@ -623,25 +632,26 @@ export default function TodayPage() {
 
       <SectionHeader title="This week" action={<Link href="/trends" className="caps text-[0.6875rem] text-hydro">Trends</Link>} />
       <Link href="/trends" className="block rounded-[20px] border border-line bg-surface px-4 pb-4 pt-4 active:scale-[0.99]"
-        aria-label={weekElapsed > 0 ? `Last 7 days, ${weekGoalDays} of ${weekElapsed} ${weekElapsed === 1 ? "day" : "days"} on goal. Open Trends` : "This week. Open Trends"}>
+        aria-label={weekElapsed > 0 ? `This week, ${weekGoalDays} of ${weekElapsed} ${weekElapsed === 1 ? "day" : "days"} on goal. Open Trends` : "This week. Open Trends"}>
         <div className="mb-4 flex items-baseline justify-between gap-3" aria-hidden>
           {weekElapsed > 0 ? (
-            <p className="min-w-0"><span className="num text-[20px] font-bold">{weekGoalDays} of {weekElapsed}</span> <span className="text-[0.8125rem] text-ink-3">on goal · last 7 days</span></p>
+            <p className="min-w-0"><span className="num text-[20px] font-bold">{weekGoalDays} of {weekElapsed}</span> <span className="text-[0.8125rem] text-ink-3">on goal this week</span></p>
           ) : (
             <p className="num text-[20px] font-bold">{firstWeek ? `Day ${dayOfFirstWeek} of your first week` : "New week"}</p>
           )}
           {todayOz > 0 && !todayAtGoal && <p className="shrink-0 text-[0.8125rem] font-semibold text-hydro">Today {todayPct}%</p>}
         </div>
         <div className="flex h-28 items-end gap-2">
-          {weekDays.map((d, i) => {
-            const isToday = i === weekDays.length - 1;
-            const oz = isToday ? todayOz : d.oz;
+          {calWeek.map((d) => {
+            const isToday = d.isToday;
+            const empty = d.future || d.before;
+            const oz = isToday ? todayOz : empty ? 0 : d.oz;
             const dayGoal = isToday ? goal : (d.goal ?? goal);
             const h = Math.max(4, Math.min(1, oz / dayGoal) * 100);
             return (
-              <div key={d.date} className={`flex h-full flex-col items-center justify-end gap-2 ${firstWeek ? "w-[calc((100%-48px)/7)] shrink-0" : "flex-1"}`}>
+              <div key={d.date} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
                 <div className="relative w-full flex-1">
-                  <div className="absolute inset-x-0 bottom-0 rounded-md transition-all" style={{ height: `${h}%`, background: oz >= dayGoal ? "var(--good)" : isToday ? "var(--hydro)" : "rgba(47,211,240,0.35)" }} />
+                  <div className="absolute inset-x-0 bottom-0 rounded-md transition-all" style={{ height: `${empty ? 4 : h}%`, background: empty ? "rgba(35,38,58,0.08)" : oz >= dayGoal ? "var(--good)" : isToday ? "var(--hydro)" : "rgba(47,211,240,0.35)" }} />
                 </div>
                 <span className={`caps text-[0.625rem] ${isToday ? "text-ink" : "text-ink-3"}`}>{fmtDay(d.date, { weekday: "narrow" })}</span>
               </div>
