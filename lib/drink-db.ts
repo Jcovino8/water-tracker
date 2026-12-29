@@ -1,4 +1,4 @@
-import type { DrinkType } from "@/lib/tally";
+import { fmtOz, type DrinkType } from "@/lib/tally";
 
 /**
  * Drink lookup backed by Open Food Facts (open database, nutrition per 100 ml).
@@ -83,13 +83,67 @@ export async function searchDrinks(q: string, signal?: AbortSignal): Promise<DbD
   const r = await fetch(url, { signal });
   if (!r.ok) throw new Error("The drink database isn't answering. Try again in a moment.");
   const j = (await r.json()) as { hits?: Hit[] };
-  const seen = new Set<string>();
-  return (j.hits ?? []).map(toDrink).filter((d): d is DbDrink => {
-    if (!d || !/[a-z]/i.test(d.name)) return false;
-    const k = `${d.brand ?? ""}|${d.name}`.toLowerCase();
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
+  return groupDrinks((j.hits ?? []).map(toDrink).filter((d): d is DbDrink => !!d && /[a-z]/i.test(d.name)), words);
+}
+
+const SIZES = [8, 8.4, 10, 12, 15.2, 16, 16.9, 20, 24, 28, 32];
+const snap = (oz: number) => SIZES.reduce((b, s) => (Math.abs(s - oz) < Math.abs(b - oz) ? s : b), SIZES[0]);
+const median = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+const isZero = (d: DbDrink) => /\b(zero|diet|sugar[- ]?free|no sugar|sans sucre|light|ultra)\b/i.test(d.name) || (d.sugarPerOz != null && d.sugarPerOz < 0.15);
+/** Popular brands under one name, however the database spells them. */
+const BRANDS: [RegExp, string][] = [
+  [/coca|\bcoke\b/i, "Coca-Cola"], [/pepsi/i, "Pepsi"], [/dr\.?[ -]?pepper/i, "Dr Pepper"], [/sprite/i, "Sprite"], [/fanta/i, "Fanta"],
+  [/mountain dew|mtn dew/i, "Mountain Dew"], [/7 ?up/i, "7UP"], [/canada dry/i, "Canada Dry"], [/a ?& ?w\b/i, "A&W"],
+  [/monster/i, "Monster"], [/red ?bull/i, "Red Bull"], [/cel[cs]ius/i, "Celsius"], [/\bbang\b/i, "Bang"], [/rockstar/i, "Rockstar"], [/\bghost\b/i, "Ghost"], [/alani/i, "Alani Nu"],
+  [/gatorade/i, "Gatorade"], [/powerade/i, "Powerade"], [/body ?armor/i, "BodyArmor"], [/\bprime\b/i, "Prime"], [/liquid ?i\.?v/i, "Liquid I.V."], [/pedialyte/i, "Pedialyte"],
+  [/la ?croix/i, "LaCroix"], [/bubly/i, "bubly"], [/perrier/i, "Perrier"], [/pellegrino/i, "San Pellegrino"], [/topo chico/i, "Topo Chico"], [/polar/i, "Polar"],
+  [/starbucks/i, "Starbucks"], [/dunkin/i, "Dunkin'"], [/arizona/i, "AriZona"], [/snapple/i, "Snapple"], [/lipton/i, "Lipton"], [/fairlife/i, "fairlife"],
+  [/tropicana/i, "Tropicana"], [/simply/i, "Simply"], [/minute maid/i, "Minute Maid"], [/ocean spray/i, "Ocean Spray"], [/olipop/i, "Olipop"], [/poppi/i, "Poppi"],
+];
+const titleCase = (b: string) => b.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase());
+function brandOf(d: DbDrink): string {
+  const text = `${d.brand ?? ""} ${d.name}`;
+  for (const [re, b] of BRANDS) if (re.test(text)) return b;
+  return titleCase((d.brand || d.name.split(/\s+/).slice(0, 2).join(" ")).replace(/-/g, " ").trim());
+}
+const brandKey = (b: string) => b.toLowerCase().replace(/[^a-z0-9]/g, "");
+function lev(a: string, b: string) {
+  const m = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { let prev = m[0]; m[0] = i; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = Math.min(m[j] + 1, m[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } }
+  return m[b.length];
+}
+/** Does the brand match what was typed (prefix, or a typo or two)? */
+function matches(brand: string, words: string[]) {
+  const toks = brand.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).concat(brandKey(brand));
+  return words.some((w) => toks.some((t) => t.startsWith(w) || w.startsWith(t) && t.length >= 3 || (w.length >= 4 && lev(w, t.slice(0, w.length + 1)) <= 2)));
+}
+
+/**
+ * Flavors don't change the numbers that matter, so collapse results to brand × regular/zero sugar × size,
+ * with the group's typical nutrition. "Gatorade" -> Gatorade 20 oz, Gatorade 12 oz, Gatorade Zero 20 oz.
+ */
+export function groupDrinks(list: DbDrink[], words: string[] = []): DbDrink[] {
+  const groups = new Map<string, DbDrink[]>();
+  const brands = new Map<string, string>();
+  for (const d of list) {
+    const b = brandOf(d);
+    const k = `${brandKey(b)}|${isZero(d) ? "z" : "r"}|${snap(d.servingOz)}`;
+    brands.set(k, b);
+    groups.set(k, [...(groups.get(k) ?? []), d]);
+  }
+  // Keep the brands you were looking for; fall back to everything if none match (e.g. searching "lemonade").
+  const all = [...groups.entries()];
+  const hit = all.filter(([k]) => matches(brands.get(k)!, words));
+  const pool = hit.length ? hit : all;
+  return pool.sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([k, ds]) => {
+    const brand = brands.get(k)!;
+    const zero = k.includes("|z|");
+    const oz = snap(ds[0].servingOz);
+    const sugar = zero ? (median(ds.map((d) => d.sugarPerOz)) ?? 0) : median(ds.map((d) => d.sugarPerOz));
+    return {
+      code: `g:${k}`.slice(0, 40), brand: undefined, name: `${brand}${zero ? " Zero Sugar" : ""} · ${fmtOz(oz)} oz`.slice(0, 80),
+      type: ds[0].type, servingOz: oz, sugarPerOz: sugar, caffeinePerOz: median(ds.map((d) => d.caffeinePerOz)), sodiumPerOz: median(ds.map((d) => d.sodiumPerOz)),
+    };
   });
 }
 

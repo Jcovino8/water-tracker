@@ -37,7 +37,7 @@ export function DrinkFinder({ open, onClose, onPick, saved, onForget }: { open: 
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.9375rem] font-semibold text-ink">{drinkTitle(d)}</span>
           <span className="block truncate text-[0.75rem] text-ink-3">
-            {fmtOz(d.servingOz)} oz{d.sugarPerOz != null ? ` · ${fmtOz(d.sugarPerOz * d.servingOz)} g sugar` : ""}{d.caffeinePerOz != null ? ` · ${Math.round(d.caffeinePerOz * d.servingOz)} mg caffeine` : ""}
+            {[d.name.includes(" oz") ? "" : `${fmtOz(d.servingOz)} oz`, d.sugarPerOz != null ? `${fmtOz(d.sugarPerOz * d.servingOz)} g sugar` : "sugar not listed", d.caffeinePerOz != null ? `${Math.round(d.caffeinePerOz * d.servingOz)} mg caffeine` : "", d.sodiumPerOz != null ? `${Math.round(d.sodiumPerOz * d.servingOz)} mg sodium` : ""].filter(Boolean).join(" · ")}
           </span>
         </span>
       </button>
