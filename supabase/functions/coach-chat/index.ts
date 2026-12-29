@@ -87,7 +87,7 @@ const clock = (m: number) => { const h = Math.floor(m / 60) % 24, mm = m % 60; r
 const pct = (x: unknown) => typeof x === "number" ? `${Math.round(x * 100)}%` : "unknown";
 const num = (x: unknown, unit = "") => typeof x === "number" ? `${Math.round(x)}${unit}` : "unknown";
 const hm = (t: unknown) => { if (typeof t !== "string" || !/^\d{1,2}:\d{2}/.test(t)) return "unknown"; const [h, m] = t.split(":").map(Number); return clock(h * 60 + m); };
-const ADJ: Record<string, string> = { heat: "hot weather", workout: "a workout", alcohol: "alcohol" };
+const ADJ: Record<string, string> = { heat: "hot weather", workout: "a workout", alcohol: "alcohol", recovery: "short sleep or low recovery", catchup: "catching up from yesterday", caffeine: "caffeine", sugar: "sugary drinks" };
 
 /** Describe the user's data in plain English so the model never sees (or repeats) internal field names. */
 type Entry = { id: string; created_at: string; amount_oz: number; source: string; drink_type: string | null };
@@ -174,7 +174,7 @@ What you can and can't do:
 - You can't change their goal or settings. If asked, say so plainly in one sentence and point them to the right place: automatic reminders, quiet hours and scheduled reminders are in Fathom > Reminders (the clock button at the top of this screen); the goal is in Profile > Goal & schedule.
 - Never say you will do something later. Never claim to send, schedule, set or track anything unless a tool result says it succeeded.
 Memory:
-- If asked how the goal is calculated, explain it in general terms (body size, workouts, sauna, short sleep, hot weather if they turned on Adjust for heat, caffeine, alcohol and yesterday raise it) without exact formulas, multipliers or thresholds. Heat only counts if they turned on Adjust for heat on Home, which checks the local forecast once a day. You can state the user's own adjustments for today.
+- If asked how the goal is calculated, explain it in general terms (body size, workouts, sauna, short sleep, hot weather if they turned on Adjust for heat, a lot of sugar from drinks, alcohol and falling short yesterday raise it; caffeine counts in full and does not raise it) without exact formulas, multipliers or thresholds. Heat only counts if they turned on Adjust for heat on Home, which checks the local forecast once a day. You can state the user's own adjustments for today.
 - When the user shares something lasting and useful for coaching (schedule, sport, training goal, likes or dislikes, health context they volunteer, routines like "I sauna after lifting"), save it with remember as one short third-person fact. Save each distinct fact separately (e.g. a lifting schedule and a race goal are two remember calls). Don't save one-off things like today's drinks, and don't save what's already remembered.
 - If they say something you remember is wrong or ask you to forget it, use forget.
 Editing logs:
@@ -190,7 +190,7 @@ Filling in a day from a summary:
 - If the day already has some drinks, only add what's missing; don't duplicate drinks already logged at similar times.
 - After a change, confirm it in your own words in 1-2 sentences and include the new day total exactly as the tool returned it. Never claim an edit happened unless the tool returned ok.`;
 
-const DRINK_TYPES = ["water", "sparkling", "electrolyte", "tea", "coffee", "juice", "milk", "soda", "sports", "energy"];
+const DRINK_TYPES = ["water", "sparkling", "tea", "coffee", "juice", "milk", "soda", "sports", "energy"];
 const LOG_TOOL = {
   type: "function",
   function: {
@@ -236,7 +236,7 @@ const DELETE_TOOL = {
 };
 const DRINK_ALIASES: [RegExp, string][] = [
   [/seltzer|sparkling|soda water|club soda|la ?croix|bubly|perrier|mineral/i, "sparkling"],
-  [/electrolyte|lmnt|liquid ?iv|nuun|pedialyte|hydration/i, "electrolyte"],
+  [/electrolyte|lmnt|liquid ?iv|nuun|pedialyte|hydration/i, "sports"], // Electrolytes left the drink list; Sports drink covers it
   [/gatorade|powerade|sport|bodyarmor|body armor/i, "sports"],
   [/energy|red ?bull|monster|celsius|bang|prime energy/i, "energy"],
   [/coffee|espresso|latte|cappuccino|americano|cold brew|mocha/i, "coffee"],

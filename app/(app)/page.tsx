@@ -721,7 +721,7 @@ export default function TodayPage() {
                   {entrySupplements(e).slice(0, 1).map((k) => <span key={k} className="absolute -bottom-1 -right-1"><Moji name={supplementInfo(k)!.moji} size={16} /></span>)}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[0.9375rem] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
+                  <span className="block truncate text-[0.9375rem] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name === "Coach" ? "Fathom" : e.bottle_name || "Manual log"}</span>
                   <span className="block truncate text-[0.8125rem] text-ink-3">
                     {fmtTime(e.created_at)}{(() => { const w = entrySupplements(e).map((k) => supplementInfo(k)!.label.toLowerCase()); return w.length ? ` · with ${w.join(" + ")}` : ""; })()}{e.pending ? " · waiting to sync" : ""}
                   </span>

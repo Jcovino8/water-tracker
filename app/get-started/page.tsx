@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { defaultGoalOz } from "@/lib/tally";
@@ -79,6 +79,7 @@ export default function GetStartedPage() {
   const [underage, setUnderage] = useState(false);
   const [bday, setBday] = useState("");
   const [calculating, setCalculating] = useState(false);
+  const calcTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const socialOn = useSocialSignIn();
   useEffect(() => {
     markOnboardingSeen();
@@ -108,7 +109,9 @@ export default function GetStartedPage() {
     try { window.sessionStorage.setItem(STEP_KEY, String(to)); } catch { /* storage disabled */ }
     setError(""); setDir(to > step ? 1 : -1); setStep(to);
     // A short beat before the goal appears, so it feels worked out for you (it is).
-    if (to === 4 && step === 3) { setCalculating(true); setTimeout(() => setCalculating(false), CALC_MS); }
+    if (calcTimer.current) { clearTimeout(calcTimer.current); calcTimer.current = null; }
+    if (to === 4 && step === 3) { setCalculating(true); calcTimer.current = setTimeout(() => { setCalculating(false); calcTimer.current = null; }, CALC_MS); }
+    else setCalculating(false);
     if (to === 4) track("onboarding_completed", { goal_oz: goal });
   }
   function pickGender(g: string) {

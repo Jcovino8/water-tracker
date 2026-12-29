@@ -14,8 +14,8 @@ type Step = { route: string; target?: string; moji: MojiName; title: string; bod
 // The route/hand-off machinery stays so a step can point at another tab later, but none do now.
 const STEPS: Step[] = [
   { route: "/", target: "dial", moji: "target", title: "Home", body: "The ring fills as you drink. The marker shows where you should be by now." },
-  { route: "/", target: "quick", moji: "bottle", title: "Log in one tap", body: "Tap a bottle button, or tap your Fathom tag with your phone." },
-  { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, heat, short sleep and caffeine can raise today's goal. The breakdown shows what changed." },
+  { route: "/", target: "quick", moji: "bottle", title: "Log in one tap", body: "Tap My bottles or one of your recent drinks to log it again, or tap your Fathom tag with your phone." },
+  { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, heat, short sleep and sugary drinks can raise today's goal. The breakdown shows what changed." },
   { route: "/", target: "coach", moji: "sparkle", title: "Meet Fathom", body: "Your hydration coach. Ask anything, get reminders at the right time, or tell it what you drank." },
 ];
 
