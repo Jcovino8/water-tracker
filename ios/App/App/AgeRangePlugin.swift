@@ -53,6 +53,7 @@ public class AgeRangePlugin: CAPPlugin, CAPBridgedPlugin {
 public class FathomBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AgeRangePlugin())
+        bridge?.registerPluginInstance(WidgetBridgePlugin())
         FathomRouter.bridge = self
     }
 

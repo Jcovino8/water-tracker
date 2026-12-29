@@ -45,7 +45,7 @@ enum FathomRouter {
 @available(iOS 16.0, *)
 struct LogBottleIntent: AppIntent {
     static var title: LocalizedStringResource = "Log my bottle"
-    static var description = IntentDescription("Logs one of your primary bottle in Fathom.")
+    static var description = IntentDescription("Logs your primary bottle in Fathom.")
     static var openAppWhenRun = true
 
     @MainActor func perform() async throws -> some IntentResult {
@@ -72,7 +72,7 @@ struct LogWaterIntent: AppIntent {
 @available(iOS 16.0, *)
 struct FathomShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: LogBottleIntent(), phrases: ["Log my bottle in \(.applicationName)"], shortTitle: "Log my bottle", systemImageName: "drop.fill")
-        AppShortcut(intent: LogWaterIntent(), phrases: ["Log water in \(.applicationName)"], shortTitle: "Log water", systemImageName: "plus.circle")
+        AppShortcut(intent: LogBottleIntent(), phrases: ["Log my bottle in \(.applicationName)", "I finished my bottle in \(.applicationName)", "Log a bottle in \(.applicationName)"], shortTitle: "Log my bottle", systemImageName: "drop.fill")
+        AppShortcut(intent: LogWaterIntent(), phrases: ["Log water in \(.applicationName)", "Add water in \(.applicationName)"], shortTitle: "Log water", systemImageName: "plus.circle")
     }
 }

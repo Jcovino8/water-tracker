@@ -1,6 +1,6 @@
 "use client";
 
-import { scanTag, useIsNative } from "@/lib/native";
+import { scanTag, updateWidget, useIsNative } from "@/lib/native";
 import type { ReactNode } from "react";
 import { track } from "@/lib/analytics";
 
@@ -317,6 +317,8 @@ export default function TodayPage() {
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}
+      <WidgetSync todayOz={todayOz} goal={goal} streak={streak} day={overview.today} dayDone={dayOver || todayOz >= goal}
+        next={s.state !== "after-window" && nextCp ? { oz: Math.max(0, nextCp.targetOz - todayOz), time: nextCp.time, label: nextCp.label } : null} />
       {!offlineSince && !(riskBanner && todayOz > 0) && <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} />}
 
       <section data-tour="dial" className="relative mt-4 flex flex-col items-center">
@@ -673,4 +675,14 @@ function StatTile({ color, caption, dial, value, spoken, sub }: { color: string;
       <p aria-hidden className="mt-1.5 text-[11px] font-medium leading-tight text-ink-2">{sub}</p>
     </div>
   );
+}
+
+// Hands today's numbers to the iOS Home/Lock Screen widget (0120). Renders nothing; no-op on the web.
+function WidgetSync({ todayOz, goal, streak, day, dayDone, next }: { todayOz: number; goal: number; streak: number; day: string; dayDone: boolean; next: { oz: number; time: string; label: string } | null }) {
+  useEffect(() => {
+    let nextAt = 0;
+    if (next) { const [h, m] = next.time.split(":").map(Number); const d = new Date(); d.setHours(h, m, 0, 0); nextAt = d.getTime(); }
+    updateWidget({ todayOz: Math.round(todayOz), goalOz: Math.round(goal), streak, nextOz: next ? Math.round(next.oz) : 0, nextTime: next?.label ?? "", nextAt, dayDone, day }).catch(() => {});
+  }, [todayOz, goal, streak, day, dayDone, next?.oz, next?.time, next?.label]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }

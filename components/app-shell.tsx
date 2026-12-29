@@ -9,7 +9,7 @@ import { normalizeJoinCode, savePendingJoin, takePendingJoin } from "@/lib/pendi
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
 import { applySignupProfile, hasSeenOnboarding } from "@/lib/onboarding";
-import { syncHealthKit } from "@/lib/native";
+import { clearWidget, syncHealthKit } from "@/lib/native";
 import { syncTimezone } from "@/lib/tally";
 import { fetchMyGroups } from "@/lib/groups";
 import { registerServiceWorker } from "@/components/install-prompt";
@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       flushPendingAvatar(data.session.user.email ?? "").then((done) => { if (done) window.dispatchEvent(new Event("tally:avatar")); });
     });
     const { data: sub } = browserSupabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") window.location.replace("/login");
+      if (event === "SIGNED_OUT") { clearWidget(); window.location.replace("/login"); }
     });
     // Travelers: on return to the app, re-sync the zone and tell pages to reload if it changed (0102).
     const onVisible = () => {

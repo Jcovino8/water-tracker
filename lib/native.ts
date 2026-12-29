@@ -34,6 +34,13 @@ export async function initNative() {
         window.location.replace(`/health${u.search}`);
         return;
       }
+      if (u.protocol === "fathom:" && u.host === "quick") {
+        // Home Screen widget tap (0120). Any app can open a fathom:// link, so /quick asks before logging (0108).
+        const oz = u.searchParams.get("oz");
+        markUntrustedNav();
+        window.location.replace(oz === "bottle" || /^\d{1,3}$/.test(oz ?? "") ? `/quick?oz=${oz}` : "/");
+        return;
+      }
       if (u.protocol === "fathom:") {
         // OAuth return from the system browser (Google).
         Browser.close().catch(() => {});
@@ -334,4 +341,27 @@ export function consumeUntrustedNav(): boolean {
     sessionStorage.removeItem(UNTRUSTED_NAV);
     return t > 0 && Date.now() - t < 60_000;
   } catch { return false; }
+}
+
+// ---------------------------------------------------------------- widget (0120)
+export type WidgetSnapshot = { todayOz: number; goalOz: number; streak: number; nextOz: number; nextTime: string; nextAt: number; dayDone: boolean; day: string };
+type WidgetBridgePlugin = { update(s: WidgetSnapshot): Promise<void>; clear(): Promise<void> };
+let widgetBridge: WidgetBridgePlugin | null = null;
+async function bridge() {
+  if (!isNative()) return null;
+  if (!widgetBridge) { const { registerPlugin } = await import("@capacitor/core"); widgetBridge = registerPlugin<WidgetBridgePlugin>("WidgetBridge"); }
+  return widgetBridge;
+}
+let lastWidget = "";
+/** Hands Home's numbers to the iOS widget. No-op on the web and on app builds without the widget. */
+export async function updateWidget(s: WidgetSnapshot) {
+  const key = JSON.stringify(s);
+  if (key === lastWidget) return;
+  lastWidget = key;
+  await (await bridge())?.update(s).catch(() => { lastWidget = ""; });
+}
+/** On sign-out the widget goes back to "Open Fathom to start". */
+export async function clearWidget() {
+  lastWidget = "";
+  await (await bridge())?.clear().catch(() => {});
 }
