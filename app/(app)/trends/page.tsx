@@ -73,7 +73,7 @@ export default function TrendsPage() {
           <Card className="mt-5 p-5 glass-clear">
             <div className="flex items-end justify-between">
               <div>
-                <Label>{hover != null ? fmtDay(o.daily[hover].date) : "Daily average"}</Label>
+                <Label>{hover != null ? `${fmtDay(o.daily[hover].date)}${o.frozen_days?.includes(o.daily[hover].date) ? " · Frozen" : ""}` : "Daily average"}</Label>
                 <p className="num mt-1 text-[48px] font-bold leading-none">
                   {fmtOz(hover != null ? o.daily[hover].oz : stats.avg)}<span className="ml-1 text-[18px] text-ink-3">oz</span>
                 </p>
@@ -84,7 +84,7 @@ export default function TrendsPage() {
                 </span>
               )}
             </div>
-            {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} /> : <BarChart days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} />}
+            {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} /> : <BarChart days={o.daily} goal={o.goal_oz} firstDay={o.first_day} frozen={o.frozen_days} hover={hover} onHover={setHover} />}
           </Card>
           </div>
 
@@ -187,7 +187,7 @@ function MonthCalendar({ days, goal, firstDay, hover, onHover }: { days: { date:
   );
 }
 
-function BarChart({ days, goal, firstDay, hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; firstDay: string | null; hover: number | null; onHover: (i: number | null) => void }) {
+function BarChart({ days, goal, firstDay, frozen = [], hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; firstDay: string | null; frozen?: string[]; hover: number | null; onHover: (i: number | null) => void }) {
   const pre = (d: { date: string }) => !!firstDay && d.date < firstDay;
   const max = Math.max(goal * 1.15, ...days.map((d) => d.oz));
   const goalPct = (goal / max) * 100;
@@ -203,10 +203,13 @@ function BarChart({ days, goal, firstDay, hover, onHover }: { days: { date: stri
         <div className="absolute inset-0 flex items-end" style={{ gap }}>
           {days.map((d, i) => pre(d) ? <span key={d.date} className="h-full flex-1" aria-hidden /> : (
             <button
-              key={d.date} type="button" aria-label={`${fmtDay(d.date)}: ${fmtOz(d.oz)} oz`}
+              key={d.date} type="button" aria-label={`${fmtDay(d.date)}: ${fmtOz(d.oz)} oz${frozen.includes(d.date) ? ", streak freeze" : ""}`}
               onPointerEnter={() => onHover(i)} onClick={() => onHover(hover === i ? null : i)}
-              className="flex h-full flex-1 items-end"
+              className="relative flex h-full flex-1 items-end"
             >
+              {/* Frozen day (0031): ice-blue dashed outline up to that day's goal, kept the streak going. */}
+              {frozen.includes(d.date) && <span aria-hidden className="absolute inset-x-0 bottom-0 rounded-t-[4px] border-2 border-dashed"
+                style={{ height: `${((d.goal ?? goal) / max) * 100}%`, borderColor: "rgba(147,197,253,0.6)", background: "rgba(147,197,253,0.12)", opacity: hover == null || hover === i ? 1 : 0.3 }} />}
               <span className="block w-full rounded-t-[4px] transition-all duration-300"
                 style={{
                   height: `${Math.max(d.oz ? 2 : 0.5, (d.oz / max) * 100)}%`,

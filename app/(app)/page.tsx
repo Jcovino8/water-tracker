@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
+  applyStreakFreeze, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, hapticSuccess, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
@@ -65,10 +65,16 @@ export default function TodayPage() {
   }, []);
 
   const loadSeq = useRef(0);
+  const freezeRun = useRef<Promise<void> | null>(null);
+  const freezeToast = useRef(false);
   const load = useCallback(async () => {
     const seq = ++loadSeq.current; // only the newest load may write state (0099)
     try {
       await refreshMyGoal().catch(() => {});
+      // Streak freeze (0031): once per app open. Every load waits for it so the streak already reflects it,
+      // and whichever load lands shows the toast (an overlapping newer load would otherwise drop it).
+      freezeRun.current ??= applyStreakFreeze().then((r) => { if (r.applied) freezeToast.current = true; }).catch(() => {});
+      await freezeRun.current;
       const [settings, overview, entries, profile, schedule] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile(), fetchSchedule()]);
       if (seq !== loadSeq.current) return;
       setSchedule(schedule);
@@ -76,6 +82,7 @@ export default function TodayPage() {
       if (settings.takes_creatine) fetchCreatineStatus().then(setCreatine).catch(() => {});
       const next = { settings, overview, entries, profile };
       setData(next);
+      if (freezeToast.current) { freezeToast.current = false; toast(`Streak freeze used for yesterday. ${overview.current_streak} ${overview.current_streak === 1 ? "day" : "days"} and counting.`); }
       saveSnapshot(userId, next);
       setOfflineSince(null);
       setError("");
@@ -248,6 +255,7 @@ export default function TodayPage() {
   const tracked = overview.first_day ? last7.filter((d) => d.date >= overview.first_day!) : last7;
   const weekAvg = last7.reduce((a, d) => a + d.oz, 0) / Math.max(1, tracked.length || last7.length);
   const streak = overview.current_streak;
+  const banked = overview.freezes_banked ?? 0;
   const risk = streakRisk({ streak, todayOz, goal, quickOz, paceState: s.state, bedMinute: schedule.bed_minute, now });
   void riskDismissBump; // re-read the dismissal after the banner's X
   const riskBanner = risk.atRisk && !streakRiskDismissed(overview.today);
@@ -350,7 +358,7 @@ export default function TodayPage() {
             <Dial value={Math.min(1, streak / 7)} size={58} stroke={5} color="var(--warn)"><Moji name="flame" size={26} gray={!streak} /></Dial>
           </motion.div>}
           value={<>{streak}<small> {streak === 1 ? "day" : "days"}</small></>} spoken={`${streak} ${streak === 1 ? "day" : "days"}`}
-          sub={risk.atRisk ? (risk.safe ? `${fmtOz(risk.left)} oz to keep it` : "Resets at midnight") : streak ? "Goal hit in a row" : "Hit today's goal to start"} />
+          sub={risk.atRisk ? (risk.safe ? `${fmtOz(risk.left)} oz to keep it` : "Resets at midnight") : streak && banked ? `${banked} ${banked === 1 ? "freeze" : "freezes"} saved` : streak ? "Goal hit in a row" : "Hit today's goal to start"} />
         <StatTile color="var(--hydro)" caption="7-day average"
           dial={<Dial value={Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
           value={<>{fmtOz(weekAvg)}<small> oz</small></>} spoken={`${fmtOz(weekAvg)} ounces`}

@@ -23,7 +23,7 @@ const cors = {
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
 type Overview = { today: string; timezone: string; goal_oz: number; today_goal_oz: number; today_oz: number; current_streak: number; best_streak: number;
-  goal_days: number; lifetime_oz: number; daily: { date: string; oz: number; goal: number }[]; today_adjustments: { kind: string; oz: number; detail: Record<string, unknown> }[] };
+  goal_days: number; lifetime_oz: number; freezes_banked?: number; frozen_days?: string[]; daily: { date: string; oz: number; goal: number }[]; today_adjustments: { kind: string; oz: number; detail: Record<string, unknown> }[] };
 type Habit = Record<string, unknown> & { status: string; slump_start_hour?: number | null; first_sip_minute?: number | null; peak_hour?: number | null;
   worst_weekday?: number | null; best_weekday?: number | null; weekday_avg_oz?: number[]; avg_daily_oz?: number; evening_share?: number };
 
@@ -60,6 +60,7 @@ function contextBlock(name: string, settings: Record<string, unknown>, o: Overvi
     `Today so far: ${Math.round(o.today_oz)} of ${Math.round(o.today_goal_oz)} oz. Extra added to today's goal: ${adj}. Drinks logged today: ${todayLogs}.`,
     `Yesterday: ${Math.round(yTotal)} oz total. Drinks logged yesterday: ${yLogs}.`,
     `Current streak: ${o.current_streak} days in a row hitting the goal (best ever: ${o.best_streak}). Total days goal met: ${o.goal_days}. Total water logged all-time: ${Math.round(o.lifetime_oz)} oz.`,
+    `Freezes banked: ${o.freezes_banked ?? 0} (a streak freeze automatically covers one missed day; 1 earned per 7 goal days, max 2${o.frozen_days?.length ? `; frozen days: ${o.frozen_days.join(", ")}` : ""}).`,
     `Last 14 days: ${last14}.`,
   ];
   if (h.status === "ready") {
