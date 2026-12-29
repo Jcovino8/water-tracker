@@ -437,10 +437,8 @@ export default function TodayPage() {
     reminderAsk: !!elig.reminderAsk && canAskReminders,
     tomorrow: tomorrowEligible,
     firstWeek: !!elig.firstWeek, recap: !!elig.recap,
-    // 0193: a challenge I joined just finished; after the recap, before the coach. Not a promo.
+    // 0193: a challenge I joined just finished; after the recap. Not a promo.
     challenge: !tourOn && !!elig.challenge,
-    // The generic coach card stays on screen while the tour points at it.
-    coach: (habits?.status === "ready" && !!tip) || tourOn,
     install: !native && !isFirstDay && !!elig.install,
     creatine: settings.takes_creatine == null && !settings.supplements.length && entries.length > 0 && daysIn >= 3,
     // 0189: native-only widget/Siri promo, last in the feed.
@@ -581,17 +579,15 @@ export default function TodayPage() {
       <TomorrowCard show={inFeed("tomorrow")} userId={userId} wake={clock12(tomorrowWake)} firstCheckpoint={tomorrowCp ? clock12(hhmmToMin(tomorrowCp.time)) : ""} goalMet={todayAtGoal} earlyDays={daysIn < 2} />
       <FirstWeek overview={overview} userId={userId} show={inFeed("firstWeek")} onEligible={report.firstWeek} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
       <ChallengeResultCard show={inFeed("challenge")} onEligible={report.challenge} />
-      {inFeed("coach") && (
-        <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
-          <Moji name={tip?.moji ?? "sparkle"} size={30} />
-          <span className="min-w-0 flex-1">
-            <span className="caps block text-[0.625rem] text-hydro">Coach</span>
-            <span className="mt-0.5 block text-[0.9375rem] font-semibold">{tip?.title ?? "Questions about your hydration?"}</span>
-            <span className="mt-0.5 block text-[0.8125rem] text-ink-2">{tip?.body ?? "Your coach knows your goal, logs and habits."}</span>
-            <span className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-hydro">Ask your coach <Icon name="chevron" size={14} /></span>
-          </span>
-        </Link>
-      )}
+      <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
+        <Moji name={tip?.moji ?? "sparkle"} size={30} />
+        <span className="min-w-0 flex-1">
+          <span className="caps block text-[0.625rem] text-hydro">Coach</span>
+          <span className="mt-0.5 block text-[0.9375rem] font-semibold">{tip?.title ?? "Questions about your hydration?"}</span>
+          <span className="mt-0.5 block text-[0.8125rem] text-ink-2">{tip?.body ?? "Your coach knows your goal, logs and habits."}</span>
+          <span className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-hydro">Ask your coach <Icon name="chevron" size={14} /></span>
+        </span>
+      </Link>
 
       {!native && <InstallPrompt show={inFeed("install")} onEligible={report.install} />}
       {inFeed("creatine") && <CreatineAsk onAnswer={answerCreatine} />}
@@ -750,15 +746,15 @@ function ScheduleNote({ schedule }: { schedule: Schedule }) {
 
 // ---------------------------------------------------------------- Home card budget (0139)
 const CARD_KEYS = ["fillIn", "firstSip", "reminderAsk", "firstWeek", "recap", "challenge", "install", "creatine", "fasterLog"] as const;
-type CardKey = (typeof CARD_KEYS)[number] | "risk" | "coach";
-type FeedKey = "reminderAsk" | "tomorrow" | "firstWeek" | "recap" | "challenge" | "coach" | "install" | "creatine" | "fasterLog";
+type CardKey = (typeof CARD_KEYS)[number] | "risk";
+type FeedKey = "reminderAsk" | "tomorrow" | "firstWeek" | "recap" | "challenge" | "install" | "creatine" | "fasterLog";
 const PROMOS: FeedKey[] = ["install", "creatine", "fasterLog"];
-/** One card above the dial and at most two under the quick buttons, by fixed priority; never two promos in a row. */
+/** One card above the dial and at most two under the quick buttons, by fixed priority; never two promos in a row. The coach card is always there and doesn't count. */
 function pickCards(c: { risk: boolean; fillIn: boolean; emptyDay: boolean; firstSip: boolean } & Record<FeedKey, boolean>): { top?: "risk" | "fillIn" | "firstSip"; feed: FeedKey[] } {
   // The fill-in card owns an empty day (it can log the missed drinks); otherwise a streak at risk comes first.
   const top = c.risk && !(c.emptyDay && c.fillIn) ? "risk" : c.fillIn ? "fillIn" : c.firstSip ? "firstSip" : undefined;
   const feed: FeedKey[] = [];
-  for (const k of ["reminderAsk", "tomorrow", "firstWeek", "challenge", "coach", "install", "creatine", "fasterLog"] as FeedKey[]) {
+  for (const k of ["reminderAsk", "tomorrow", "firstWeek", "challenge", "install", "creatine", "fasterLog"] as FeedKey[]) {
     if (feed.length === 2) break;
     if (!c[k]) continue;
     if (PROMOS.includes(k) && feed.length && PROMOS.includes(feed[feed.length - 1])) continue;
