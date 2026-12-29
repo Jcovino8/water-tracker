@@ -120,3 +120,4 @@
 - 2026-12-29 01:20 compliance_lead: 0100 accept
 - 1baea66 0098 auth.users password-change trigger (patcher, live, not pushed)
 - 1debff0 0099 Today double load + loadSeq guard (patcher, not pushed)
+- 0f026e2 0102 time zone live + synced before load/on resume (patcher, not pushed)
