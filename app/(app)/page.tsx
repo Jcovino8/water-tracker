@@ -238,6 +238,18 @@ export default function TodayPage() {
   const firstWeek = firstDayIdx > 0 || isFirstDay; // some of the last 7 days are before signup
   const weekDays = firstWeek ? last7.slice(Math.max(0, firstDayIdx)) : last7;
   const dayOfFirstWeek = weekDays.length;
+  // Dial context line (0056): the next move instead of a second percentage.
+  const clock12 = (m: number) => { const n = ((m % 1440) + 1440) % 1440, h = Math.floor(n / 60); return `${h % 12 || 12}:${String(n % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+  const nowHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const nextCp = pace.plan.checkpoints.find((c) => c.time > nowHHMM && todayOz < c.targetOz);
+  const dialLine: { text: string; color: string } =
+    todayOz >= goal ? { text: "Goal hit", color: "var(--good)" }
+      : s.state === "before-window" ? { text: `Day starts at ${clock12(schedule.wake_minute)}`, color: "var(--text-2)" }
+      // Only a "by {time}" target when it's one normal drink away (<= 24 oz, same cap as 0023/0078); never a catch-up chug.
+      : s.state !== "after-window" && nextCp && nextCp.targetOz - todayOz <= 24 ? { text: `${fmtOz(nextCp.targetOz - todayOz)} oz by ${nextCp.label}`, color: noLogsEver ? "var(--hydro)" : toneColor }
+      : { text: `${fmtOz(goal - todayOz)} oz to go`, color: "var(--hydro)" };
+  const daysIn = overview.first_day ? (Date.parse(overview.today + "T12:00:00Z") - Date.parse(overview.first_day + "T12:00:00Z")) / 864e5 : 0;
+  const showLegend = daysIn < 3;
   const day1Pace = noLogsEver || (isFirstDay && s.state === "after-window");
 
   return (
@@ -264,7 +276,8 @@ export default function TodayPage() {
           <Label className="mb-1">Hydration</Label>
           <p className="num text-[76px] font-bold leading-[0.9]">{fmtOz(todayOz)}</p>
           <p className="num mt-1 text-[17px] font-semibold uppercase tracking-wider text-ink-2">of {fmtOz(goal)} oz</p>
-          <p className="num mt-2 text-[15px] font-semibold text-hydro">{Math.round(progress * 100)}%</p>
+          <p className="mt-2 h-[20px] text-[15px] font-semibold leading-[20px]" style={{ color: dialLine.color }}>{dialLine.text}</p>
+          <span className="sr-only">{Math.round(progress * 100)}% of today&apos;s goal</span>
         </Dial>
         {(mix.caffeine > 0 || mix.other > 0) && (
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] text-ink-2">
@@ -273,7 +286,7 @@ export default function TodayPage() {
             {mix.other > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.other }} />Other drinks <span className="num text-ink">{fmtOz(mix.other)}</span></span>}
           </div>
         )}
-        <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-ink" /> where you should be by now</p>
+        {showLegend && <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-ink" /> where you should be by now</p>}
         {lateStart && <p className="mt-2 max-w-[300px] text-center text-[13px] text-ink-2">Late start. Log what you can tonight; tomorrow is your first full day.</p>}
       </section>
 
