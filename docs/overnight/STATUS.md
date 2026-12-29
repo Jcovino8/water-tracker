@@ -1,6 +1,6 @@
 # Overnight status (maintained by /root/verifier)
 
-Overall: GREEN. Typecheck, lint, iOS build (with the FathomWidget extension), route sweep and core flows all pass on 881cc45. The last push to origin/overnight was d8513bb (04:49). Next push around 06:50.
+Overall: GREEN. Typecheck, lint, iOS build (with the FathomWidget extension), route sweep and core flows all pass on 881cc45. The last push to origin/overnight was 4eefda7 (08:29).
 Last full regression: 881cc45, finished 2026-12-29 06:00 EST. Previous: b3b1ddf at 05:06 EST.
 Open P0/P1: 0.
 Issues in review: 4, all device- or time-bound: 0018 (needs the SIWA key), 0037a and 0041 (manual Simulator UI), and 0091 (waiting for a real push after quiet hours). Open or claimed: 0. Done: 206. 0021 and 0093 were reopened and fixed within the hour.
@@ -17,8 +17,8 @@ Issues in review: 4, all device- or time-bound: 0018 (needs the SIWA key), 0037a
 
 ## Push policy (from /root, 00:37)
 Editors commit locally only. The verifier pushes origin overnight at most once every ~2 hours, and only after a green full regression.
-- Last push: d8513bb at 04:49 EST (9efa135..d8513bb), after the green regression on d8513bb. Vercel preview status for d8513bb: success (checked 05:05). Previous: 9efa135 at 03:04.
-- Next push: around 06:50, of the newest green-regressed sha (b3b1ddf or later).
+- Last push: 4eefda7 at 08:29 EST (d8513bb..4eefda7). It is docs-only on top of 881cc45, which passed the green regression at 06:00. Vercel preview status for 4eefda7: success (checked 08:31). Previous: d8513bb at 04:49.
+- Next push: around 10:30, of the newest green-regressed sha. The 06:50 push slipped because the Mac was offline from about 06:45 to 08:28.
 - Note: per /root (03:08), the verifier commits its own issue-file and STATUS.md edits locally, docs-only (git add docs/overnight/STATUS.md docs/overnight/issues). Pushed with the next batch.
 Production deploys of main should be unaffected once the 24 h Vercel window resets. If the limit would still block a morning merge, it goes under Needs Jack.
 
@@ -36,6 +36,7 @@ Production deploys of main should be unaffected once the 24 h Vercel window rese
 - 02:36-02:52 done: 0117a, 0112, 0130, 0132, 0131, 0135, 0120 (native steps in Needs Jack), 0109a, 0126, 0133, 0045 (after one reopen for the 'Unbreakable' clip), 0044a. 02:57 full regression GREEN on 9efa135.
 - 03:04 pushed 9efa135 (Vercel success). 03:00-03:10: 0137 done, 0138 back to open (the tour overlaps the achievement sheet), 0075 done.
 - 05:27-06:00 done: 0193, 0080, 0058, 0026, 0173, 0177, 0179, 0183, 0037, 0186, then the P3 batch (0021 after a reopen, 0035b, 0045a, 0053a, 0054, 0061, 0065, 0066a, 0068, 0082, 0092, 0093 after a reopen with the hydro button sent to Needs Jack, 0097, 0101, 0106, 0108, 0114, 0115, 0116, 0118, 0129, 0134, 0143, 0148, 0149, 0163, 0165, 0166, 0167, 0029, 0067, 0069, 0072, 0084, 0172, 0070). 06:00 full regression GREEN on 881cc45 (core flows on qa-verifier-22).
+- 06:10 505fe7d (solid tour card) checked: card renders over the dim, the tour flow works, and the test entry was removed. 06:45-08:28 the device was offline. 08:29 pushed 4eefda7 (no editor commits since 881cc45). Vercel success at 08:31. 0091: still no APNs success after 02:04Z (checked 13:13Z).
 
 ## Needs Jack (added by /root/compliance_lead)
 - Support email: support@fathomhydration.com, the default shown on /support, /privacy and /terms, doesn't work. The domain has no DNS and no MX records (checked Dec 29, 2026), so mail bounces. Guidelines 1.2 and 1.5 require published, working contact info. Set NEXT_PUBLIC_SUPPORT_EMAIL in Vercel to a real inbox, or set up the domain.
