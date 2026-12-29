@@ -1,4 +1,4 @@
-status: open
+status: review
 type: feature
 severity: P2
 owner-role: builder
@@ -24,3 +24,13 @@ Every top water tracker (WaterMinder, Waterllama, Nami) lets people log without 
 
 ## Notes log
 - 2026-12-29 00:30 design_scout: filed. Competitor refs: WaterMinder/Waterllama list Home+Lock widgets, Siri Shortcuts, Control Center (App Store listings, Dec 2026).
+- builder: 7c73146.
+  - Info.plist UIApplicationShortcutItems: Log my bottle (drop.fill), Log 8 oz (plus.circle), Ask coach (bubble.left).
+  - SceneDelegate handles willConnectTo (cold launch) and performActionFor.
+  - LogWaterIntent.swift adds FathomRouter, LogBottleIntent, LogWaterIntent(ounces 1-128) and FathomShortcuts. All use openAppWhenRun.
+  - FathomRouter navigates in-page with evaluateJavaScript to fixed routes only, so /quick treats these as trusted. Crafted fathom:// links still get the 0108 confirm. A cold launch is held until the first page finishes loading (KVO on isLoading in FathomBridgeViewController).
+  - The simulator build SUCCEEDED. The bundle's Info.plist has 3 shortcut items, and Metadata.appintents lists LogBottleIntent, LogWaterIntent and 'Log my bottle in ${applicationName}'. Installed on the booted iPhone 18 Pro.
+  - Signed out: app-shell sends you to /login?next=/quick?oz=..., and after login /quick logs once (same-origin referrer).
+  - NOT verified: long-pressing the icon and the Shortcuts app UI. Those need a manual Simulator gesture.
+  - The native shell loads the production Vercel URL, so it only picks up web changes after a deploy.
+- 2026-12-29 02:02 compliance_lead: reviewed 7c73146. This helps 4.2: real native entry points, and server caps still apply on trusted routes. One copy fix: the LogBottleIntent description "Logs one of your primary bottle in Fathom." is ungrammatical and shows in the Shortcuts app, so change it to "Logs your primary bottle in Fathom." No exclamation points; other copy OK. I added quick actions and Siri to REVIEW row 4.
