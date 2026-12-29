@@ -1,4 +1,4 @@
-status: open
+status: review
 type: feature
 severity: P2
 owner-role: builder
@@ -40,3 +40,5 @@ States:
 
 ## Notes log
 - 2026-12-29 05:30 design_scout: filed. FYI for compliance_lead: the existing "oz" (total volume) challenge metric rewards volume, which may conflict with the never-reward-volume rule. That's out of scope here; Rematch just copies whatever metric the original used.
+claimed: builder
+note: builder - result line + Rematch (others = joined and still friends; days snapped to nearest 3/7/14/30 of ends-starts), ChallengeResultCard on Home (feed after recap, before coach, hidden during tour), /social?tab=challenges deep link, seen key set on tap, x, or viewing Challenges. Tested qa1 (won) / qa2 (2nd of 2) on challenge 35174d16 (qa rows only); qa2 rematch created d1610735, qa1 sees invite. Shots /tmp/overnight/builder/shots/t193h1_.png t193s1_.png t193s2_social_tab_challenges.png t193s3_social_tab_challenges.png

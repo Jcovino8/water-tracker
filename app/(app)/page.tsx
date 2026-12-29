@@ -31,6 +31,7 @@ import { SmartGoal } from "@/components/smart-goal";
 import { FillInCard } from "@/components/fill-in-card";
 import { FirstWeek } from "@/components/first-week";
 import { WeeklyRecap } from "@/components/weekly-recap";
+import { ChallengeResultCard } from "@/components/challenges";
 import { FasterLogCard } from "@/components/faster-log";
 import { StreakRiskBanner, streakRisk, streakRiskDismissed } from "@/components/streak-risk";
 import { motion, useReducedMotion } from "motion/react";
@@ -419,6 +420,8 @@ export default function TodayPage() {
     reminderAsk: !!elig.reminderAsk && canAskReminders,
     tomorrow: tomorrowEligible,
     firstWeek: !!elig.firstWeek, recap: !!elig.recap,
+    // 0193: a challenge I joined just finished; after the recap, before the coach. Not a promo.
+    challenge: !tourOn && !!elig.challenge,
     // The generic coach card stays on screen while the tour points at it.
     coach: (habits?.status === "ready" && !!tip) || tourOn,
     install: !native && !isFirstDay && !!elig.install,
@@ -548,6 +551,7 @@ export default function TodayPage() {
       <TomorrowCard show={inFeed("tomorrow")} userId={userId} wake={clock12(tomorrowWake)} firstCheckpoint={tomorrowCp ? clock12(hhmmToMin(tomorrowCp.time)) : ""} goalMet={todayAtGoal} earlyDays={daysIn < 2} />
       <FirstWeek overview={overview} userId={userId} show={inFeed("firstWeek")} onEligible={report.firstWeek} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
       <WeeklyRecap today={overview.today} name={profile.display_name} userId={userId} show={inFeed("recap")} onEligible={report.recap} />
+      <ChallengeResultCard show={inFeed("challenge")} onEligible={report.challenge} />
       {inFeed("coach") && (
         <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
           <Moji name={tip?.moji ?? "sparkle"} size={30} />
@@ -731,16 +735,16 @@ function ScheduleNote({ schedule }: { schedule: Schedule }) {
 }
 
 // ---------------------------------------------------------------- Home card budget (0139)
-const CARD_KEYS = ["fillIn", "firstSip", "reminderAsk", "firstWeek", "recap", "install", "creatine", "fasterLog"] as const;
+const CARD_KEYS = ["fillIn", "firstSip", "reminderAsk", "firstWeek", "recap", "challenge", "install", "creatine", "fasterLog"] as const;
 type CardKey = (typeof CARD_KEYS)[number] | "risk" | "coach";
-type FeedKey = "reminderAsk" | "tomorrow" | "firstWeek" | "recap" | "coach" | "install" | "creatine" | "fasterLog";
+type FeedKey = "reminderAsk" | "tomorrow" | "firstWeek" | "recap" | "challenge" | "coach" | "install" | "creatine" | "fasterLog";
 const PROMOS: FeedKey[] = ["install", "creatine", "fasterLog"];
 /** One card above the dial and at most two under the quick buttons, by fixed priority; never two promos in a row. */
 function pickCards(c: { risk: boolean; fillIn: boolean; emptyDay: boolean; firstSip: boolean } & Record<FeedKey, boolean>): { top?: "risk" | "fillIn" | "firstSip"; feed: FeedKey[] } {
   // The fill-in card owns an empty day (it can log the missed drinks); otherwise a streak at risk comes first.
   const top = c.risk && !(c.emptyDay && c.fillIn) ? "risk" : c.fillIn ? "fillIn" : c.firstSip ? "firstSip" : undefined;
   const feed: FeedKey[] = [];
-  for (const k of ["reminderAsk", "tomorrow", "firstWeek", "recap", "coach", "install", "creatine", "fasterLog"] as FeedKey[]) {
+  for (const k of ["reminderAsk", "tomorrow", "firstWeek", "recap", "challenge", "coach", "install", "creatine", "fasterLog"] as FeedKey[]) {
     if (feed.length === 2) break;
     if (!c[k]) continue;
     if (PROMOS.includes(k) && feed.length && PROMOS.includes(feed[feed.length - 1])) continue;

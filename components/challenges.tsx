@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { Challenge, createChallenge, Crew, errorText, fetchChallenges, fmtOz, leaveChallenge, respondChallenge } from "@/lib/tally";
 import { Avatar, Button, Card, EmptyState, Field, Icon, Notice, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
@@ -20,6 +21,86 @@ export function tieRanks(scores: (number | null | undefined)[]): string[] {
     const tied = scores.filter((o) => o === v).length > 1;
     return tied ? `T-${rank}` : String(rank);
   });
+}
+
+/** 1st, 2nd, 3rd, 4th, 11th, 21st… */
+export function ordinal(n: number) {
+  const t = n % 100;
+  const suf = t >= 11 && t <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${suf}`;
+}
+
+/** 0193: how a finished challenge went for me, or null if it isn't finished or I never joined. */
+export function myResult(c: Challenge): { line: string; top: boolean } | null {
+  if (!c.finished || c.my_status !== "joined") return null;
+  const joined = c.standings.filter((s) => s.status === "joined");
+  if (joined.every((s) => !s.score)) return { line: "Nobody scored this time", top: false };
+  const me = joined.find((s) => s.is_me);
+  if (!me) return null;
+  const mine = me.score ?? 0;
+  const rank = 1 + joined.filter((s) => (s.score ?? 0) > mine).length;
+  const tied = joined.filter((s) => (s.score ?? 0) === mine).length > 1;
+  if (rank === 1) return { line: tied ? "You tied for first" : "You won", top: true };
+  return { line: `You finished ${ordinal(rank)} of ${joined.length}`, top: false };
+}
+
+const LENGTHS = [3, 7, 14, 30];
+/** Challenges start now and end at a local midnight, so a 7-day one lasts 6 to 7 days; snap to the nearest length the create sheet offers. */
+export function rematchDays(c: Pick<Challenge, "starts_at" | "ends_at">) {
+  const d = (Date.parse(c.ends_at) - Date.parse(c.starts_at)) / 864e5;
+  return LENGTHS.reduce((a, b) => (Math.abs(b - d) < Math.abs(a - d) ? b : a));
+}
+
+const SEEN = (id: string) => `fathom.chal.seen.${id}`;
+function markSeen(id: string) { try { localStorage.setItem(SEEN(id), "1"); } catch { /* storage disabled */ } }
+function isSeen(id: string) { try { return !!localStorage.getItem(SEEN(id)); } catch { return true; } }
+
+function Rematch({ c, friendIds, onDone }: { c: Challenge; friendIds: Set<string>; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  // Only people who joined and are still friends; create_challenge refuses anyone else.
+  const others = c.standings.filter((s) => !s.is_me && s.status === "joined" && friendIds.has(s.id)).map((s) => s.id);
+  if (!others.length) return null;
+  async function go() {
+    if (busy) return;
+    setBusy(true);
+    const r = await createChallenge(c.name, c.metric, rematchDays(c), others);
+    setBusy(false);
+    if (!r.ok) { toast(r.error || "Couldn't start the rematch."); return; }
+    toast("Rematch sent"); onDone();
+  }
+  return <Button size="sm" variant="secondary" loading={busy} aria-label={`Start a rematch of ${c.name}`} onClick={go}>Rematch</Button>;
+}
+
+/** 0193: one in-app card on Home for a challenge I joined that finished in the last 3 days. Shown once per challenge. */
+export function ChallengeResultCard({ show, onEligible }: { show: boolean; onEligible: (v: boolean) => void }) {
+  const [c, setC] = useState<Challenge | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchChallenges().then((list) => {
+      if (!alive) return;
+      const cutoff = Date.now() - 3 * 864e5;
+      setC(list.find((x) => myResult(x) && Date.parse(x.ends_at) >= cutoff && !isSeen(x.id)) ?? null);
+    }, () => {});
+    return () => { alive = false; };
+  }, []);
+  const res = c && myResult(c);
+  const ok = !!res;
+  useEffect(() => { onEligible(ok); }, [ok, onEligible]);
+  if (!c || !res || !show) return null;
+  return (
+    <section aria-label={`${c.name} is over`} className="mt-4 flex items-start gap-3 rounded-[20px] border border-line bg-surface p-4">
+      <Link href="/social?tab=challenges" onClick={() => markSeen(c.id)} className="flex min-w-0 flex-1 items-start gap-3">
+        <Moji name={res.top ? "crown" : "trophy"} size={28} className="shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[0.9375rem] font-semibold">{c.name} is over</span>
+          <span className="mt-0.5 block text-[0.8125rem] text-ink-2">{res.line}</span>
+          <span className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-hydro">See results <Icon name="chevron" size={14} /></span>
+        </span>
+      </Link>
+      <button type="button" aria-label={`Dismiss ${c.name} results`} onClick={() => { markSeen(c.id); setC(null); }}
+        className="-mr-3 -mt-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
+    </section>
+  );
 }
 
 function scoreText(metric: string, score: number | null) {
@@ -45,11 +126,16 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
   const [now, setNow] = useState(0);
 
   const load = useCallback(async () => {
-    try { setList(await fetchChallenges()); setNow(Date.now()); setError(""); } catch (e) { setError(errorText(e)); setList([]); }
+    try {
+      const l = await fetchChallenges();
+      setList(l); setNow(Date.now()); setError("");
+      for (const c of l) if (myResult(c)) markSeen(c.id); // 0193: seeing the result here retires the Home card
+    } catch (e) { setError(errorText(e)); setList([]); }
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
   useEffect(() => { load(); }, [load]);
 
+  const friendIds = new Set(friends.map((f) => f.id));
   async function act(p: Promise<{ ok: boolean; error?: string }>, msg: string) {
     const r = await p;
     if (!r.ok) { setError(r.error || "Something went wrong."); return; }
@@ -115,6 +201,16 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
                     ))}
                   </ol>
                 )}
+                {(() => {
+                  const res = myResult(c);
+                  if (!res) return null;
+                  return (
+                    <div className="mt-3 flex items-center gap-3">
+                      <p className="min-w-0 flex-1 text-[0.9375rem] font-semibold">{res.line}</p>
+                      <Rematch c={c} friendIds={friendIds} onDone={load} />
+                    </div>
+                  );
+                })()}
                 {c.my_status === "joined" && !c.finished && (() => {
                   // The server only cancels when nobody else has joined; otherwise the creator just leaves (0082).
                   const cancels = c.is_creator && !c.standings.some((s) => !s.is_me && s.status === "joined");

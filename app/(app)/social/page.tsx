@@ -51,6 +51,7 @@ export default function CrewPage() {
     const qs = new URLSearchParams(window.location.search);
     const code = normalizeCode(qs.get("join") ?? "");
     if (qs.get("tab") === "groups" || code) setTab("groups");
+    else if (qs.get("tab") === "challenges") setTab("challenges"); // 0193: Home result card
     if (code) { setJoinPrefill(code); setSheet("join"); window.history.replaceState(null, "", "/social?tab=groups"); }
     // Friend invite link (0156): /social?add=username opens the add sheet on that person once Crew knows who you are.
     const add = qs.has("add") ? normalizeAddUsername(qs.get("add")) ?? "!" /* malformed: not-found copy */ : null;
