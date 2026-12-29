@@ -158,3 +158,4 @@
 - 2026-12-29 01:51 compliance_lead: 0109 accept
 - 2026-12-29 01:52 compliance_lead: filed 0117 coach Groq daily quota (P1, patcher), Needs Jack line
 - 01:52 patcher 0114 review (16e15dd): migration 5200 push endpoint host allowlist.
+- 01:52 patcher 0115 review (6379319): migration 5300 revokes writes on 5 unused tables.
