@@ -172,3 +172,4 @@
 - 2026-12-29 02:02 compliance_lead: 0037a review note, REVIEW row 4 quick actions and Siri
 - 02:20 patcher 0121 review: coach-push v17 nudge atomic claim; 6 parallel -> 1 delivery
 - 02:05 patcher 0119 review: display-name normalization + cntrl/bidi stripping (migration 5500, live)
+- 02:04 patcher 0121 review: nudge_friend advisory lock (migration 5600, live); 30 parallel -> 1 row
