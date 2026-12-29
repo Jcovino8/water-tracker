@@ -22,7 +22,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 13 | HealthKit permission not used (5.1.1(iii)) | Done (0016, b038810): logged plain water is saved to Health as dietaryWater. Coffee, alcohol and other drinks are not written. |
 | 14 | Privacy policy doesn't match data flows (5.1.1(i)) | Done (0017, 71cfdfa): the policy covers native HealthKit read and write, Open-Meteo, APNs, what Groq and PostHog receive, equal protection, retention and revocation, and the analytics opt-out. 0063 removed the unused HealthKit workouts read. |
 | 15 | Privacy manifest vs. nutrition label | Done (0019, 220bb55): `NSPrivacyCollectedDataTypes` lists the same 12 types and purposes as the METADATA.md label. Keep them in sync. |
-| 16 | Doctor reminder (1.4.1) | Open: issue 0020. Only Terms and the coach footer have it. It needs to be on the goal screens too. |
+| 16 | Doctor reminder (1.4.1) | Done (0020): "An estimate, not medical advice... check with your doctor" appears on the sign-up goal step, Profile › Goal & schedule and Health sync, plus Terms and the coach. |
 | 17 | Usage analytics consent and withdrawal (5.1.1(ii)) | Done (0022, 71cfdfa): Profile › Share usage analytics opts out, persists, and skips PostHog init. 0015 (c841a45) strips tokens, codes and IDs from analytics URLs. |
 | 18 | Sign in with Apple token revocation on deletion | Code done (0018, 248ed0a): deletion revokes the Apple refresh token and WHOOP access. Apple revoke is skipped and logged until the key in manual step 10 is added. |
 | 19 | Reviewer deletes the demo account | Done (0006): deletion is real. An hourly job recreates the demo login, friends and history once it has been gone 2+ hours. |
