@@ -156,3 +156,4 @@
 - 01:50 builder 0110 f73fa11 first-day coach tip + caffeine icon (review)
 - 01:51 patcher 0109 review (488a5eb): coach-chat v26 safety rule, pacing line, unsafe-pacing guard, capped streak fallback.
 - 2026-12-29 01:51 compliance_lead: 0109 accept
+- 2026-12-29 01:52 compliance_lead: filed 0117 coach Groq daily quota (P1, patcher), Needs Jack line
