@@ -127,7 +127,7 @@ export function RemindersPanel() {
               <Field label="From" type="time" value={s.quiet_start} onChange={(e) => e.target.value && update({ quiet_start: e.target.value })} />
               <Field label="Until" type="time" value={s.quiet_end} onChange={(e) => e.target.value && update({ quiet_end: e.target.value })} />
             </div>
-            <p className="mt-3 text-[0.8125rem] text-ink-3">No reminders or friend nudge alerts from {fmt(s.quiet_start)} to {fmt(s.quiet_end)}, and wearables sync less often. Your coach also stays quiet outside your wake and bed times.</p>
+            <p className="mt-3 text-[0.8125rem] text-ink-3">No reminders or friend nudge alerts from {fmt(s.quiet_start)} to {fmt(s.quiet_end)}, and wearables sync less often. Fathom also stays quiet outside your wake and bed times.</p>
           </Card>
 
           <SectionHeader title="Daily limit" />
@@ -151,7 +151,7 @@ export function RemindersPanel() {
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-[0.9375rem] font-medium">Fathom AI: {ai ? "On" : "Off"}</p>
-                <p className="mt-0.5 text-[0.8125rem] text-ink-3">When on, your coach messages and hydration data are sent to Groq, an outside AI provider, to write replies. Reminders work either way. <Link href="/privacy" className="text-hydro">Privacy policy</Link></p>
+                <p className="mt-0.5 text-[0.8125rem] text-ink-3">When on, your messages to Fathom and your hydration data are sent to Groq, an outside AI provider, to write replies. Reminders work either way. <Link href="/privacy" className="text-hydro">Privacy policy</Link></p>
               </div>
               {ai !== null && <Toggle label="Fathom AI" checked={ai} onChange={toggleAi} />}
             </div>

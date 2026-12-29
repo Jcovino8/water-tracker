@@ -202,7 +202,7 @@ function FillPrompt({ fill }: { fill: "today" | "yesterday" }) {
 
 /** What the coach is for, shown above the consent ask (0187). Read-only: nothing can be sent before consent. */
 const VALUE_ROWS: { moji: MojiName; text: string }[] = [
-  { moji: "tap", text: "Tells you what to drink next, based on your day" },
+  { moji: "target", text: "Tells you what to drink next, based on your day" },
   { moji: "sparkle", text: "Logs drinks from a sentence, like \u201c2 coffees this morning\u201d" },
   { moji: "hourglass", text: "Sets a reminder when you ask, like \u201cremind me at 3 PM\u201d" },
 ];
@@ -231,7 +231,7 @@ function AiConsentCard({ busy, onAllow }: { busy: boolean; onAllow: () => void }
         <div className="min-w-0 flex-1">
           <p className="text-[1.0625rem] font-semibold">Fathom uses AI</p>
           <p className="mt-1.5 text-[0.875rem] leading-relaxed text-ink-2">
-            To answer, Fathom sends your messages and your hydration data to Groq, an outside AI provider. That includes your name, goal, bottle size, wake and sleep times, drinks, streaks, patterns, goal adjustments (including workouts from connected health apps) and what the coach remembers about you.
+            To answer, Fathom sends your messages and your hydration data to Groq, an outside AI provider. That includes your name, goal, bottle size, wake and sleep times, drinks, streaks, patterns, goal adjustments (including workouts from connected health apps) and what Fathom remembers about you.
           </p>
           <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-2">
             Nothing is sent until you allow it. You can turn this off any time in Fathom › Reminders. <Link href="/privacy" className="font-medium text-hydro underline-offset-2 hover:underline">Privacy policy</Link>
