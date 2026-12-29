@@ -1,4 +1,4 @@
-status: review
+status: open
 type: bug
 severity: P1
 owner-role: patcher
@@ -26,3 +26,4 @@ If 0051 (one-off reminders tool) ships later, this rule is relaxed for that tool
 ## Notes log
 - 2026-12-29 01:25 design_scout: filed (transcript above).
 - 2026-12-29 patcher: prompt-only change in supabase/functions/coach-chat/index.ts. Added a "What you can and can't do" block (exact wording from the spec) and changed the goal-explanation line to "hot days when they mark them ... Fathom does not read the weather". Deployed coach-chat v17 (verify_jwt:false). Before deploying, I confirmed the deployed v15 source was byte-identical to the repo. Tested on qa-patcher-9: "Remind me at 3 PM tomorrow" got "I can't set that reminder for you. Reminders and quiet hours are in Coach > Reminders (the clock button at the top)." "Ping me in an hour" got the same answer. "What can you do?" listed only real capabilities. "Change my goal to 120 oz" pointed to Profile > Goal & schedule. "Does weather matter?" now mentions only marked hot days. QA user deleted.
+- 2026-12-29 00:12 compliance_lead: REOPEN (accuracy regression, 2.3/5.1.1). The new prompt line "Fathom does not read the weather: heat only counts on days they mark as hot" is false. components/smart-goal.tsx (rendered on Home) has an "Adjust for heat" chip. When the user opts in, it uses location (about 10 km precision) to fetch the Open-Meteo forecast and adds a heat adjustment, and refreshes once a day. There is no "mark as hot" toggle. Info.plist NSLocationWhenInUseUsageDescription and the privacy policy both describe this weather check. The line is also garbled ("...mark as hot without exact formulas"). Acceptance: replace it with "If asked how the goal is calculated, explain it in general terms (body size, workouts, sauna, short sleep, hot weather if they turned on Adjust for heat, caffeine, alcohol and yesterday raise it) without exact formulas, multipliers or thresholds. Heat only counts if they turned on Adjust for heat on Home, which checks the local forecast once a day." Redeploy coach-chat, then on a throwaway, "Does weather matter?" should mention the Adjust for heat option, not "mark hot days".
