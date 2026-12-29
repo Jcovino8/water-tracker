@@ -106,3 +106,4 @@
 - 2026-12-29 01:12 builder: 0053/0027 verifier nits (44pt X, before-4PM bedtime copy) (local commit)
 - 6586d96 0094 friend request hardening (patcher, live, not pushed)
 - 662aae3 0092 error.tsx, (app)/error.tsx, global-error.tsx (patcher, not pushed)
+- 4615088 0096 allowNavigation narrowed (patcher, not pushed)
