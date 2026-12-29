@@ -35,6 +35,9 @@ export default function CoachChatPage() {
   const [reported, setReported] = useState<ChatMessage | null>(null);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState("");
+  // 0142: the AI provider is out (quota) and replies come from stats only. Cleared by the next AI reply.
+  const [resting, setResting] = useState(false);
+  const [fallbackIds, setFallbackIds] = useState<Set<string>>(() => new Set());
   // undefined = loading. Nothing is sent to the AI provider until the user allows it (App Store 5.1.2(i)).
   const [consent, setConsent] = useState<string | null | undefined>(undefined);
   const [allowing, setAllowing] = useState(false);
@@ -63,9 +66,12 @@ export default function CoachChatPage() {
     setMessages((m) => [...(m ?? []), mine]);
     setThinking(true);
     try {
-      const { reply, changed } = await askCoach(q, fill ?? undefined);
+      const { reply, changed, ai } = await askCoach(q, fill ?? undefined);
       if (changed) setFill(null);
-      setMessages((m) => [...(m ?? []), { id: crypto.randomUUID(), role: "assistant", content: tidyCoachText(reply), created_at: new Date().toISOString() }]);
+      const id = crypto.randomUUID();
+      setResting(ai === false);
+      if (ai === false) setFallbackIds((s) => new Set(s).add(id));
+      setMessages((m) => [...(m ?? []), { id, role: "assistant", content: tidyCoachText(reply), created_at: new Date().toISOString() }]);
     } catch (e) {
       // The server refused because consent isn't on record (0131): show the consent card, not an error.
       if (e instanceof Error && e.message === "consent_required") setConsent(null); else setError(errorText(e));
@@ -100,7 +106,7 @@ export default function CoachChatPage() {
             <p className="mt-4 text-[1.125rem] font-semibold">Your hydration coach</p>
             <p className="mt-1 max-w-[290px] text-[0.875rem] text-ink-2">I know your goal, your logs and the rhythm I&apos;ve learned from them. Ask me anything, or tell me to fix today&apos;s or yesterday&apos;s logs.</p>
             <div className="mt-6 flex w-full flex-col gap-2">
-              {chips.map((s) => (
+              {!resting && chips.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)} className="rounded-[14px] border border-line bg-surface px-4 py-3 text-left text-[0.9375rem] active:scale-[0.99]">{s}</button>
               ))}
             </div>
@@ -113,6 +119,7 @@ export default function CoachChatPage() {
               {m.role === "assistant" && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>}
               <p {...(m.role === "assistant" ? longPress(() => setReported(m)) : {})} className={`max-w-[82%] select-none whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[0.9375rem] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
             </div>
+            {fallbackIds.has(m.id) && <p className="-mt-2 pl-10 text-[0.75rem] text-ink-3">Quick answer from your stats</p>}
             </Fragment>
           ))
         )}
@@ -130,21 +137,34 @@ export default function CoachChatPage() {
         <div ref={end} />
       </div>
 
-      {!gated && !!messages?.length && !thinking && !input && (
+      {!gated && !resting && !!messages?.length && !thinking && !input && (
         <div role="group" aria-label="Suggested questions" className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_88%,transparent)] [scrollbar-width:none]">
           {chips.map((s) => (
             <button key={s} type="button" onClick={() => send(s)} className="h-9 shrink-0 rounded-full border border-line bg-surface-2 px-3.5 text-[0.875rem] font-medium backdrop-blur active:scale-[0.97]">{s}</button>
           ))}
         </div>
       )}
-      {!gated && <form onSubmit={onSubmit} className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
+      {!gated && <div className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))]">
+      {resting && (
+        <div role="group" aria-label="The coach is resting. Full replies are back later today. Your stats, streak and reminders still work."
+          className="mb-2 flex items-center gap-3 rounded-[18px] border border-line bg-surface/90 px-3.5 py-3 backdrop-blur-xl">
+          <Moji name="moon" size={22} className="shrink-0" />
+          <span className="min-w-0 flex-1" aria-hidden>
+            <span className="block text-[0.875rem] font-semibold">The coach is resting</span>
+            <span className="block text-[0.8125rem] text-ink-2">Full replies are back later today. Your stats, streak and reminders still work.</span>
+          </span>
+          <Link href="/" className="flex min-h-11 shrink-0 items-center text-[0.8125rem] font-semibold text-hydro">Log on Today</Link>
+        </div>
+      )}
+      <form onSubmit={onSubmit} className="flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
         <input ref={input$} value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder={fill && messages !== null ? `What did you drink ${fill}?` : "Ask your coach…"} aria-label="Message"
           className="h-10 min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-ink-3" />
         <button type="submit" disabled={!input.trim() || thinking} aria-label="Send"
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-white transition disabled:opacity-30">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
-      </form>}
+      </form>
+      </div>}
       <ReportSheet open={!!reported} onClose={() => setReported(null)} kind="coach" context={{ reply: reported?.content?.slice(0, 1000), message_id: reported?.id }} />
       <p className="mt-2 mb-1 text-center text-[0.75rem] font-medium text-ink-2">General guidance, not medical advice.{!!messages?.some((m) => m.role === "assistant") && " Press and hold a reply to report it."}</p>
     </div>
