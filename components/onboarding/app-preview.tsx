@@ -318,7 +318,7 @@ export function GoalScreen({ step }: { step: number }) {
       <SectionHeader title="Today's plan" />
       <Card className="p-4">
         <p className="text-[15px] font-medium">On pace. Next bottle by 11:30 AM.</p>
-        <p className="mt-2 text-[12px] text-ink-3"><span className="font-semibold text-good">WHOOP connected</span> · up at 6:42 AM · bed ~10:45 PM</p>
+        <p className="mt-2 text-[12px] text-ink-3"><span className="font-semibold text-good">WHOOP connected</span> · up at 6:42 AM</p>
         <ol className="mt-4 grid grid-cols-4 gap-2 text-center">
           {[["31", "9:40 AM"], ["62", "1:10 PM"], ["93", "4:45 PM"], [String(total), "9:45 PM"]].map(([oz, t], i) => (
             <li key={t} className="flex flex-col items-center">

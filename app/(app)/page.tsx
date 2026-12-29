@@ -742,7 +742,7 @@ function ScheduleNote({ schedule }: { schedule: Schedule }) {
   return (
     <p className="mt-3 text-[0.75rem] leading-snug text-ink-3">
       {schedule.tailored
-        ? <><span className="font-semibold text-good">{who} connected</span> · {schedule.woke_today ? "up" : "usually up"} at {clock(schedule.wake_minute)} · bed ~{clock(schedule.bed_minute)}</>
+        ? <><span className="font-semibold text-good">{who} connected</span> · {schedule.woke_today ? "up" : "usually up"} at {clock(schedule.wake_minute)}</>
         : <><span className="font-semibold text-good">{who} connected</span> · learning your sleep, using 7 AM – 11 PM for now</>}
     </p>
   );
