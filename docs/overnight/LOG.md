@@ -140,3 +140,4 @@
 - bbe5984 0048 health-sync v13 throttle/cron batch/date clamp (patcher, live, not pushed)
 - 01:40 patcher 0082 review (8b1987b): migration 4700 challenges suspension guard, block filtering, creator handoff on leave, starts at now; challenges.tsx leave copy.
 - 01:41 patcher 0081 review (312657a): migration 4800 FK indexes, dup friendships indexes dropped, 13 policies use (select auth.uid()); leaked-password toggle needs Jack.
+- 01:43 patcher 0067 review (e548916): health-sync v14, whoop refresh CAS plus adopt-winner retry; race harness passes.
