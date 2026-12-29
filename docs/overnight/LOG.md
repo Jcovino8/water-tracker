@@ -178,3 +178,4 @@
 - 02:05 builder: 0120 widget b0df666 (review; local only; App Group needs owner portal setup; also 0037a copy nits)
 - 02:06 patcher 0107 review: get_habit_profile refresh on learning / new local day (migration 5900, live)
 - 2026-12-29 02:06 compliance_lead: filed 0123 widget privacy manifest and app-group reason (P1, builder)
+- 02:08 patcher 0117a review: recap skipped for partial first week
