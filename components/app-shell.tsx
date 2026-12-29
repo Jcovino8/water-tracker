@@ -5,6 +5,7 @@ import { identify } from "@/lib/analytics";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { normalizeJoinCode, savePendingJoin, takePendingJoin } from "@/lib/pending-join";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
 import { applySignupProfile, hasSeenOnboarding } from "@/lib/onboarding";
@@ -55,9 +56,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (!data.session) {
         // First visit goes straight to onboarding (the intro video is parked until we have real bottle footage);
         // returning users get the login screen.
-        window.location.replace(hasSeenOnboarding() || window.location.pathname !== "/" ? `/login?next=${encodeURIComponent(window.location.pathname)}` : "/get-started");
+        // Keep the query (invite codes, notification deep links), and remember an invite code across signup (0085).
+        const join = new URLSearchParams(window.location.search).get("join");
+        savePendingJoin(join);
+        const here = window.location.pathname + window.location.search;
+        window.location.replace(!hasSeenOnboarding() && (window.location.pathname === "/" || normalizeJoinCode(join)) ? "/get-started" : `/login?next=${encodeURIComponent(here)}`);
         return;
       }
+      // Signed in with an invite opened earlier while signed out: open its join sheet (once).
+      const pendingJoin = takePendingJoin();
+      const onJoinLink = window.location.pathname === "/social" && new URLSearchParams(window.location.search).has("join");
+      if (pendingJoin && !onJoinLink) { window.location.replace(`/social?join=${pendingJoin}`); return; }
       setSession({ userId: data.session.user.id, email: data.session.user.email ?? "" });
       identify(data.session.user.id);
       syncTimezone();
