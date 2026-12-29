@@ -16,6 +16,7 @@ import { AvatarPicker } from "@/components/avatar-picker";
 import { useSession } from "@/components/app-shell";
 import { errorText, fetchCrew, fmtOz, leaveGroup, type CrewPerson } from "@/lib/tally";
 import { pickFacts, type FactKind } from "@/lib/fun-facts";
+import { tieRanks } from "@/components/challenges";
 import { nativeShare } from "@/lib/native";
 import {
   fetchGroup, fetchMessages, inviteToGroup, markGroupRead, removeGroupMember, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
@@ -160,6 +161,12 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
   const hits = ranked.reduce((s, m) => s + (m.goal_days ?? 0), 0);
   // Nobody has logged yet: no podium, ranks or "#1" until someone does (0110, same rule as Crew).
   const unranked = ranked.every((m) => !m.pct);
+  // Ties share a rank everywhere on the board (0158, same rule as Crew and Challenges).
+  const ranks = tieRanks(ranked.map((m) => m.pct ?? 0));
+  const rankOf = (m: GroupMember) => ranks[ranked.indexOf(m)] ?? "";
+  const rankNum = (m: GroupMember) => Number(rankOf(m).replace("T-", "")) || 0;
+  const ordinal = ["first", "second", "third"];
+  const myTied = me >= 0 && ranks[me]?.startsWith("T-");
 
   return (
     <div className="mt-4">
@@ -169,10 +176,11 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
       {podium.length > 0 && !unranked && (
         <section className="mt-6 flex items-end justify-center gap-3">
           {order.map((m) => {
-            const rank = ranked.indexOf(m) + 1;
+            const rank = rankNum(m);
             const first = rank === 1;
+            const tied = rankOf(m).startsWith("T-");
             return (
-              <motion.div key={m.id} layout className="flex w-[30%] flex-col items-center text-center" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: rank * 0.08 }}>
+              <motion.div key={m.id} layout role="group" aria-label={`${m.is_me ? "You" : m.display_name}, ${tied ? "tied for" : ""} ${ordinal[rank - 1] ?? `rank ${rank}`}, ${m.pct}%`.replace(/\s+/g, " ")} className="flex w-[30%] flex-col items-center text-center" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: rank * 0.08 }}>
                 {first && <Moji name="crown" size={30} className="mb-1" />}
                 <div className={`rounded-full p-[3px] ${first ? "bg-gradient-to-br from-amber-200 to-amber-500" : rank === 2 ? "bg-slate-300/70" : "bg-amber-700/70"}`}>
                   <Avatar name={m.display_name} url={m.avatar_url} size={first ? 76 : 60} />
@@ -189,7 +197,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
       )}
 
       <div className="mt-4 grid grid-cols-3 divide-x divide-line rounded-[20px] border border-line bg-surface py-3.5 text-center">
-        <div><p className="num text-[22px] font-bold leading-none">{me >= 0 && !unranked ? `#${me + 1}` : "–"}</p><Label className="mt-1">Your rank</Label></div>
+        <div><p className="num text-[22px] font-bold leading-none">{me >= 0 && !unranked ? `#${ranks[me].replace("T-", "")}` : "–"}</p><Label className="mt-1">{myTied && !unranked ? "Your rank · tied" : "Your rank"}</Label></div>
         <div><p className="num text-[22px] font-bold leading-none">{hits}</p><Label className="mt-1">Goals hit</Label></div>
         <div><p className="num text-[22px] font-bold leading-none">{detail.days}</p><Label className="mt-1">{detail.days === 1 ? "Day" : "Days"}</Label></div>
       </div>
@@ -199,7 +207,8 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
         {ranked.map((m, i) => (
           <motion.li layout key={m.id} transition={{ type: "spring", stiffness: 260, damping: 26 }}
             className={`flex items-center gap-3 rounded-[20px] border px-4 py-3 ${m.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
-            {unranked ? null : i === 0 && (m.pct ?? 0) > 0 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{i + 1}</span>}
+            {unranked ? null : ranks[i] === "1" || ranks[i] === "T-1" ? ((m.pct ?? 0) > 0 ? <Moji name="crown" size={26} title={ranks[i] === "T-1" ? "Tied for first" : "Leader"} /> : null)
+              : <span className={`num w-[26px] text-center font-bold text-ink-3 ${ranks[i].startsWith("T") ? "text-[0.8125rem]" : "text-[20px]"}`}>{ranks[i]}</span>}
             <Avatar name={m.display_name} url={m.avatar_url} size={40} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[0.9375rem] font-semibold">{m.display_name}{m.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
@@ -241,8 +250,11 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
   const avg = total / ranked.length;
   const goalSlots = ranked.length * detail.days;
   const hits = ranked.reduce((s, m) => s + (m.goal_days ?? 0), 0);
-  const top = ranked.reduce((a, m) => (Number(m.oz ?? 0) > Number(a.oz ?? 0) ? m : a), ranked[0]);
-  const topShare = total > 0 ? Math.round((Number(top.oz ?? 0) / total) * 100) : 0;
+  // Most consistent (0158): most goal days in the period, never most volume (compliance 0078/0123).
+  const bestDays = Math.max(0, ...ranked.map((m) => m.goal_days ?? 0));
+  const consistent = bestDays > 0 ? ranked.filter((m) => (m.goal_days ?? 0) === bestDays).sort((a, b) => Number(b.is_me) - Number(a.is_me)) : [];
+  const nm = (m: GroupMember) => (m.is_me ? "You" : m.display_name.split(" ")[0]);
+  const consistentName = consistent.length === 0 ? "–" : consistent.length === 1 ? nm(consistent[0]) : consistent.length === 2 ? `${nm(consistent[0])} and ${nm(consistent[1])}` : `${consistent.length} tied`;
   const gallons = total / 128;
 
   return (
@@ -281,7 +293,7 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
         <Stat label="Avg per member" value={`${fmtOz(avg)} oz`} />
         <Stat label="Goal hit rate" value={goalSlots ? `${Math.round((hits / goalSlots) * 100)}%` : "–"} sub={`${hits} of ${goalSlots} member-days`} />
         <Stat label="Bottles' worth" value={fmtOz(total / 16.9)} sub="16.9 oz bottles" />
-        <Stat label="Top hydrator" value={total > 0 ? (top.is_me ? "You" : top.display_name.split(" ")[0]) : "–"} sub={total > 0 ? `${topShare}% of the group total` : "No logs yet"} />
+        <Stat label="Most consistent" value={consistentName} sub={consistent.length ? `${bestDays} of ${detail.days} goal ${detail.days === 1 ? "day" : "days"}` : "First goal day takes it"} />
       </div>
     </section>
   );
