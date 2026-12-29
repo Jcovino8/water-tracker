@@ -1,6 +1,7 @@
-import posthog from "posthog-js";
+import type { PostHog } from "posthog-js";
 
-// Product analytics (PostHog), initialized in instrumentation-client.ts.
+// Product analytics (PostHog), initialized in instrumentation-client.ts. posthog-js (about 120 KB gzip) is loaded
+// on demand in initAnalytics, so it isn't in the first-load bundle and opted-out users never download it (0134).
 // We send the Supabase user id only: no email, name or health values beyond ounces and drink type.
 
 export type AnalyticsEvent =
@@ -51,7 +52,16 @@ export function scrubEvent<T extends { properties?: Record<string, unknown>; $se
   return event;
 }
 
-const ready = () => typeof window !== "undefined" && posthog.__loaded;
+let posthog: PostHog | null = null;
+let loading: Promise<void> | null = null;
+/** Calls made before posthog-js has loaded run once it's ready (capped; dropped on opt-out or reset). */
+let early: ((p: PostHog) => void)[] = [];
+const EARLY_MAX = 30;
+const ready = () => typeof window !== "undefined" && !!posthog?.__loaded;
+function whenReady(f: (p: PostHog) => void) {
+  if (ready()) { f(posthog!); return; }
+  if (loading && early.length < EARLY_MAX) early.push(f);
+}
 
 // Project API key is public by design (it only allows sending events).
 const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY || "phc_BXDYSGxQLbzQ94hgSUFhTDHiN8GPAGtszxudAqksBFc7";
@@ -64,9 +74,10 @@ export function analyticsEnabled() {
 
 /** Start PostHog unless the user opted out. Safe to call more than once. */
 export function initAnalytics() {
-  if (typeof window === "undefined" || !POSTHOG_KEY || !analyticsEnabled() || posthog.__loaded) return;
-  try {
-    posthog.init(POSTHOG_KEY, {
+  if (typeof window === "undefined" || !POSTHOG_KEY || !analyticsEnabled() || loading) return;
+  loading = import("posthog-js").then(({ default: ph }) => {
+    if (!analyticsEnabled()) { loading = null; early = []; return; } // opted out while it loaded
+    ph.init(POSTHOG_KEY, {
       api_host: "/ingest",
       ui_host: "https://us.posthog.com",
       defaults: "2025-05-24",          // pageviews on route changes, page leave
@@ -82,7 +93,10 @@ export function initAnalytics() {
       before_send: scrubEvent,         // no tokens, auth codes or ids in URLs
       advanced_disable_flags: true,    // no feature flags; /flags would send raw $initial_* URLs that before_send never sees
     });
-  } catch { /* ignore */ }
+    posthog = ph;
+    const queued = early; early = [];
+    for (const f of queued) { try { f(ph); } catch { /* ignore */ } }
+  }).catch(() => { loading = null; early = []; }); // offline or blocked: try again on the next init
 }
 
 export function setAnalyticsEnabled(on: boolean) {
@@ -90,19 +104,19 @@ export function setAnalyticsEnabled(on: boolean) {
     if (on) window.localStorage.removeItem(OFF_KEY); else window.localStorage.setItem(OFF_KEY, "1");
   } catch { /* storage disabled */ }
   try {
-    if (!on) { if (posthog.__loaded) { posthog.opt_out_capturing(); posthog.reset(); } return; }
-    if (posthog.__loaded) posthog.opt_in_capturing(); else initAnalytics();
+    if (!on) { early = []; if (ready()) { posthog!.opt_out_capturing(); posthog!.reset(); } return; }
+    if (ready()) posthog!.opt_in_capturing(); else initAnalytics();
   } catch { /* ignore */ }
 }
 
 export function track(event: AnalyticsEvent, props?: Record<string, string | number | boolean | null | undefined>) {
-  try { if (ready()) posthog.capture(event, props); } catch { /* never break the app for analytics */ }
+  try { whenReady((p) => p.capture(event, props)); } catch { /* never break the app for analytics */ }
 }
 
 export function identify(userId: string) {
-  try { if (ready() && posthog.get_distinct_id() !== userId) posthog.identify(userId); } catch { /* ignore */ }
+  try { whenReady((p) => { if (p.get_distinct_id() !== userId) p.identify(userId); }); } catch { /* ignore */ }
 }
 
 export function resetAnalytics() {
-  try { if (ready()) posthog.reset(); } catch { /* ignore */ }
+  try { early = []; if (ready()) posthog!.reset(); } catch { /* ignore */ }
 }
