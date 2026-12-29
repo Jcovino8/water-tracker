@@ -32,3 +32,4 @@
 - 2026-12-29 00:20 patcher 0055a: reset-password requires a recent emailed-link session; demo credentials locked by trigger (migration 20270208000700)
 - 2026-12-29 00:21 compliance: accepted 0034, REVIEW.md moderation
 - 2026-12-29 00:22 patcher 0022: Profile > Share usage analytics opt-out; 0017: privacy policy rewritten to match data flows
+- 2026-12-29 00:23 compliance: accepted 0017 and 0022, filed 0063 (builder)
