@@ -15,7 +15,7 @@ import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Notice
 import { Moji } from "@/components/tallymoji";
 import { ChallengesTab, tieRanks } from "@/components/challenges";
 import { ShareButton } from "@/components/share-card";
-import { nudgeFriend } from "@/lib/tally";
+import { cheerFriend, fetchMyCheersToday, nudgeFriend } from "@/lib/tally";
 
 type Tab = "friends" | "groups" | "challenges";
 type Period = "1" | "7" | "30";
@@ -27,6 +27,8 @@ export default function CrewPage() {
   const [reportUser, setReportUser] = useState<string | null>(null);
   const [person, setPerson] = useState<Crew["leaderboard"][number] | null>(null);
   const [crew, setCrew] = useState<Crew | null>(null);
+  const [cheered, setCheered] = useState<Set<string>>(new Set());
+  const [cheering, setCheering] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<null | "add" | "create" | "join">(null);
   const [myGroups, setMyGroups] = useState<GroupSummary[] | null>(null);
@@ -50,7 +52,8 @@ export default function CrewPage() {
 
   const load = useCallback(async () => {
     try {
-      setCrew(await fetchCrew(Number(period), null));
+      const [c, ch] = await Promise.all([fetchCrew(Number(period), null), fetchMyCheersToday()]);
+      setCrew(c); setCheered(ch);
       setError("");
     } catch (e) {
       setError(errorText(e));
@@ -68,6 +71,18 @@ export default function CrewPage() {
     return true;
   }
 
+  // Cheer only means "you hit today's goal", so it needs today's view and a visible 100% (0044).
+  const canCheer = (p: { id: string; is_me: boolean; pct: number | null }) =>
+    period === "1" && !p.is_me && p.pct != null && p.pct >= 100 && !!crew?.friends.some((f) => f.id === p.id);
+  async function cheer(id: string, name: string) {
+    if (cheering || cheered.has(id)) return;
+    setCheering(id);
+    const r = await cheerFriend(id);
+    setCheering(null);
+    if (r.ok || /already cheered/i.test(r.error ?? "")) { setCheered((s) => new Set(s).add(id)); if (r.ok) toast("Cheer sent"); }
+    else toast(r.error || `Couldn't cheer ${name.split(" ")[0]}.`);
+  }
+
   const incoming = crew?.incoming.length ?? 0;
   const unreadGroups = myGroups?.reduce((n, g) => n + g.unread, 0) ?? 0;
 
@@ -78,7 +93,7 @@ export default function CrewPage() {
       <Segmented className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
       <p className="mt-3 flex items-center gap-2 text-[13px] text-ink-3">
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
-        {tab === "friends" ? "You vs. your friends, head to head. Tap someone to nudge them." : tab === "groups" ? "Teams with their own chat and weekly leaderboard." : "Time-boxed races against friends."}
+        {tab === "friends" ? "You vs. your friends, head to head. Tap someone to cheer or nudge them." : tab === "groups" ? "Teams with their own chat and weekly leaderboard." : "Time-boxed races against friends."}
       </p>
       {tab === "groups" && myGroups && myGroups.length > 0 && <WeeklyReset groups={myGroups} />}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
@@ -107,9 +122,9 @@ export default function CrewPage() {
           )}
           <ol data-tour="crew" className="mt-4 space-y-2">
             {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !r.pct); const rank = unranked ? "" : tieRanks(rows.map((r) => r.pct))[i]; return (
-              <li key={p.id}>
+              <li key={p.id} className="relative">
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
-                  className={`flex w-full items-center gap-3 rounded-[20px] border px-4 py-3 text-left transition enabled:active:scale-[0.99] ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
+                  className={`flex w-full items-center gap-3 rounded-[20px] border py-3 pl-4 text-left transition enabled:active:scale-[0.99] ${canCheer(p) ? "pr-[88px]" : "pr-4"} ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
                   {unranked ? null : rank === "1" && p.pct != null && p.pct > 0 && rows.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className={`num w-[26px] text-center font-bold text-ink-3 ${rank.startsWith("T") ? "text-[13px]" : "text-[20px]"}`}>{rank}</span>}
                   <Avatar name={p.display_name} url={p.avatar_url} size={40} />
                   <span className="min-w-0 flex-1">
@@ -122,6 +137,15 @@ export default function CrewPage() {
                     </Dial>
                   )}
                 </button>
+                {canCheer(p) && (
+                  <button type="button" onClick={() => cheer(p.id, p.display_name)} disabled={cheered.has(p.id) || cheering === p.id}
+                    aria-label={cheered.has(p.id) ? `Cheered ${p.display_name}` : `Cheer ${p.display_name}`}
+                    className="absolute right-2 top-1/2 grid h-11 w-[76px] -translate-y-1/2 place-items-center">
+                    <span className={`flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-bold transition active:scale-95 ${cheered.has(p.id) ? "bg-good/10 text-good" : "bg-good text-white"}`}>
+                      {cheered.has(p.id) ? <Icon name="check" size={16} /> : "Cheer"}
+                    </span>
+                  </button>
+                )}
               </li>
             ); })}
           </ol>
@@ -227,8 +251,15 @@ export default function CrewPage() {
               ) : <p className="mt-3 text-[15px] text-ink-2">Keeps their totals private.</p>}
               {f && (
                 <div className="mt-6 w-full space-y-2">
-                  <Button size="lg" className="w-full" onClick={async () => { const r = await nudgeFriend(f.id); if (r.ok) { toast(`Nudged ${f.display_name}`); setPerson(null); } else toast(r.error || "Couldn't nudge."); }}>Nudge to drink</Button>
-                  <Button variant="danger" className="w-full" onClick={async () => { if (confirm(`Remove ${f.display_name} as a friend?`) && await act(removeFriendship(f.friendship_id), "Friend removed")) setPerson(null); }}>Remove friend</Button>
+                  {person.pct == null ? null : canCheer(person) ? (
+                    <Button size="lg" className="w-full" loading={cheering === f.id} disabled={cheered.has(f.id)} onClick={() => cheer(f.id, f.display_name)}>
+                      {cheered.has(f.id) ? <><Icon name="check" size={18} /> Cheered</> : <><Moji name="party" size={22} /> Cheer {f.display_name.split(" ")[0]}</>}
+                    </Button>
+                  ) : (
+                    <Button size="lg" className="w-full" onClick={async () => { const r = await nudgeFriend(f.id); if (r.ok) { toast(`Nudged ${f.display_name}`); setPerson(null); } else toast(r.error || "Couldn't nudge."); }}>Nudge to drink</Button>
+                  )}
+                  <button type="button" className="mx-auto block h-11 px-4 text-[14px] font-medium text-ink-3"
+                    onClick={async () => { if (confirm(`Remove ${f.display_name} as a friend?`) && await act(removeFriendship(f.friendship_id), "Friend removed")) setPerson(null); }}>Remove friend</button>
                 </div>
               )}
               {!person.is_me && (

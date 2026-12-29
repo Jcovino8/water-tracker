@@ -629,6 +629,33 @@ export async function nudgeFriend(friendId: string) {
   return r;
 }
 
+/** One-tap kudos for a friend who hit today's goal (0044). Once per friend per their local day. */
+export async function cheerFriend(friendId: string) {
+  const r = await rpc("cheer_friend", { p_friend: friendId });
+  if (!r.ok) return r;
+  await sb.functions.invoke("coach-push", { body: { action: "cheer", id: r.id } }).catch(() => {});
+  return r;
+}
+/** Friends you've already cheered today, so the button shows Cheered after a reload. */
+export async function fetchMyCheersToday(): Promise<Set<string>> {
+  const { data, error } = await sb.rpc("get_my_cheers_today");
+  if (error) return new Set();
+  return new Set((data ?? []) as string[]);
+}
+/** Cheers received since this device last looked, for the Home toast. Marks them seen. */
+export async function takeNewCheers(userId: string): Promise<string[]> {
+  const key = `fathom.cheers.seen.${userId}`;
+  let since = "";
+  try { since = localStorage.getItem(key) ?? ""; } catch {}
+  const now = new Date().toISOString();
+  if (!since) { try { localStorage.setItem(key, now); } catch {} return []; }
+  const { data, error } = await sb.from("coach_notifications").select("title, sent_at").eq("user_id", userId).eq("kind", "cheer")
+    .gt("sent_at", since).order("sent_at", { ascending: false }).limit(20);
+  if (error) return [];
+  try { localStorage.setItem(key, now); } catch {}
+  return (data ?? []).map((n) => String(n.title).replace(/ cheered your goal$/, ""));
+}
+
 // ---------------------------------------------------------------- Sleep-aware schedule
 export type Schedule = { source: string | null; tailored: boolean; woke_today?: boolean; wake_minute: number; bed_minute: number; usual_wake_minute?: number | null; nights?: number };
 export const DEFAULT_SCHEDULE: Schedule = { source: null, tailored: false, wake_minute: 420, bed_minute: 1380 };

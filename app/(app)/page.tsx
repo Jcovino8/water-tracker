@@ -15,6 +15,7 @@ import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
   applyStreakFreeze, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
+  takeNewCheers,
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -55,6 +56,17 @@ export default function TodayPage() {
   const [celebrate, setCelebrate] = useState(0);
   const [burstOn, setBurstOn] = useState(false);
   const { userId } = useSession();
+  // Cheers from friends since this device last looked: one toast, after the page settles (0044).
+  useEffect(() => {
+    if (!userId) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    takeNewCheers(userId).then((names) => {
+      if (!names.length) return;
+      const who = new Set(names);
+      t = setTimeout(() => toast(who.size === 1 ? `${names[0]} cheered your goal` : `${who.size} friends cheered your goal`), 1200);
+    }).catch(() => {});
+    return () => clearTimeout(t);
+  }, [userId]);
   const [pending, setPending] = useState<Entry[]>([]);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [tapOz, setTapOz] = useState<number | null>(null);
