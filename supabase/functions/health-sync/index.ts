@@ -218,9 +218,13 @@ Deno.serve(async (req) => {
   if (req.method === "GET") {
     const state = url.searchParams.get("state") ?? "";
     const code = url.searchParams.get("code");
-    if (url.searchParams.get("error")) return redirect("/health?error=denied");
     const { data: st } = await admin.from("health_oauth_states").delete().eq("state", state).select().maybeSingle();
-    if (!st || !code || Date.now() - new Date(st.created_at).getTime() > 15 * 60_000) return redirect("/health?error=expired");
+    // Started from the iOS app: return to the app via its URL scheme so the in-app browser closes.
+    const back = (q: string) => st?.native
+      ? new Response(null, { status: 302, headers: { Location: `fathom://health?${q}` } })
+      : redirect(`/health?${q}`);
+    if (url.searchParams.get("error")) return back("error=denied");
+    if (!st || !code || Date.now() - new Date(st.created_at).getTime() > 15 * 60_000) return back("error=expired");
     try {
       const t = await whoopToken({ grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI });
       await admin.from("health_connections").upsert({
@@ -228,9 +232,9 @@ Deno.serve(async (req) => {
         expires_at: new Date(Date.now() + t.expires_in * 1000).toISOString(), last_error: null,
       }, { onConflict: "user_id,provider" });
       await syncUser(st.user_id);
-      return redirect("/health?connected=whoop");
+      return back("connected=whoop");
     } catch {
-      return redirect("/health?error=whoop");
+      return back("error=whoop");
     }
   }
 
@@ -259,7 +263,7 @@ Deno.serve(async (req) => {
       const { id } = await whoopCreds();
       const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
       await admin.from("health_oauth_states").delete().lt("created_at", new Date(Date.now() - 3600_000).toISOString());
-      await admin.from("health_oauth_states").insert({ state, user_id: uid, provider: "whoop" });
+      await admin.from("health_oauth_states").insert({ state, user_id: uid, provider: "whoop", native: body.native === true });
       const q = new URLSearchParams({ response_type: "code", client_id: id, redirect_uri: REDIRECT_URI, scope: WHOOP_SCOPES, state });
       return json({ url: `${WHOOP.auth}?${q}` });
     } catch (e) {

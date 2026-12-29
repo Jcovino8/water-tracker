@@ -107,7 +107,7 @@ function CreateSheet({ open, friends, onClose, onDone }: { open: boolean; friend
     const r = await createChallenge(name.trim(), metric, Number(days), picked);
     setBusy(false);
     if (!r.ok) return setErr(r.error || "Couldn't create challenge.");
-    setPicked([]); onDone();
+    setPicked([]); setName("Hydration showdown"); onDone();
   }
 
   return (

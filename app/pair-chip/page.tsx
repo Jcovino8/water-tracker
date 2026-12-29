@@ -43,7 +43,7 @@ export default function PairChipPage() {
 
   const loadTags = useCallback(async (token: string) => {
     const response = await fetch("/api/nfc/tags", { headers: { Authorization: `Bearer ${token}` } });
-    const data = await response.json();
+    const data = await response.json().catch(() => ({ error: "Couldn't reach Fathom. Try again in a moment." }));
     if (!response.ok) throw new Error(data.error ?? "Unable to load your bottles.");
     setTags(data.tags);
     setSecureAvailable(Boolean(data.secureChipsAvailable));
@@ -82,10 +82,10 @@ export default function PairChipPage() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ label, secureChipUid: secureUid || undefined }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({ error: "Couldn't reach Fathom. Try again in a moment." }));
       if (!response.ok) throw new Error(data.error ?? "Unable to register this bottle.");
       track("tag_paired", { secure: !!secureUid });
-      setNewTag({ tapUrl: data.tapUrl, secureTapUrlTemplate: data.secureTapUrlTemplate, label });
+      setNewTag({ tapUrl: data.tapUrl, secureTapUrlTemplate: data.secureTapUrlTemplate, label: data.tag?.label || label.trim() || "My bottle" });
       await loadTags(accessToken);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Unable to register this bottle.");
@@ -144,7 +144,7 @@ export default function PairChipPage() {
     <main className="min-h-dvh text-ink">
       <Toaster />
       <div className="mx-auto w-full max-w-[480px] px-5 pb-16">
-        <PageHeader title="Bottles" subtitle="NFC tags"
+        <PageHeader title="Fathom tag" subtitle="NFC tags"
           left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
 
         <div className="mt-4 flex gap-3 rounded-[20px] border border-line bg-surface p-4">
@@ -216,7 +216,7 @@ export default function PairChipPage() {
                   <span className="block truncate text-[13px] text-ink-3">{tag.default_amount_oz ?? bottleOz ?? "–"} oz per tap · {tag.last_scanned_at ? `last tap ${new Date(tag.last_scanned_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "never tapped"}</span>
                 </span>
                 {tag.is_active ? (
-                  <button type="button" onClick={() => confirm(`Deactivate ${tag.label}? Taps will stop logging.`) && deactivate(tag)} className="text-[13px] font-medium text-bad">Deactivate</button>
+                  <button type="button" onClick={() => deactivate(tag)} className="text-[13px] font-medium text-bad">Deactivate</button>
                 ) : <span className="text-[13px] text-ink-3">Off</span>}
               </div>
             ))}

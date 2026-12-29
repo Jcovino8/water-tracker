@@ -14,6 +14,6 @@ export const metadata: Metadata = {
   description: "Sip. Tap. Track. The easiest way to actually drink enough water.",
 };
 
-export default function WelcomeLayout({ children }: LayoutProps<"/welcome">) {
+export default function WelcomeLayout({ children }: { children: React.ReactNode }) {
   return <div className={`${display.variable} ${hype.variable} contents`}>{children}</div>;
 }

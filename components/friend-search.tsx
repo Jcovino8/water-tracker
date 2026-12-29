@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchProfile, searchPeople, sendFriendRequestTo, type PersonResult } from "@/lib/tally";
 import { useBlocked } from "@/lib/blocks";
+import { nativeShare } from "@/lib/native";
 import { Avatar, Icon, Sheet, Skeleton, haptic, toast } from "@/components/ui";
 
 export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean; onClose: () => void; onChanged: () => void }) {
@@ -47,13 +48,16 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
   async function invite() {
     const url = typeof window !== "undefined" ? window.location.origin : "";
     const text = me ? `Add me on Fathom, I'm @${me}` : "Join me on Fathom";
+    if (await nativeShare({ title: "Fathom", text, url })) return; // iOS app: native share sheet
     try {
       if (navigator.share) await navigator.share({ title: "Fathom", text, url });
       else { await navigator.clipboard.writeText(`${text} ${url}`); toast("Invite copied"); }
-    } catch { /* cancelled */ }
+    } catch (e) { if ((e as Error)?.name !== "AbortError") toast(me ? `Couldn't share. Your username is @${me}` : "Couldn't share right now."); }
   }
 
   const term = q.trim();
+  const shown = results?.filter((x) => !blocked.has(x.id)) ?? null;
+  const isMe = !!me && term.replace(/^@/, "").toLowerCase() === me.toLowerCase();
   return (
     <Sheet open={open} onClose={close} title="Add friends">
       <div className="space-y-4">
@@ -66,15 +70,15 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
         </label>
 
         <p className="caps text-[11px] text-ink-3">{term.length >= 2 ? "Results" : "People you may know"}</p>
-        {results === null ? (
+        {shown === null ? (
           <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
-        ) : results.length === 0 ? (
-          <p className="rounded-[16px] border border-dashed border-line px-4 py-5 text-center text-[14px] text-ink-3">
-            {term.length >= 2 ? `No one matches "${term}". Try part of their name, or send them an invite.` : "Suggestions show up once you join groups or have friends on Fathom."}
+        ) : shown.length === 0 ? (
+          <p className="rounded-[16px] border border-dashed border-line px-4 py-5 text-center text-[14px] text-ink-3 [overflow-wrap:anywhere]">
+            {isMe ? `That's you. Share @${me} so friends can find you.` : term.length >= 2 ? `No one matches "${term}". Try part of their name, or send them an invite.` : "Suggestions show up once you join groups or have friends on Fathom."}
           </p>
         ) : (
           <ul className="max-h-[46dvh] space-y-1 overflow-y-auto">
-            {results.filter((x) => !blocked.has(x.id)).map((p) => (
+            {shown.map((p) => (
               <li key={p.id} className="flex items-center gap-3 rounded-[16px] px-1 py-2">
                 <Avatar name={p.display_name} url={p.avatar_url} size={44} />
                 <span className="min-w-0 flex-1">

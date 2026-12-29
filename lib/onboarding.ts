@@ -8,6 +8,11 @@ export function hasSeenOnboarding(): boolean {
   }
 }
 
+/** Remember that this device has been through onboarding (or logged in), so later logged-out visits go to /login. */
+export function markOnboardingSeen() {
+  try { window.localStorage.setItem(ONBOARDING_SEEN_KEY, "1"); } catch { /* storage disabled */ }
+}
+
 /** Answers from /get-started, kept on this device until the account is created. */
 export type SignupProfile = { name: string; gender: string; heightFeet: string; heightInches: string; weightLbs: string; bottleSize: string };
 const PROFILE_KEY = "fathom_signup_profile";
@@ -20,8 +25,11 @@ export function readSignupProfile(): SignupProfile | null {
     return null;
   }
 }
-export function saveSignupProfile(p: SignupProfile) {
-  try { window.localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch { /* storage disabled */ }
+/** `submitted`: the person tapped Create account / Continue with Apple or Google with these answers. */
+export function saveSignupProfile(p: SignupProfile, submitted = false) {
+  const { name, gender, heightFeet, heightInches, weightLbs, bottleSize } = p;
+  const out = { name, gender, heightFeet, heightInches, weightLbs, bottleSize, ...(submitted ? { submittedAt: Date.now() } : {}) };
+  try { window.localStorage.setItem(PROFILE_KEY, JSON.stringify(out)); } catch { /* storage disabled */ }
 }
 export function clearSignupProfile() {
   try { window.localStorage.removeItem(PROFILE_KEY); } catch { /* storage disabled */ }
@@ -29,12 +37,17 @@ export function clearSignupProfile() {
 
 /**
  * Apply saved /get-started answers to a brand-new account (email or Google/Apple), then forget them.
- * Only for accounts created in the last day so a stale answer set never overwrites an existing user.
+ * Only for accounts created in the last day, after sign-up was submitted from this device, so a stale
+ * answer set never overwrites an existing user.
  */
 export async function applySignupProfile(userCreatedAt: string | undefined) {
-  const p = readSignupProfile();
+  const p = readSignupProfile() as (SignupProfile & { submittedAt?: number }) | null;
   if (!p) return;
-  if (!userCreatedAt || Date.now() - new Date(userCreatedAt).getTime() > 86_400_000) { clearSignupProfile(); return; }
+  const created = userCreatedAt ? new Date(userCreatedAt).getTime() : NaN;
+  // Only answers this device actually signed up with, and only for an account made at or after that tap
+  // (10 min slack for device clock skew). Otherwise logging in to an existing account after poking through
+  // onboarding, or a second person on the same device, would overwrite that account's profile.
+  if (!created || Date.now() - created > 86_400_000 || !p.submittedAt || created < p.submittedAt - 600_000) { clearSignupProfile(); return; }
   const { saveProfile, saveSettings, defaultGoalOz } = await import("@/lib/tally");
   const h = Number(p.heightFeet) * 12 + Number(p.heightInches || 0);
   const w = Number(p.weightLbs);

@@ -1,5 +1,6 @@
 "use client";
 
+import { isNative, nativeShare } from "@/lib/native";
 import { useState } from "react";
 import { fetchOverview, fetchProfile, fmtOz } from "@/lib/tally";
 import { toast } from "@/components/ui";
@@ -56,9 +57,12 @@ export function ShareButton() {
     setBusy(true);
     try {
       const blob = await drawCard();
-      const file = new File([blob], "tally-week.png", { type: "image/png" });
+      const file = new File([blob], "fathom-week.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text: "My hydration week on Fathom" });
+      } else if (isNative()) {
+        // WKWebView can't download files; fall back to sharing the text.
+        await nativeShare({ title: "Fathom", text: "My hydration week on Fathom" });
       } else {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob); a.download = file.name; a.click();

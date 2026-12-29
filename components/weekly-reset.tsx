@@ -77,7 +77,7 @@ export function WeeklyReset({ groups }: { groups: GroupSummary[] }) {
                 <span className={`num w-7 font-bold ${s.rank === 1 ? "text-amber-300" : "text-ink-2"}`}>#{s.rank}</span>
                 <span className="min-w-0 flex-1 truncate text-ink-2">{s.name}</span>
                 <span className="shrink-0 text-ink-3">
-                  {s.of < 2 ? "Invite friends to compete" : s.rank === 1 ? (s.lead > 0 ? `Leading by ${fmtOz(s.lead)} pts` : "Tied for first") : `${fmtOz(Math.max(1, s.behind))} pts behind #${s.rank - 1}`}
+                  {s.of < 2 ? "Invite friends to compete" : s.rank === 1 ? (s.lead > 0 ? `Leading by ${fmtOz(s.lead)} ${s.lead === 1 ? "pt" : "pts"}` : "Tied for first") : `${fmtOz(Math.max(1, s.behind))} ${Math.max(1, s.behind) === 1 ? "pt" : "pts"} behind #${s.rank - 1}`}
                 </span>
               </Link>
             </li>

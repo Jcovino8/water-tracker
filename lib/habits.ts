@@ -85,7 +85,7 @@ export function buildInsights(p: HabitProfile): Insight[] {
     out.push({ key: "gap", moji: "bottle", score: 5, title: `About ${Math.round(p.median_gap_minutes / 60 * 10) / 10} hours between drinks`, body: `Smaller, more frequent sips absorb better than ${fmtOz(p.avg_drink_oz)} oz at once.` });
   }
   if (p.goal_hit_rate >= 0.6) out.push({ key: "goal", moji: "trophy", score: 4, title: `You hit your goal ${Math.round(p.goal_hit_rate * p.window_days)} of the last ${p.window_days} days`, body: "Strong consistency. Consider nudging your goal up." });
-  else if (p.avg_daily_oz > 0) out.push({ key: "goal", moji: "target", score: 5, title: `Averaging ${fmtOz(p.avg_daily_oz)} of ${fmtOz(p.goal_oz)} oz`, body: `About ${Math.max(1, Math.round((p.goal_oz - p.avg_daily_oz) / 8))} more glasses a day would close the gap.` });
+  else if (p.avg_daily_oz > 0) out.push({ key: "goal", moji: "target", score: 5, title: `Averaging ${fmtOz(p.avg_daily_oz)} of ${fmtOz(p.goal_oz)} oz`, body: (() => { const n = Math.max(1, Math.round((p.goal_oz - p.avg_daily_oz) / 8)); return `About ${n} more ${n === 1 ? "glass" : "glasses"} a day would close the gap.`; })() });
   if (p.logged_day_rate < 0.75) out.push({ key: "logging", moji: "drop", score: 7, title: `You logged on ${Math.round(p.logged_day_rate * p.window_days)} of ${p.window_days} days`, body: "Missed days hide your real pattern. Bottle taps make logging automatic." });
 
   return out.sort((a, b) => b.score - a.score).map((i) => ({ key: i.key, moji: i.moji, title: i.title, body: i.body }));

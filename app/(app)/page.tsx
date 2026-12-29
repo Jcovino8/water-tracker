@@ -215,7 +215,9 @@ export default function TodayPage() {
   const paceLabel = { good: s.state === "goal-complete" ? "Goal hit" : s.state === "ahead" ? "Ahead" : "On pace", warn: "Slightly behind", bad: "Behind", hydro: s.state === "before-window" ? "Not started" : "Day done" }[paceTone];
   const paceMoji: MojiName = s.state === "goal-complete" ? "party" : s.state === "ahead" ? "rocket" : s.state === "on-pace" ? "check" : s.state === "behind" ? "hourglass" : s.state === "before-window" ? "sunrise" : "moon";
   const last7 = overview.daily;
-  const weekAvg = last7.reduce((a, d) => a + d.oz, 0) / Math.max(1, last7.length);
+  // Average over days since the first log (matches Trends), so new accounts aren't averaged over empty pre-signup days.
+  const tracked = overview.first_day ? last7.filter((d) => d.date >= overview.first_day!) : last7;
+  const weekAvg = last7.reduce((a, d) => a + d.oz, 0) / Math.max(1, tracked.length || last7.length);
   const streak = overview.current_streak;
 
   return (

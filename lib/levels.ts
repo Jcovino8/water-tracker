@@ -47,10 +47,12 @@ export function computeLevel(achievements: Achievement[], tapOz: number): LevelI
 
 const SEEN_KEY = "tally_level_seen";
 /** Returns the new level if the user leveled up since they last saw it (and records it). */
-export function checkLevelUp(level: number): number | null {
+export function checkLevelUp(level: number, userId?: string): number | null {
   try {
-    const prev = Number(localStorage.getItem(SEEN_KEY) || 0);
-    localStorage.setItem(SEEN_KEY, String(level));
+    // Per account, so switching accounts on one device doesn't fire a false "Level up".
+    const key = userId ? `${SEEN_KEY}:${userId}` : SEEN_KEY;
+    const prev = Number(localStorage.getItem(key) || 0);
+    localStorage.setItem(key, String(level));
     return prev > 0 && level > prev ? level : null;
   } catch { return null; }
 }

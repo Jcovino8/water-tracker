@@ -66,13 +66,13 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    setMessage("Password updated. You can now log in with your new password.");
+    setMessage("Password updated. Taking you to the app…");
     setPassword("");
     setConfirmPassword("");
     setIsSubmitting(false);
 
     window.setTimeout(() => {
-      window.location.replace("/login");
+      window.location.replace("/");
     }, 1500);
   }
 

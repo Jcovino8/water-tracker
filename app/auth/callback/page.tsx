@@ -7,6 +7,15 @@ import { browserSupabase } from "@/lib/supabase-browser";
 import { AuthFrame } from "@/components/auth-frame";
 import { Button } from "@/components/ui";
 
+// Shown instead of raw provider errors. The usual cause is opening an email link in a different browser
+// than the one that asked for it; the email is still confirmed in that case, so point people to log in.
+const LINK_FAILED = "We couldn't finish signing you in with this link. If you just confirmed your email, you're all set: log in with your email and password. Otherwise request a new link from the login page.";
+
+/** Same-site relative paths only, to avoid open redirects. */
+function safeNext(n: string | null) {
+  return n && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\") ? n : "/";
+}
+
 export default function AuthCallbackPage() {
   const router = useRouter();
   const [message, setMessage] = useState("Signing you in…");
@@ -27,9 +36,7 @@ export default function AuthCallbackPage() {
         hashParams.get("error_description");
 
       if (authError) {
-        setMessage(
-          `${authError} Return to the login page and request a new sign-in link.`,
-        );
+        setMessage(/expired|invalid/i.test(authError) ? "This link has expired or was already used. Log in, or request a new link from the login page." : LINK_FAILED);
         return;
       }
 
@@ -40,9 +47,7 @@ export default function AuthCallbackPage() {
           await browserSupabase.auth.exchangeCodeForSession(code);
 
         if (error) {
-          setMessage(
-            `${error.message} Return to the login page and request a new sign-in link.`,
-          );
+          setMessage(LINK_FAILED);
           return;
         }
       } else {
@@ -51,7 +56,7 @@ export default function AuthCallbackPage() {
 
         if (!accessToken || !refreshToken) {
           setMessage(
-            "This sign-in link is invalid or has expired. Return to the login page and request a new link.",
+            "This sign-in link is invalid or has expired. Log in, or request a new link from the login page.",
           );
           return;
         }
@@ -62,9 +67,7 @@ export default function AuthCallbackPage() {
         });
 
         if (error) {
-          setMessage(
-            `${error.message} Return to the login page and request a new sign-in link.`,
-          );
+          setMessage(LINK_FAILED);
           return;
         }
       }
@@ -76,10 +79,7 @@ export default function AuthCallbackPage() {
       );
 
       if (!cancelled) {
-        const destination =
-          queryParams.get("next") === "/reset-password"
-            ? "/reset-password"
-            : "/";
+        const destination = safeNext(queryParams.get("next"));
 
         router.replace(destination);
       }

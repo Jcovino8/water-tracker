@@ -161,7 +161,7 @@ export default function LogPage() {
       </div>
 
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="Add an amount">
-        <form onSubmit={(e) => { e.preventDefault(); addAmount(); }} className="space-y-4">
+        <form noValidate onSubmit={(e) => { e.preventDefault(); addAmount(); }} className="space-y-4">
           <Field label="Ounces" type="number" inputMode="decimal" step="0.1" min={1} max={128} placeholder="e.g. 14" value={newOz} onChange={(e) => setNewOz(e.target.value)} autoFocus />
           {addErr && <Notice>{addErr}</Notice>}
           <Button type="submit" size="lg" className="w-full" disabled={!newOz}>Add {newOz ? `${newOz} oz` : ""}</Button>

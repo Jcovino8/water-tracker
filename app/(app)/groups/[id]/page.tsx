@@ -14,12 +14,21 @@ import { AvatarPicker } from "@/components/avatar-picker";
 import { useSession } from "@/components/app-shell";
 import { errorText, fetchCrew, fmtOz, leaveGroup, type CrewPerson } from "@/lib/tally";
 import { pickFacts } from "@/lib/fun-facts";
+import { nativeShare } from "@/lib/native";
 import {
   fetchGroup, fetchMessages, inviteToGroup, markGroupRead, removeGroupMember, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
   type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod,
 } from "@/lib/groups";
 
 type Tab = "board" | "chat" | "members";
+
+/** Friendly copy for "you were removed / group deleted / bad link" instead of raw Postgres errors. */
+function groupError(e: unknown) {
+  const t = errorText(e);
+  if (/not a member|row-level security|violates/i.test(t)) return "You're not in this group anymore. It may have been deleted, or the owner removed you.";
+  if (/invalid input syntax for type uuid/i.test(t)) return "That group link isn't valid.";
+  return t;
+}
 
 export default function GroupPage() {
   const { id } = useParams<{ id: string }>();
@@ -36,7 +45,7 @@ export default function GroupPage() {
   useEffect(() => { tabRef.current = tab; }, [tab]);
 
   const load = useCallback(async (p: GroupPeriod) => {
-    try { setDetail(await fetchGroup(id, p)); setError(""); } catch (e) { setError(errorText(e)); }
+    try { setDetail(await fetchGroup(id, p)); setError(""); } catch (e) { setError(groupError(e)); }
   }, [id]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- data load
   useEffect(() => { load(period); }, [load, period]);
@@ -63,7 +72,16 @@ export default function GroupPage() {
   const people = useMemo(() => new Map((detail?.members ?? []).map((m) => [m.id, m])), [detail]);
 
   if (!detail) {
-    return <div className="space-y-4 pt-6">{error ? <Notice>{error}</Notice> : <><Skeleton className="h-52" /><Skeleton className="h-12" /><Skeleton className="h-64" /></>}</div>;
+    return (
+      <div className="space-y-4 pt-6">
+        {error ? (
+          <>
+            <Notice>{error}</Notice>
+            <Link href="/social?tab=groups" className="flex h-12 items-center justify-center rounded-full bg-ink text-[15px] font-semibold text-white">Back to groups</Link>
+          </>
+        ) : <><Skeleton className="h-52" /><Skeleton className="h-12" /><Skeleton className="h-64" /></>}
+      </div>
+    );
   }
   const g = detail.group;
 
@@ -85,8 +103,8 @@ export default function GroupPage() {
           {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 place-items-center rounded-full bg-white/60 backdrop-blur"><Icon name="edit" size={17} /></button>}
         </div>
         <div className="absolute inset-x-5 bottom-4">
-          <h1 className="num text-[34px] font-bold uppercase leading-none tracking-wide">{g.name}</h1>
-          <p className="mt-1.5 text-[14px] text-ink-2">{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.description ? ` · ${g.description}` : ""}</p>
+          <h1 className="num break-words text-[34px] font-bold uppercase leading-none tracking-wide text-white [overflow-wrap:anywhere] [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]">{g.name}</h1>
+          <p className="mt-1.5 truncate text-[14px] text-white/80">{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.description ? ` · ${g.description}` : ""}</p>
         </div>
       </section>
 
@@ -147,7 +165,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
                 <p className="mt-2 w-full truncate text-[14px] font-semibold">{m.is_me ? "You" : m.display_name.split(" ")[0]}</p>
                 <p className="num text-[22px] font-bold leading-none" style={{ color: (m.pct ?? 0) >= 100 ? "var(--good)" : "var(--hydro)" }}>{m.pct}%</p>
                 <div className={`mt-2 w-full rounded-t-[14px] ${first ? "h-20 bg-amber-400/15" : rank === 2 ? "h-14 bg-ink/[0.07]" : "h-10 bg-ink/[0.05]"} grid place-items-center`}>
-                  <span className="num text-[26px] font-bold text-white/50">{rank}</span>
+                  <span className="num text-[26px] font-bold text-ink/30">{rank}</span>
                 </div>
               </motion.div>
             );
@@ -166,12 +184,12 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
         {ranked.map((m, i) => (
           <motion.li layout key={m.id} transition={{ type: "spring", stiffness: 260, damping: 26 }}
             className={`flex items-center gap-3 rounded-[20px] border px-4 py-3 ${m.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
-            {i === 0 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{i + 1}</span>}
+            {i === 0 && (m.pct ?? 0) > 0 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{i + 1}</span>}
             <Avatar name={m.display_name} url={m.avatar_url} size={40} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-semibold">{m.display_name}{m.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
               <span className="block truncate text-[13px] text-ink-3">
-                {fmtOz(m.oz ?? 0)}{period !== "today" && <> · {m.goal_days}/{detail.days} goal {detail.days === 1 ? "day" : "days"}</>}
+                {fmtOz(m.oz ?? 0)} oz{period !== "today" && <> · {m.goal_days}/{detail.days} goal {detail.days === 1 ? "day" : "days"}</>}
               </span>
             </span>
             <Dial value={(m.pct ?? 0) / 100} size={46} stroke={5} color={(m.pct ?? 0) >= 100 ? "var(--good)" : "var(--hydro)"}>
@@ -226,7 +244,7 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
               className="mt-4 flex w-full items-center gap-3 rounded-[18px] bg-white/60 p-3.5 text-left active:scale-[0.99]">
               <span className="text-[34px] leading-none" aria-hidden>{hero.emoji}</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-semibold leading-snug">That&apos;s {hero.text[0].toLowerCase() + hero.text.slice(1)}</span>
+                <span className="block text-[16px] font-semibold leading-snug">{/^(weighs|fills|could|would|is|equals|matches|covers)\b/i.test(hero.text) ? <>Your group&apos;s total {hero.text[0].toLowerCase() + hero.text.slice(1)}</> : <>That&apos;s {hero.text[0].toLowerCase() + hero.text.slice(1)}</>}</span>
                 <span className="mt-0.5 block text-[12px] text-ink-3">{hero.detail ?? "Tap for another"}</span>
               </span>
               <Icon name="chevron" size={16} className="shrink-0 text-ink-3" />
@@ -282,7 +300,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
   const [input, setInput] = useState("");
   const [reported, setReported] = useState<GroupMessage | null>(null);
   const blocked = useBlocked();
-  const [sending, setSending] = useState(false);
+  const queue = useRef<Promise<void>>(Promise.resolve()); // send in order; typing ahead never drops a message
   const end = useRef<HTMLDivElement>(null);
   const count = messages?.length ?? 0;
   // Keep the newest message in view (above the sticky composer and tab bar).
@@ -296,23 +314,24 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     const body = input.trim();
-    if (!body || sending) return;
-    setSending(true);
-    const temp: GroupMessage = { id: `tmp-${Date.now()}`, group_id: groupId, user_id: userId, kind: "text", body, meta: {}, created_at: new Date().toISOString(), pending: true };
+    if (!body) return;
+    const temp: GroupMessage = { id: `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, group_id: groupId, user_id: userId, kind: "text", body, meta: {}, created_at: new Date().toISOString(), pending: true };
     setMessages((cur) => [...(cur ?? []), temp]);
     setInput("");
     haptic(8);
-    try {
-      const saved = await sendMessage(groupId, userId, body);
-      setMessages((cur) => {
-        const rest = (cur ?? []).filter((m) => m.id !== temp.id);
-        return rest.some((m) => m.id === saved.id) ? rest : [...rest, saved];
-      });
-    } catch (err) {
-      setMessages((cur) => (cur ?? []).filter((m) => m.id !== temp.id));
-      setInput(body);
-      toast(errorText(err));
-    } finally { setSending(false); }
+    queue.current = queue.current.then(async () => {
+      try {
+        const saved = await sendMessage(groupId, userId, body);
+        setMessages((cur) => {
+          const rest = (cur ?? []).filter((m) => m.id !== temp.id);
+          return rest.some((m) => m.id === saved.id) ? rest : [...rest, saved];
+        });
+      } catch (err) {
+        setMessages((cur) => (cur ?? []).filter((m) => m.id !== temp.id));
+        setInput((cur) => cur || body);
+        toast(groupError(err));
+      }
+    });
   }
 
   return (
@@ -343,16 +362,16 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
                     <div className="my-3 flex justify-center">
                       <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] text-ink-2">
                         <Moji name={m.meta.type === "goal" ? "party" : "crew"} size={18} />
-                        <span><span className="font-semibold text-ink">{mine ? "You" : name}</span> {m.body}{m.meta.type === "goal" && m.meta.oz ? ` · ${m.meta.oz} oz` : ""}</span>
+                        <span><span className="font-semibold text-ink">{mine ? "You" : name}</span> {mine ? m.body.replace(/\btheir\b/g, "your") : m.body}{m.meta.type === "goal" && m.meta.oz ? ` · ${m.meta.oz} oz` : ""}</span>
                         <span className="text-[11px] tabular-nums text-ink-3">{timeLabel(m.created_at)}</span>
                       </span>
                     </div>
                   ) : (
                     <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${firstOfRun ? "mt-3" : "mt-1"}`}>
                       {!mine && (firstOfRun ? <Avatar name={name} url={who?.avatar_url} size={30} /> : <span className="w-[30px] shrink-0" />)}
-                      <div className={`flex max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
+                      <div className={`flex min-w-0 max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
                         {firstOfRun && !mine && <span className="mb-1 ml-1 text-[12px] font-semibold text-ink-3">{name.split(" ")[0]}</span>}
-                        <p {...(!mine && !m.pending ? longPress(() => setReported(m)) : {})} className={`select-none whitespace-pre-wrap break-words rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${mine ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"} ${m.pending ? "opacity-60" : ""}`}>{m.body}</p>
+                        <p {...(!mine && !m.pending ? longPress(() => setReported(m)) : {})} className={`max-w-full select-none whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${mine ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"} ${m.pending ? "opacity-60" : ""}`}>{m.body}</p>
                         <span className={`mt-0.5 text-[11px] tabular-nums text-ink-3 ${mine ? "mr-1" : "ml-1"}`}>{m.pending ? "Sending…" : timeLabel(m.created_at)}</span>
                       </div>
                     </div>
@@ -370,7 +389,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
       <form onSubmit={onSubmit} className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
         <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} placeholder="Message the group…" aria-label="Message"
           className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
-        <button type="submit" disabled={!input.trim() || sending} aria-label="Send"
+        <button type="submit" disabled={!input.trim()} aria-label="Send"
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-white transition disabled:opacity-30">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
@@ -387,15 +406,17 @@ function Members({ detail, userId, onRemove, onLeave }: { detail: GroupDetail; u
   return (
     <div className="mt-5 space-y-5">
       <InviteFriends detail={detail} />
-      <div className="rounded-[20px] border border-line bg-surface p-5 text-center">
+      {g.join_code && <div className="rounded-[20px] border border-line bg-surface p-5 text-center">
         <Label>Not on Fathom yet? Share the code</Label>
         <p className="num mt-2 text-[40px] font-bold tracking-[0.2em]">{g.join_code}</p>
         <Button variant="secondary" className="mt-3 w-full" onClick={async () => {
+          const url = `${window.location.origin}/social?join=${g.join_code}`;
           const text = `Join my Fathom group "${g.name}" with code ${g.join_code}`;
-          if (navigator.share) await navigator.share({ text }).catch(() => {});
-          else { await navigator.clipboard.writeText(g.join_code); toast("Code copied"); }
+          if (await nativeShare({ text, url })) return; // iOS app: native share sheet
+          if (navigator.share) await navigator.share({ text, url }).catch(() => {});
+          else { await navigator.clipboard.writeText(`${text}: ${url}`).then(() => toast("Invite link copied"), () => toast(`Code: ${g.join_code}`)); }
         }}><Icon name="copy" size={16} /> Share invite</Button>
-      </div>
+      </div>}
 
       <div className="overflow-hidden rounded-[20px] border border-line">
         {members.map((m) => (

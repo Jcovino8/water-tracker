@@ -7,6 +7,7 @@ import { motion } from "motion/react";
 import { Avatar, Dial, Icon, toast } from "@/components/ui";
 import { feedback } from "@/lib/feedback";
 import { checkLevelUp, type LevelInfo } from "@/lib/levels";
+import { useSession } from "@/components/app-shell";
 
 /** Hexagon level badge with the level number, like a game rank. */
 export function LevelBadge({ level, size = 56 }: { level: number; size?: number }) {
@@ -55,11 +56,12 @@ export function LevelCard({ info }: { info: LevelInfo }) {
 /** Celebrate once when the user crosses into a new level. */
 export function useLevelUp(info: LevelInfo | null) {
   const level = info?.level, title = info?.title;
+  const { userId } = useSession();
   useEffect(() => {
     if (!level) return;
-    const up = checkLevelUp(level);
+    const up = checkLevelUp(level, userId);
     if (up) { toast(`Level up! You're Level ${up} · ${title}`); feedback("success"); track("level_up", { level: up }); }
-  }, [level, title]);
+  }, [level, title, userId]);
 }
 
 /** Profile photo wrapped in a ring that fills toward the next level, with the level number badge. */

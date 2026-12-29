@@ -47,8 +47,11 @@ export async function removeAvatar() {
 
 async function cleanupOld(uid: string, keep: string | null) {
   const { data } = await sb.storage.from(BUCKET).list(uid, { limit: 100 });
+  // Never delete whatever the profile points at right now (guards against an overlapping upload).
+  const { data: prof } = await sb.from("profiles").select("avatar_url").eq("id", uid).maybeSingle();
+  const current = prof?.avatar_url ? decodeURIComponent(String(prof.avatar_url).split(`/${BUCKET}/`)[1] ?? "") : "";
   // Group photos share this folder; never touch them here.
-  const stale = (data ?? []).filter((f) => !f.name.startsWith("group-")).map((f) => `${uid}/${f.name}`).filter((p) => p !== keep);
+  const stale = (data ?? []).filter((f) => !f.name.startsWith("group-")).map((f) => `${uid}/${f.name}`).filter((p) => p !== keep && p !== current);
   if (stale.length) await sb.storage.from(BUCKET).remove(stale);
 }
 

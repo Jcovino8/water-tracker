@@ -106,7 +106,7 @@ export default function CoachPage() {
               </div>
             ))}
           </Card>
-          <Label className="mt-4 px-1 normal-case tracking-normal">All times are Eastern.</Label>
+          <Label className="mt-4 px-1 normal-case tracking-normal">Times follow your phone&apos;s time zone.</Label>
         </>
       )}
     </div>

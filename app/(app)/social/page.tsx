@@ -36,8 +36,17 @@ export default function CrewPage() {
     fetchMyGroups().then(setMyGroups).catch(() => setMyGroups((g) => g ?? []));
     fetchGroupInvites().then(setInvites).catch(() => {});
   }, []);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- deep link (/social?tab=groups) + groups list
-  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "groups") setTab("groups"); loadGroups(); }, [loadGroups]);
+  const [joinPrefill, setJoinPrefill] = useState("");
+  // Deep links (/social?tab=groups, /social?join=CODE) + groups list.
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    const qs = new URLSearchParams(window.location.search);
+    const code = normalizeCode(qs.get("join") ?? "");
+    if (qs.get("tab") === "groups" || code) setTab("groups");
+    if (code) { setJoinPrefill(code); setSheet("join"); window.history.replaceState(null, "", "/social?tab=groups"); }
+    loadGroups();
+  }, [loadGroups]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const load = useCallback(async () => {
     try {
@@ -98,7 +107,7 @@ export default function CrewPage() {
               <li key={p.id}>
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
                   className={`flex w-full items-center gap-3 rounded-[20px] border px-4 py-3 text-left transition enabled:active:scale-[0.99] ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
-                  {i === 0 && p.pct != null && crew.leaderboard.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{p.pct == null ? "–" : i + 1}</span>}
+                  {i === 0 && p.pct != null && p.pct > 0 && crew.leaderboard.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{p.pct == null ? "–" : i + 1}</span>}
                   <Avatar name={p.display_name} url={p.avatar_url} size={40} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold">{p.display_name}{p.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
@@ -183,7 +192,7 @@ export default function CrewPage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                     <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3">
                       <span className="min-w-0">
-                        <span className="num block truncate text-[22px] font-bold uppercase leading-none tracking-wide">{g.name}</span>
+                        <span className="num block truncate text-[22px] font-bold uppercase leading-none tracking-wide text-white">{g.name}</span>
                         <span className="mt-1 flex items-center gap-1.5 text-[12px] text-white/70"><Icon name="crew" size={13} />{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.is_owner ? " · Owner" : ""}</span>
                       </span>
                       {g.unread > 0 && <span className="num grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-hydro px-1.5 text-[12px] font-bold text-white">{g.unread > 99 ? "99+" : g.unread}</span>}
@@ -192,7 +201,7 @@ export default function CrewPage() {
                   <div className="flex items-center gap-2 px-4 py-3">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3" aria-hidden><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
                     <span className={`min-w-0 flex-1 truncate text-[13px] ${g.unread ? "font-medium text-ink" : "text-ink-3"}`}>
-                      {g.last_message ? `${g.last_message.is_me ? "You" : (g.last_message.name ?? "Someone").split(" ")[0]}${g.last_message.kind === "system" ? " " : ": "}${g.last_message.body}` : "No messages yet. Say hi."}
+                      {g.last_message ? `${g.last_message.is_me ? "You" : (g.last_message.name ?? "Someone").split(" ")[0]}${g.last_message.kind === "system" ? " " : ": "}${g.last_message.is_me && g.last_message.kind === "system" ? g.last_message.body.replace(/\btheir\b/g, "your") : g.last_message.body}` : "No messages yet. Say hi."}
                     </span>
                     <Icon name="chevron" size={15} className="shrink-0 text-ink-3" />
                   </div>
@@ -215,7 +224,7 @@ export default function CrewPage() {
               ) : <p className="mt-3 text-[15px] text-ink-2">Keeps their totals private.</p>}
               {f && (
                 <div className="mt-6 w-full space-y-2">
-                  <Button size="lg" className="w-full" onClick={async () => { const r = await nudgeFriend(f.id); if (r.ok) { toast(`Nudged ${f.display_name}`); setPerson(null); } else setError(r.error || "Couldn't nudge."); }}>Nudge to drink</Button>
+                  <Button size="lg" className="w-full" onClick={async () => { const r = await nudgeFriend(f.id); if (r.ok) { toast(`Nudged ${f.display_name}`); setPerson(null); } else toast(r.error || "Couldn't nudge."); }}>Nudge to drink</Button>
                   <Button variant="danger" className="w-full" onClick={async () => { if (confirm(`Remove ${f.display_name} as a friend?`) && await act(removeFriendship(f.friendship_id), "Friend removed")) setPerson(null); }}>Remove friend</Button>
                 </div>
               )}
@@ -235,18 +244,26 @@ export default function CrewPage() {
       <FormSheet open={sheet === "create"} onClose={() => setSheet(null)} title="New group" label="Group name" placeholder="e.g. Office Hydration League" cta="Create group" maxLength={40}
         onSubmit={async (v) => { const r = await createGroup(v); if (!r.ok) return r.error || "Couldn't create group."; toast(`Created · code ${r.join_code}`); await load(); loadGroups(); setTab("groups"); return null; }} />
 
-      <FormSheet open={sheet === "join"} onClose={() => setSheet(null)} title="Join a group" label="Invite code" placeholder="8-character code" cta="Join" maxLength={8} upper
-        onSubmit={async (v) => { const r = await joinGroup(v); if (!r.ok) return r.error || "Couldn't join."; toast(`Joined ${r.name}`); await load(); loadGroups(); return null; }} />
+      <FormSheet open={sheet === "join"} onClose={() => { setSheet(null); setJoinPrefill(""); }} title="Join a group" label="Invite code" placeholder="8-character code" cta="Join" maxLength={200} normalize={normalizeCode} prefill={joinPrefill}
+        onSubmit={async (v) => { const r = await joinGroup(v); if (!r.ok) return r.error || "Couldn't join."; toast(`Joined ${r.name}`); loadGroups(); if (r.id) router.push(`/groups/${r.id}`); else await load(); return null; }} />
 
     </div>
   );
 }
 
-function FormSheet({ open, onClose, title, label, placeholder, cta, maxLength, onSubmit, upper, normalize }: {
+/** Invite codes are 8 letters/digits. Accepts a pasted code with spaces/dashes, a full invite message or a ?join= link. */
+function normalizeCode(v: string) {
+  const m = v.match(/[?&]join=([a-z0-9]{8})/i) ?? v.match(/\bcode\s+([a-z0-9]{8})\b/i);
+  return (m ? m[1] : v.replace(/[^a-z0-9]/gi, "")).toUpperCase().slice(0, 8);
+}
+
+function FormSheet({ open, onClose, title, label, placeholder, cta, maxLength, onSubmit, upper, normalize, prefill }: {
   open: boolean; onClose: () => void; title: string; label: string; placeholder: string; cta: string; maxLength: number;
-  onSubmit: (v: string) => Promise<string | null>; upper?: boolean; normalize?: (v: string) => string;
+  onSubmit: (v: string) => Promise<string | null>; upper?: boolean; normalize?: (v: string) => string; prefill?: string;
 }) {
   const [value, setValue] = useState("");
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- fill in a code from an invite link
+  useEffect(() => { if (open && prefill) setValue(prefill); }, [open, prefill]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   return (

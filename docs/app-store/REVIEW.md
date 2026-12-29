@@ -28,6 +28,8 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 5. APNs: create a .p8 key (Keys → Apple Push Notifications service), then insert into `app_secrets`: `apns_key_p8`, `apns_key_id`, `apns_team_id`, `apns_env` = `production`.
 6. Entitlements: change `aps-environment` to `production` in `ios/App/App/App.entitlements` for the release build (Xcode does this automatically on archive with automatic signing).
 7. App Store Connect: privacy nutrition labels (see Privacy Policy: contact info, health & fitness, user content, identifiers, usage data; none used for tracking), age rating, Privacy Policy URL `/privacy`, Support URL `/support`.
+8. Xcode: set the Development Team on the App target (none is set in the project). The app ships `App/PrivacyInfo.xcprivacy` (declares UserDefaults, reason CA92.1, used by the Sign in with Apple plugin); update it if you add SDKs that use required-reason APIs.
+9. Check after deploying: `https://water-tracker-blush.vercel.app/.well-known/apple-app-site-association` must show your real Team ID, not `TEAMID` (it showed `TEAMID` on Dec 28, 2026, so Universal Links and password AutoFill won't work yet).
 
 ## Review notes (paste into App Review Information)
 

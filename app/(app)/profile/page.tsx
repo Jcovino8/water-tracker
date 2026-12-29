@@ -16,7 +16,7 @@ import { AchievementShowcase } from "@/components/achievement-badge";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { Moji } from "@/components/tallymoji";
-import { ReportSheet } from "@/components/report-sheet";
+import { BlockedSheet, ReportSheet } from "@/components/report-sheet";
 import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
 
 export default function ProfilePage() {
@@ -28,7 +28,10 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const bottles = useBottles();
   const primaryB = bottles ? primaryOf(bottles) : null;
-  const [sheet, setSheet] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete">(null);
+  const [sheet, setSheetRaw] = useState<null | "goal" | "profile" | "bottle" | "report" | "delete" | "blocked">(null);
+  // Bumped on every open so form sheets start from saved values instead of a previously cancelled edit.
+  const [sheetKey, setSheetKey] = useState(0);
+  const setSheet = (s: typeof sheet) => { if (s) setSheetKey((k) => k + 1); setSheetRaw(s); };
 
   const load = useCallback(async () => {
     try {
@@ -90,7 +93,7 @@ export default function ProfilePage() {
       <div data-tour="profile">
       <SectionHeader title="Hydration" />
       <ListGroup>
-        <ListRow icon="target" title="Goal & schedule" detail="Daily plan schedule" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
+        <ListRow icon="target" title="Goal & schedule" detail="Daily target and drinking plan" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
         <ListRow icon="bottle" title="Bottles" detail={primaryB ? `Primary: ${primaryB.name}` : "Logged each time you tap your tag"} value={bottles ? `${bottles.length} saved` : ""} onClick={() => setSheet("bottle")} />
         <ListRow icon="tag" title="Fathom tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
@@ -122,6 +125,7 @@ export default function ProfilePage() {
         )}
         <ListRow icon="mail" title="Email" value={<span className="block max-w-[180px] truncate">{email}</span>} />
         <ListRow icon="star" title="Take the app tour" onClick={startTour} />
+        <ListRow icon="shield" title="Blocked people" onClick={() => setSheet("blocked")} />
         <ListRow icon="flag" title="Report a problem" detail="Bugs, wrong numbers or ideas" onClick={() => setSheet("report")} />
       </ListGroup>
 
@@ -139,13 +143,14 @@ export default function ProfilePage() {
         </ListGroup>
       </div>
 
-      <GoalSheet open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs}
+      <GoalSheet key={`g${sheetKey}`} open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs}
         onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
+      <BlockedSheet open={sheet === "blocked"} onClose={() => setSheet(null)} />
       <ReportSheet open={sheet === "report"} onClose={() => setSheet(null)} kind="bug" />
       <DeleteAccountSheet open={sheet === "delete"} onClose={() => setSheet(null)} />
       <BottlesSheet open={sheet === "bottle"} onClose={() => setSheet(null)} bottles={bottles} />
-      <ProfileSheet open={sheet === "profile"} onClose={() => setSheet(null)} profile={profile}
-        onSaved={(p) => { setProfile(p); toast("Profile saved"); }} />
+      <ProfileSheet key={`p${sheetKey}`} open={sheet === "profile"} onClose={() => setSheet(null)} profile={profile}
+        onSaved={(p, msg) => { setProfile(p); toast(msg ?? "Profile saved"); }} />
     </div>
   );
 }
@@ -158,7 +163,9 @@ function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSav
 
   async function save() {
     const g = Number(goal);
-    if (!(g >= 16 && g <= 160)) return setErr("Goal must be between 16 and 160 oz. Much more than that isn't a safe daily target.");
+    if (!goal.trim() || !Number.isFinite(g)) return setErr("Enter a daily goal in ounces.");
+    if (g < 16) return setErr("Goal must be at least 16 oz.");
+    if (g > 160) return setErr("Goal can be at most 160 oz. Much more than that isn't a safe daily target.");
     setBusy(true); setErr("");
     try {
       await saveSettings({ daily_goal_oz: g });
@@ -180,7 +187,7 @@ function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSav
   );
 }
 
-function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onClose: () => void; profile: Profile; onSaved: (p: Profile) => void }) {
+function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onClose: () => void; profile: Profile; onSaved: (p: Profile, msg?: string) => void }) {
   const [name, setName] = useState(profile.display_name);
   const [username, setUsername] = useState(profile.username ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
@@ -219,7 +226,7 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
             <Avatar name={profile.display_name} url={profile.avatar_url} size={44} />
             <span className="flex-1 text-[14px] text-ink-2">Profile photo</span>
             <Button size="sm" variant="danger" onClick={async () => {
-              try { await removeAvatar(); onSaved({ ...profile, avatar_url: null }); onClose(); } catch (e) { setErr(errorText(e)); }
+              try { await removeAvatar(); onSaved({ ...profile, avatar_url: null }, "Photo removed"); onClose(); } catch (e) { setErr(errorText(e)); }
             }}>Remove</Button>
           </div>
         )}
@@ -254,7 +261,7 @@ function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: () => v
   return (
     <Sheet open={open} onClose={() => { setConfirm(""); setErr(""); onClose(); }} title="Delete account">
       <p className="text-[15px] text-ink-2">This permanently deletes your account and everything in it: drinks, streaks, friends, groups, coach history and paired tags. It can&apos;t be undone.</p>
-      <div className="mt-4"><Field label='Type DELETE to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} autoCapitalize="characters" autoCorrect="off" placeholder="DELETE" /></div>
+      <div className="mt-4"><Field label='Type DELETE to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} autoCapitalize="characters" autoCorrect="off" autoComplete="off" /></div>
       {err && <div className="mt-3"><Notice>{err}</Notice></div>}
       <Button variant="danger" size="lg" className="mt-4 w-full" loading={busy} disabled={confirm.trim().toUpperCase() !== "DELETE"} onClick={del}>Delete my account</Button>
     </Sheet>

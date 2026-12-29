@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { blockUser } from "@/lib/blocks";
+import { blockUser, unblockUser } from "@/lib/blocks";
 import { Button, Field, Notice, Sheet, toast } from "@/components/ui";
 
 export type ReportKind = "user" | "message" | "coach" | "bug" | "other";
@@ -69,13 +69,63 @@ export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId
   );
 }
 
+// Module-level so the hold survives the re-render that opening the sheet causes (handlers are recreated each render).
+let lpTimer: ReturnType<typeof setTimeout> | undefined;
+let lpFired = false;
+let lpX = 0, lpY = 0;
+
 /** Press-and-hold (touch) or right-click (desktop) to trigger an action, e.g. opening a report sheet. */
 export function longPress(fn: () => void) {
-  let t: ReturnType<typeof setTimeout> | undefined;
-  const cancel = () => { if (t) clearTimeout(t); t = undefined; };
+  const cancel = () => { if (lpTimer) clearTimeout(lpTimer); lpTimer = undefined; };
   return {
-    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); fn(); },
-    onTouchStart: () => { cancel(); t = setTimeout(() => { t = undefined; fn(); }, 500); },
-    onTouchEnd: cancel, onTouchMove: cancel, onTouchCancel: cancel,
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); if (!lpFired) fn(); },
+    onTouchStart: (e: React.TouchEvent) => {
+      cancel(); lpFired = false;
+      lpX = e.touches[0]?.clientX ?? 0; lpY = e.touches[0]?.clientY ?? 0;
+      lpTimer = setTimeout(() => { lpTimer = undefined; lpFired = true; fn(); }, 500);
+    },
+    // Swallow the click the browser synthesizes on release, or it lands on the sheet's backdrop and closes it.
+    onTouchEnd: (e: React.TouchEvent) => { cancel(); if (lpFired) e.preventDefault(); },
+    // Finger jitter shouldn't cancel a hold; a real scroll should.
+    onTouchMove: (e: React.TouchEvent) => { const p = e.touches[0]; if (p && Math.hypot(p.clientX - lpX, p.clientY - lpY) > 10) cancel(); },
+    onTouchCancel: cancel,
   };
+}
+
+/** Profile → Blocked people: list and unblock. */
+export function BlockedSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [people, setPeople] = useState<{ id: string; display_name: string; username: string | null }[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    (async () => {
+      const { data: rows } = await browserSupabase.from("user_blocks").select("blocked_id");
+      const ids = (rows ?? []).map((r: { blocked_id: string }) => r.blocked_id);
+      const { data } = ids.length ? await browserSupabase.from("profiles").select("id, display_name, username").in("id", ids) : { data: [] };
+      if (live) setPeople((data ?? []) as { id: string; display_name: string; username: string | null }[]);
+    })().catch(() => { if (live) setPeople([]); });
+    return () => { live = false; };
+  }, [open]);
+  return (
+    <Sheet open={open} onClose={() => { setPeople(null); onClose(); }} title="Blocked people">
+      {people === null ? <p className="text-[15px] text-ink-3">Loading…</p>
+        : people.length === 0 ? <p className="text-[15px] text-ink-2">You haven&apos;t blocked anyone.</p>
+        : (
+          <div className="space-y-2">
+            {people.map((p) => (
+              <div key={p.id} className="flex items-center justify-between rounded-[14px] bg-surface-2 px-4 py-3">
+                <span className="min-w-0"><span className="block truncate text-[15px] font-medium">{p.display_name}</span>{p.username && <span className="block text-[13px] text-ink-3">@{p.username}</span>}</span>
+                <Button size="sm" variant="secondary" loading={busy === p.id} onClick={async () => {
+                  setBusy(p.id);
+                  try { await unblockUser(p.id); setPeople((cur) => (cur ?? []).filter((x) => x.id !== p.id)); toast(`Unblocked ${p.display_name}`); }
+                  catch { toast("Couldn't unblock. Try again."); }
+                  finally { setBusy(null); }
+                }}>Unblock</Button>
+              </div>
+            ))}
+          </div>
+        )}
+    </Sheet>
+  );
 }

@@ -96,14 +96,14 @@ export default function HealthPage() {
       <SectionHeader title="How your goal adapts" />
       <Card className="divide-y divide-line p-0">
         {[
-          ["bolt", "Workouts", "+8, 12 or 16 oz per 30 minutes for light, moderate or hard effort. Synced or logged by hand."],
-          ["flame", "Sauna & steam room", "Dry sauna +10 oz and steam room +5 oz per 15 minutes, based on measured sweat loss."],
-          ["shield", "Recovery & sleep", "+8 oz when recovery is under 34% or you slept less than 6 hours."],
-          ["up", "Yesterday", "Fell more than 20% short? A quarter of the gap is added back, up to 16 oz."],
-          ["bolt", "Caffeine", "+8 oz for each coffee or energy drink after your second."],
-          ["moon", "Alcohol", "+8 oz per drink."],
-          ["sunrise", "Heat", "+8 to 24 oz on days above 80°F, if you turn it on."],
-          ["drop", "Other drinks", "Coffee counts 80%, tea and juice 90%, soda 85%, energy drinks 70%."],
+          ["bolt", "Workouts", "Workouts raise your goal, and harder or longer sessions raise it more. Synced or logged by hand."],
+          ["flame", "Sauna & steam room", "Dry sauna and steam room sessions raise your goal."],
+          ["shield", "Recovery & sleep", "Low recovery or a short night's sleep adds a little extra."],
+          ["up", "Yesterday", "Fell well short yesterday? Part of the gap is added back today."],
+          ["bolt", "Caffeine", "Several coffees or energy drinks in a day nudge your goal up."],
+          ["moon", "Alcohol", "Alcoholic drinks raise your goal."],
+          ["sunrise", "Heat", "Hot days raise your goal, if you turn it on."],
+          ["drop", "Other drinks", "Coffee, tea, juice and other drinks count toward your goal, weighted by how hydrating they are."],
         ].map(([m, t, b]) => (
           <div key={t} className="flex gap-3 px-4 py-3">
             <Moji name={m as MojiName} size={22} />
@@ -145,24 +145,22 @@ function AppleSheet({ open, onClose, hasToken }: { open: boolean; onClose: () =>
         <p className="text-ink-2">Apple doesn&apos;t let web apps read Health directly, so a Shortcut on your iPhone sends today&apos;s totals to Fathom.</p>
         {!token ? (
           <>
-            {hasToken && <Notice>Creating a new key stops the old one from working.</Notice>}
-            <Button className="w-full" loading={busy} onClick={make}>{hasToken ? "Create a new key" : "Create my key"}</Button>
+            {hasToken && <Notice tone="info">You already have a key. Creating a new one stops the old one from working.</Notice>}
+            <Button className="w-full" variant={hasToken ? "secondary" : "primary"} loading={busy} onClick={make}>{hasToken ? "Create a new key" : "Create my key"}</Button>
             {err && <Notice>{err}</Notice>}
           </>
         ) : (
-          <>
-            <Copy label="URL" value={INGEST_URL} />
-            <Copy label="Your key (shown once)" value={token} />
-            <ol className="list-decimal space-y-2 pl-5 text-ink-2">
-              <li>Open Shortcuts, tap +, name it &quot;Fathom Sync&quot;.</li>
-              <li>Add <b>Find Health Samples</b>: type Exercise Minutes, start date is today. Then <b>Calculate Statistics</b> → Sum.</li>
-              <li>Repeat for <b>Active Energy</b> (Sum) and optionally <b>Sleep</b> from last night (Sum, in hours).</li>
-              <li>Add <b>Get Contents of URL</b>: paste the URL, method POST, header <span className="font-mono">Authorization</span> = <span className="font-mono">Bearer</span> + your key, body JSON with the fields below.</li>
-              <li>In Automation, run it every few hours (Time of Day) or when you close the Fitness app.</li>
-            </ol>
-            <Copy label="JSON body" value={body} />
-          </>
+          <Copy label="Your key (shown once)" value={token} />
         )}
+        <Copy label="URL" value={INGEST_URL} />
+        <ol className="list-decimal space-y-2 pl-5 text-ink-2">
+          <li>Open Shortcuts, tap +, name it &quot;Fathom Sync&quot;.</li>
+          <li>Add <b>Find Health Samples</b>: type Exercise Minutes, start date is today. Then <b>Calculate Statistics</b> → Sum.</li>
+          <li>Repeat for <b>Active Energy</b> (Sum) and optionally <b>Sleep</b> from last night (Sum, in hours).</li>
+          <li>Add <b>Get Contents of URL</b>: paste the URL, method POST, header <span className="font-mono">Authorization</span> = <span className="font-mono">Bearer</span> + your key, body JSON with the fields below.</li>
+          <li>In Automation, run it every few hours (Time of Day) or when you close the Fitness app.</li>
+        </ol>
+        <Copy label="JSON body" value={body} />
       </div>
     </Sheet>
   );

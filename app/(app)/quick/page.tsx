@@ -9,8 +9,8 @@ import { Moji } from "@/components/tallymoji";
 import { Button, haptic } from "@/components/ui";
 
 /** One-tap logging target for Home Screen / Shortcuts / long-press: /quick?oz=bottle or /quick?oz=8 */
-export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?: string }> }) {
-  const { oz } = use(searchParams);
+export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?: string; done?: string }> }) {
+  const { oz, done } = use(searchParams);
   const router = useRouter();
   const ran = useRef(false);
   const [state, setState] = useState<{ kind: "working" } | { kind: "done"; amount: number; queued: boolean } | { kind: "error"; message: string }>({ kind: "working" });
@@ -18,6 +18,8 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
+    // Already logged (refresh or back after a quick log): just go home instead of logging again.
+    if (done) { router.replace("/"); return; }
     (async () => {
       try {
         const s = await fetchSettings().catch(() => null);
@@ -26,14 +28,14 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
         const amount = oz === "bottle" || !oz ? bottle : Number(oz);
         if (!(amount > 0 && amount <= 128)) throw new Error("That amount doesn't look right.");
         // Replace the URL first so a refresh can't double-log.
-        window.history.replaceState(null, "", "/quick");
+        window.history.replaceState(null, "", "/quick?done=1");
         const r = await logWater(amount, { bottleName: amount === bottle ? (p?.name ?? "My bottle") : undefined, via: "shortcut" });
         haptic(20);
         setState({ kind: "done", amount, queued: r.queued });
         setTimeout(() => router.replace("/"), 1400);
       } catch (e) { setState({ kind: "error", message: errorText(e) }); }
     })();
-  }, [oz, router]);
+  }, [oz, done, router]);
 
   return (
     <div className="grid min-h-[70dvh] place-items-center text-center">

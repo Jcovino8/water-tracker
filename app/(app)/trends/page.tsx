@@ -25,7 +25,9 @@ export default function TrendsPage() {
 
   const stats = useMemo(() => {
     if (!o) return null;
-    const days = o.daily;
+    // Stats only cover days since the first log, so a new account's empty pre-signup days don't drag the numbers down.
+    const since = o.first_day ? o.daily.filter((d) => d.date >= o.first_day!) : [];
+    const days = since.length ? since : o.daily;
     const total = days.reduce((a, d) => a + d.oz, 0);
     const logged = days.filter((d) => d.oz > 0);
     const hit = days.filter((d) => d.oz >= (d.goal ?? o.goal_oz)).length;
@@ -36,11 +38,12 @@ export default function TrendsPage() {
     const wd = byWeekday.map((x, i) => ({ i, avg: x.n ? x.sum / x.n : 0 }));
     const strongest = [...wd].sort((a, b) => b.avg - a.avg)[0];
     const weakest = [...wd].filter((x) => byWeekday[x.i].n).sort((a, b) => a.avg - b.avg)[0];
-    // Compare to the previous half of the window for a direction signal
-    const half = Math.floor(days.length / 2);
-    const recent = days.slice(half).reduce((a, d) => a + d.oz, 0) / Math.max(1, days.length - half);
-    const earlier = days.slice(0, half).reduce((a, d) => a + d.oz, 0) / Math.max(1, half);
-    return { total, avg, hit, best, logged: logged.length, strongest, weakest, change: earlier ? (recent - earlier) / earlier : 0 };
+    // Compare to the previous half of the window for a direction signal. Today is still in progress, so leave it out.
+    const done = days.length > 1 && days[days.length - 1].date === o.today ? days.slice(0, -1) : days;
+    const half = Math.floor(done.length / 2);
+    const recent = done.slice(half).reduce((a, d) => a + d.oz, 0) / Math.max(1, done.length - half);
+    const earlier = done.slice(0, half).reduce((a, d) => a + d.oz, 0) / Math.max(1, half);
+    return { total, avg, hit, best, logged: logged.length, n: days.length, strongest, weakest, change: earlier ? (recent - earlier) / earlier : 0 };
   }, [o]);
 
   const names = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
@@ -76,8 +79,8 @@ export default function TrendsPage() {
 
           <section className="mt-3 grid grid-cols-2 gap-3">
             <Card className="flex items-center gap-4 p-4">
-              <Dial value={stats.hit / o.daily.length} size={56} stroke={6} color="var(--good)"><span className="num text-[15px] font-bold">{Math.round((stats.hit / o.daily.length) * 100)}%</span></Dial>
-              <div><p className="num text-[26px] font-bold leading-none">{stats.hit}<span className="text-[15px] text-ink-3">/{o.daily.length}</span></p><Label className="mt-1">Goal days</Label></div>
+              <Dial value={stats.hit / stats.n} size={56} stroke={6} color="var(--good)"><span className="num text-[15px] font-bold">{Math.round((stats.hit / stats.n) * 100)}%</span></Dial>
+              <div><p className="num text-[26px] font-bold leading-none">{stats.hit}<span className="text-[15px] text-ink-3">/{stats.n}</span></p><Label className="mt-1">Goal days</Label></div>
             </Card>
             <Card className="p-4">
               <p className="num text-[26px] font-bold leading-none">{fmtGal(stats.total)}<span className="ml-1 text-[15px] text-ink-3">gal</span></p>
@@ -88,23 +91,23 @@ export default function TrendsPage() {
               <Label className="mt-1">Best · {fmtDay(stats.best.date, { month: "short", day: "numeric" })}</Label>
             </Card>
             <Card className="p-4">
-              <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[15px] text-ink-3">days</span></p>
+              <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[15px] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p>
               <Label className="mt-1">Streak · best {o.best_streak}</Label>
             </Card>
           </section>
 
           <SectionHeader title="Insights" />
           <Card className="divide-y divide-line">
-            <Insight moji="calendar" title={stats.logged === o.daily.length ? "You logged every day" : `You logged on ${stats.logged} of ${o.daily.length} days`}
-              body={stats.logged === o.daily.length ? "Consistency is the whole game. Keep it going." : "Days with no logs drag your average down the most."} />
-            {o.daily.length >= 7 && stats.strongest.avg > 0 && (
+            <Insight moji="calendar" title={stats.logged === stats.n ? (stats.n === 1 ? "You logged today" : "You logged every day") : `You logged on ${stats.logged} of ${stats.n} ${stats.n === 1 ? "day" : "days"}`}
+              body={stats.logged === stats.n ? "Consistency is the whole game. Keep it going." : "Days with no logs drag your average down the most."} />
+            {stats.n >= 7 && stats.strongest.avg > 0 && (
               <Insight moji="trophy" title={`${names[stats.strongest.i]} are your strongest`} body={`You average ${fmtOz(stats.strongest.avg)} oz on ${names[stats.strongest.i]}.`} />
             )}
-            {o.daily.length >= 7 && stats.weakest && stats.weakest.i !== stats.strongest.i && (
+            {stats.n >= 7 && stats.weakest && stats.weakest.i !== stats.strongest.i && stats.weakest.avg < o.goal_oz && (
               <Insight moji="hourglass" title={`${names[stats.weakest.i]} need work`} body={`Only ${fmtOz(stats.weakest.avg)} oz on average. Set a reminder or keep your bottle in sight.`} />
             )}
             <Insight moji="target" title={stats.avg >= o.goal_oz ? "Averaging above goal" : `${fmtOz(o.goal_oz - stats.avg)} oz short per day`}
-              body={stats.avg >= o.goal_oz ? "Your daily average beats your goal. Consider raising it." : `That's about ${Math.max(1, Math.round((o.goal_oz - stats.avg) / 8))} extra glasses a day to close the gap.`} />
+              body={stats.avg >= o.goal_oz ? "Your daily average beats your goal. Consider raising it." : ((g) => `That's about ${g} extra ${g === 1 ? "glass" : "glasses"} a day to close the gap.`)(Math.max(1, Math.round((o.goal_oz - stats.avg) / 8)))} />
           </Card>
 
           <HabitSection />
@@ -171,8 +174,8 @@ function BarChart({ days, goal, hover, onHover }: { days: { date: string; oz: nu
   return (
     <div className="mt-6">
       <div className="relative h-[180px]" onPointerLeave={() => onHover(null)}>
-        <div className="absolute inset-x-0 border-t border-dashed border-ink/30" style={{ bottom: `${goalPct}%` }}>
-          <span className="caps absolute -top-5 right-0 text-[10px] text-ink-2">Goal {fmtOz(goal)}</span>
+        <div className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-ink/30" style={{ bottom: `${goalPct}%` }}>
+          <span className="caps absolute -top-5 right-0 rounded bg-surface/85 px-1 text-[10px] text-ink-2">Goal {fmtOz(goal)}</span>
         </div>
         <div className="absolute inset-0 flex items-end" style={{ gap }}>
           {days.map((d, i) => (

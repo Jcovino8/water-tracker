@@ -7,15 +7,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { defaultGoalOz } from "@/lib/tally";
-import { readSignupProfile, saveSignupProfile, type SignupProfile } from "@/lib/onboarding";
+import { markOnboardingSeen, readSignupProfile, saveSignupProfile, type SignupProfile } from "@/lib/onboarding";
 import { FathomMark } from "@/components/fathom-logo";
 import { Button, Field, haptic, Icon, Notice } from "@/components/ui";
 import { BOTTLE_PRESETS, validBottle } from "@/components/bottle-size";
-import { OAuthButton } from "@/components/oauth-button";
+import { OAuthButton, useSocialSignIn } from "@/components/oauth-button";
 
 const GENDERS = [
   { value: "male", label: "Male" },
@@ -26,6 +26,7 @@ const GENDERS = [
 // Typical adult values, prefilled so most people just confirm.
 const BODY: Record<string, [string, string, string]> = { male: ["5", "10", "175"], female: ["5", "4", "145"] };
 const EMPTY: SignupProfile = { name: "", gender: "", heightFeet: "", heightInches: "", weightLbs: "", bottleSize: "" };
+const STEP_KEY = "fathom_signup_step";
 const TITLES = ["Which best describes you?", "Your height and weight", "Your everyday bottle", "Your daily goal"];
 const SUBS = ["We use this to size your daily goal.", "Prefilled with typical values. Adjust if needed.", "Each tap of your Fathom tag logs one full bottle.", ""];
 
@@ -35,7 +36,7 @@ function usernameFrom(s: string) {
 }
 
 export default function GetStartedPage() {
-  const [p, setP] = useState<SignupProfile>(() => (typeof window === "undefined" ? EMPTY : readSignupProfile() ?? EMPTY));
+  const [p, setP] = useState<SignupProfile>(EMPTY);
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [error, setError] = useState("");
@@ -46,6 +47,19 @@ export default function GetStartedPage() {
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  const socialOn = useSocialSignIn();
+  useEffect(() => {
+    markOnboardingSeen();
+    // Restore saved answers after mount (reading storage during render breaks hydration).
+    const saved = readSignupProfile();
+    if (!saved) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from localStorage
+    setP(saved);
+    // Coming back from Terms/Privacy (no back button in the iOS shell) returns to the same step.
+    let last = 0;
+    try { last = Number(window.sessionStorage.getItem(STEP_KEY)) || 0; } catch { /* storage disabled */ }
+    if (last > 0 && last <= 3) setStep(last);
+  }, []);
 
   const feet = Number(p.heightFeet), inches = Number(p.heightInches || 0), weight = Number(p.weightLbs);
   const goal = defaultGoalOz(p.gender, feet * 12 + inches || null, weight || null);
@@ -53,6 +67,7 @@ export default function GetStartedPage() {
 
   function go(to: number, next: SignupProfile = p) {
     saveSignupProfile(next);
+    try { window.sessionStorage.setItem(STEP_KEY, String(to)); } catch { /* storage disabled */ }
     setError(""); setDir(to > step ? 1 : -1); setStep(to);
     if (to === 3) track("onboarding_completed", { goal_oz: goal });
   }
@@ -82,7 +97,7 @@ export default function GetStartedPage() {
     if (password.length < 8) return setError("Password needs at least 8 characters.");
     setBusy(true); setError("");
     const profile = { ...p, name: p.name.trim() };
-    saveSignupProfile(profile);
+    saveSignupProfile(profile, true);
     const h = feet * 12 + inches;
     const { data, error: err } = await browserSupabase.auth.signUp({
       email: email.trim(), password,
@@ -93,9 +108,9 @@ export default function GetStartedPage() {
     });
     setBusy(false);
     if (err) return setError(err.message);
+    if (data.user && data.user.identities?.length === 0) return setError("That email already has an account. Tap Log in above.");
     track("signed_up", { gender: p.gender, bottle_oz: Math.round(Number(p.bottleSize)), confirmed: !!data.session });
     if (data.session) { window.location.replace("/"); return; }
-    if (data.user && data.user.identities?.length === 0) return setError("That email already has an account. Tap Log in above.");
     setSentTo(email.trim());
   }
 
@@ -185,11 +200,11 @@ export default function GetStartedPage() {
                   ) : (
                     <>
                       <p className="pt-1 text-center text-[15px] font-semibold">Save your goal and start tracking</p>
-                      <OAuthButton provider="apple" nextPath="/" onError={setError} />
-                      <OAuthButton provider="google" nextPath="/" onError={setError} />
-                      {emailOpen ? (
+                      <OAuthButton provider="apple" nextPath="/" onError={setError} onStart={() => saveSignupProfile(p, true)} />
+                      <OAuthButton provider="google" nextPath="/" onError={setError} onStart={() => saveSignupProfile(p, true)} />
+                      {emailOpen || socialOn === false ? (
                         <form className="space-y-3" onSubmit={emailSignup}>
-                          <Field label="Name" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} autoComplete="name" autoFocus placeholder="Jordan Smith" />
+                          <Field label="Name" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} autoComplete="name" autoFocus={emailOpen} placeholder="Jordan Smith" />
                           <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com" />
                           <Field label="Password" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required placeholder="8+ characters"
                             right={<button type="button" onClick={() => setShowPw((s) => !s)} className="ml-2 text-[13px] font-medium text-ink-3">{showPw ? "Hide" : "Show"}</button>} />

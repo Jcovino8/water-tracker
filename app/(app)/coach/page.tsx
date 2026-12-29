@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { askCoach, ChatMessage, clearChat, errorText, fetchChat, tidyCoachText } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
 import { longPress, ReportSheet } from "@/components/report-sheet";
@@ -28,7 +28,9 @@ export default function CoachChatPage() {
   });
   useEffect(() => { if (fill) setTimeout(() => input$.current?.focus(), 300); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- focus once on open
 
-  useEffect(() => { fetchChat().then(setMessages).catch((e) => { setMessages([]); setError(errorText(e)); }); }, []);
+  // The fill-in prompt stays where it was asked (after the history that existed on open), not pinned below new replies.
+  const [fillAt, setFillAt] = useState(0);
+  useEffect(() => { fetchChat().then((m) => { setFillAt(m.length); setMessages(m); }).catch((e) => { setMessages([]); setError(errorText(e)); }); }, []);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, thinking]);
 
   async function send(text: string) {
@@ -55,7 +57,7 @@ export default function CoachChatPage() {
     <div className="flex min-h-[calc(100dvh-110px)] flex-col">
       <PageHeader title="Coach" subtitle="Ask anything"
         right={<div className="flex gap-2">
-          {!!messages?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation and everything the coach remembers about you?")) { await clearChat().catch(() => {}); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
+          {!!messages?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation and everything the coach remembers about you?")) { await clearChat().catch(() => {}); setFillAt(0); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
           <Link href="/coach/reminders" aria-label="Reminder settings" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="clock" size={18} /></Link>
         </div>} />
 
@@ -74,11 +76,14 @@ export default function CoachChatPage() {
             </div>
           </div>
         ) : (
-          messages.map((m) => (
-            <div key={m.id} className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
+          messages.map((m, i) => (
+            <Fragment key={m.id}>
+            {fill && i === fillAt && <FillPrompt fill={fill} />}
+            <div className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
               {m.role === "assistant" && <Moji name="drop" size={24} className="mb-1" />}
               <p {...(m.role === "assistant" ? longPress(() => setReported(m)) : {})} className={`max-w-[82%] select-none whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
             </div>
+            </Fragment>
           ))
         )}
         {thinking && (
@@ -89,14 +94,7 @@ export default function CoachChatPage() {
             </span>
           </div>
         )}
-        {fill && messages !== null && !thinking && (
-          <div className="flex items-end gap-2">
-            <Moji name="drop" size={24} className="mb-1" />
-            <p className="max-w-[82%] rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-2.5 text-[15px] leading-relaxed">
-              Tell me roughly what you drank {fill} and I&apos;ll log it for you. Something like &quot;2 coffees in the morning, my bottle at lunch, a couple glasses with dinner.&quot;
-            </p>
-          </div>
-        )}
+        {fill && messages !== null && fillAt >= messages.length && !thinking && <FillPrompt fill={fill} />}
         {error && <Notice>{error}</Notice>}
         <div ref={end} />
       </div>
@@ -110,7 +108,18 @@ export default function CoachChatPage() {
         </button>
       </form>
       <ReportSheet open={!!reported} onClose={() => setReported(null)} kind="coach" context={{ reply: reported?.content?.slice(0, 1000), message_id: reported?.id }} />
-      <p className="mt-2 text-center text-[11px] text-ink-3">General guidance, not medical advice.</p>
+      <p className="mt-2 mb-1 text-center text-[12px] font-medium text-ink-2">General guidance, not medical advice.{!!messages?.some((m) => m.role === "assistant") && " Press and hold a reply to report it."}</p>
+    </div>
+  );
+}
+
+function FillPrompt({ fill }: { fill: "today" | "yesterday" }) {
+  return (
+    <div className="flex items-end gap-2">
+      <Moji name="drop" size={24} className="mb-1" />
+      <p className="max-w-[82%] rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-2.5 text-[15px] leading-relaxed">
+        Tell me roughly what you drank {fill} and I&apos;ll log it for you. Something like &quot;2 coffees in the morning, my bottle at lunch, a couple glasses with dinner.&quot;
+      </p>
     </div>
   );
 }

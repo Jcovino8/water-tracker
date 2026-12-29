@@ -14,7 +14,18 @@ function enabledProviders() {
   return providersP;
 }
 
-export function OAuthButton({ provider, nextPath, onError }: { provider: "google" | "apple"; nextPath: string; onError: (m: string) => void }) {
+/** Whether any social sign-in button will show: null while loading. Lets callers lead with email when none will. */
+export function useSocialSignIn() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    enabledProviders().then((e) => { if (live) setOn(!!e.apple); });
+    return () => { live = false; };
+  }, []);
+  return on;
+}
+
+export function OAuthButton({ provider, nextPath, onError, onStart }: { provider: "google" | "apple"; nextPath: string; onError: (m: string) => void; onStart?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -24,6 +35,7 @@ export function OAuthButton({ provider, nextPath, onError }: { provider: "google
   }, [provider]);
   async function go() {
     setBusy(true);
+    onStart?.();
     track("logged_in", { method: provider });
     if (isNative()) {
       const r = provider === "apple" ? await nativeAppleSignIn() : await nativeOAuth(provider, nextPath);

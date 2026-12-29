@@ -38,7 +38,7 @@
 	<key>NFCReaderUsageDescription</key>
 	<string>Fathom reads your bottle tag to log a drink when you tap it.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a profile photo.</string>
+	<string>Fathom uses the camera so you can take a profile photo.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Fathom reads workouts, exercise minutes, active energy and sleep to adjust your daily water goal.</string>
 	<key>NSHealthUpdateUsageDescription</key>
@@ -46,7 +46,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Fathom uses your approximate location to check the local temperature and raise your goal on hot days.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a profile photo.</string>
+	<string>Fathom opens your photo library so you can choose a profile photo.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -60,7 +60,7 @@
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UIRequiresFullScreen</key>
 	<true/>

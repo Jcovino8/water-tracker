@@ -268,7 +268,7 @@ export function EmptyState({ icon, moji, title, body, action }: { icon?: IconNam
 }
 
 export function Notice({ tone = "bad", children }: { tone?: "bad" | "good" | "info"; children: ReactNode }) {
-  const c = tone === "bad" ? "border-bad/30 bg-bad/10 text-[#ffb3b5]" : tone === "good" ? "border-good/30 bg-good/10 text-[#a6f5c8]" : "border-line bg-surface-2 text-ink-2";
+  const c = tone === "bad" ? "border-bad/30 bg-bad/10 text-[#a3303b]" : tone === "good" ? "border-good/30 bg-good/10 text-[#22684b]" : "border-line bg-surface-2 text-ink-2";
   return <div role={tone === "bad" ? "alert" : "status"} className={`rounded-[14px] border px-4 py-3 text-[14px] ${c}`}>{children}</div>;
 }
 
@@ -325,7 +325,9 @@ export function Toaster() {
         {items.map((t) => (
           <motion.div key={t.id} initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }}
             className="flex items-center gap-2 rounded-full border border-line bg-surface-3/95 px-4 py-2.5 text-[14px] font-medium shadow-2xl backdrop-blur">
-            <Moji name="check" size={18} />{t.text}
+            {/couldn|can't|cannot|error|failed|try again|invalid|not allowed|too many|blocked|isn't|wasn't|unable/i.test(t.text)
+              ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-bad" />
+              : <Moji name="check" size={18} />}{t.text}
           </motion.div>
         ))}
       </AnimatePresence>

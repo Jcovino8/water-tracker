@@ -14,7 +14,7 @@ type TapState =
   | { kind: "working" }
   | { kind: "logged"; amountOz: number; bottle: string; entryId: string | null }
   | { kind: "duplicate"; message: string }
-  | { kind: "rejected"; title: string; message: string };
+  | { kind: "rejected"; title: string; message: string; pair?: boolean };
 
 export default function NfcTapPage({
   params,
@@ -67,7 +67,9 @@ export default function NfcTapPage({
     started.current = true;
 
     // Refreshing the post-tap page: nothing to resubmit.
-    if (token === "tapped") {
+    // Back button after a tap: the router restores the original token, but the address bar was already
+    // rewritten to /nfc/tapped. Treat that the same as a refresh so an old tap is never resubmitted.
+    if (token === "tapped" || window.location.pathname === "/nfc/tapped") {
       window.location.replace("/");
       return;
     }
@@ -121,10 +123,14 @@ export default function NfcTapPage({
           return;
         }
 
+        const unrecognized = data.status === "bad_request" || data.status === "unknown_tag";
         setState({
           kind: "rejected",
-          title: data.status === "not_owner" ? "Not your bottle" : "Tap not logged",
-          message: data.message ?? "Something went wrong. Tap the chip again.",
+          title: data.status === "not_owner" ? "Not your bottle" : unrecognized ? "Tag not recognized" : "Tap not logged",
+          message: unrecognized
+            ? "This link isn't a Fathom tag we know. If it's your bottle, pair it again in Profile › Fathom tag."
+            : data.message ?? "Something went wrong. Tap the chip again.",
+          pair: unrecognized || data.status === "inactive",
         });
       } catch {
         setState({
@@ -199,8 +205,11 @@ export default function NfcTapPage({
           </>
         )}
 
+        {state.kind === "rejected" && state.pair && (
+          <Link href="/pair-chip" className="mt-10 flex h-14 items-center justify-center rounded-full border border-line bg-surface-2 text-[16px] font-semibold text-ink active:scale-[0.98]">Pair a tag</Link>
+        )}
         {state.kind !== "working" && (
-          <Link href="/" className="mt-10 flex h-14 items-center justify-center rounded-full bg-ink text-[16px] font-semibold text-white active:scale-[0.98]">Open Fathom</Link>
+          <Link href="/" className={`${state.kind === "rejected" && state.pair ? "mt-3" : "mt-10"} flex h-14 items-center justify-center rounded-full bg-ink text-[16px] font-semibold text-white active:scale-[0.98]`}>Open Fathom</Link>
         )}
       </section>
     </main>

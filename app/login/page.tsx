@@ -12,6 +12,7 @@ import { FathomMark } from "@/components/fathom-logo";
 import { Button, Field, Icon, Notice } from "@/components/ui";
 import { AnimatePresence, motion } from "motion/react";
 import { OAuthButton } from "@/components/oauth-button";
+import { markOnboardingSeen } from "@/lib/onboarding";
 
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const params = use(searchParams);
@@ -28,6 +29,8 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
   const [error, setError] = useState("");
   const [unconfirmed, setUnconfirmed] = useState("");
 
+  useEffect(() => { markOnboardingSeen(); }, []);
+
   // Old sign-up links go to onboarding now.
   useEffect(() => { if (params.mode === "signup") router.replace("/get-started"); }, [params.mode, router]);
 
@@ -35,7 +38,8 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
     const { data: { subscription } } = browserSupabase.auth.onAuthStateChange((event, session) => {
       if (!session) return;
       if (event === "PASSWORD_RECOVERY") window.location.replace("/reset-password");
-      else if (event === "SIGNED_IN") window.location.replace(nextPath);
+      // Already signed in (INITIAL_SESSION) or just signed in: skip the form.
+      else if (event === "SIGNED_IN" || event === "INITIAL_SESSION") window.location.replace(nextPath);
     });
     return () => subscription.unsubscribe();
   }, [nextPath]);
@@ -48,6 +52,8 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
     setStage("password");
   }
   const reset = () => { setMessage(""); setError(""); };
+  const mailError = (err: { status?: number; code?: string; message: string }) =>
+    err.status === 429 || /rate_limit/.test(err.code ?? "") || /security purposes/i.test(err.message) ? "We just sent you an email. Wait a minute before asking for another." : err.message;
 
   async function login(e: FormEvent) {
     e.preventDefault();
@@ -68,13 +74,13 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
     reset();
     if (!email.trim()) { setError("Enter your email, then tap Forgot password."); return; }
     const { error: err } = await browserSupabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/callback?next=/reset-password` });
-    if (err) setError(err.message); else setMessage(`Reset link sent to ${email.trim()}.`);
+    if (err) setError(mailError(err)); else setMessage(`Reset link sent to ${email.trim()}.`);
   }
 
   async function resend() {
     reset();
     const { error: err } = await browserSupabase.auth.resend({ type: "signup", email: unconfirmed, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
-    if (err) setError(err.message); else setMessage(`Confirmation link re-sent to ${unconfirmed}.`);
+    if (err) setError(mailError(err)); else setMessage(`Confirmation link re-sent to ${unconfirmed}.`);
   }
 
   return (
@@ -97,7 +103,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
           <OAuthButton provider="apple" nextPath={nextPath} onError={setError} />
           <OAuthButton provider="google" nextPath={nextPath} onError={setError} />
 
-                    {stage === "choose" && error && <Notice>{error}</Notice>}
+          {stage === "choose" && error && <Notice>{error}</Notice>}
           <AnimatePresence initial={false} mode="wait">
             {stage === "choose" ? (
               <motion.button key="choose" type="button" onClick={() => setStage("email")}

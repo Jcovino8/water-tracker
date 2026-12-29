@@ -94,7 +94,7 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
               <span className="min-w-0 flex-1 truncate text-ink-2">{l.text}</span>
               <span className="num font-semibold text-hydro">+{fmtOz(Number(a.oz))}</span>
               {a.kind !== "heat" && (
-                <button type="button" aria-label="Remove" className="text-ink-3" onClick={async () => {
+                <button type="button" aria-label={`Remove ${l.text}`} className="-my-1.5 -mr-2 grid h-8 w-8 place-items-center text-ink-3" onClick={async () => {
                   try { await removeAdjustment(a.id); onChange(); } catch (e) { setError(errorText(e)); }
                 }}><Icon name="close" size={14} /></button>
               )}
@@ -128,22 +128,23 @@ function AlcoholSheet({ open, onClose, onSaved, left }: { open: boolean; onClose
   const [n, setN] = useState(1);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const count = Math.min(n, Math.max(1, left)); // never show more than today's remaining allowance
   return (
     <Sheet open={open} onClose={onClose} title="Alcoholic drinks">
       <div className="space-y-5">
-        <div className="flex items-center justify-between">
+        {left > 0 && <div className="flex items-center justify-between">
           <button type="button" aria-label="Fewer" onClick={() => setN(Math.max(1, n - 1))} className="grid h-14 w-14 place-items-center rounded-full bg-surface-2"><Icon name="minus" size={22} /></button>
-          <div className="text-center"><p className="num text-[64px] font-bold leading-none">{n}</p><Label className="mt-1">{n === 1 ? "Drink" : "Drinks"}</Label></div>
+          <div className="text-center"><p className="num text-[64px] font-bold leading-none">{count}</p><Label className="mt-1">{count === 1 ? "Drink" : "Drinks"}</Label></div>
           <button type="button" aria-label="More" onClick={() => setN(Math.min(Math.max(1, left), n + 1))} className="grid h-14 w-14 place-items-center rounded-full bg-surface-2"><Icon name="plus" size={22} /></button>
-        </div>
-        <p className="text-[14px] text-ink-2">Alcohol increases fluid loss. Adds <span className="num text-[17px] font-bold text-hydro">{n * 8} oz</span> of water to today&apos;s goal. These don&apos;t count as hydration.</p>
+        </div>}
+        {left > 0 && <p className="text-[14px] text-ink-2">Alcohol increases fluid loss. Adds <span className="num text-[17px] font-bold text-hydro">{count * 8} oz</span> of water to today&apos;s goal. These don&apos;t count as hydration.</p>}
         <p className="text-[12px] leading-snug text-ink-3">{left > 0 ? `Fathom offsets up to ${MAX_ALCOHOL_DRINKS} drinks a day (${left} left today). Past that, extra water won't cancel out more alcohol and too much water can be harmful.` : `You've hit today's limit of ${MAX_ALCOHOL_DRINKS} drinks. Extra water won't cancel out more alcohol, so pace yourself and add electrolytes.`}</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={async () => {
           setBusy(true); setErr("");
-          try { const oz = await addAdjustment("alcohol", Math.min(n, Math.max(1, left))); onSaved(oz); onClose(); setN(1); }
+          try { const oz = await addAdjustment("alcohol", count); onSaved(oz); onClose(); setN(1); }
           catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
-        }} disabled={left === 0}>Add {Math.min(n, Math.max(1, left))} {n === 1 ? "drink" : "drinks"}</Button>
+        }} disabled={left === 0}>{left === 0 ? "Daily limit reached" : `Add ${count} ${count === 1 ? "drink" : "drinks"}`}</Button>
       </div>
     </Sheet>
   );

@@ -122,7 +122,12 @@ export function nowInTZ() {
 }
 
 export function errorText(e: unknown) {
-  if (e && typeof e === "object" && "message" in e) return String((e as { message: unknown }).message);
+  if (e && typeof e === "object" && "message" in e) {
+    const m = String((e as { message: unknown }).message);
+    // Raw fetch failures ("TypeError: Failed to fetch", Safari's "Load failed") mean the device is offline.
+    if (/failed to fetch|load failed|networkerror|network request failed/i.test(m)) return "Couldn't reach Fathom. Check your connection and try again.";
+    return m;
+  }
   return "Something went wrong. Try again.";
 }
 
@@ -455,7 +460,14 @@ async function healthFn(body: Record<string, unknown>) {
 }
 export async function connectWhoop() {
   track("health_connect_started", { provider: "whoop" });
-  const r = await healthFn({ action: "start", provider: "whoop" });
+  const { isNative } = await import("@/lib/native");
+  const r = await healthFn({ action: "start", provider: "whoop", native: isNative() });
+  if (isNative()) {
+    // In the iOS app, sign in to WHOOP in the in-app browser, then refresh when it's closed.
+    const { Browser } = await import("@capacitor/browser");
+    await Browser.open({ url: String(r.url), presentationStyle: "popover" });
+    return;
+  }
   window.location.href = String(r.url);
 }
 export const syncHealthNow = () => healthFn({ action: "sync" });

@@ -99,8 +99,10 @@ export async function disableReminders() {
 export async function sendTestReminder() {
   const { data, error } = await sb.functions.invoke("coach-push", { body: { action: "test" } });
   if (error) {
-    const ctx = (error as { context?: Response }).context;
-    const msg = ctx ? (await ctx.json().catch(() => null))?.error : null;
+    // HTTP errors carry the Response; network failures carry the underlying error instead.
+    const ctx = (error as { context?: unknown }).context;
+    const msg = ctx instanceof Response ? (await ctx.json().catch(() => null))?.error : null;
+    if (!msg && error.name === "FunctionsFetchError") throw new Error("Couldn't reach Fathom. Check your connection and try again.");
     throw new Error(msg || "Couldn't send a test notification.");
   }
   return data;

@@ -13,7 +13,7 @@ export function AvatarPicker({ name, url, size = 96, onPick, onError, busy }: {
   const [working, setWorking] = useState(false);
   const loading = working || busy;
   return (
-    <button type="button" onClick={() => input.current?.click()} aria-label={url ? "Change profile photo" : "Add profile photo"}
+    <button type="button" onClick={() => { if (!loading) input.current?.click(); }} aria-busy={loading || undefined} aria-label={url ? "Change profile photo" : "Add profile photo"}
       className="relative shrink-0 rounded-full transition active:scale-95" style={{ width: size, height: size }}>
       {url ? <Avatar name={name || "?"} url={url} size={size} ring /> : (
         <span className="grid h-full w-full place-items-center rounded-full border-2 border-dashed border-ink/25 bg-surface-2 text-ink-2">
@@ -27,7 +27,8 @@ export function AvatarPicker({ name, url, size = 96, onPick, onError, busy }: {
         onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
-          if (!f) return;
+          // One upload at a time: overlapping uploads each clean up the other's file and can leave a broken photo.
+          if (!f || loading) return;
           setWorking(true);
           try {
             const blob = await prepareAvatar(f);
