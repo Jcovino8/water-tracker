@@ -51,7 +51,7 @@ export function FirstSipCard({ eligible, wakeMinute, bottleOz, onLogged, onVisib
     const wake = new Date(now); wake.setHours(Math.floor(wakeMinute / 60), wakeMinute % 60, 0, 0);
     const at = wake < now ? new Date((wake.getTime() + now.getTime()) / 2) : now;
     try {
-      const r = await logWater(oz, { bottleName: "Earlier today", at });
+      const r = await logWater(oz, { bottleName: "Earlier today", at, recent: false });
       close();
       haptic(12);
       track("first_sip_prompt", { choice, oz });

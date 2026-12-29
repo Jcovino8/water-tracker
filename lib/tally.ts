@@ -1,3 +1,4 @@
+import { pushRecent } from "@/lib/recents";
 import { track } from "@/lib/analytics";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { supplementInfo } from "@/lib/supplements";
@@ -374,7 +375,7 @@ export function flushOutbox(): Promise<number> {
 /** How far back a manual log can be placed (server allows 72 h). */
 export const MAX_BACKDATE_MS = 71 * 3600_000;
 
-export async function logWater(amountOz: number, opts: { bottleName?: string; supplements?: string[]; drinkType?: DrinkType; via?: "quick" | "log_screen" | "shortcut"; at?: Date } = {}): Promise<{ id: string; queued: boolean }> {
+export async function logWater(amountOz: number, opts: { bottleName?: string; supplements?: string[]; drinkType?: DrinkType; via?: "quick" | "log_screen" | "shortcut"; at?: Date; /** false for saved-bottle logs, which live in the bottle picker instead. */ recent?: boolean } = {}): Promise<{ id: string; queued: boolean }> {
   const uid = await getUserId();
   if (!uid) throw new Error("You're signed out.");
   const amount = Math.round(amountOz * 10) / 10;
@@ -385,6 +386,7 @@ export async function logWater(amountOz: number, opts: { bottleName?: string; su
   const p: Pending = { id: crypto.randomUUID(), user_id: uid, amount_oz: amount, bottle_name: opts.bottleName?.slice(0, 80) || "Water",
     supplements: opts.supplements ?? [], created_at: new Date(at).toISOString(), drink_type: opts.drinkType ?? "water" };
   track("water_logged", { via: opts.via ?? "quick", oz: amount, backdated: at < now - 60_000, drink: p.drink_type ?? "water", supplements: p.supplements?.length ?? 0, offline: typeof navigator !== "undefined" && !navigator.onLine });
+  if (opts.recent !== false) pushRecent(amount, p.drink_type ?? "water");
   // Mirror plain water to Apple Health once Fathom has saved the log; queued logs are mirrored by flushOutbox (0039).
   const toHealth = () => { if (p.drink_type === "water") mirrorToHealthLater(p.amount_oz, p.created_at, p.id); };
   if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); return { id: p.id, queued: true }; }

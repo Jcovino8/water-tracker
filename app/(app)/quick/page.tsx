@@ -42,7 +42,7 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
     try {
       // Replace the URL first so a refresh can't double-log.
       window.history.replaceState(null, "", "/quick?done=1");
-      const r = await logWater(amount, { bottleName, via: "shortcut" });
+      const r = await logWater(amount, { bottleName, via: "shortcut", recent: false });
       holdHealthMirror(r.id); // Health waits until Undo is gone (0144)
       haptic(20);
       setState({ kind: "done", amount, queued: r.queued, id: r.id });

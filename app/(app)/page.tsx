@@ -13,6 +13,7 @@ import { FathomMark } from "@/components/fathom-logo";
 
 import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
+import { readRecents, type Recent } from "@/lib/recents";
 import { dropViews, HOME_READY, putView, readView, useCachedState } from "@/lib/view-cache";
 
 import Link from "next/link";
@@ -65,6 +66,9 @@ export default function TodayPage() {
   const primary = bottles ? primaryOf(bottles) : null;
   const [bottleSheet, setBottleSheet] = useState(false);
   const [shortcuts, saveShortcuts] = useShortcuts();
+  const [recents, setRecents] = useState<Recent[]>(readRecents);
+  const [bottlePick, setBottlePick] = useState(false);
+  useEffect(() => { const f = () => setRecents(readRecents()); window.addEventListener("tally:recents", f); window.addEventListener("storage", f); return () => { window.removeEventListener("tally:recents", f); window.removeEventListener("storage", f); }; }, []);
   const [shortcutSheet, setShortcutSheet] = useState(false);
   const [shortcutsTouched, setShortcutsTouched] = useState(() => { try { return !!localStorage.getItem("fathom.shortcuts.customized"); } catch { return true; } });
   const hold = useLongPress(() => { haptic(); setShortcutSheet(true); });
@@ -243,10 +247,11 @@ export default function TodayPage() {
     setTimeout(() => setBurstOn(false), 1300);
   }, [data, todayOz]);
 
-  async function quickLog(oz: number, name?: string, id?: string, drinkType?: Shortcut["drink"]) {
+  async function quickLog(oz: number, name?: string, id?: string, drinkType?: Shortcut["drink"], recent = true) {
     setBusy(oz); setBusyId(id ?? null);
     try {
-      const r = await logWater(oz, { bottleName: name, drinkType });
+      const r = await logWater(oz, { bottleName: name, drinkType, recent });
+      setRecents(readRecents());
       announceLogged(); // 0192: the tour's log step listens; an offline (queued) log counts too
       // The log that crosses the goal gets the goal-hit toast and haptic instead (fired once the reload lands, 0025).
       const goalOz = data ? data.overview.today_goal_oz ?? data.settings.daily_goal_oz : Infinity;
@@ -533,27 +538,49 @@ export default function TodayPage() {
           sub={avgBuilding ? "Builds over your first week" : weekAvg >= goal ? "At your daily goal" : `${Math.round((weekAvg / Math.max(1, goal)) * 100)}% of daily goal`} />
       </section>
 
-      {(bottles?.length ?? 0) > 1 ? (
+      {(bottles?.length ?? 0) >= 1 ? (
+        <div className="relative">
         <section data-tour="quick" className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5">
-          {[...bottles!].sort((x, y) => Number(y.is_primary) - Number(x.is_primary)).map((bt) => (
-            <button key={bt.id} type="button" disabled={busy !== null} onClick={() => quickLog(bt.size_oz, bt.name, bt.id)} aria-label={`+${fmtOz(bt.size_oz)} oz, log from ${bt.name}`}
-              className={`flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] px-3 text-left transition active:scale-[0.97] disabled:opacity-60 ${bt.is_primary ? "bg-hydro text-white" : "border border-line bg-surface-2 text-ink"}`}>
-              <Moji name="bottle" size={26} />
-              <span className="min-w-0">
-                <span className="num block text-[20px] font-bold leading-none">+{fmtOz(bt.size_oz)}<span className="ml-0.5 text-[0.75rem] font-semibold opacity-70">oz</span></span>
-                <span className={`mt-1 block truncate text-[0.75rem] font-medium ${bt.is_primary ? "text-white/80" : "text-ink-2"}`}>{busyId === bt.id ? "Logging…" : bt.name}</span>
-              </span>
-            </button>
-          ))}
-          {shortcuts.map((sc, i) => (
-            <button key={`sc${i}`} type="button" {...hold.handlers} disabled={busy !== null} onClick={() => { if (hold.fired.current) return; quickLog(sc.oz, sc.drink === "water" ? undefined : drinkInfo(sc.drink).label, `sc${i}`, sc.drink); }}
-              aria-label={`${shortcutLabel(sc)}, log. Press and hold to customize`}
-              className="flex h-[68px] shrink-0 snap-start items-center rounded-[18px] border border-line bg-surface-2 px-4 text-[0.9375rem] font-semibold text-ink transition active:scale-[0.97] disabled:opacity-60">{busyId === `sc${i}` ? "Logging…" : shortcutLabel(sc)}</button>
-          ))}
-          <button type="button" onClick={() => setBottleSheet(true)} aria-label="Manage bottles"
-            className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] border border-dashed border-line text-ink-2"><Icon name="edit" size={18} /></button>
+          {/* One box for every saved bottle; with several, it opens a picker. */}
+          <button type="button" disabled={busy !== null} aria-expanded={bottles!.length > 1 ? bottlePick : undefined}
+            onClick={() => { if (bottles!.length === 1) quickLog(bottles![0].size_oz, bottles![0].name, bottles![0].id, undefined, false); else setBottlePick((v) => !v); }}
+            aria-label={bottles!.length === 1 ? `+${fmtOz(bottles![0].size_oz)} oz, log from ${bottles![0].name}` : "Log from one of your bottles"}
+            className="flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] bg-hydro px-3 text-left text-white transition active:scale-[0.97] disabled:opacity-60">
+            <Moji name="bottle" size={26} />
+            <span className="min-w-0 flex-1">
+              {bottles!.length === 1 ? (
+                <span className="num block text-[20px] font-bold leading-none">+{fmtOz(bottles![0].size_oz)}<span className="ml-0.5 text-[0.75rem] font-semibold opacity-70">oz</span></span>
+              ) : <span className="block text-[1rem] font-bold leading-none">My bottles</span>}
+              <span className="mt-1 block truncate text-[0.75rem] font-medium text-white/80">{busyId?.startsWith("bt:") ? "Logging…" : bottles!.length === 1 ? bottles![0].name : `${bottles!.length} saved`}</span>
+            </span>
+            {bottles!.length > 1 && <Icon name="chevron" size={14} className={`shrink-0 transition ${bottlePick ? "-rotate-90" : "rotate-90"}`} />}
+          </button>
+          {recents.map((r, i) => {
+            const label = r.drink === "water" ? `+${fmtOz(r.oz)} oz` : `+${fmtOz(r.oz)} ${drinkInfo(r.drink).label}`;
+            return (
+              <button key={`${r.drink}${r.oz}`} type="button" disabled={busy !== null} onClick={() => quickLog(r.oz, r.drink === "water" ? undefined : drinkInfo(r.drink).label, `rc${i}`, r.drink)}
+                aria-label={`${label}, log again`}
+                className="flex h-[68px] shrink-0 snap-start items-center rounded-[18px] border border-line bg-surface-2 px-4 text-[0.9375rem] font-semibold text-ink transition active:scale-[0.97] disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : label}</button>
+            );
+          })}
           <Link href="/manual-log" aria-label="Custom amount" className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] bg-surface-3 text-[0.75rem] font-semibold text-ink-2">Custom</Link>
         </section>
+        {bottlePick && bottles!.length > 1 && (
+          <div role="menu" aria-label="Pick a bottle" className="absolute left-0 top-full z-30 mt-2 w-[240px] overflow-hidden rounded-[18px] border border-line bg-surface shadow-[0_10px_30px_rgba(0,0,0,0.16)]">
+            {[...bottles!].sort((x, y) => Number(y.is_primary) - Number(x.is_primary)).map((bt) => (
+              <button key={bt.id} role="menuitem" type="button" disabled={busy !== null}
+                onClick={() => { setBottlePick(false); quickLog(bt.size_oz, bt.name, `bt:${bt.id}`, undefined, false); }}
+                className="flex min-h-12 w-full items-center gap-2.5 border-b border-line px-3 text-left last:border-b-0 active:bg-surface-2 disabled:opacity-60">
+                <Moji name="bottle" size={20} />
+                <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold text-ink">{bt.name}</span>
+                <span className="num shrink-0 text-[0.875rem] font-semibold text-hydro">+{fmtOz(bt.size_oz)} oz</span>
+              </button>
+            ))}
+            <button role="menuitem" type="button" onClick={() => { setBottlePick(false); setBottleSheet(true); }}
+              className="flex min-h-11 w-full items-center gap-2 px-3 text-[0.8125rem] font-semibold text-ink-2 active:bg-surface-2"><Icon name="edit" size={14} /> Manage bottles</button>
+          </div>
+        )}
+        </div>
       ) : (
         <>
           <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex min-h-11 w-full items-center gap-2 text-left text-[0.8125rem] text-ink-2 active:opacity-70">
