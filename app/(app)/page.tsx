@@ -16,7 +16,7 @@ import {
   buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
-import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { Button, Card, Dial, Toggle, haptic, hapticSuccess, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, type HabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
@@ -26,6 +26,7 @@ import { FirstWeek } from "@/components/first-week";
 import { WeeklyRecap } from "@/components/weekly-recap";
 import { StreakRiskBanner, streakRisk, streakRiskDismissed } from "@/components/streak-risk";
 import { motion, useReducedMotion } from "motion/react";
+import { Burst } from "@/components/onboarding/fx";
 import { useSession } from "@/components/app-shell";
 import { AvatarLevel, useLevelUp } from "@/components/level";
 import { computeLevel } from "@/lib/levels";
@@ -49,6 +50,8 @@ export default function TodayPage() {
   const [deleting, setDeleting] = useState(false);
   const [now, setNow] = useState(() => nowInTZ());
   const [habits, setHabits] = useState<HabitProfile | null>(null);
+  const [celebrate, setCelebrate] = useState(0);
+  const [burstOn, setBurstOn] = useState(false);
   const { userId } = useSession();
   const [pending, setPending] = useState<Entry[]>([]);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
@@ -143,14 +146,26 @@ export default function TodayPage() {
     const key = `fathom_goal_hit_${new Date().toDateString()}`;
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch { return; }
     track("goal_hit", { goal_oz: Math.round(goalOz), streak: data.overview.current_streak });
+    // Goal-hit moment, once per day per device (0025). The overview streak already includes today once it's hit.
+    const n = data.overview.current_streak;
+    hapticSuccess();
+    toast(n >= 2 ? `Goal hit · ${n}-day streak` : "Goal hit · streak started");
+    // No cleanup on purpose: the next data refresh re-runs this effect and must not cancel the moment.
+    setTimeout(() => { setCelebrate((c) => c + 1); setBurstOn(true); }, 0);
+    setTimeout(() => setBurstOn(false), 1300);
   }, [data, todayOz]);
 
   async function quickLog(oz: number, name?: string, id?: string) {
     setBusy(oz); setBusyId(id ?? null);
     try {
       const r = await logWater(oz, { bottleName: name });
-      haptic();
-      toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} ${r.queued ? "saved offline" : "logged"}`);
+      // The log that crosses the goal gets the goal-hit toast and haptic instead (fired once the reload lands, 0025).
+      const goalOz = data ? data.overview.today_goal_oz ?? data.settings.daily_goal_oz : Infinity;
+      const crosses = !r.queued && todayOz < goalOz && todayOz + oz >= goalOz;
+      if (!crosses) {
+        haptic();
+        toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} ${r.queued ? "saved offline" : "logged"}`);
+      }
       await load();
     } catch (e) {
       setError(errorText(e));
@@ -287,8 +302,9 @@ export default function TodayPage() {
       {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}
       {!offlineSince && !(riskBanner && todayOz > 0) && <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} />}
 
-      <section data-tour="dial" className="mt-4 flex flex-col items-center">
-        <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal} label={dialLabel}
+      <section data-tour="dial" className="relative mt-4 flex flex-col items-center">
+        {burstOn && <div className="pointer-events-none absolute left-0 right-0 top-0 h-[264px]" aria-hidden><Burst key={celebrate} count={36} spread={200} duration={1.2} colors={["#3a7fb3", "#7fc3a4", "#9fd3ef", "#e6f4fb"]} /></div>}
+        <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal} label={dialLabel} pulse={celebrate}
           segments={[{ value: mix.water / goal, color: RING.water }, { value: mix.caffeine / goal, color: RING.caffeine }, { value: mix.other / goal, color: RING.other }]}>
           <Label className="mb-1">Hydration</Label>
           <p className="num text-[76px] font-bold leading-[0.9]">{fmtOz(todayOz)}</p>

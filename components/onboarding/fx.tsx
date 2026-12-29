@@ -95,11 +95,13 @@ export function Burst({
   colors = ["#3a7fb3", "#7fc3a4", "#f2a7b5", "#a99be0"],
   spread = 260,
   seed = 3,
+  duration = 1.6,
 }: {
   count?: number;
   colors?: string[];
   spread?: number;
   seed?: number;
+  duration?: number;
 }) {
   const pieces = useMemo(() => {
     const random = seeded(seed);
@@ -141,7 +143,7 @@ export function Burst({
             opacity: [1, 1, 0],
             scale: 1,
           }}
-          transition={{ duration: 1.6, ease: [0.15, 0.7, 0.3, 1] }}
+          transition={{ duration, ease: [0.15, 0.7, 0.3, 1] }}
         />
       ))}
     </div>

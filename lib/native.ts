@@ -87,6 +87,15 @@ export async function resyncNativePush() {
   if (perm?.receive === "granted") await registerNativePush();
 }
 
+/** Success notification haptic (UINotificationFeedbackGenerator .success) for the goal-hit moment (0025). */
+export async function nativeSuccessHaptic() {
+  if (!isNative()) return false;
+  const { Haptics, NotificationType } = await import("@capacitor/haptics").catch(() => ({ Haptics: null, NotificationType: null }));
+  if (!Haptics || !NotificationType) return false;
+  Haptics.notification({ type: NotificationType.Success }).catch(() => {});
+  return true;
+}
+
 export async function nativeHaptic(ms: number) {
   if (!isNative()) return false;
   const { Haptics, ImpactStyle } = await import("@capacitor/haptics").catch(() => ({ Haptics: null, ImpactStyle: null }));

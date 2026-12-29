@@ -1,7 +1,7 @@
 "use client";
 
 import { haptic as hapticImpl } from "@/lib/feedback";
-import { isNative, nativeHaptic } from "@/lib/native";
+import { isNative, nativeHaptic, nativeSuccessHaptic } from "@/lib/native";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, useEffect, useId, useState } from "react";
 import { initials } from "@/lib/tally";
@@ -55,8 +55,10 @@ export function Icon({ name, size = 20, className = "", stroke = 2 }: { name: Ic
 /** WHOOP-style ring. `value` 0..1 (can exceed 1). `marker` 0..1 draws a pace tick. */
 /** Ring gauge. Pass `segments` to fill it with stacked colored arcs (e.g. water, then coffee). */
 export function Dial({
-  value, size = 240, stroke = 14, color = "var(--hydro)", marker, children, track = "rgba(35,38,58,0.08)", segments, label,
+  value, size = 240, stroke = 14, color = "var(--hydro)", marker, children, track = "rgba(35,38,58,0.08)", segments, label, pulse = 0,
 }: { value: number; size?: number; stroke?: number; color?: string; marker?: number; children?: ReactNode; track?: string; segments?: { value: number; color: string }[];
+  /** Bump to play one soft glow pulse in var(--good) after a quick ring sweep (goal hit, 0025). */
+  pulse?: number;
   /** When set, the dial is one image node for VoiceOver with this sentence, and its parts are hidden (0032). */
   label?: string }) {
   const r = (size - stroke) / 2;
@@ -67,7 +69,7 @@ export function Dial({
   const mAngle = m != null ? m * 2 * Math.PI - Math.PI / 2 : 0;
   // MotionConfig reducedMotion="user" only stops transforms; the stroke sweep needs its own switch (0032).
   const still = useReducedMotion();
-  const sweep = { duration: still ? 0 : 1.1, ease: [0.22, 1, 0.36, 1] as const };
+  const sweep = { duration: still ? 0 : pulse ? 0.5 : 1.1, ease: [0.22, 1, 0.36, 1] as const };
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }} role={label ? "img" : undefined} aria-label={label}>
       <svg width={size} height={size} className="absolute inset-0 overflow-visible" aria-hidden>
@@ -113,6 +115,12 @@ export function Dial({
           />
         )}
       </svg>
+      {pulse > 0 && !still && (
+        <motion.span key={pulse} aria-hidden className="pointer-events-none absolute inset-0 rounded-full"
+          style={{ boxShadow: `0 0 0 ${stroke / 2}px color-mix(in srgb, var(--good) 55%, transparent), 0 0 36px 6px color-mix(in srgb, var(--good) 45%, transparent)` }}
+          initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: [0, 1, 0], scale: [0.97, 1.03, 1] }}
+          transition={{ delay: 0.5, duration: 0.9, ease: "easeOut" }} />
+      )}
       <div className="relative text-center" aria-hidden={label ? true : undefined}>{children}</div>
     </div>
   );
@@ -342,6 +350,12 @@ export function Toaster() {
 }
 
 /** In-app haptic (works on iPhone too via the system switch tick). */
+/** Success pattern for the goal-hit moment: native success notification, else a vibrate pattern (0025). */
+export function hapticSuccess() {
+  if (isNative()) { void nativeSuccessHaptic(); return; }
+  hapticImpl([12, 60, 20]);
+}
+
 export function haptic(ms: number | number[] = 12) {
   if (isNative()) { void nativeHaptic(Array.isArray(ms) ? Math.max(...ms) : ms); return; }
   hapticImpl(ms);
