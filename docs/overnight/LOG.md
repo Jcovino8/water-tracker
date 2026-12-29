@@ -145,3 +145,4 @@
 - 01:43 patcher 0067 review (e548916): health-sync v14, whoop refresh CAS plus adopt-winner retry; race harness passes.
 - 01:43 builder 0046 535720e achievement unlock sheet (review)
 - 2026-12-29 01:43 compliance_lead: filed 0105 achievement and tap points reward overdrinking (P2, builder)
+- 01:44 patcher 0066a review (5aec637): migration 4900 in_quiet_hours, coach-push v14 holds social pushes during the recipient's quiet hours.
