@@ -45,7 +45,7 @@ export function myResult(c: Challenge): { line: string; top: boolean } | null {
 }
 
 const LENGTHS = [3, 7, 14, 30];
-/** Challenges start now and end at a local midnight, so a 7-day one lasts 6 to 7 days; snap to the nearest length the create sheet offers. */
+/** Challenges start when accepted and end at a local midnight, so a 7-day one lasts 6 to 7 days; snap to the nearest length the create sheet offers. */
 export function rematchDays(c: Pick<Challenge, "starts_at" | "ends_at">) {
   const d = (Date.parse(c.ends_at) - Date.parse(c.starts_at)) / 864e5;
   return LENGTHS.reduce((a, b) => (Math.abs(b - d) < Math.abs(a - d) ? b : a));
@@ -184,15 +184,20 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
                   <Moji name={c.finished ? "crown" : "trophy"} size={34} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[1.0625rem] font-semibold">{c.name}</p>
-                    <p className="text-[0.8125rem] text-ink-3">{METRIC_LABEL[c.metric] ?? "Challenge"} · {timeLeft(c.ends_at, now)}</p>
+                    <p className="text-[0.8125rem] text-ink-3">{METRIC_LABEL[c.metric] ?? "Challenge"} · {c.pending ? `${c.days ?? 7} days, not started` : timeLeft(c.ends_at, now)}</p>
                   </div>
                 </div>
+                {c.pending && c.is_creator && (
+                  <p className="mt-3 text-[0.875rem] text-ink-2">
+                    {c.standings.some((s) => s.status === "invited") ? "Waiting for a friend to accept. The clock starts then." : "Nobody accepted this one."}
+                  </p>
+                )}
                 {c.my_status === "invited" ? (
                   <div className="mt-4">
-                    <p className="text-[0.875rem] text-ink-2">{c.creator_name} invited you.</p>
+                    <p className="text-[0.875rem] text-ink-2">{c.creator_name} challenged you. {c.pending ? "It starts when you accept." : "It's already underway."}</p>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <Button size="sm" variant="secondary" onClick={() => act(respondChallenge(c.id, false), "Declined")}>Decline</Button>
-                      <Button size="sm" onClick={() => act(respondChallenge(c.id, true), "You're in")}>Join</Button>
+                      <Button size="sm" onClick={() => act(respondChallenge(c.id, true), "Challenge on")}>Accept</Button>
                     </div>
                   </div>
                 ) : (
@@ -203,7 +208,7 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
                         <Avatar name={s.display_name} url={s.avatar_url} size={30} />
                         <span className="min-w-0 flex-1 truncate text-[0.9375rem]">{s.display_name}{s.is_me && <span className="text-ink-3"> (you)</span>}</span>
                         <span className="num text-[16px] font-bold">
-                          {s.status !== "joined" ? <span className="text-[0.75rem] font-normal text-ink-3">Invited</span> : scoreText(c.metric, s.score)}
+                          {s.status !== "joined" ? <span className="text-[0.75rem] font-normal text-ink-3">Invited</span> : c.pending ? <span className="text-[0.75rem] font-normal text-ink-3">Ready</span> : scoreText(c.metric, s.score)}
                         </span>
                         {c.finished && s.status === "joined" && (s.score ?? 0) > 0 && s.score === leaderScore && <Moji name="crown" size={18} />}
                       </li>
@@ -288,6 +293,7 @@ function CreateSheet({ open, preset, friends, onClose, onDone }: {
         </div>
         {err && <Notice>{err}</Notice>}
         <Button className="w-full" loading={busy} onClick={submit}>Send challenge</Button>
+        <p className="text-center text-[0.8125rem] text-ink-3">It starts when a friend accepts.</p>
       </div>
     </Sheet>
   );
