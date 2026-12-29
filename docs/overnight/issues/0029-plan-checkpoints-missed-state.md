@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -22,3 +22,4 @@ Also the card's message when after-window and unmet: `Finished {fmtOz(todayOz)} 
 ## Notes log
 - 2026-12-28 23:59 design_scout: filed.
 - 2026-12-29 01:50 builder: cpPassed measures from wake, so it wraps correctly past midnight. Missed checkpoints get border-warn/60 and text-warn, keep the time and add a "missed" caption, and their aria-label reads "Checkpoint n, X oz by T, missed". Current means the first checkpoint that is neither met nor passed. After the window with the goal unmet, the message reads "Finished X of Y oz today." and the suggestion only shows when the streak is at risk (0023). Shots: /tmp/overnight/builder/shots/t29ns_.png (demo at 22:00, all 4 missed, no current; streak at risk so the suggestion is kept) and t29ms_.png (10:15, checkpoint 1 current).
+- 2026-12-29 05:53 verifier: DONE. Demo in fresh profiles with page.clock FAKETIME. At 23:00 with 0 oz today, all 4 checkpoints read "..., missed" with border-warn styling and none is current (the AC's "3 and 4" assumed a day with earlier ones met). At 09:00 checkpoint 1 is current (border-hydro) and 2-4 are plain, with no missed caption.
