@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P1
 owner-role: patcher
@@ -29,3 +29,14 @@ Privacy policy (/privacy) doesn't match actual data flows or 5.1.1(i)'s required
 
 - 2026-12-29 01:10 compliance_lead: Groq training is verified. Groq Services Agreement 4.2 (https://console.groq.com/docs/legal/services-agreement): "Groq is not permitted to use Inputs or Outputs for training or fine-tuning any AI Model Services or other models, unless explicitly granted permission or instructed by Customer." Groq Your Data page (https://console.groq.com/docs/your-data): inference is not retained by default, but it may be logged up to 30 days for reliability or abuse unless Zero Data Retention is on. Suggested policy text: "Groq processes coach requests to write replies. Under its agreement with us, it may not use them to train AI models. It may keep them for up to 30 days for reliability and abuse checks." Jack could enable ZDR in the Groq console (logged under Needs Jack), and then the 30-day sentence can go.
 - 2026-12-29 00:11 compliance_lead: add a line that we keep an Apple sign-in token only so we can revoke it when you delete your account (0018), and that WHOOP access is revoked on deletion.
+- 2026-12-29 patcher: rewrote app/privacy/page.tsx and set LEGAL_UPDATED to December 29, 2026. Item by item:
+  1-2. A new Apple Health section covers native HealthKit reads (workouts, exercise minutes, active energy, sleep) and water writes (plain water only, stops on disconnect). It notes the web Shortcut path, the full HealthKit use statement (no ads, marketing or data mining, not sold, not in iCloud by Fathom, only the listed processors), and that only daily totals are stored.
+  3. Open-Meteo: rounded ~10 km location, only with Adjust for heat, kept on the device and not on our servers.
+  4. Apple: SIWA, APNs and HealthKit. Web push services are listed too.
+  5. Groq: the exact data list, sent only after you allow it, your no-training wording plus the 30-day retention.
+  6. PostHog: what it does and doesn't get, no screen recording, links scrubbed, opt-out at Profile > Share usage analytics (0022).
+  7. The "same or equal protection" sentence.
+  8. Retention and deletion: Apple and WHOOP revocation plus the token-kept-only-to-revoke line, reports kept without identity (reporter_id ON DELETE SET NULL, verified), and backups on the hosting provider's schedule. Withdrawal routes are in Your choices.
+  9. Body details: entered at sign-up, gender can be Prefer not to say, height and weight prefilled, editable in Profile. They aren't strictly optional, because signup validates them, so I didn't call them optional.
+  10. Date bumped.
+  0037 (age range) has not landed, so it's not included. Rendered at 390px with no overflow and no exclamation points.

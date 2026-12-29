@@ -12,7 +12,7 @@ export function AnalyticsToggle() {
   return (
     <div className="flex items-center gap-3 px-4 py-3.5">
       <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Icon name="trends" size={18} /></span>
-      <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">Share usage analytics</span><span className="block text-[13px] text-ink-3">App events that help us improve Fathom. No health data.</span></span>
+      <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">Share usage analytics</span><span className="block text-[13px] text-ink-3">App events like logging a drink or hitting your goal, to help us improve Fathom. Never your height, weight or health app data.</span></span>
       {on !== null && <Toggle label="Share usage analytics" checked={on} onChange={(v) => { setAnalyticsEnabled(v); setOn(v); }} />}
     </div>
   );

@@ -17,6 +17,7 @@ import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { Moji } from "@/components/tallymoji";
 import { BlockedSheet, ReportSheet } from "@/components/report-sheet";
+import { AnalyticsToggle } from "@/components/analytics-toggle";
 import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
 
 export default function ProfilePage() {
@@ -115,6 +116,7 @@ export default function ProfilePage() {
             try { await saveProfile({ friends_can_view_summary: v }); } catch (e) { setError(errorText(e)); setProfile(profile); }
           }} />
         </div>
+        <AnalyticsToggle />
         {settings && (
           <div className="flex items-center gap-3 px-4 py-3.5">
             <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Moji name="scoop" size={22} /></span>

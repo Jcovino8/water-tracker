@@ -31,3 +31,4 @@
 - 00:20 0034 Moderation: mod_ RPCs, suspensions, /moderation page, report pushes open it (builder)
 - 2026-12-29 00:20 patcher 0055a: reset-password requires a recent emailed-link session; demo credentials locked by trigger (migration 20270208000700)
 - 2026-12-29 00:21 compliance: accepted 0034, REVIEW.md moderation
+- 2026-12-29 00:22 patcher 0022: Profile > Share usage analytics opt-out; 0017: privacy policy rewritten to match data flows
