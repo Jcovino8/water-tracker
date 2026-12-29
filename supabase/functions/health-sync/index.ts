@@ -90,15 +90,41 @@ async function whoopToken(params: Record<string, string>) {
   return await res.json() as { access_token: string; refresh_token?: string; expires_in: number };
 }
 
-async function whoopAccess(uid: string) {
-  const { data: c } = await admin.from("health_connections").select("*").eq("user_id", uid).eq("provider", "whoop").single();
+async function whoopAccess(uid: string): Promise<string> {
+  const read = async () =>
+    (await admin.from("health_connections").select("*").eq("user_id", uid).eq("provider", "whoop").single()).data;
+  const fresh = (r: { access_token?: string | null; expires_at?: string | null } | null) =>
+    !!r?.access_token && !!r.expires_at && new Date(r.expires_at).getTime() > Date.now() + 5 * 60_000;
+  const c = await read();
   if (!c?.refresh_token) throw new Error("Not connected");
-  if (c.access_token && c.expires_at && new Date(c.expires_at).getTime() > Date.now() + 5 * 60_000) return c.access_token as string;
-  const t = await whoopToken({ grant_type: "refresh_token", refresh_token: c.refresh_token, scope: "offline" });
-  await admin.from("health_connections").update({
+  if (fresh(c)) return c.access_token as string;
+  // WHOOP refresh tokens are single-use. Overlapping syncs (cron, Sync now, disconnect) must not both rotate it (0067):
+  // only the caller whose refresh_token is still the stored one writes, and a loser reuses the winner's token.
+  const adoptWinner = async () => {
+    for (let i = 0; i < 3; i++) {
+      const r = await read();
+      if (r?.refresh_token && r.refresh_token !== c.refresh_token && fresh(r)) return r.access_token as string;
+      await new Promise((res) => setTimeout(res, 1000));
+    }
+    return null;
+  };
+  let t: Awaited<ReturnType<typeof whoopToken>>;
+  try {
+    t = await whoopToken({ grant_type: "refresh_token", refresh_token: c.refresh_token, scope: "offline" });
+  } catch (e) {
+    const won = await adoptWinner();
+    if (won) return won;
+    throw e;
+  }
+  const { data: upd } = await admin.from("health_connections").update({
     access_token: t.access_token, refresh_token: t.refresh_token ?? c.refresh_token,
     expires_at: new Date(Date.now() + t.expires_in * 1000).toISOString(),
-  }).eq("user_id", uid).eq("provider", "whoop");
+  }).eq("user_id", uid).eq("provider", "whoop").eq("refresh_token", c.refresh_token).select("user_id");
+  if (!upd?.length) {
+    // Someone else rotated first; their pair is the one stored, so use it rather than overwrite it.
+    const won = await adoptWinner();
+    if (won) return won;
+  }
   return t.access_token;
 }
 
