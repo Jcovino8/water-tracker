@@ -78,6 +78,7 @@ export default function GetStartedPage() {
   const [sentTo, setSentTo] = useState("");
   const [underage, setUnderage] = useState(false);
   const [bday, setBday] = useState("");
+  const [calculating, setCalculating] = useState(false);
   const socialOn = useSocialSignIn();
   useEffect(() => {
     markOnboardingSeen();
@@ -106,6 +107,8 @@ export default function GetStartedPage() {
     saveSignupProfile(next);
     try { window.sessionStorage.setItem(STEP_KEY, String(to)); } catch { /* storage disabled */ }
     setError(""); setDir(to > step ? 1 : -1); setStep(to);
+    // A short beat before the goal appears, so it feels worked out for you (it is).
+    if (to === 4 && step === 3) { setCalculating(true); setTimeout(() => setCalculating(false), 2000); }
     if (to === 4) track("onboarding_completed", { goal_oz: goal });
   }
   function pickGender(g: string) {
@@ -225,7 +228,7 @@ export default function GetStartedPage() {
           <motion.div key={step} className="mt-8 flex-1"
             initial={{ opacity: 0, x: dir * 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -40 }}
             transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}>
-            {step < 4 && <>
+            {step < 4 && !calculating && <>
               <h1 className="text-[30px] font-bold leading-tight">{TITLES[step]}</h1>
               <p className="mt-2 text-[0.9375rem] text-ink-2">{SUBS[step]}</p>
             </>}
@@ -310,7 +313,8 @@ export default function GetStartedPage() {
                 </>
               )}
 
-              {step === 4 && (
+              {step === 4 && calculating && <Calculating />}
+              {step === 4 && !calculating && (
                 <>
                   <div className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur">
                     <span className="mx-auto grid h-12 w-12 place-items-center rounded-[14px] bg-hydro/10"><FathomMark size={30} color="var(--hydro)" /></span>
@@ -480,6 +484,29 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
           {offline ? "You're offline. We'll keep checking when you're back." : (<><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-hydro motion-safe:animate-pulse" />Waiting for confirmation…</>)}
         </p>
       )}
+    </div>
+  );
+}
+
+const CALC_LINES = ["Checking your body size", "Factoring in your age", "Sizing it to your bottle"];
+function Calculating() {
+  const [i, setI] = useState(0);
+  useEffect(() => { const t = setInterval(() => setI((n) => Math.min(n + 1, CALC_LINES.length - 1)), 650); return () => clearInterval(t); }, []);
+  return (
+    <div role="status" aria-live="polite" className="flex min-h-[60vh] flex-col items-center justify-center text-center">
+      <motion.span className="grid h-20 w-20 place-items-center rounded-[24px] border border-white/70 bg-white/85 shadow-[0_12px_40px_rgba(58,127,179,0.25)] backdrop-blur"
+        animate={{ scale: [1, 1.06, 1] }} transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}>
+        <FathomMark size={48} color="var(--hydro)" />
+      </motion.span>
+      <h1 className="mt-6 text-[26px] font-bold leading-tight">Calculating your goal</h1>
+      <AnimatePresence mode="wait">
+        <motion.p key={i} className="mt-2 text-[0.9375rem] text-ink-2" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
+          {CALC_LINES[i]}…
+        </motion.p>
+      </AnimatePresence>
+      <div className="mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-ink/10">
+        <motion.div className="h-full rounded-full bg-hydro" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 2, ease: "easeInOut" }} />
+      </div>
     </div>
   );
 }
