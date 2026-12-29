@@ -45,7 +45,7 @@ TAP TO LOG
 Hold your iPhone near the tag on your bottle and Fathom logs one full bottle. No tag? Quick buttons and a manual log work the same way, and you can log coffee, tea, sports drinks and more.
 
 A GOAL THAT ADAPTS
-Fathom suggests a daily goal from your body size, then adjusts it for the day: workouts, sauna sessions, short sleep, hot weather, caffeine and alcohol. Connect Apple Health or WHOOP and workouts and sleep are picked up automatically.
+Fathom suggests a daily goal from your body size, then adjusts it for the day: workouts, sauna sessions, short sleep, hot weather, caffeine and alcohol. Connect Apple Health or WHOOP and workouts and sleep are picked up automatically. With Apple Health connected, the plain water you log is saved to Health too.
 
 YOUR PACE, NOT JUST YOUR TOTAL
 See where you should be by now, your streak and your 7-day average at a glance. Trends show your best and worst days and the hours you tend to fall behind.

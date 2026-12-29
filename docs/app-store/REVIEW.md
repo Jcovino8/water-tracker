@@ -19,7 +19,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 10 | Restore purchases | Not applicable. No in-app purchases. |
 | 11 | Paid features in screenshots | Not applicable. Everything is free. |
 | 12 | Personal data sent to third-party AI without permission (5.1.2(i)) | Open: issue 0014. The coach sends hydration data to Groq with no in-app consent. Must ship before submitting. |
-| 13 | HealthKit permission not used (5.1.1(iii)) | Open: issue 0016. Write access to dietaryWater is requested but never used. Either write water samples or drop the request. |
+| 13 | HealthKit permission not used (5.1.1(iii)) | Done (0016, b038810): logged plain water is saved to Health as dietaryWater. Coffee, alcohol and other drinks are not written. |
 | 14 | Privacy policy doesn't match data flows (5.1.1(i)) | Open: issue 0017 (native HealthKit, Open-Meteo, APNs, what Groq and PostHog receive, equal-protection clause). |
 | 15 | Privacy manifest vs. nutrition label | Open: issue 0019. `NSPrivacyCollectedDataTypes` is empty. The label answers are in METADATA.md. |
 | 16 | Doctor reminder (1.4.1) | Open: issue 0020. Only Terms and the coach footer have it. It needs to be on the goal screens too. |
@@ -54,7 +54,7 @@ Before pasting, delete any sentence marked [pending NNNN] if that issue isn't do
 >
 > Demo account: appreview@fathom.app / FathomReview2026 (preloaded with three weeks of history, three friends, a group chat and a short coach conversation; history is topped up daily so the streak is current). You can test account deletion on it. Deletion is real and permanent, and the shared demo login is rebuilt automatically about two hours later. You can also create a new account from the sign-up screen.
 >
-> Native features: HealthKit (Profile → Health sync → Connect Apple Health) adjusts the daily goal for workouts and sleep; push notifications for reminders and friend nudges (Profile → Coach → clock icon at top right); Sign in with Apple. HealthKit data stays out of iCloud and is never used for advertising or marketing.
+> Native features: HealthKit (Profile → Health sync → Connect Apple Health) adjusts the daily goal for workouts and sleep, and saves the plain water you log to Health (Health app > Browse > Nutrition > Water); push notifications for reminders and friend nudges (Profile → Coach → clock icon at top right); Sign in with Apple. HealthKit data stays out of iCloud and is never used for advertising or marketing.
 >
 > User-generated content: users can report people (Crew → tap a person → Report), report messages and AI coach replies (press and hold), and block users. Objectionable words are filtered automatically. Terms of Use include a zero-tolerance policy and reports are reviewed within 24 hours.
 >
