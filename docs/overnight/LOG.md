@@ -102,3 +102,4 @@
 - de93c0c 0091 coach-push v13 VAPID subject (patcher, live, not pushed)
 - 89fb299 0095 cap on all inserts (skip_cap opt-out), log_nfc_tap cap/rate status (patcher, live, not pushed)
 - 2026-12-29 01:11 builder: 0072 check-email a11y, Continue after poll stops, no back on wait (local commit)
+- 2026-12-29 01:11 compliance_lead: REVIEW row 24 adds NFC tap cap (0095)
