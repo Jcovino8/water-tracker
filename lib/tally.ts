@@ -295,19 +295,26 @@ let flushing: Promise<number> | null = null;
 export function flushOutbox(): Promise<number> {
   if (flushing) return flushing;
   flushing = (async () => {
-    let synced = 0, tooOld = 0;
+    let synced = 0, tooOld = 0, capped = 0, capMsg = "";
     const uid = await getUserId();
     if (!uid) return 0;
     for (const p of readOutbox()) {
       if (p.user_id !== uid) continue; // another account's log on this device: keep it until they sign back in
-      try { await pushEntry(p); synced++; writeOutbox(readOutbox().filter((x) => x.id !== p.id)); }
+      try {
+        await pushEntry(p); synced++; writeOutbox(readOutbox().filter((x) => x.id !== p.id));
+        // Mirror to Apple Health only once Fathom has kept the log, so a dropped log leaves no sample behind (0039).
+        if ((p.drink_type ?? "water") === "water") void saveWaterToHealth(p.amount_oz, p.created_at, p.id);
+      }
       catch (e) {
         if (isNetworkError(e) || isAuthError(e)) { void sb.auth.refreshSession().catch(() => {}); break; } // retry later
         // Rejected by the server (e.g. older than the 72 h window): drop it, and say so.
         writeOutbox(readOutbox().filter((x) => x.id !== p.id));
-        if ((e as { code?: string })?.code === "23514") tooOld++;
+        const err = e as { code?: string; message?: string };
+        if (err?.code === "23514") tooOld++;
+        else if (err?.code === "P0001") { capped++; capMsg ||= err.message ?? ""; } // daily cap or hourly limit (0043/0090/0095)
       }
     }
+    if (capped) void import("@/components/ui").then((m) => m.toast(`${capped === 1 ? "An offline log wasn't saved." : `${capped} offline logs weren't saved.`}${capMsg ? ` ${capMsg}` : ""}`));
     if (tooOld) void import("@/components/ui").then((m) => m.toast(tooOld === 1 ? "1 offline log was too old to save." : `${tooOld} offline logs were too old to save.`));
     return synced;
   })().finally(() => { flushing = null; });
@@ -328,9 +335,9 @@ export async function logWater(amountOz: number, opts: { bottleName?: string; el
   const p: Pending = { id: crypto.randomUUID(), user_id: uid, amount_oz: amount, bottle_name: opts.bottleName?.slice(0, 80) || "Water",
     electrolytes: !!opts.electrolytes, created_at: new Date(at).toISOString(), drink_type: opts.drinkType ?? "water" };
   track("water_logged", { via: opts.via ?? "quick", oz: amount, backdated: at < now - 60_000, drink: p.drink_type ?? "water", electrolytes: p.electrolytes, offline: typeof navigator !== "undefined" && !navigator.onLine });
-  // Mirror plain water to Apple Health once Fathom has accepted the log (online or queued).
+  // Mirror plain water to Apple Health once Fathom has saved the log; queued logs are mirrored by flushOutbox (0039).
   const toHealth = () => { if (p.drink_type === "water") void saveWaterToHealth(p.amount_oz, p.created_at, p.id); };
-  if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); toHealth(); return { id: p.id, queued: true }; }
+  if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); return { id: p.id, queued: true }; }
   try {
     await pushEntry(p);
     toHealth();
@@ -338,7 +345,6 @@ export async function logWater(amountOz: number, opts: { bottleName?: string; el
   } catch (e) {
     if (!isNetworkError(e)) throw e;
     writeOutbox([...readOutbox(), p]);
-    toHealth();
     return { id: p.id, queued: true };
   }
 }
