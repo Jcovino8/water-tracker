@@ -4,7 +4,7 @@ import { NotificationBell } from "@/components/inbox";
 
 import Link from "next/link";
 import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
-import { askCoach, ChatMessage, clearChat, errorText, fetchChat, fetchOverview, Overview, tidyCoachText } from "@/lib/tally";
+import { askCoach, ChatMessage, clearChat, errorText, fetchChat, fetchOverview, fetchProfile, Overview, tidyCoachText } from "@/lib/tally";
 import { fetchAiConsent, setAiConsent } from "@/lib/coach";
 import { Moji, type MojiName } from "@/components/tallymoji";
 import { longPress, ReportSheet } from "@/components/report-sheet";
@@ -31,7 +31,17 @@ function starters(o: Overview | null, hour: number): string[] {
   return out.slice(0, 4);
 }
 
+// The chat starts fresh each day on screen. The coach still remembers past conversations; only the view resets.
+const isToday = (m: { created_at: string }) => new Date(m.created_at).toDateString() === new Date().toDateString();
+function greeting(name: string | null) {
+  const h = new Date().getHours();
+  const part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return `${part}${name ? `, ${name}` : ""}. How can I help today?`;
+}
+
 export default function CoachChatPage() {
+  const [firstName, setFirstName] = useCachedState<string | null>("coach.name", null);
+  useEffect(() => { fetchProfile().then((p) => setFirstName(p.display_name?.split(" ")[0] || null)).catch(() => {}); }, [setFirstName]);
   const [messages, setMessages] = useCachedState<ChatMessage[] | null>("coach.messages", null);
   const [input, setInput] = useState("");
   const [reported, setReported] = useState<ChatMessage | null>(null);
@@ -53,7 +63,7 @@ export default function CoachChatPage() {
 
   // The fill-in prompt stays where it was asked (after the history that existed on open), not pinned below new replies.
   const [fillAt, setFillAt] = useState(0);
-  useEffect(() => { fetchChat().then((m) => { setFillAt(m.length); setMessages(m); }).catch((e) => { setMessages([]); setError(errorText(e)); }); }, [setMessages]);
+  useEffect(() => { fetchChat().then((all) => { const m = all.filter(isToday); setFillAt(m.length); setMessages(m); }).catch((e) => { setMessages([]); setError(errorText(e)); }); }, [setMessages]);
   useEffect(() => { fetchAiConsent().then(setConsent).catch(() => setConsent(null)); }, []);
   const [overview, setOverview] = useState<Overview | null>(null);
   useEffect(() => { fetchOverview(30).then(setOverview).catch(() => {}); }, [messages?.length]);
@@ -90,31 +100,33 @@ export default function CoachChatPage() {
     catch (e) { setError(errorText(e)); } finally { setAllowing(false); }
   }
   const gated = consent !== undefined && !consent;
+  const shown = messages?.filter(isToday) ?? null;
 
   return (
     <div className="flex min-h-[calc(100dvh-110px)] flex-col">
       <PageHeader left={<NotificationBell />} title="Coach" subtitle="Ask anything"
         right={<div className="flex gap-2">
-          {!!messages?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation and everything the coach remembers about you?")) { await clearChat().catch(() => {}); setFillAt(0); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
+          {!!shown?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation and everything the coach remembers about you?")) { await clearChat().catch(() => {}); setFillAt(0); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
           <Link href="/coach/reminders" aria-label="Reminder settings" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="clock" size={18} /></Link>
         </div>} />
 
       <div className="flex-1 space-y-3 pb-4 pt-3" role="log" aria-live="polite" aria-relevant="additions" aria-label="Coach conversation">
-        {messages === null ? (
+        {shown === null ? (
           <><Skeleton className="h-16 w-3/4" /><Skeleton className="ml-auto h-12 w-1/2" /></>
-        ) : gated && messages.length === 0 ? null : messages.length === 0 ? (
-          <div className="flex flex-col items-center pt-8 text-center">
-            <Moji name="sparkle" size={64} />
-            <p className="mt-4 text-[1.125rem] font-semibold">Your hydration coach</p>
-            <p className="mt-1 max-w-[290px] text-[0.875rem] text-ink-2">I know your goal, your logs and the rhythm I&apos;ve learned from them. Ask me anything, or tell me to fix today&apos;s or yesterday&apos;s logs.</p>
-            <div className="mt-6 flex w-full flex-col gap-2">
-              {!resting && chips.map((s) => (
-                <button key={s} type="button" onClick={() => send(s)} className="rounded-[14px] border border-line bg-surface px-4 py-3 text-left text-[0.9375rem] active:scale-[0.99]">{s}</button>
-              ))}
+        ) : gated && shown.length === 0 ? null : (
+          <>
+            <div className="flex items-end gap-2">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>
+              <p className="max-w-[82%] rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-2.5 text-[0.9375rem] leading-relaxed">{greeting(firstName)}</p>
             </div>
-          </div>
-        ) : (
-          messages.map((m, i) => (
+            {shown.length === 0 && !resting && (
+              <div className="flex flex-col gap-2 pl-10">
+                {chips.map((c) => (
+                  <button key={c} type="button" onClick={() => send(c)} className="rounded-[14px] border border-line bg-surface px-4 py-2.5 text-left text-[0.9375rem] active:scale-[0.99]">{c}</button>
+                ))}
+              </div>
+            )}
+            {shown.map((m, i) => (
             <Fragment key={m.id}>
             {fill && !gated && i === fillAt && <FillPrompt fill={fill} />}
             <div className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
@@ -123,7 +135,9 @@ export default function CoachChatPage() {
             </div>
             {fallbackIds.has(m.id) && <p className="-mt-2 pl-10 text-[0.75rem] text-ink-3">Quick answer from your stats</p>}
             </Fragment>
-          ))
+            ))}
+            {fill && !gated && fillAt >= shown.length && <FillPrompt fill={fill} />}
+          </>
         )}
         {thinking && (
           <div className="flex items-end gap-2">
