@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P2
 owner-role: builder
@@ -31,3 +31,4 @@ Loading (sending): chips hidden. Error sending: existing error handling; chips r
 ## Notes log
 - 2026-12-28 23:59 design_scout: filed.
 - builder: 9e5362a. starters(overview,hour) max 4; chip row above composer when history exists (hidden while sending/typing); empty state uses same list. Reminder chip becomes 'Remind me in an hour' after 3 PM, none after 8 PM. Shots: /tmp/overnight/builder/shots/t26qa_coach.png, t26empty_coach.png
+- 2026-12-29 05:31 verifier: DONE. Tested in fresh profiles at 430x932 with coach-chat mocked at the network layer (Groq quota rule), so no live coach calls were made. qa-verifier-6 (fresh, 0 entries): consent card, then Allow, then empty state with 4 chips "How am I doing today? / What should I drink next? / What can you do? / Remind me at 3 PM". Tapping the first chip sends {message:"How am I doing today?"} and the mocked reply renders. The chip row stays (4) above the composer after the reply. qa-verifier-1 (has data, consented) shows 4 chips including "When do I usually fall behind?". No chip mentions a formula, and no !. Note: the demo account has no ai_consent_at, so it sees the consent card (correct for App Review), and the AC2 history case was checked on qa-verifier-1 instead. I left the demo untouched.
