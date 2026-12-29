@@ -32,7 +32,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 
 ## Manual steps before submitting
 
-1. Apple Developer: create App ID `com.fathom.hydration` with capabilities Sign in with Apple, HealthKit, NFC Tag Reading, Push Notifications, Associated Domains.
+1. Apple Developer: create App ID `com.fathom.hydration` with capabilities Sign in with Apple, HealthKit, NFC Tag Reading, Push Notifications, Associated Domains, Declared Age Range (0037; automatic signing in Xcode adds it, or device builds fail provisioning).
 2. Vercel env: `APPLE_TEAM_ID=<your 10-char Team ID>` (Universal Links file at `/.well-known/apple-app-site-association`), and `NEXT_PUBLIC_SUPPORT_EMAIL=<real inbox>`.
 3. Supabase → Auth → Providers → Apple: enable, Client IDs `com.fathom.hydration` (plus a Services ID for web). Google: enable with Google Cloud client ID/secret.
 4. Supabase → Auth → URL configuration: add `fathom://auth/callback` to Redirect URLs.
@@ -54,7 +54,7 @@ Before pasting, delete any sentence marked [pending NNNN] if that issue isn't do
 >
 > Demo account: appreview@fathom.app / FathomReview2026 (preloaded with three weeks of history, three friends, a group chat and a short coach conversation; history is topped up daily so the streak is current). You can test account deletion on it. Deletion is real and permanent, and the shared demo login is rebuilt automatically about two hours later. You can also create a new account from the sign-up screen.
 >
-> Native features: HealthKit (Profile → Health sync → Connect Apple Health) adjusts the daily goal for workouts and sleep, and saves the plain water you log to Health (Health app > Browse > Nutrition > Water); push notifications for reminders and friend nudges (Profile → Coach → clock icon at top right); Sign in with Apple. HealthKit data stays out of iCloud and is never used for advertising or marketing.
+> Native features: HealthKit (Profile → Health sync → Connect Apple Health) adjusts the daily goal for exercise minutes, active energy and sleep, and saves the plain water you log to Health (Health app > Browse > Nutrition > Water); push notifications for reminders and friend nudges (Profile → Coach → clock icon at top right); Sign in with Apple. HealthKit data stays out of iCloud and is never used for advertising or marketing. On iOS 26, Fathom may show Apple's system sheet asking to share an age range (Declared Age Range, for Texas SB 2420). Any choice continues normally for an adult account. Only an under-13 range blocks the app.
 >
 > User-generated content: users can report people (Crew → tap a person → Report), report messages and AI coach replies (press and hold), and block users. Objectionable words are filtered automatically. Terms of Use include a zero-tolerance policy. Each report notifies our moderator, who reviews it within 24 hours and can remove content or suspend the user in the app.
 >
