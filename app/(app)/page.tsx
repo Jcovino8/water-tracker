@@ -21,6 +21,7 @@ import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader,
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, type HabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
+import { FirstSipCard } from "@/components/first-sip-card";
 import { SmartGoal } from "@/components/smart-goal";
 import { FillInCard } from "@/components/fill-in-card";
 import { FirstWeek } from "@/components/first-week";
@@ -54,6 +55,7 @@ export default function TodayPage() {
   const [now, setNow] = useState(() => nowInTZ());
   const [habits, setHabits] = useState<HabitProfile | null>(null);
   const [celebrate, setCelebrate] = useState(0);
+  const [firstSipShown, setFirstSipShown] = useState(false);
   // Undo for the log that crossed the goal; the goal toast carries it (0137).
   const pendingUndo = useRef<{ at: number; undo: () => void } | null>(null);
   const [burstOn, setBurstOn] = useState(false);
@@ -309,6 +311,8 @@ export default function TodayPage() {
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const bedMin = schedule.bed_minute < 360 ? schedule.bed_minute + 1440 : schedule.bed_minute;
   const lateStart = noLogsEver && nowMin >= bedMin - 120;
+  // Day-1 backfill prompt (0138): never logged, account under a day old, and the day is at least an hour in.
+  const firstSipEligible = noLogsEver && now.getTime() - new Date(profile.created_at).getTime() < 864e5 && nowMin >= schedule.wake_minute + 60;
   const firstDayIdx = overview.first_day ? last7.findIndex((d) => d.date >= overview.first_day!) : last7.length - 1;
   const firstWeek = firstDayIdx > 0 || isFirstDay; // some of the last 7 days are before signup
   const weekDays = firstWeek ? last7.slice(Math.max(0, firstDayIdx)) : last7;
@@ -363,6 +367,7 @@ export default function TodayPage() {
       {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}
       <WidgetSync todayOz={todayOz} goal={goal} streak={streak} day={overview.today} dayDone={dayOver || todayOz >= goal}
         bottleOz={quickOz} next={s.state !== "after-window" && nextCp ? { oz: nextCp.targetOz, time: nextCp.time, label: nextCp.label } : null} />
+      <FirstSipCard eligible={firstSipEligible} wakeMinute={schedule.wake_minute} bottleOz={quickOz} onLogged={load} onVisible={setFirstSipShown} />
       {!offlineSince && !(riskBanner && todayOz > 0) && <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} />}
 
       <section data-tour="dial" className="relative mt-4 flex flex-col items-center">
@@ -459,7 +464,7 @@ export default function TodayPage() {
 
       <WeeklyRecap today={overview.today} name={profile.display_name} />
 
-      {!native && <InstallPrompt />}
+      {!native && !firstSipShown && <InstallPrompt />}
       <AchievementUnlock userId={userId} list={achievements} level={level?.level ?? null} />
 
       {(

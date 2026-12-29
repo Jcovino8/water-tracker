@@ -25,6 +25,15 @@ const HANDOFF_MS = 1100;
 
 export function startTour() { window.dispatchEvent(new Event("tally:tour")); }
 
+// Something on Today that must be answered first (the first-sip card, 0138) can hold the automatic tour.
+// A held tour waits and opens when the hold is released; a manual start from Profile is never held.
+let tourHeld = false;
+export function holdTour(on: boolean) {
+  if (tourHeld === on) return;
+  tourHeld = on;
+  window.dispatchEvent(new Event("tally:tour-hold"));
+}
+
 export function AppTour({ userId }: { userId: string }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -39,6 +48,10 @@ export function AppTour({ userId }: { userId: string }) {
 
   // An automatic tour waits until the user is on Today, so deep links (group invites, notifications) aren't hijacked.
   const deferred = useRef<{ returning: boolean } | null>(null);
+  const auto = useRef(false);
+  const [holdTick, setHoldTick] = useState(0);
+  const returningRef = useRef(false);
+  useEffect(() => { returningRef.current = returning; }, [returning]);
 
   // Decide once per app open whether to show the tour (server decides: first session, or 60+ days away).
   useEffect(() => {
@@ -46,20 +59,31 @@ export function AppTour({ userId }: { userId: string }) {
     sb.rpc("app_checkin").then(({ data }) => {
       if (!alive || !data?.show_tour) return;
       const ret = data.reason === "returning";
-      if (window.location.pathname !== "/") { deferred.current = { returning: ret }; return; }
+      if (window.location.pathname !== "/" || tourHeld) { deferred.current = { returning: ret }; if (tourHeld) setHoldTick((t) => t + 1); return; }
+      auto.current = true;
       setReturning(ret);
       setI(0); setOpen(true);
     });
-    const manual = () => { setReturning(false); setI(0); setOpen(true); };
+    const manual = () => { auto.current = false; setReturning(false); setI(0); setOpen(true); };
+    // A hold that lands just after an automatic tour opened (Today's data loads after check-in) puts it back on hold.
+    const hold = () => {
+      setHoldTick((t) => t + 1);
+      if (tourHeld && auto.current) { setOpen((o) => { if (o) deferred.current = { returning: returningRef.current }; return false; }); auto.current = false; }
+    };
     window.addEventListener("tally:tour", manual);
-    return () => { alive = false; window.removeEventListener("tally:tour", manual); };
+    window.addEventListener("tally:tour-hold", hold);
+    return () => { alive = false; window.removeEventListener("tally:tour", manual); window.removeEventListener("tally:tour-hold", hold); };
   }, [userId]);
 
   useEffect(() => {
-    if (pathname !== "/" || !deferred.current || open) return;
-    const d = deferred.current; deferred.current = null;
-    setReturning(d.returning); setI(0); setOpen(true);
-  }, [pathname, open]);
+    if (pathname !== "/" || !deferred.current || open || tourHeld) return;
+    const t = setTimeout(() => {
+      const d = deferred.current; if (!d || tourHeld) return;
+      deferred.current = null; auto.current = true;
+      setReturning(d.returning); setI(0); setOpen(true);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [pathname, open, holdTick]);
 
   const step = STEPS[i];
 

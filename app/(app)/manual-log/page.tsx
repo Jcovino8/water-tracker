@@ -69,6 +69,18 @@ export default function LogPage() {
     setWhenErr(""); setWhenOpen(true);
   }
 
+  // From the day-1 first-sip card (0138): start on Earlier, with the time sheet open at an hour ago.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("when") !== "earlier") return;
+    const t = setTimeout(() => {
+      const base = new Date(Date.now() - 3600_000);
+      setPickDay(dayOffset(base) >= 1 ? "yesterday" : "today");
+      setPickTime(`${String(base.getHours()).padStart(2, "0")}:${String(base.getMinutes()).padStart(2, "0")}`);
+      setWhenErr(""); setWhenOpen(true);
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
   function applyPicker() {
     const [h, m] = pickTime.split(":").map(Number);
     if (!Number.isFinite(h) || !Number.isFinite(m)) return setWhenErr("Pick a time.");
