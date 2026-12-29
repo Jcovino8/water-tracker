@@ -15,7 +15,7 @@ import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
   applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
-  takeNewCheers, holdHealthMirror, releaseHealthMirror,
+  takeNewCheers, holdHealthMirror, releaseHealthMirror, dailyAverageOz,
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -304,7 +304,7 @@ export default function TodayPage() {
   const last7 = overview.daily;
   // Average over days since the first log (matches Trends), so new accounts aren't averaged over empty pre-signup days.
   const tracked = overview.first_day ? last7.filter((d) => d.date >= overview.first_day!) : last7;
-  const weekAvg = last7.reduce((a, d) => a + d.oz, 0) / Math.max(1, tracked.length || last7.length);
+  const weekAvg = dailyAverageOz(tracked.length ? tracked : last7, overview.today);
   const streak = overview.current_streak;
   const banked = overview.freezes_banked ?? 0;
   const yDay = new Date(Date.parse(overview.today + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);

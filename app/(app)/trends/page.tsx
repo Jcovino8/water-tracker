@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview } from "@/lib/tally";
+import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview, dailyAverageOz } from "@/lib/tally";
 import { Card, Dial, EmptyState, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, clock, fetchHabitProfile, HabitProfile } from "@/lib/habits";
@@ -33,7 +33,7 @@ export default function TrendsPage() {
     const total = days.reduce((a, d) => a + d.oz, 0);
     const logged = days.filter((d) => d.oz > 0);
     const hit = days.filter((d) => d.oz >= (d.goal ?? o.goal_oz)).length;
-    const avg = total / days.length;
+    const avg = dailyAverageOz(days, o.today); // completed days, plus today once it beats them (0147)
     const byWeekday = Array.from({ length: 7 }, () => ({ sum: 0, n: 0 }));
     // Weekday averages skip today, which is still in progress.
     days.filter((d) => d.date !== o.today).forEach((d) => { const w = new Date(`${d.date}T12:00:00`).getDay(); byWeekday[w].sum += d.oz; byWeekday[w].n += 1; });

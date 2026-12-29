@@ -746,3 +746,13 @@ export function defaultGoalOz(gender: string | null | undefined, heightIn?: numb
   const ratio = Math.min(1.25, Math.max(0.8, Math.sqrt((h * w) / (refH * refW))));
   return Math.round((base * ratio) / 5) * 5;
 }
+
+/** Daily average for a range (0147). Today is still in progress, so it counts only once it beats the completed-day
+ *  average; until then the morning doesn't drag the number down. With no completed days yet it's today's total. */
+export function dailyAverageOz(days: { date: string; oz: number }[], today: string): number {
+  const done = days.filter((d) => d.date !== today);
+  const t = days.find((d) => d.date === today)?.oz ?? 0;
+  if (!done.length) return t;
+  const base = done.reduce((a, d) => a + d.oz, 0) / done.length;
+  return t > base ? (base * done.length + t) / (done.length + 1) : base;
+}
