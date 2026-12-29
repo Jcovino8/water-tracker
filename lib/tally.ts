@@ -297,14 +297,20 @@ export function flushOutbox(): Promise<number> {
   return flushing;
 }
 
-export async function logWater(amountOz: number, opts: { bottleName?: string; electrolytes?: boolean; drinkType?: DrinkType; via?: "quick" | "log_screen" | "shortcut" } = {}): Promise<{ id: string; queued: boolean }> {
+/** How far back a manual log can be placed (server allows 72 h). */
+export const MAX_BACKDATE_MS = 71 * 3600_000;
+
+export async function logWater(amountOz: number, opts: { bottleName?: string; electrolytes?: boolean; drinkType?: DrinkType; via?: "quick" | "log_screen" | "shortcut"; at?: Date } = {}): Promise<{ id: string; queued: boolean }> {
   const uid = await getUserId();
   if (!uid) throw new Error("You're signed out.");
   const amount = Math.round(amountOz * 10) / 10;
   if (!(amount > 0 && amount <= 256)) throw new Error("Amount must be between 0.1 and 256 oz.");
+  // Backdated logs: never in the future, never older than the server's 72 h window (with margin).
+  const now = Date.now();
+  const at = opts.at ? Math.min(now, Math.max(now - MAX_BACKDATE_MS, opts.at.getTime())) : now;
   const p: Pending = { id: crypto.randomUUID(), user_id: uid, amount_oz: amount, bottle_name: opts.bottleName?.slice(0, 80) || "Water",
-    electrolytes: !!opts.electrolytes, created_at: new Date().toISOString(), drink_type: opts.drinkType ?? "water" };
-  track("water_logged", { via: opts.via ?? "quick", oz: amount, drink: p.drink_type ?? "water", electrolytes: p.electrolytes, offline: typeof navigator !== "undefined" && !navigator.onLine });
+    electrolytes: !!opts.electrolytes, created_at: new Date(at).toISOString(), drink_type: opts.drinkType ?? "water" };
+  track("water_logged", { via: opts.via ?? "quick", oz: amount, backdated: at < now - 60_000, drink: p.drink_type ?? "water", electrolytes: p.electrolytes, offline: typeof navigator !== "undefined" && !navigator.onLine });
   if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); return { id: p.id, queued: true }; }
   try {
     await pushEntry(p);

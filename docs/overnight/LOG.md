@@ -5,3 +5,4 @@
 - 2026-12-29 00:45 #0004 patcher: group message/join pushes skip blocked pairs (App Store 1.2), migration 20270208000200
 - 2026-12-29 01:00 #0030 patcher: allow apns: endpoints in push_subscriptions checks (native iOS push was never registering), migration 20270208000300
 - 2026-12-29 01:05 #0005 patcher: revoke unused get_friends_leaderboard (privacy leak), migration 20270208000400
+- 23:58 0002 Log screen: log a drink for an earlier time (now/30m/1h/custom today or yesterday) (builder)

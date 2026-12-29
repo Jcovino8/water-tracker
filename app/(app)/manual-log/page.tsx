@@ -5,8 +5,8 @@ import { fetchBottles, primaryOf } from "@/lib/bottles";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, DEFAULT_QUICK_AMOUNTS, fmtOz, logWater, saveSettings, Settings } from "@/lib/tally";
-import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Toggle, toast } from "@/components/ui";
+import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, DEFAULT_QUICK_AMOUNTS, fmtOz, logWater, MAX_BACKDATE_MS, saveSettings, Settings } from "@/lib/tally";
+import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Sheet, Toggle, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 
 
@@ -24,6 +24,12 @@ export default function LogPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [newOz, setNewOz] = useState("");
   const [addErr, setAddErr] = useState("");
+  // When: "now", a relative offset in minutes, or a custom time picked in the sheet.
+  const [when, setWhen] = useState<When>({ kind: "now" });
+  const [whenOpen, setWhenOpen] = useState(false);
+  const [pickDay, setPickDay] = useState<"today" | "yesterday">("today");
+  const [pickTime, setPickTime] = useState("");
+  const [whenErr, setWhenErr] = useState("");
 
   useEffect(() => {
     fetchSettings()
@@ -42,10 +48,12 @@ export default function LogPage() {
     setError("");
     try {
       const label = drink === "water" ? name || undefined : DRINKS.find((d) => d.type === drink)!.label;
-      const r = await logWater(amount, { bottleName: label, electrolytes: electrolytes && drink === "water", drinkType: drink, via: "log_screen" });
+      const at = whenDate(when);
+      const r = await logWater(amount, { bottleName: label, electrolytes: electrolytes && drink === "water", drinkType: drink, via: "log_screen", at });
       haptic(20);
       const oz = fmtOz(amount * drinkFactor(drink), 1);
-      toast(r.queued ? `+${oz} oz saved offline` : `+${oz} oz logged`);
+      const forDay = at && dayOffset(at) === 1 ? " for yesterday" : at && dayOffset(at) > 1 ? ` for ${at.toLocaleDateString("en-US", { weekday: "long" })}` : "";
+      toast(r.queued ? `+${oz} oz saved offline${forDay}` : `+${oz} oz logged${forDay}`);
       router.push("/");
     } catch (e) {
       setError(errorText(e));
@@ -53,6 +61,25 @@ export default function LogPage() {
     }
   }
 
+  function openPicker() {
+    const base = whenDate(when) ?? new Date();
+    setPickDay(dayOffset(base) >= 1 ? "yesterday" : "today");
+    setPickTime(`${String(base.getHours()).padStart(2, "0")}:${String(base.getMinutes()).padStart(2, "0")}`);
+    setWhenErr(""); setWhenOpen(true);
+  }
+
+  function applyPicker() {
+    const [h, m] = pickTime.split(":").map(Number);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return setWhenErr("Pick a time.");
+    const at = new Date(); at.setHours(h, m, 0, 0);
+    if (pickDay === "yesterday") at.setDate(at.getDate() - 1);
+    if (at.getTime() > Date.now() + 60_000) return setWhenErr("That time hasn't happened yet.");
+    if (at.getTime() < Date.now() - MAX_BACKDATE_MS) return setWhenErr("Logs can go back up to 3 days.");
+    setWhen(Date.now() - at.getTime() < 60_000 ? { kind: "now" } : { kind: "custom", at });
+    setWhenOpen(false); haptic(6);
+  }
+
+  const atLabel = when.kind === "custom" ? whenLabel(when.at) : "";
   const amounts = settings?.quick_amounts ?? DEFAULT_QUICK_AMOUNTS;
   const missingDefaults = DEFAULT_QUICK_AMOUNTS.filter((v) => !amounts.includes(v));
 
@@ -146,6 +173,23 @@ export default function LogPage() {
         </p>
       )}
 
+      <SectionHeader title="When" />
+      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+        {([["Now", 0], ["30 min ago", 30], ["1 hr ago", 60]] as const).map(([l, min]) => {
+          const on = min === 0 ? when.kind === "now" : when.kind === "ago" && when.min === min;
+          return (
+            <button key={l} type="button" aria-pressed={on} onClick={() => { setWhen(min === 0 ? { kind: "now" } : { kind: "ago", min }); haptic(6); }}
+              className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${on ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
+              {l}
+            </button>
+          );
+        })}
+        <button type="button" aria-pressed={when.kind === "custom"} onClick={openPicker}
+          className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${when.kind === "custom" ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
+          <Icon name="clock" size={14} /> {atLabel || "Earlier"}
+        </button>
+      </div>
+
       {drink === "water" && <div className="mt-6 flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
         <span className="flex items-center gap-3">
           <Moji name="bolt" size={32} />
@@ -156,9 +200,21 @@ export default function LogPage() {
 
       <div className="sticky bottom-[calc(92px+env(safe-area-inset-bottom))] mt-auto pt-6">
         <Button variant="primary" size="lg" className="w-full" disabled={!amount || !settings} loading={saving} onClick={submit}>
-          Log {fmtOz(amount, 1)} oz{drink !== "water" ? ` ${DRINKS.find((d) => d.type === drink)!.label.toLowerCase()}` : ""}
+          Log {fmtOz(amount, 1)} oz{drink !== "water" ? ` ${DRINKS.find((d) => d.type === drink)!.label.toLowerCase()}` : ""}{when.kind === "ago" ? ` · ${when.min < 60 ? `${when.min} min` : `${when.min / 60} hr`} ago` : when.kind === "custom" ? ` · ${atLabel}` : ""}
         </Button>
       </div>
+
+      <Sheet open={whenOpen} onClose={() => setWhenOpen(false)} title="When did you drink it?">
+        <form noValidate onSubmit={(e) => { e.preventDefault(); applyPicker(); }} className="space-y-4">
+          <Segmented value={pickDay} onChange={(v) => { setPickDay(v); setWhenErr(""); }} options={[{ value: "today", label: "Today" }, { value: "yesterday", label: "Yesterday" }]} />
+          <Field label="Time" type="time" value={pickTime} onChange={(e) => { setPickTime(e.target.value); setWhenErr(""); }} />
+          {whenErr && <Notice>{whenErr}</Notice>}
+          <Button type="submit" size="lg" className="w-full" disabled={!pickTime}>Done</Button>
+          {when.kind !== "now" && (
+            <button type="button" onClick={() => { setWhen({ kind: "now" }); setWhenOpen(false); }} className="w-full text-center text-[14px] font-semibold text-hydro">Log it as now instead</button>
+          )}
+        </form>
+      </Sheet>
 
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="Add an amount">
         <form noValidate onSubmit={(e) => { e.preventDefault(); addAmount(); }} className="space-y-4">
@@ -173,6 +229,25 @@ export default function LogPage() {
       </Sheet>
     </div>
   );
+}
+
+type When = { kind: "now" } | { kind: "ago"; min: number } | { kind: "custom"; at: Date };
+/** The moment to stamp the log with, or undefined for "now". */
+function whenDate(w: When): Date | undefined {
+  if (w.kind === "ago") return new Date(Date.now() - w.min * 60_000);
+  if (w.kind === "custom") return w.at;
+  return undefined;
+}
+/** Whole calendar days between a moment and today (0 = today). */
+function dayOffset(d: Date) {
+  const a = new Date(d); a.setHours(0, 0, 0, 0);
+  const b = new Date(); b.setHours(0, 0, 0, 0);
+  return Math.round((b.getTime() - a.getTime()) / 86_400_000);
+}
+function whenLabel(d: Date) {
+  const t = d.toLocaleTimeString("en-US", d.getMinutes() ? { hour: "numeric", minute: "2-digit" } : { hour: "numeric" });
+  const off = dayOffset(d);
+  return off === 0 ? t : off === 1 ? `Yesterday ${t}` : `${d.toLocaleDateString("en-US", { weekday: "short" })} ${t}`;
 }
 
 function Chip({ children, active, onClick, dashed }: { children: React.ReactNode; active?: boolean; onClick: () => void; dashed?: boolean }) {
