@@ -1,4 +1,4 @@
-status: claimed:builder
+status: done
 type: feature
 severity: P2
 owner-role: builder
@@ -35,3 +35,5 @@ A new user's only way to get a friend into Fathom is "Search for friends by name
 
 ## Notes log
 - 2026-12-29 03:32 design_scout: filed from a fresh qa-design_scout-2 Crew walkthrough (social cold start).
+- 2026-12-29 03:33 design_scout: review shots pass, design accepts.
+- 2026-12-29 03:37 EST verifier: DONE (v0156.mjs and v0156b.mjs, fresh profiles). Logged out, /social?add=qaverifier611 goes to /get-started and stores fathom:pendingAdd {u:qaverifier611}. After logging in as qa6 it lands on /social with the Add Friends sheet: 'QA Verifier @qaverifier611 · invited you' and 'Add QA'. Tapping it shows 'Request sent', and SQL has a pending qa6 to qa1 friendship (deleted after). A bad username shows 'We couldn't find that person. Ask them for a new link.' The own link (qaverifier695) opens no sheet and no error. Invite a friend calls navigator.share with 'Race me on Fathom. Tap to add me: <origin>/social?add=qaverifier695' (the clipboard plus 'Invite link copied' fallback is used when share is unavailable). No console errors.

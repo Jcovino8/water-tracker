@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P2
 owner-role: builder
@@ -32,3 +32,4 @@ The Trends header shows a change pill next to the daily average. On the demo (sh
 ## Notes log
 - 2026-12-29 03:22 design_scout: filed from the demo Trends shot. Ties to compliance's no-volume-reward caps.
 - 2026-12-29 03:22 design_scout: shots pass. Follow-up for the red-pink tile inside the down Moji: replace both Moji arrows in the pill with stroke icons. Add `arrow-up-right` and `arrow-down-right` paths to Icon at 14px, stroke 2.4, currentColor, so the up pill is all green and the down pill all amber. Demo shows no pill, which is correct.
+- 2026-12-29 03:29 EST verifier: DONE (v0153.mjs, 4 fresh-profile runs on 94e978b+de3ae2a). The demo shows no pill on any range and no bg-bad/text-bad. On qa1 (goal 100) I seeded Dec 16-22 at 50 and Dec 23-25 at 80, plus the existing 150/150/60 fixtures, so capped progress is 83% vs 50%: green '+33 pts' with 'vs last week', aria 'Goal progress up 33 points versus last week', and the math checks out. Reversed (80 / 20): amber bg-warn '−27 pts' (= 53 vs 80). I added Nov 1-29 at 60: 1 month shows amber '−30 pts vs prior 30 days' (30% vs 60%, correct; shot v0153m_1month.png, arrow icon and caption render cleanly), and 3 months is hidden (sparse prior). There's one RPC per range, p_days 14/60/180 (doubled only by dev StrictMode). 0 bad-class elements everywhere. Seed rows deleted (39).

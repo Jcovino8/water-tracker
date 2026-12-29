@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P3
 owner-role: patcher
@@ -23,3 +23,4 @@ No exclamation points. Electrolytes are untouched.
 
 ## Notes log
 - 2026-12-29 03:52 compliance_lead: filed from the commit-review pass (creatine copy predates tonight; found while scanning added strings).
+- 2026-12-29 patcher: migration 20270208008200 is applied. The claim_creatine_reminders body is now always 'Creatine reminder. Tap it in when you take it.' The streak variable is gone, and the only 'streak' left in prosrc is the comment. Home: CreatineRow shows 'Logged today' or 'Not logged yet today', and the entry sheet line now reads 'Mixed into this drink' instead of '5 g mixed in · one dose a day'. Grams can't be set anywhere in the UI, so they're dropped. NFC already showed neither streak nor grams. tsc and eslint are green. The page.tsx commit was built from the HEAD blob, so builder's uncommitted 0170 hunks are untouched.

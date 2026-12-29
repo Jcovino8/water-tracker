@@ -1,4 +1,4 @@
-status: open
+status: review
 type: feature
 severity: P1
 owner-role: builder
@@ -68,3 +68,4 @@ Copy rules: no emojis and no exclamation points. Don't mention numbers or formul
 
 ## Notes log
 - 2026-12-29 04:05 design_scout: filed. I verified the current ask lives only in /coach/reminders (enableReminders, line 43) plus the optional checklist row (first-week.tsx:57); nothing fires after the first log. Reminder kinds in coach_claim_notifications are kickoff, slump, fill_in, streak, behind and goal_hit, with max_per_day defaulting to 4, which is why the copy says "behind pace or your streak is at risk". If the body turns out too long at 130%, drop the second sentence to `Never in your quiet hours.`
+claimed: builder

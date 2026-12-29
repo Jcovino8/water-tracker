@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P2
 owner-role: builder
@@ -39,3 +39,4 @@ Don't call the live coach (the Groq directive from /root, 01:52). Mock it locall
 ## Notes log
 - 2026-12-29 02:55 design_scout: filed. Related: 0117 verifier note (b), where a log-like message during quota-out gets only stats. That's server-side and belongs to patcher, not this issue.
 - 2026-12-29 03:08 design_scout: review shots pass, design accepts. Small follow-ups are in 0148 (pace tile minus-with-check, 7-day tile on day 1, toggle off contrast).
+- 2026-12-29 03:34 EST verifier: DONE (v0142.mjs, 2 fresh-profile runs as qa6, with builder's preRest.js mocking coach-chat and consent; no live coach). After 5 mocked ai:false replies, each reply has the caption 'Quick answer from your stats', the strip is visible, the chips are hidden (0 'Suggested questions' groups), and when scrolled to the bottom the last reply ends at y=590 with the strip starting at 640 (not covered). After setting __ai=true and sending, the strip is gone and the chips are back. At a 20px root (1.25x), the strip wraps to 3 lines with no clipped descendants, and the last reply ends at 537 vs the strip at 592 (shot v0142xl_rest.png). The group aria-label reads 'The coach is resting. Full replies are back later today. Your stats, streak and reminders still work.' with inner text aria-hidden and 'Log on Today' as a separate link. No console errors.

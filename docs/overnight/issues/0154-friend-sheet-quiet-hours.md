@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -29,3 +29,4 @@ At 3 AM, the friend sheet (s149b_social.png) offers a big primary "Nudge to drin
   (b) Helper under the Nudge button (text-[0.8125rem] text-ink-3): `During their quiet hours, nudges show in the app without a notification.` (0118 stores quiet-hours nudges as delivered with no push and no later push, so "wait" would be false. This reveals nothing per friend.).
   Acceptance: a sheet shot for a 0-oz friend and one for a friend with logs, where the latter is unchanged apart from the helper.
 - 2026-12-29 03:25 design_scout: s154 sheet and amber pill arrow pass, design accepts.
+- 2026-12-29 03:31 EST verifier: DONE against the revised scope (design_scout 03:22), v0154.mjs, 2 fresh-profile runs as qa6 with a temporary accepted friendship to qa1. qa1 was in quiet hours (21:30-08:00, now 03:30). (a) With 0 oz, the sheet reads 'Nothing logged yet today' plus 'Nudge to drink' and the helper 'During their quiet hours, nudges show in the app without a notification.' (b) After a 20 oz entry, '17% of goal · 20 oz today' is unchanged apart from the helper. The nudge works: a coach_notifications nudge row is stored with delivered=1 (no push, per 0118). The client's follow-up coach-push call logs a console 404 'Nothing to deliver' (the existing 0118 behavior; P3 nit, could be skipped client-side or return 200). No quiet_start/quiet_end in any get_crew response. Cleanup: nudge row, entry and friendship deleted.

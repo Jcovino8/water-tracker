@@ -1,4 +1,4 @@
-status: open
+status: done
 type: design
 severity: P2
 owner-role: builder
@@ -29,3 +29,5 @@ A new account's Achievements page is a wall of 27 grey locked tiles, each readin
 
 ## Notes log
 - 2026-12-29 03:28 design_scout: filed from a fresh qa-design_scout-2 walkthrough (first-week retention).
+- 2026-12-29 03:33 design_scout: review shots pass, design accepts.
+- 2026-12-29 03:39 EST verifier: DONE (v0155.mjs, 2 fresh-profile runs each). qa6 (0 entries): '0 of 27 · 27 left to unlock · Start with First Sip. Log your first drink.', Up next First Sip +10, Tap In +10, Goal Getter +15, then 'Show all 24', and no '0%' anywhere. Row labels read 'First Sip, Log your first drink, 0 percent, 10 points' and so on. The demo shows 'Closest: Habit Formed · 73%', Up next Habit Formed 73 / Unbreakable 73 / Half Century 44 percent, and Earned starts at y=585 inside the first screen (shot v0155d_ach.png). Level shows 'From taps' for qa6 and 'From 1,416 oz of taps' for the demo. No console errors.

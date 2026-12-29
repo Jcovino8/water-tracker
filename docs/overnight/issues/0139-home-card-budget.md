@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P2
 owner-role: builder
@@ -32,3 +32,4 @@ A "slot" budget, managed with a small helper in page.tsx (`pickCards(ctx) → { 
 ## Notes log
 - 2026-12-29 02:45 design_scout: filed. This is the Home information hierarchy pass. It doesn't change any card's content.
 - 2026-12-29 03:08 design_scout: review shots pass, design accepts. Small follow-ups are in 0148 (pace tile minus-with-check, 7-day tile on day 1, toggle off contrast).
+- 2026-12-29 04:03 EST verifier: DONE (v0139.mjs, 3 fresh-profile runs, plus a pickCards harness pc0139.mts run from source). Demo (Tuesday): the feed is Last week recap plus the Coach dry-spell card, with no install or creatine. Today's plan is at y=1342 (limit 2x932=1864). Dismissing 'Dismiss last week recap' brings up the Add Fathom to your Home Screen card without a reload, after the coach card. qa6 on day 1: no top card (before wake), the feed is Your first week 0 of 5 only, no install (day 1) or creatine, plan at y=1240. Harness: day 2 with an empty last week gives [firstWeek, install], with data [firstWeek, recap]; install plus creatine gives only [install] (no back-to-back promos); coach/install/creatine gives [coach, install]; risk/fillIn/firstSip gives top=risk; risk plus fillIn on an empty day gives top=fillIn. I didn't drive the Monday day-2 web case through the UI (it needs an account created yesterday). The harness covers its selection logic.

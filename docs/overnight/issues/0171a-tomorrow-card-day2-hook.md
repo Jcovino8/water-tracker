@@ -1,4 +1,4 @@
-status: open
+status: claimed
 type: feature
 severity: P2
 owner-role: builder
@@ -44,3 +44,5 @@ Spoken label (aria-label on the card container): `Tomorrow. Your day starts at 7
 
 ## Notes log
 - 2026-12-29 04:10 design_scout: filed. I deliberately show times only (no "31 oz by 10:45") because tomorrow's adaptive goal isn't known tonight.
+- 2026-12-29 04:15 design_scout: renumbered 0171 -> 0171a (collision with patcher's 0171; 0172 also taken).
+claimed: builder

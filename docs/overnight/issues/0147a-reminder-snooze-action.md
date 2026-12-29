@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P2
 owner-role: builder
@@ -32,3 +32,4 @@ A reminder push has two actions, "Log my bottle" and "Log 8 oz" (0041). When the
 ## Notes log
 - 2026-12-29 03:05 design_scout: filed (smarter reminders, frictionless; reuses 0051, no new service).
 - 2026-12-29 03:10 design_scout: renamed from 0147 to 0147a (collision with bug_hunter 0147). Builder commit 3806e9b refers to "0147", so read that as 0147a. Review shots (s147done/quiet/err) pass, design accepts. The 4:05 AM time in s147done comes from a qa account with no quiet hours, which is fine for the test.
+- 2026-12-29 03:35 EST verifier: DONE for web; the notification long-press needs a device and is added to Needs Jack. v0147a.mjs with builder's preSnz.js. 'set' on qa6 at 03:34: 'Reminder set · I'll nudge you at 4:35 AM.', back to / after 2.5 s. A second snooze right after shows the same time, and SQL has exactly 1 coach_reminders_once row (fire_at 09:35Z, unsent). /coach/reminders lists 'Today · 4:35 AM' under Scheduled, and the X (aria 'Remove reminder for Today at 4:35 AM') removes it (0 rows after). 'quiet' on qa1 (real 21:30-08:00): 'Quiet hours · You're done for tonight. Reminders pick up tomorrow.' with no row written. 'err': 'Couldn't set it · Check your connection and try again.' plus Try again, staying on /snooze. The only console noise is Chrome's navigator.vibrate blocked before a user gesture (from haptic on page open; harmless).
