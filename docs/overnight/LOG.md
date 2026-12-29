@@ -9,3 +9,4 @@
 - 23:59 compliance: audit pass 1 filed 0014-0022, METADATA.md draft, REVIEW.md updated (05b5deb)
 - 2026-12-29 01:30 #0006 patcher: demo fixture auto-restore (demo_fixtures snapshot + hourly demo_restore, 2 h grace), migration 20270208000500
 - 2026-12-29 00:05 compliance: 0033/0034 filed (4e38357), REVIEW.md SDK note (c64c334), REVIEW.md demo recreation per 0006 (3404b75)
+- 2026-12-29 00:10 compliance: 0021 item 4 support goal copy
