@@ -278,3 +278,4 @@
 - 04:07 patcher 0163 review: migration 8300 (remove_group_member/respond refusal delete pending invites, owner re-invite of banned user bypasses 30-day sticky, join_social_group accepts pending invites); rolled-back e2e green
 - 04:08 patcher 0165 review: validCm 91-250, validKg 27-317, validMl 110-2000 (node sweep: every accepted value converts inside 36-107 in / 60-700 lb / 4-128 oz); get-started ml path checks validBottle; applySignupProfile clamps bottle, saves profile/settings independently, clears after one attempt
 - 04:08 patcher 0166 review: freezeEarnedSinceLastSeen(banked, userId) uses fathom:freezes:seen:<uid>; legacy key cleared on sign-out; node check: account switches silent, earns fire once
+- 04:21 patcher 0167 review: fetchCheers(groupId, messageIds) with .in(); Chat fetches for newly loaded goal rows; CDP as qa-39 shows '1 cheered' and request is message_id=in.(...)
