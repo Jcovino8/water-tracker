@@ -90,3 +90,4 @@
 - 2026-12-29 01:04 compliance_lead: 0090 compliance review note
 - 2026-12-29 01:04 compliance_lead: REVIEW.md rows 23 (data minimization, SIWA name) and 24 (overdrinking safeguards)
 - 2026-12-29 01:05 builder: 0058 weekly recap and light share card (local commit)
+- 2026-12-29 01:05 compliance_lead: 0058 review note, best day should be capped at goal
