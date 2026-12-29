@@ -152,4 +152,7 @@
 - 01:47 builder 0105 f216402 High Five + tap oz capped at goal, migration 005100 applied (review)
 - 2026-12-29 01:47 compliance_lead: 0105 accept
 - 01:48 patcher 0108 review (de11f9f): native deep links set a one-shot untrusted-nav flag; /quick confirms.
+- 01:50 builder 0110 59f083a freeze card + unranked zero boards + streak copy (review)
+- 01:50 builder 0110 f73fa11 first-day coach tip + caffeine icon (review)
 - 01:51 patcher 0109 review (488a5eb): coach-chat v26 safety rule, pacing line, unsafe-pacing guard, capped streak fallback.
+- 2026-12-29 01:51 compliance_lead: 0109 accept
