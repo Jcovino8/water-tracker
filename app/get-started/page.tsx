@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { track } from "@/lib/analytics";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { defaultGoalOz } from "@/lib/tally";
@@ -108,7 +108,7 @@ export default function GetStartedPage() {
     try { window.sessionStorage.setItem(STEP_KEY, String(to)); } catch { /* storage disabled */ }
     setError(""); setDir(to > step ? 1 : -1); setStep(to);
     // A short beat before the goal appears, so it feels worked out for you (it is).
-    if (to === 4 && step === 3) { setCalculating(true); setTimeout(() => setCalculating(false), 2000); }
+    if (to === 4 && step === 3) { setCalculating(true); setTimeout(() => setCalculating(false), CALC_MS); }
     if (to === 4) track("onboarding_completed", { goal_oz: goal });
   }
   function pickGender(g: string) {
@@ -488,25 +488,44 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
   );
 }
 
+const CALC_MS = 3000;
 const CALC_LINES = ["Checking your body size", "Factoring in your age", "Sizing it to your bottle"];
+const FILL_S = 2.3; // logo fills to the brim, then spills over and the goal appears (CALC_MS)
+// The Fathom mark's shapes, used as the "glass" the water fills.
+const MARK = (<>
+  <rect x="22" y="22" width="76" height="12" rx="6" /><rect x="22" y="48" width="56" height="12" rx="6" />
+  <rect x="22" y="74" width="12" height="26" rx="6" /><circle cx="60" cy="88" r="5" /><circle cx="80" cy="96" r="3.5" />
+</>);
+const DROPS = [{ x: 26, dx: -14, d: 0 }, { x: 40, dx: -6, d: 0.08 }, { x: 94, dx: 12, d: 0.04 }, { x: 82, dx: 6, d: 0.14 }, { x: 60, dx: 0, d: 0.1 }];
 function Calculating() {
   const [i, setI] = useState(0);
-  useEffect(() => { const t = setInterval(() => setI((n) => Math.min(n + 1, CALC_LINES.length - 1)), 650); return () => clearInterval(t); }, []);
+  const id = useId().replace(/:/g, "");
+  useEffect(() => { const t = setInterval(() => setI((n) => Math.min(n + 1, CALC_LINES.length - 1)), 950); return () => clearInterval(t); }, []);
+  const wave = "M-120 0 q15 -6 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V140 H-120 Z";
   return (
     <div role="status" aria-live="polite" className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-      <motion.span className="grid h-20 w-20 place-items-center rounded-[24px] border border-white/70 bg-white/85 shadow-[0_12px_40px_rgba(58,127,179,0.25)] backdrop-blur"
-        animate={{ scale: [1, 1.06, 1] }} transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}>
-        <FathomMark size={48} color="var(--hydro)" />
-      </motion.span>
+      <svg width={132} height={132} viewBox="0 0 120 120" aria-hidden className="overflow-visible">
+        <defs><clipPath id={`m${id}`}>{MARK}</clipPath></defs>
+        <g fill="var(--hydro)" opacity={0.16}>{MARK}</g>
+        <g clipPath={`url(#m${id})`}>
+          {/* Water rises from the bottom past the top bar; the wave keeps sliding sideways. */}
+          <motion.g initial={{ y: 104 }} animate={{ y: 16 }} transition={{ duration: FILL_S, ease: [0.4, 0, 0.3, 1] }}>
+            <motion.path d={wave} fill="var(--hydro)" animate={{ x: [0, 60] }} transition={{ duration: 0.9, repeat: Infinity, ease: "linear" }} />
+          </motion.g>
+        </g>
+        {/* At the brim it spills over the top and runs down the sides. */}
+        {DROPS.map((d, k) => (
+          <motion.circle key={k} cx={d.x} cy={20} r={3.2} fill="var(--hydro)" initial={{ opacity: 0, x: 0, y: 0 }}
+            animate={{ opacity: [0, 1, 1, 0], x: [0, d.dx * 0.4, d.dx], y: [0, -6, 70] }}
+            transition={{ delay: FILL_S + d.d, duration: 0.6, ease: "easeIn", times: [0, 0.15, 0.4, 1] }} />
+        ))}
+      </svg>
       <h1 className="mt-6 text-[26px] font-bold leading-tight">Calculating your goal</h1>
       <AnimatePresence mode="wait">
         <motion.p key={i} className="mt-2 text-[0.9375rem] text-ink-2" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
           {CALC_LINES[i]}…
         </motion.p>
       </AnimatePresence>
-      <div className="mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-ink/10">
-        <motion.div className="h-full rounded-full bg-hydro" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 2, ease: "easeInOut" }} />
-      </div>
     </div>
   );
 }
