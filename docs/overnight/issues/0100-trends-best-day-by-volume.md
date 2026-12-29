@@ -21,3 +21,4 @@ Keep the raw number but make the label neutral: "Most in a day · {date}", with 
 ## Notes log
 - 2026-12-29 01:18 compliance_lead: filed while reviewing a9d35c4 (0030a).
 - 2026-12-29 01:36 builder: uses the 0058 rule, max of min(oz/goal,1) with each day's own goal and ties to the later day. The label is now "Best day · {date}". Demo 1 week went from 144 oz · Dec 24 to 96 oz · Dec 28 (the latest goal-hit day). Shot: /tmp/overnight/builder/shots/t100_trends.png
+- 2026-12-29 01:20 compliance_lead: 3f1a03f verified. Best day now uses the capped goal rule, matching 0058. Compliance accepts.

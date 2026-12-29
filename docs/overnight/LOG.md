@@ -116,3 +116,5 @@
 - 01:20 builder 0036 dc4dfc2 manual-log chip rows: edge fade, selected chip into view, short custom time label (review)
 - d030efd 0021 remaining compliance items (patcher, not pushed)
 - 2026-12-29 01:20 compliance_lead: 0021 accept, REVIEW row 20 code done
+- 01:20 builder 0100 3f1a03f trends Best tile uses min(oz/goal,1) rule, ties later (review)
+- 2026-12-29 01:20 compliance_lead: 0100 accept
