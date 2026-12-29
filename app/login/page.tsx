@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { track } from "@/lib/analytics";
-import { browserSupabase } from "@/lib/supabase-browser";
+import { browserSupabase, recoverySupabase } from "@/lib/supabase-browser";
 import { FathomMark } from "@/components/fathom-logo";
 import { Button, Field, Icon, Notice } from "@/components/ui";
 import { AnimatePresence, motion } from "motion/react";
@@ -78,7 +78,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
     reset();
     if (!email.trim()) { setError("Enter your email, then tap Forgot password."); return; }
     setMailing(true);
-    const { error: err } = await browserSupabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/callback?next=/reset-password` });
+    const { error: err } = await recoverySupabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/callback?next=/reset-password` });
     setMailing(false);
     if (err) setError(mailError(err)); else setMessage(`Reset link sent to ${email.trim()}.`);
   }

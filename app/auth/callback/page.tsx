@@ -12,6 +12,14 @@ import { safePath } from "@/lib/safe-path";
 // than the one that asked for it; the email is still confirmed in that case, so point people to log in.
 const LINK_FAILED = "We couldn't finish signing you in with this link. If you just confirmed your email, you're all set: log in with your email and password. Otherwise request a new link from the login page.";
 
+/** Unverified JWT payload. Only used to compare with what the server validates in setSession. */
+function jwtClaims(token: string): { sub?: string; amr?: { method: string }[] } | null {
+  try {
+    const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)));
+  } catch { return null; }
+}
+
 /** Same-site relative paths only, to avoid open redirects. */
 function safeNext(n: string | null) {
   return safePath(n, "/");
@@ -51,17 +59,35 @@ export default function AuthCallbackPage() {
           return;
         }
       } else {
-        // Tokens in the fragment are never adopted (0126): anyone could craft that link and sign the visitor
-        // into their own account. Drop them from the address bar and history. An older implicit-style email
-        // link still confirmed the email on Supabase's side, so LINK_FAILED points people to log in.
+        // Fragment tokens are otherwise never adopted (0126): anyone can craft that link to sign the visitor into
+        // their own account. The one exception is a password-reset link (sent by recoverySupabase so it works in any
+        // browser): type=recovery, headed to /reset-password, never over a different signed-in user, and the
+        // server-validated session must come from an emailed link (amr recovery/otp). /reset-password names the account.
         const hadTokens = hashParams.has("access_token") || hashParams.has("refresh_token");
+        const accessToken = hashParams.get("access_token") ?? "", refreshToken = hashParams.get("refresh_token") ?? "";
         window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-        setMessage(
-          hadTokens
-            ? LINK_FAILED
-            : "This sign-in link is invalid or has expired. Log in, or request a new link from the login page.",
-        );
-        return;
+        const recovery = hashParams.get("type") === "recovery" && queryParams.get("next") === "/reset-password" && !!accessToken && !!refreshToken;
+        if (!recovery) {
+          setMessage(
+            hadTokens
+              ? LINK_FAILED
+              : "This sign-in link is invalid or has expired. Log in, or request a new link from the login page.",
+          );
+          return;
+        }
+        const linkSub = jwtClaims(accessToken)?.sub;
+        const { data: { session: current } } = await browserSupabase.auth.getSession();
+        if (current && current.user.id !== linkSub) {
+          setMessage("This reset link is for a different account than the one signed in here. Log out first, then open the link again.");
+          return;
+        }
+        const { data, error } = await browserSupabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+        const amr = jwtClaims(data.session?.access_token ?? "")?.amr ?? [];
+        if (error || !data.session || data.session.user.id !== linkSub || !amr.some((m) => m.method === "recovery" || m.method === "otp")) {
+          if (data.session && !current) await browserSupabase.auth.signOut({ scope: "local" });
+          setMessage(error ? "This link has expired or was already used. Log in, or request a new link from the login page." : LINK_FAILED);
+          return;
+        }
       }
 
       window.history.replaceState(

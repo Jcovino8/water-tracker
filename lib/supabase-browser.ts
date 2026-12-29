@@ -24,3 +24,13 @@ export const browserSupabase = createClient(
   supabasePublishableKey,
   { auth: { flowType: "pkce", detectSessionInUrl: false } },
 );
+
+/** Password reset only (0126 follow-up). A PKCE reset link works only in the browser that asked for it, but the
+ *  iOS app's WebView sends the email and Safari opens it, and people open mail on other devices. This client stores
+ *  nothing and only sends /recover; the emailed link returns #access_token...&type=recovery, which /auth/callback
+ *  accepts under strict conditions (recovery-only, server-validated, never over a different signed-in user). */
+export const recoverySupabase = createClient(
+  supabaseUrl,
+  supabasePublishableKey,
+  { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "sb-recovery-unused" } },
+);

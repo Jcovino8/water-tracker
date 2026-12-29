@@ -30,6 +30,7 @@ export default function ResetPasswordPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [blocked, setBlocked] = useState<"" | "demo" | "no-link">("");
+  const [account, setAccount] = useState("");
 
   useEffect(() => {
     let isMounted = true;
@@ -46,6 +47,7 @@ export default function ResetPasswordPage() {
 
       if (isMounted) {
         const email = session.user.email?.toLowerCase() ?? "";
+        setAccount(session.user.email ?? "");
         if (DEMO_EMAILS.includes(email)) setBlocked("demo");
         else if (!isRecentRecoverySession(session.access_token)) setBlocked("no-link");
         setIsCheckingSession(false);
@@ -114,7 +116,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthFrame title="New password" subtitle="Choose a password with at least 8 characters.">
+    <AuthFrame title="New password" subtitle={account ? `For ${account}. Choose a password with at least 8 characters.` : "Choose a password with at least 8 characters."}>
       <form className="space-y-4" onSubmit={handleSubmit}>
         {errorMessage && <Notice>{errorMessage}</Notice>}
         {message && <Notice tone="good">{message}</Notice>}
