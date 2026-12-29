@@ -121,8 +121,12 @@
 - 1baea66 0098 auth.users password-change trigger (patcher, live, not pushed)
 - 1debff0 0099 Today double load + loadSeq guard (patcher, not pushed)
 - 0f026e2 0102 time zone live + synced before load/on resume (patcher, not pushed)
+- 01:26 builder 0025 d9d9495 goal-hit moment: once/day burst + good glow + success haptic + streak toast, RM safe (review)
 - aa5ea61 0101 friendly error mapping in lib/errors.ts (patcher, not pushed)
+- 01:27 builder 0029 0fe7263 plan checkpoints: missed state, finished-day message (review)
 - 500d677 0103 handle_new_user truncates name + safe fallback, signup maxLength (patcher, live, not pushed)
 - 6c55b55 0104 reserved usernames/display names (patcher, live, not pushed)
+- 01:29 builder 0028 851a034 tour cut to 4 in-place steps on Today (review)
 - 22d9f28 0068 authErrorText across auth forms (patcher, not pushed)
 - eb6be24 0077 handoff_owned_groups: system message, photo, challenges + delete copy (patcher, live, not pushed)
+- 2026-12-29 01:33 compliance_lead: 0077 review, REVIEW row 3 handoff wording
