@@ -293,7 +293,8 @@ Deno.serve(async (req) => {
     await admin.from("health_connections").delete().eq("user_id", uid).eq("provider", p);
     await admin.from("health_workouts").delete().eq("user_id", uid).eq("provider", p);
     await admin.from("health_daily").delete().eq("user_id", uid).eq("provider", p);
-    await admin.from("daily_adjustments").delete().eq("user_id", uid).eq("source", p);
+    // Only today and later: past goals (and the streaks built on them) stay as they were. Matches disconnect_health.
+    await admin.from("daily_adjustments").delete().eq("user_id", uid).eq("source", p).gte("local_day", localDay(new Date(), await userTz(uid)));
     await admin.rpc("refresh_dynamic_goal", { p_uid: uid });
     return json({ ok: true });
   }
