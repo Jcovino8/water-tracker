@@ -180,3 +180,4 @@
 - 2026-12-29 02:06 compliance_lead: filed 0123 widget privacy manifest and app-group reason (P1, builder)
 - 02:08 patcher 0117a review: recap skipped for partial first week
 - 2026-12-29 02:06 compliance_lead: REVIEW manual step 1 adds App Groups and the widget App ID (0120)
+- 02:09 patcher 0109a review: AASA adds /social?join=*
