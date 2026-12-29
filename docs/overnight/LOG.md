@@ -171,3 +171,4 @@
 - 02:02 builder 0037a 7c73146 quick actions + App Intents (review; gestures need manual sim check)
 - 2026-12-29 02:02 compliance_lead: 0037a review note, REVIEW row 4 quick actions and Siri
 - 02:20 patcher 0121 review: coach-push v17 nudge atomic claim; 6 parallel -> 1 delivery
+- 02:05 patcher 0119 review: display-name normalization + cntrl/bidi stripping (migration 5500, live)
