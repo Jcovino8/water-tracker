@@ -21,7 +21,7 @@ import { NotificationBell } from "@/components/inbox";
 import { nativeShare } from "@/lib/native";
 import {
   cheerGroupGoal, fetchCheers, fetchGroup, fetchMessages, fetchMyGroups, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, removeGroupPhotos, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
-  type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod,
+  type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod, rankScore,
 } from "@/lib/groups";
 
 type Tab = "board" | "chat" | "members";
@@ -179,9 +179,6 @@ export default function GroupPage() {
 /* ---------------------------------------------------------------- leaderboard */
 
 const PERIOD_LABEL: Record<GroupPeriod, string> = { today: "Today", week: "This week" };
-
-/** Floored pct for ties (0158), plus a half point for any oz so a sub-1% log still outranks nobody (0173). */
-const rankScore = (m: { pct: number | null; oz: number | null }) => (m.pct ?? 0) + (Number(m.oz) > 0 ? 0.5 : 0);
 
 function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: GroupPeriod; setPeriod: (p: GroupPeriod) => void }) {
   const ranked = detail.members.filter((m) => m.visible);

@@ -18,6 +18,9 @@ export type GroupDetail = {
 };
 export type GroupMessage = { id: string; group_id: string; user_id: string | null; kind: "text" | "system"; body: string; meta: { type?: string; oz?: number; goal?: number }; created_at: string; pending?: boolean };
 
+/** Floored pct for ties (0158), plus a half point for any oz so a sub-1% log still outranks nobody (0173). */
+export const rankScore = (m: { pct: number | null; oz: number | null }) => (m.pct ?? 0) + (Number(m.oz) > 0 ? 0.5 : 0);
+
 type Ok = { ok: boolean; error?: string };
 
 export async function fetchMyGroups(): Promise<GroupSummary[]> {
