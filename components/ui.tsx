@@ -541,30 +541,26 @@ export function useCopied(ms = 1600): [boolean, (text: string) => Promise<boolea
   return [copied, copy];
 }
 
-/** In-button swap: children slide out, a drawn check and "Copied" slide in, then back. */
+/** In-button swap: the label crossfades to a drawn check + "Copied" in the same spot (no layout shift), then back. */
 export function CopyFlash({ copied, children, label = "Copied" }: { copied: boolean; children: ReactNode; label?: string }) {
   const reduce = useReducedMotion();
-  const d = reduce ? 0 : 0.18;
+  const fade = { duration: reduce ? 0 : 0.2, ease: [0.25, 0.1, 0.25, 1] as const };
   return (
-    <span className="relative inline-grid place-items-center" aria-live="polite">
-      <AnimatePresence initial={false} mode="popLayout">
-        {copied ? (
-          <motion.span key="done" className="col-start-1 row-start-1 inline-flex items-center gap-1.5 text-good"
-            initial={{ opacity: 0, y: 8, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: d }}>
-            <svg aria-hidden viewBox="0 0 20 20" width={16} height={16}>
-              <motion.circle cx="10" cy="10" r="9" fill="var(--good)" initial={{ scale: reduce ? 1 : 0.4 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 22 }} />
-              <motion.path d="M6 10.4l2.7 2.7L14.2 7.3" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"
-                initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduce ? 0 : 0.28, delay: reduce ? 0 : 0.08 }} />
-            </svg>
-            {label}
-          </motion.span>
-        ) : (
-          <motion.span key="idle" className="col-start-1 row-start-1 inline-flex items-center gap-1.5"
-            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: d }}>
-            {children}
-          </motion.span>
-        )}
-      </AnimatePresence>
+    <span className="inline-grid place-items-center" aria-live="polite">
+      <motion.span className="col-start-1 row-start-1 inline-flex items-center gap-1.5" aria-hidden={copied}
+        animate={{ opacity: copied ? 0 : 1, scale: copied ? 0.96 : 1 }} transition={fade}>
+        {children}
+      </motion.span>
+      <motion.span className="pointer-events-none col-start-1 row-start-1 inline-flex items-center gap-1.5 whitespace-nowrap" aria-hidden={!copied}
+        initial={false} animate={{ opacity: copied ? 1 : 0, scale: copied ? 1 : 0.96 }} transition={fade}>
+        <svg aria-hidden viewBox="0 0 20 20" width={16} height={16} className="shrink-0">
+          <circle cx="10" cy="10" r="9" fill="var(--good)" />
+          <motion.path d="M6 10.4l2.7 2.7L14.2 7.3" fill="none" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"
+            initial={false} animate={{ pathLength: copied ? 1 : 0 }} transition={{ duration: reduce || !copied ? 0 : 0.3, delay: reduce ? 0 : 0.08, ease: "easeOut" }} />
+        </svg>
+        {copied && <span className="sr-only">{label}</span>}
+        <span aria-hidden>{label}</span>
+      </motion.span>
     </span>
   );
 }
