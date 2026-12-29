@@ -23,3 +23,5 @@ Guideline 1.2 requires "timely responses to concerns", and our Terms promise "We
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed (pass 2, UGC area).
+
+- 2026-12-29 00:40 compliance_lead: scope add (P3, optional). Add "Report group" to the group header menu: ReportSheet kind "other" with context {group_id, name}, so a group name or photo can be reported (1.2). Messages are already reportable by press-and-hold.
