@@ -446,7 +446,7 @@ Deno.serve(async (req) => {
     let reminderReply = "", reminderWhen = "";
     const scheduleReminder = async (at: Date, note: string | null) => {
       const { data, error } = await admin.rpc("add_coach_reminder", { p_fire_at: at.toISOString(), p_note: note, p_uid: uid });
-      const r = (error ? { ok: false, error: "failed" } : data) as { ok: boolean; error?: string; fire_at?: string; has_push?: boolean };
+      const r = (error ? { ok: false, error: "failed" } : data) as { ok: boolean; error?: string; fire_at?: string; has_push?: boolean; quiet_until?: string | null };
       if (!r.ok) {
         reminderReply = r.error === "limit" ? "You already have 3 reminders scheduled. You can remove one in Coach > Reminders."
           : r.error === "past" ? "That time has already passed. Want it for tomorrow instead?"
@@ -456,9 +456,10 @@ Deno.serve(async (req) => {
       }
       const fire = new Date(r.fire_at ?? at.toISOString()), d = localDay(fire.toISOString(), o.timezone);
       reminderWhen = `${clockLabel(fire, o.timezone)} ${d === todayStr ? "today" : d === tomorrowStr ? "tomorrow" : fire.toLocaleDateString("en-US", { weekday: "long", timeZone: o.timezone })}`;
-      reminderReply = r.has_push ? `Set for ${reminderWhen}.${note ? ` I'll say "${note}".` : ""} You'll find it in Coach > Reminders.`
-        : `I set it for ${reminderWhen}, but notifications are off. Turn them on in Coach > Reminders so it can reach you.`;
-      return { ok: true, when: reminderWhen, notifications_on: !!r.has_push };
+      const quiet = r.quiet_until ? ` That's in your quiet hours, so it'll arrive at ${r.quiet_until.replace(":00", "")}.` : "";
+      reminderReply = r.has_push ? `Set for ${reminderWhen}.${quiet}${note ? ` I'll say "${note}".` : ""} You'll find it in Coach > Reminders.`
+        : `I set it for ${reminderWhen}, but notifications are off. Turn them on in Coach > Reminders so it can reach you.${quiet}`;
+      return { ok: true, when: reminderWhen, notifications_on: !!r.has_push, ...(r.quiet_until ? { quiet_hours_until: r.quiet_until } : {}) };
     };
     if (!fill) {
       const parsed = parseReminder(message, askedAt, o.timezone, todayStr);
