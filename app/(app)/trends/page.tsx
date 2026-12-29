@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview, dailyAverageOz } from "@/lib/tally";
+import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview, dailyAverageOz, type DayTotal } from "@/lib/tally";
 import { Card, Dial, EmptyState, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, clock, fetchHabitProfile, HabitProfile } from "@/lib/habits";
@@ -12,14 +12,24 @@ type Range = "7" | "30" | "90";
 export default function TrendsPage() {
   const [range, setRange] = useState<Range>("7");
   const [data, setData] = useState<Record<string, Overview>>({});
+  // 0153: the window before the current one, for the change pill. null = unavailable (no pill).
+  const [prior, setPrior] = useState<Record<string, DayTotal[] | null>>({});
   const [error, setError] = useState("");
   const [hover, setHover] = useState<number | null>(null);
 
   useEffect(() => {
     if (data[range]) return;
-    fetchOverview(Number(range))
-      .then((o) => setData((d) => ({ ...d, [range]: o })))
-      .catch((e) => setError(errorText(e)));
+    const n = Number(range);
+    // One 2N request: the last N days drive the page, the N before them are the pill's baseline.
+    fetchOverview(2 * n)
+      .then((o) => {
+        const cur = o.daily.slice(-n);
+        setPrior((p) => ({ ...p, [range]: o.daily.length >= 2 * n ? o.daily.slice(-2 * n, -n) : null }));
+        setData((d) => ({ ...d, [range]: { ...o, daily: cur, frozen_days: o.frozen_days?.filter((f) => f >= cur[0]?.date) } }));
+      })
+      .catch(() => fetchOverview(n)
+        .then((o) => { setPrior((p) => ({ ...p, [range]: null })); setData((d) => ({ ...d, [range]: o })); })
+        .catch((e) => setError(errorText(e))));
   }, [range, data]);
 
   const o = data[range];
@@ -40,13 +50,18 @@ export default function TrendsPage() {
     const wd = byWeekday.map((x, i) => ({ i, avg: x.n ? x.sum / x.n : 0 }));
     const strongest = [...wd].sort((a, b) => b.avg - a.avg)[0];
     const weakest = [...wd].filter((x) => byWeekday[x.i].n).sort((a, b) => a.avg - b.avg)[0];
-    // Compare to the previous half of the window for a direction signal. Today is still in progress, so leave it out.
-    const done = days.length > 1 && days[days.length - 1].date === o.today ? days.slice(0, -1) : days;
-    const half = Math.floor(done.length / 2);
-    const recent = done.slice(half).reduce((a, d) => a + d.oz, 0) / Math.max(1, done.length - half);
-    const earlier = done.slice(0, half).reduce((a, d) => a + d.oz, 0) / Math.max(1, half);
-    return { total, avg, hit, logged: logged.length, n: days.length, tracked, strongest, weakest, change: earlier ? (recent - earlier) / earlier : 0 };
-  }, [o]);
+    // 0153: change = capped goal progress (never rewards volume past the goal) vs the prior equal window, in points.
+    // Completed days since first_day only; hidden when the prior window is sparse or the move is under 5 points.
+    const progress = (ds: DayTotal[]) => {
+      const done = ds.filter((d) => d.date !== o.today && !!o.first_day && d.date >= o.first_day);
+      return { n: done.length, pct: done.length ? (done.reduce((a, d) => { const g = d.goal ?? o.goal_oz; return a + (g > 0 ? Math.min(d.oz, g) / g : 0); }, 0) / done.length) * 100 : 0 };
+    };
+    const before = prior[range];
+    const cur = progress(o.daily), prev = before ? progress(before) : null;
+    const pts = prev && cur.n && prev.n >= Math.ceil(o.daily.length / 2) ? Math.round(cur.pct - prev.pct) : 0;
+    return { total, avg, hit, logged: logged.length, n: days.length, tracked, strongest, weakest, change: Math.abs(pts) >= 5 ? pts : 0 };
+  }, [o, prior, range]);
+  const vs = range === "7" ? "last week" : range === "30" ? "prior 30 days" : "prior 3 months";
 
   const names = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 
@@ -76,9 +91,12 @@ export default function TrendsPage() {
                 </p>
               </div>
               {hover == null && stats.change !== 0 && (
-                <span className={`num flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-[14px] font-semibold ${stats.change > 0 ? "bg-good/15 text-good" : "bg-bad/15 text-bad"}`}>
-                  <Moji name={stats.change > 0 ? "up" : "down"} size={20} />{Math.abs(Math.round(stats.change * 100))}%
-                </span>
+                <div className="flex flex-col items-end" role="text" aria-label={`Goal progress ${stats.change > 0 ? "up" : "down"} ${Math.abs(stats.change)} points versus ${vs}`}>
+                  <span aria-hidden className={`num flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-[14px] font-semibold ${stats.change > 0 ? "bg-good/15 text-good" : "bg-warn/15 text-warn"}`}>
+                    <Moji name={stats.change > 0 ? "up" : "down"} size={20} />{stats.change > 0 ? "+" : "\u2212"}{Math.abs(stats.change)} pts
+                  </span>
+                  <span aria-hidden className="mt-1 text-[0.6875rem] text-ink-3">vs {vs}</span>
+                </div>
               )}
             </div>
             {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} /> : <BarChart days={o.daily} goal={o.goal_oz} firstDay={o.first_day} frozen={o.frozen_days} hover={hover} onHover={setHover} />}
