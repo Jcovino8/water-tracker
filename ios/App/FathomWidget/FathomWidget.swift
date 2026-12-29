@@ -64,6 +64,8 @@ private let ink = Color(red: 0.137, green: 0.149, blue: 0.227)
 private let lake = LinearGradient(colors: [Color(red: 0.953, green: 0.937, blue: 0.973), Color(red: 0.859, green: 0.918, blue: 0.965)], startPoint: .top, endPoint: .bottom)
 
 private func oz(_ v: Double) -> String { String(Int(v.rounded())) }
+/// Barlow Condensed (bundled, UIAppFonts) for big numerals so they match the app dial; falls back to SF Rounded.
+private func numeral(_ size: CGFloat) -> Font { Font.custom("BarlowCondensed-Bold", size: size) }
 
 struct State {
     let today: Double, goal: Double, pct: Double
@@ -105,7 +107,7 @@ struct SmallView: View {
                 Circle().stroke(hydro.opacity(0.15), lineWidth: 9)
                 Circle().trim(from: 0, to: st.pct).stroke(st.lineGood ? good : hydro, style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
                 VStack(spacing: 0) {
-                    Text(st.empty ? "–" : oz(st.today)).font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(ink)
+                    Text(st.empty ? "–" : oz(st.today)).font(numeral(38)).monospacedDigit().foregroundStyle(ink)
                     if !st.empty { Text("of \(oz(st.goal)) oz").font(.system(size: 11, weight: .medium)).foregroundStyle(ink.opacity(0.6)) }
                 }
             }
@@ -122,7 +124,8 @@ struct CircularView: View {
         Gauge(value: st.pct) {
             Image(systemName: "drop.fill")
         } currentValueLabel: {
-            Text(st.empty ? "–" : "\(Int((st.pct * 100).rounded()))")
+            if st.lineGood { Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)) }
+            else { Text(st.empty ? "–" : "\(Int((st.pct * 100).rounded()))").font(numeral(22)) }
         }
         .gaugeStyle(.accessoryCircularCapacity)
     }
@@ -131,9 +134,18 @@ struct CircularView: View {
 struct RectView: View {
     let st: State
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(st.empty ? "Fathom" : "\(oz(st.today)) of \(oz(st.goal)) oz").font(.headline).monospacedDigit()
-            Text(st.line).font(.caption)
+        HStack(spacing: 8) {
+            ZStack {
+                Circle().stroke(.primary.opacity(0.3), lineWidth: 3.5)
+                Circle().trim(from: 0, to: st.pct).stroke(.primary, style: StrokeStyle(lineWidth: 3.5, lineCap: .round)).rotationEffect(.degrees(-90))
+                Image(systemName: st.lineGood ? "checkmark" : "drop.fill").font(.system(size: 10, weight: .bold))
+            }
+            .frame(width: 28, height: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(st.empty ? "Fathom" : "\(oz(st.today)) of \(oz(st.goal)) oz").font(numeral(20)).monospacedDigit()
+                Text(st.line).font(.caption).lineLimit(1)
+                if let stale = st.stale { Text(stale).font(.caption2).foregroundStyle(.secondary) }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
