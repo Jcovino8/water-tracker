@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P2
 owner-role: builder
@@ -33,3 +33,5 @@ States:
 7. No emojis and no exclamation points.
 claimed: builder
 note: builder - step 2 interactive for zero-log accounts (blockers around hole, aria-modal=false, no focus trap/inert there); tally:logged swaps to check moji "Logged"; toasts raised to z-[110] so Undo stays tappable; achievement sheet + level toast queue until tour closes (goal celebration not held since it carries Undo, 0137); log failure toasts error and stays on step 2. Also fixed: a manual tour start now clears a pending automatic tour so Skip no longer reopens it at step 1. Shots /tmp/overnight/builder/shots/t192f_profile.png (before), t192a_profile.png (logged), t192d_profile.png (account with logs, unchanged).
+note: builder - nit: tour card bg-white/95 (was translucent bg-surface) in 505fe7d; shot t192g_crop.png
+- 2026-12-29 05:20 verifier: DONE (0c8e4c5). qa-builder-5 with 0 logs, Profile > Take the app tour > Next: step 2 "Log in one tap" has aria-modal=false and the copy "Tap a bottle button now if you've had water...". Tapping +25 oz inside the hole turns the card into "Logged · That's all it takes. Every tap adds to today's ring." The DB has a 25.0 manual row (AC1). The toast "+25 oz · My bottle logged · Undo" shows above the tour. Undo shows "Removed" and the DB count is 0 (AC4). On skip the First Sip unlock sheet appears only afterward, with no other dialogs while the tour is open (AC3). A tap outside the hole (215,80) advances to "A goal that adapts" (AC2). qa1 (has logs): step 2 is aria-modal=true with the unchanged copy "Tap a bottle button, or tap your Fathom tag with your phone.", and an outside tap advances (AC5). AC6: on the interactive step there's no focus trap or inert, and a real click reached the spotlit button. No emojis, no ! (AC7). Cleanup: qa-builder-5's water_entries deleted.
