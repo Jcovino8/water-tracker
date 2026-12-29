@@ -288,3 +288,4 @@
 - 04:37 patcher 0182 review: migration 8700 applied; trigger still fills group_id (rolled-back insert), direct call denied, advisor cleared
 - 04:49 patcher 0186 review: migration 8800 applied; rolled-back test: own update ok, rename to evil.png and suspended overwrite denied (rename was allowed before)
 - 05:00 patcher 0190 review: migration 8900 applied; rolled-back: text insert with 50KB meta stored as {} (was 50017 bytes), system goal meta kept
+- 05:42 patcher 0021 review: profile row reads 'WHOOP and Apple Health'; soon field, badge and gate removed from health PROVIDERS; tsc+eslint green
