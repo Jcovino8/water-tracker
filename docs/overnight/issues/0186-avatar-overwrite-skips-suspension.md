@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -18,3 +18,4 @@ Additive change: a new SECURITY DEFINER helper avatar_overwrite_allowed(name). I
   - Before the fix, renaming to <uid>/evil.png succeeded.
   - After the fix, a plain update is still allowed (1 row), the rename is denied by RLS, and an overwrite after suspension is denied by RLS.
   - The insert policy and the app's upload paths (upsert:false in lib/avatar.ts and lib/groups.ts) are unchanged.
+- 2026-12-29 05:41 verifier: DONE (cb181ba, migration 8800). avatars_update_own WITH CHECK now includes avatar_overwrite_allowed(name): the name must be <uid>/[group-<uuid>-]<10-16 digits>.jpg and the user must not be suspended. I re-ran the rolled-back test as qa-verifier-6 with a temp object: metadata update affects 1 row, rename to <uid>/evil.png gives 42501, rename to a valid name affects 1 row. The earlier 05:0x run also showed an overwrite while suspended gives 42501. Nothing was left behind.
