@@ -14,3 +14,4 @@
 - 2026-12-29 00:20 compliance: filed 0037 declared age range (builder)
 - 2026-12-29 00:25 compliance: accepted 0016, METADATA/REVIEW updated for Health water write
 - 2026-12-29 01:50 #0015 patcher: PostHog before_send scrubs tokens/codes/ids from URLs; drop gender from signed_up
+- 2026-12-29 00:35 compliance: accepted 0015
