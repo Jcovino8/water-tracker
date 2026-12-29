@@ -24,6 +24,8 @@ const paths = {
   tag: "M5 12a7 7 0 0 1 7-7M8.5 12A3.5 3.5 0 0 1 12 8.5M2 12A10 10 0 0 1 12 2M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z",
   calendar: "M4 6h16v15H4zM4 10h16M8 3v4M16 3v4",
   chevron: "m9 6 6 6-6 6",
+  "arrow-up-right": "M7 17 17 7M9 7h8v8",
+  "arrow-down-right": "M7 7l10 10M17 9v8H9",
   back: "m15 6-6 6 6 6",
   close: "M6 6l12 12M18 6 6 18",
   check: "m5 12.5 4.5 4.5L19 7",

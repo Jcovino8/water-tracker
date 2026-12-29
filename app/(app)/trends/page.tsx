@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview, dailyAverageOz, type DayTotal } from "@/lib/tally";
-import { Card, Dial, EmptyState, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
+import { Card, Dial, Icon, EmptyState, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, clock, fetchHabitProfile, HabitProfile } from "@/lib/habits";
 
@@ -92,8 +92,8 @@ export default function TrendsPage() {
               </div>
               {hover == null && stats.change !== 0 && (
                 <div className="flex flex-col items-end" role="text" aria-label={`Goal progress ${stats.change > 0 ? "up" : "down"} ${Math.abs(stats.change)} points versus ${vs}`}>
-                  <span aria-hidden className={`num flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-[14px] font-semibold ${stats.change > 0 ? "bg-good/15 text-good" : "bg-warn/15 text-warn"}`}>
-                    <Moji name={stats.change > 0 ? "up" : "down"} size={20} />{stats.change > 0 ? "+" : "\u2212"}{Math.abs(stats.change)} pts
+                  <span aria-hidden className={`num flex items-center gap-1.5 rounded-full py-1 pl-2 pr-2.5 text-[14px] font-semibold ${stats.change > 0 ? "bg-good/15 text-good" : "bg-warn/15 text-warn"}`}>
+                    <Icon name={stats.change > 0 ? "arrow-up-right" : "arrow-down-right"} size={14} />{stats.change > 0 ? "+" : "\u2212"}{Math.abs(stats.change)} pts
                   </span>
                   <span aria-hidden className="mt-1 text-[0.6875rem] text-ink-3">vs {vs}</span>
                 </div>

@@ -250,7 +250,9 @@ export default function CrewPage() {
             <div className="flex flex-col items-center pb-2 text-center">
               <Avatar name={person.display_name} url={person.avatar_url} size={88} />
               {person.username && <p className="mt-3 text-[0.875rem] text-ink-3">@{person.username}</p>}
-              {person.pct != null ? (
+              {person.pct != null && period === "1" && !person.is_me && !person.oz ? (
+                <p className="mt-3 text-[0.9375rem] text-ink-2">Nothing logged yet today</p>
+              ) : person.pct != null ? (
                 <p className="mt-3 text-[1rem]"><span className="num text-[28px] font-bold">{person.pct}%</span> <span className="text-ink-2">of goal · {fmtOz(person.oz ?? 0)} oz {period === "1" ? "today" : `in ${period} days`}</span></p>
               ) : <p className="mt-3 text-[0.9375rem] text-ink-2">Keeps their totals private.</p>}
               {f && (
@@ -262,6 +264,7 @@ export default function CrewPage() {
                   ) : (
                     <Button size="lg" className="w-full" onClick={async () => { const r = await nudgeFriend(f.id); if (r.ok) { toast(`Nudged ${f.display_name}`); setPerson(null); } else toast(r.error || "Couldn't nudge."); }}>Nudge to drink</Button>
                   )}
+                  {person.pct != null && !canCheer(person) && <p className="text-balance text-[0.8125rem] text-ink-3">During their quiet hours, nudges show in the app without a notification.</p>}
                   <button type="button" className="mx-auto block h-11 px-4 text-[0.875rem] font-medium text-ink-3"
                     onClick={async () => { if (confirm(`Remove ${f.display_name} as a friend?`) && await act(removeFriendship(f.friendship_id), "Friend removed")) setPerson(null); }}>Remove friend</button>
                 </div>
