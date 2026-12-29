@@ -212,7 +212,7 @@ export default function LogPage() {
       {dbDrink ? (
         <p className="mt-3 flex items-start gap-2 text-[0.8125rem] text-ink-2">
           <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: "#A78BFA" }} />
-          <span>{(() => { const n = nutritionFor(dbDrink, amount); const bits = [n.sugar_g != null && `${fmtOz(n.sugar_g)} g sugar`, n.caffeine_mg != null && `${Math.round(n.caffeine_mg)} mg caffeine`, n.sodium_mg != null && `${Math.round(n.sodium_mg)} mg sodium`].filter(Boolean); return bits.length ? `${bits.join(" · ")} in ${fmtOz(amount, 1)} oz.` : "No nutrition listed for this drink."; })()} Lots of sugar in a day nudges your goal up a little.</span>
+          <span>{(() => { const n = nutritionFor(dbDrink, amount); const bits = [n.sugar_g != null && `${fmtOz(n.sugar_g)} g sugar`, n.caffeine_mg != null && `${Math.round(n.caffeine_mg)} mg caffeine`, n.sodium_mg != null && `${Math.round(n.sodium_mg)} mg sodium`].filter(Boolean); return bits.length ? `${bits.join(" · ")} in ${fmtOz(amount, 1)} oz.` : "No nutrition listed for this drink."; })()}{(nutritionFor(dbDrink, amount).sugar_g ?? 0) >= 10 ? " Lots of sugar in a day nudges your goal up a little." : ""}</span>
         </p>
       ) : drink !== "water" && (
         <p className="mt-3 flex items-start gap-2 text-[0.8125rem] text-ink-2">
