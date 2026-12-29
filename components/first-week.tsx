@@ -48,7 +48,8 @@ export function FirstWeek({ overview, userId, onLogFirst, show = true, onEligibl
     const run = () => fetchStatus(userId).then((s) => { if (live) setStatus(s); });
     run();
     window.addEventListener("focus", run);
-    return () => { live = false; window.removeEventListener("focus", run); };
+    window.addEventListener("fathom:reminders-changed", run); // 0170: the Home reminder ask just turned them on
+    return () => { live = false; window.removeEventListener("focus", run); window.removeEventListener("fathom:reminders-changed", run); };
   }, [eligible, userId, overview.first_day]);
 
   const items: { key: string; moji: MojiName; label: string; done: boolean; href?: string; optional?: boolean }[] = status ? [

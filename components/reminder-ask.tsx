@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { enableReminders, pushSupport } from "@/lib/coach";
 import { isNative } from "@/lib/native";
+import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { errorText } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
 import { Icon, toast } from "@/components/ui";
@@ -38,6 +39,19 @@ function snoozed() {
   } catch { return true; }
 }
 
+/** Reminders already on for the account (another device, or the checklist's source of truth): don't ask here. */
+async function remindersOnForAccount(): Promise<boolean> {
+  try {
+    const { data: s } = await sb.auth.getSession();
+    const uid = s.session?.user.id;
+    if (!uid) return true;
+    const { count, error } = await sb.from("coach_settings").select("user_id", { count: "exact", head: true }).eq("user_id", uid).eq("enabled", true);
+    return !error && (count ?? 0) > 0;
+  } catch { return true; } // fail closed: no ask when unsure
+}
+/** Lets the first-week checklist tick its reminders row right away. */
+export const REMINDERS_CHANGED = "fathom:reminders-changed";
+
 /** Wait for a goal burst, achievement or level sheet to finish before showing (they render as dialogs or the burst). */
 function useQuietMoment(active: boolean) {
   const [quiet, setQuiet] = useState(false);
@@ -64,7 +78,7 @@ export function ReminderAsk({ show, canAsk, onEligible }: { show: boolean; canAs
   useEffect(() => {
     if (!canAsk || snoozed()) { const t = setTimeout(() => setEligible(false), 0); return () => clearTimeout(t); }
     let alive = true;
-    permissionState().then((s) => { if (alive) setEligible(s === "ask"); });
+    Promise.all([permissionState(), remindersOnForAccount()]).then(([s, on]) => { if (alive) setEligible(s === "ask" && !on); });
     return () => { alive = false; };
   }, [canAsk]);
   useEffect(() => { onEligible(eligible && !gone); }, [eligible, gone, onEligible]);
@@ -86,6 +100,7 @@ export function ReminderAsk({ show, canAsk, onEligible }: { show: boolean; canAs
       track("reminder_ask", { choice: "on" });
       setGone(true);
       toast("Reminders on");
+      window.dispatchEvent(new Event(REMINDERS_CHANGED));
     } catch (e) {
       const after = await permissionState();
       if (after === "decided") {
