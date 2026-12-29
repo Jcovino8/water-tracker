@@ -59,3 +59,4 @@
 - 2026-12-29 00:39 builder: 0023 streak-at-risk banner (local commit, not pushed per 0075)
 - 2026-12-29 00:40 builder: 0076 suspended users can't join groups (trigger on social_group_members; local commit)
 - 9a6d7fa 0078 rankings capped at daily goal (crew/group/challenges), neutral weekly reset + streak copy, migration 20270208001700 applied live (patcher, not pushed per 0075)
+- 2026-12-29 00:41 compliance: accepted 0078, filed 0080 screenshots (builder)
