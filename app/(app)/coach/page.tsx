@@ -183,7 +183,7 @@ function FillPrompt({ fill }: { fill: "today" | "yesterday" }) {
   );
 }
 
-/** What the coach is for, shown above the consent ask (0186). Read-only: nothing can be sent before consent. */
+/** What the coach is for, shown above the consent ask (0187). Read-only: nothing can be sent before consent. */
 const VALUE_ROWS: { moji: MojiName; text: string }[] = [
   { moji: "tap", text: "Tells you what to drink next, based on your day" },
   { moji: "sparkle", text: "Logs drinks from a sentence, like \u201c2 coffees this morning\u201d" },
