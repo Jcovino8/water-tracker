@@ -3,7 +3,7 @@
 //  GET  ?code=&state=                          (WHOOP redirect) -> stores tokens, syncs, redirects to the app
 //  POST {action:"sync"}                        (user JWT)  -> sync this user's providers now
 //  POST {action:"disconnect", provider}        (user JWT)
-//  POST {action:"cron"}                        (x-coach-secret) -> hourly sync for everyone connected
+//  POST {action:"cron"}                        (x-coach-secret) -> sync everyone due (30 min awake, 3 h in quiet hours)
 //  POST Apple Health payload                   (Authorization: Bearer tly_...) -> from an iOS Shortcut
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -313,9 +313,9 @@ Deno.serve(async (req) => {
     if (!safeEqual(req.headers.get("x-coach-secret") ?? "", await secret("coach_cron_secret"))) return json({ error: "Forbidden" }, 403);
     // Rotate through everyone: least recently synced first, a bounded batch, 5 at a time, and a time budget
     // so the hourly run always finishes well inside the edge wall-clock limit (0048).
-    const { data } = await admin.from("health_connections").select("user_id")
-      .eq("provider", "whoop").order("last_sync_at", { ascending: true, nullsFirst: true }).limit(50);
-    const queue = (data ?? []).map((r) => r.user_id as string);
+    // Every 30 min while awake, every 3 h during the user's quiet hours (health_sync_due).
+    const { data } = await admin.rpc("health_sync_due", { p_limit: 50 });
+    const queue = ((data ?? []) as string[]).map(String);
     const deadline = Date.now() + 60_000;
     let n = 0;
     await Promise.all(Array.from({ length: 5 }, async () => {

@@ -120,13 +120,13 @@ export default function CoachPage() {
             </>
           )}
 
-          <SectionHeader title="Quiet hours" />
+          <div id="quiet" className="scroll-mt-4" /><SectionHeader title="Quiet hours" />
           <Card className="p-4">
             <div className="grid grid-cols-2 gap-3">
               <Field label="From" type="time" value={s.quiet_start} onChange={(e) => e.target.value && update({ quiet_start: e.target.value })} />
               <Field label="Until" type="time" value={s.quiet_end} onChange={(e) => e.target.value && update({ quiet_end: e.target.value })} />
             </div>
-            <p className="mt-3 text-[0.8125rem] text-ink-3">No reminders from {fmt(s.quiet_start)} to {fmt(s.quiet_end)}. Your coach also stays quiet outside your wake and bed times.</p>
+            <p className="mt-3 text-[0.8125rem] text-ink-3">No reminders or friend nudge alerts from {fmt(s.quiet_start)} to {fmt(s.quiet_end)}, and wearables sync less often. Your coach also stays quiet outside your wake and bed times.</p>
           </Card>
 
           <SectionHeader title="Daily limit" />
