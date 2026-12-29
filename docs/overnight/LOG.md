@@ -97,3 +97,4 @@
 - 2026-12-29 01:07 builder: 0035 fun facts Tallymoji, off-brand and trademark entries removed (local commit)
 - 2026-12-29 01:07 compliance_lead: 0035 compliance accept and METADATA age-rating wording
 - 98f4d33 0013 grant hygiene subset (patcher, live, not pushed)
+- 846accd 0088 fetchTodayEntries uses local_day (patcher, not pushed)
