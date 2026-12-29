@@ -540,7 +540,7 @@ export default function TodayPage() {
       <ReminderAsk show={inFeed("reminderAsk")} canAsk={canAskReminders} onEligible={report.reminderAsk} />
       <TomorrowCard show={inFeed("tomorrow")} userId={userId} wake={clock12(tomorrowWake)} firstCheckpoint={tomorrowCp ? clock12(hhmmToMin(tomorrowCp.time)) : ""} goalMet={todayAtGoal} earlyDays={daysIn < 2} />
       <FirstWeek overview={overview} userId={userId} show={inFeed("firstWeek")} onEligible={report.firstWeek} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
-      <WeeklyRecap today={overview.today} name={profile.display_name} show={inFeed("recap")} onEligible={report.recap} />
+      <WeeklyRecap today={overview.today} name={profile.display_name} userId={userId} show={inFeed("recap")} onEligible={report.recap} />
       {inFeed("coach") && (
         <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
           <Moji name={tip?.moji ?? "sparkle"} size={30} />

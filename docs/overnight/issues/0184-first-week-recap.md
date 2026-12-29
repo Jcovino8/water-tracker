@@ -1,4 +1,4 @@
-status: open
+status: review
 type: feature
 severity: P2
 owner-role: builder
@@ -35,3 +35,5 @@ States:
 4. The demo account (first_day months ago) never sees it.
 5. The feed card budget (2) still holds.
 6. No emojis, no exclamation points and no oz-to-go copy. The 0–1 copy has no shame wording.
+claimed: builder
+note: builder - first-week mode in weekly-recap.tsx (buildFirstWeekRecap), days 7-9, key fathom.recap.first.{uid}, normal recap suppressed on 7-9. qa3 4/7 habit line; logic test /tmp/overnight/builder/t184.cjs; shots /tmp/overnight/builder/shots/b184_.png, b184demo_.png
