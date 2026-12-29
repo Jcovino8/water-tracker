@@ -361,7 +361,7 @@ let pushToast: ((t: ToastItem) => void) | null = null;
 let editToast: ((id: number, t: string) => void) | null = null;
 let toastSeq = 0;
 /** Shows a toast and returns its id (for updateToast). Toasts show one at a time (0111).
- *  An action (0137, e.g. Undo) keeps it up for 5 s; a newer action toast replaces an older one. */
+ *  An action (0137, e.g. Undo) keeps it up for 10 s, paused while focused or hovered (0146); a newer action toast replaces an older one. */
 export function toast(text: string, opts: { action?: ToastAction; ms?: number } = {}): number {
   const id = ++toastSeq;
   pushToast?.({ id, text, action: opts.action, ms: opts.ms ?? (opts.action ? ACTION_MS : TOAST_MS) });
@@ -375,7 +375,7 @@ export function updateToast(id: number, text: string): boolean {
 }
 const liveToasts = new Set<number>();
 const TOAST_MS = 2500;
-const ACTION_MS = 5000;
+const ACTION_MS = 10000; // long enough to reach Undo with VoiceOver or Tab (0146)
 /** Waiting toasts beyond this are dropped oldest first, so a burst of quick logs can't build a backlog. */
 const TOAST_QUEUE = 2;
 export function Toaster() {
@@ -397,17 +397,25 @@ export function Toaster() {
   }, []);
   // Only the first toast is on screen; the next waits until it times out.
   const headId = head?.id, headMs = head?.ms;
+  // Focus or the pointer on a toast pauses its timer, which then finishes the time that was left (0146, WCAG 2.2.1).
+  const [pausedId, setPausedId] = useState<number | null>(null);
+  const paused = headId != null && pausedId === headId;
+  const left = useRef<{ id: number; ms: number } | null>(null);
   useEffect(() => {
-    if (headId == null) return;
-    const t = setTimeout(() => { liveToasts.delete(headId); setItems((s) => s.filter((x) => x.id !== headId)); }, headMs);
-    return () => clearTimeout(t);
-  }, [headId, headMs]);
+    if (headId == null || headMs == null || paused) return;
+    if (left.current?.id !== headId) left.current = { id: headId, ms: headMs };
+    const start = Date.now(), slot = left.current;
+    const t = setTimeout(() => { liveToasts.delete(headId); setItems((s) => s.filter((x) => x.id !== headId)); }, slot.ms);
+    return () => { clearTimeout(t); slot.ms = Math.max(1500, slot.ms - (Date.now() - start)); };
+  }, [headId, headMs, paused]);
   const dismiss = (id: number) => { liveToasts.delete(id); setItems((s) => s.filter((x) => x.id !== id)); };
   return (
     <div role="status" aria-live="polite" aria-atomic="true" className="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),12px)] z-[60] flex flex-col items-center gap-2 px-4">
       <AnimatePresence mode="popLayout">
         {items.slice(0, 1).map((t) => (
           <motion.div key={t.id} initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }}
+            onFocus={() => setPausedId(t.id)} onBlur={() => setPausedId(null)}
+            onPointerEnter={() => setPausedId(t.id)} onPointerLeave={() => setPausedId(null)}
             className={`flex items-center gap-2 rounded-full border border-line bg-surface-3/95 py-2.5 text-[0.875rem] font-medium shadow-2xl backdrop-blur ${t.action ? "pointer-events-auto pl-4 pr-1.5" : "px-4"}`}>
             {/couldn|can't|cannot|error|failed|try again|invalid|not allowed|too many|blocked|isn't|wasn't|unable/i.test(t.text)
               ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-bad" />
