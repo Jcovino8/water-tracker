@@ -27,7 +27,6 @@ import { ageFrom, MIN_AGE, todayISO } from "@/lib/age";
 const GENDERS = [
   { value: "male", label: "Male" },
   { value: "female", label: "Female" },
-  { value: "nonbinary", label: "Non-binary" },
   { value: "prefer_not_to_say", label: "Prefer not to say" },
 ];
 // Typical adult values, prefilled so most people just confirm.
@@ -35,8 +34,24 @@ const BODY: Record<string, [string, string, string]> = { male: ["5", "10", "175"
 const EMPTY: SignupProfile = { name: "", gender: "", birthDate: "", heightFeet: "", heightInches: "", weightLbs: "", bottleSize: "" };
 const STEP_KEY = "fathom_signup_step";
 const UNDERAGE_KEY = "fathom_signup_underage"; // this visit only; the birthday itself is never kept
-const TITLES = ["Which best describes you?", "A little about you", "Your everyday bottle", "Your daily goal"];
-const SUBS = ["We use this to size your daily goal.", "This sizes your goal. Height and weight start at typical adult values.", "Each tap of your Fathom tag logs one full bottle.", ""];
+const TITLES = ["Which best describes you?", "When's your birthday?", "Your height and weight", "Your everyday bottle", "Your daily goal"];
+const SUBS = ["We use this to size your daily goal.", "Your age helps size your goal. Only you can see it.", "This sizes your goal. They start at typical adult values.", "Each tap of your Fathom tag logs one full bottle.", ""];
+
+/** "0715199" -> "07 / 15 / 199" as you type. */
+function maskBday(v: string) {
+  const d = v.replace(/\D/g, "").slice(0, 8);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join(" / ");
+}
+function bdayISO(v: string): string | null {
+  const d = v.replace(/\D/g, "");
+  if (d.length !== 8) return null;
+  const m = +d.slice(0, 2), day = +d.slice(2, 4), y = +d.slice(4);
+  const dt = new Date(y, m - 1, day);
+  if (y < 1900 || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) return null;
+  const iso = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return iso > todayISO() ? null : iso;
+}
+const isoToBday = (iso: string) => { const [y, m, d] = iso.split("-"); return y && m && d ? `${m} / ${d} / ${y}` : ""; };
 
 function usernameFrom(s: string) {
   const base = s.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 18) || "fathom";
@@ -62,6 +77,7 @@ export default function GetStartedPage() {
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState("");
   const [underage, setUnderage] = useState(false);
+  const [bday, setBday] = useState("");
   const socialOn = useSocialSignIn();
   useEffect(() => {
     markOnboardingSeen();
@@ -75,10 +91,11 @@ export default function GetStartedPage() {
     const saved = readSignupProfile();
     if (!saved) return;
     setP({ ...EMPTY, ...saved });
+    if (saved.birthDate) setBday(isoToBday(saved.birthDate));
     // Coming back from Terms/Privacy (no back button in the iOS shell) returns to the same step.
     let last = 0;
     try { last = Number(window.sessionStorage.getItem(STEP_KEY)) || 0; } catch { /* storage disabled */ }
-    if (last > 0 && last <= 3) setStep(saved.birthDate ? last : 1); // answers saved before birthdays were asked
+    if (last > 0 && last <= 4) setStep(saved.birthDate ? last : 1); // answers saved before birthdays were asked
   }, []);
 
   const feet = Number(p.heightFeet), inches = Number(p.heightInches || 0), weight = Number(p.weightLbs);
@@ -89,7 +106,7 @@ export default function GetStartedPage() {
     saveSignupProfile(next);
     try { window.sessionStorage.setItem(STEP_KEY, String(to)); } catch { /* storage disabled */ }
     setError(""); setDir(to > step ? 1 : -1); setStep(to);
-    if (to === 3) track("onboarding_completed", { goal_oz: goal });
+    if (to === 4) track("onboarding_completed", { goal_oz: goal });
   }
   function pickGender(g: string) {
     haptic(6);
@@ -118,31 +135,37 @@ export default function GetStartedPage() {
     }
     setUnits(u); saveBodyUnits(u); setError(""); haptic(6);
   }
-  function confirmBody() {
-    const age = ageFrom(p.birthDate);
-    if (age === null) return setError("Enter your birthday.");
+  function confirmBirthday() {
+    const iso = bdayISO(bday);
+    const age = iso ? ageFrom(iso) : null;
+    if (!iso || age === null || age > 120) return setError("Enter your birthday as MM / DD / YYYY.");
     if (age < MIN_AGE) {
       clearSignupProfile(); setP(EMPTY); setError(""); setUnderage(true);
       try { window.sessionStorage.setItem(UNDERAGE_KEY, "1"); window.sessionStorage.removeItem(STEP_KEY); } catch { /* storage disabled */ }
       return;
     }
+    const next = { ...p, birthDate: iso };
+    setP(next);
+    go(2, next);
+  }
+  function confirmBody() {
     if (units === "metric") {
       if (!validCm(cm)) return setError("Enter a valid height.");
       if (!validKg(kg)) return setError("Enter a valid weight in kilograms.");
       const h = cmToInches(Number(cm));
       const next = { ...p, heightFeet: String(Math.floor(h / 12)), heightInches: String(h % 12), weightLbs: String(kgToLbs(Number(kg))) };
       setP(next);
-      return go(2, next);
+      return go(3, next);
     }
     if (!(feet >= 3 && feet <= 8) || !(inches >= 0 && inches <= 11)) return setError("Enter a valid height.");
     if (!(weight >= 60 && weight <= 700)) return setError("Enter a valid weight in pounds.");
-    go(2);
+    go(3);
   }
   function pickBottle(v: string) {
     haptic(6);
     const next = { ...p, bottleSize: v };
     setP(next);
-    setTimeout(() => go(3, next), 180);
+    setTimeout(() => go(4, next), 180);
   }
 
   async function emailSignup(e: React.FormEvent) {
@@ -192,7 +215,7 @@ export default function GetStartedPage() {
             <button type="button" onClick={back} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/70 backdrop-blur"><Icon name="back" size={18} /></button>
           ) : <span className="h-10 w-10 shrink-0" />}
           {/* Hidden on the wait screen: going back would re-open the form for an account that already exists (0072). */}
-          <div className={`flex flex-1 gap-1.5 ${sentTo ? "invisible" : ""}`} aria-hidden={!!sentTo || undefined} role="img" aria-label={`Step ${step + 1} of 4`}>
+          <div className={`flex flex-1 gap-1.5 ${sentTo ? "invisible" : ""}`} aria-hidden={!!sentTo || undefined} role="img" aria-label={`Step ${step + 1} of ${TITLES.length}`}>
             {TITLES.map((_, k) => <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors ${k <= step ? "bg-hydro" : "bg-ink/15"}`} />)}
           </div>
           <Link href="/login" className="shrink-0 rounded-full bg-white/70 px-3.5 py-2 text-[0.875rem] font-semibold text-ink-2 backdrop-blur">Log in</Link>
@@ -202,7 +225,7 @@ export default function GetStartedPage() {
           <motion.div key={step} className="mt-8 flex-1"
             initial={{ opacity: 0, x: dir * 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -40 }}
             transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}>
-            {step < 3 && <>
+            {step < 4 && <>
               <h1 className="text-[30px] font-bold leading-tight">{TITLES[step]}</h1>
               <p className="mt-2 text-[0.9375rem] text-ink-2">{SUBS[step]}</p>
             </>}
@@ -216,8 +239,17 @@ export default function GetStartedPage() {
               ))}
 
               {step === 1 && (
+                <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); confirmBirthday(); }}>
+                  {/* Just type the numbers; slashes fill in. Faster than a date wheel on a phone. */}
+                  <Field label="Birthday" type="text" inputMode="numeric" autoComplete="bday" placeholder="MM / DD / YYYY" autoFocus maxLength={14}
+                    value={bday} onChange={(e) => { setBday(maskBday(e.target.value)); setError(""); }}  />
+                  {error && <Notice>{error}</Notice>}
+                  <Button type="submit" size="lg" className="w-full" disabled={bday.replace(/\D/g, "").length < 8}>Continue</Button>
+                </form>
+              )}
+
+              {step === 2 && (
                 <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); confirmBody(); }}>
-                  <Field label="Birthday" type="date" value={p.birthDate} min="1900-01-01" max={todayISO()} autoComplete="bday" onChange={(e) => setP({ ...p, birthDate: e.target.value })} />
                   <Segmented label="Units" value={units} onChange={switchUnits} className="bg-white/70 backdrop-blur" options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
                   {units === "metric" ? (
                   <div className="grid grid-cols-2 gap-3">
@@ -237,7 +269,7 @@ export default function GetStartedPage() {
                 </form>
               )}
 
-              {step === 2 && (
+              {step === 3 && (
                 <>
                   <div className="grid grid-cols-3 gap-3">
                     {BOTTLE_PRESETS.map((b) => (
@@ -255,9 +287,9 @@ export default function GetStartedPage() {
                         if (!validMl(ml)) return setError(ML_RANGE_COPY);
                         const next = { ...p, bottleSize: String(Math.round(mlToOz(Number(ml)))) };
                         if (!validBottle(next.bottleSize)) return setError(ML_RANGE_COPY);
-                        setP(next); return go(3, next);
+                        setP(next); return go(4, next);
                       }
-                      if (validBottle(p.bottleSize)) go(3); else setError("Enter 4 to 128 oz.");
+                      if (validBottle(p.bottleSize)) go(4); else setError("Enter 4 to 128 oz.");
                     }}>
                       <div className="flex items-end gap-3">
                         <div className="flex-1">
@@ -277,7 +309,7 @@ export default function GetStartedPage() {
                 </>
               )}
 
-              {step === 3 && (
+              {step === 4 && (
                 <>
                   <div className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur">
                     <span className="mx-auto grid h-12 w-12 place-items-center rounded-[14px] bg-hydro/10"><FathomMark size={30} color="var(--hydro)" /></span>
