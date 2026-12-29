@@ -63,7 +63,7 @@ export function LevelPanel() {
 
           <SectionHeader title="How to earn" />
           <Card className="space-y-3 p-4 text-[0.875rem] text-ink-2">
-            <p className="flex items-start gap-3"><Moji name="trophy" size={24} /><span><span className="font-semibold text-ink">Unlock achievements.</span> Quick wins are worth 10 to 40 pts. Long streaks and big lifetime totals are worth up to 2,000.</span></p>
+            <p className="flex items-start gap-3"><Moji name="trophy" size={24} color /><span><span className="font-semibold text-ink">Unlock achievements.</span> Quick wins are worth 10 to 40 pts. Long streaks and big lifetime totals are worth up to 2,000.</span></p>
             <p className="flex items-start gap-3"><Moji name="tap" size={24} /><span><span className="font-semibold text-ink">Tap your Fathom tag.</span> Every 100 oz you log by tapping earns {TAP_POINTS_PER_100_OZ} pts. Manual entries don&apos;t count toward points, so levels stay honest.</span></p>
           </Card>
 
@@ -73,7 +73,7 @@ export function LevelPanel() {
               <div className="space-y-2">
                 {nextUp.map((a) => (
                   <div key={a.key} className="flex items-center gap-3 rounded-[18px] border border-line bg-surface px-4 py-3">
-                    <Moji name={a.icon} size={28} gray />
+                    <Moji name={a.icon} size={28} gray color />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[0.9375rem] font-semibold">{a.title}</span>
                       <span className="block truncate text-[0.8125rem] text-ink-3">{a.detail} · {Math.round((a.value / a.target) * 100)}%</span>

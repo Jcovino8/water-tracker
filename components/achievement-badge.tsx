@@ -9,7 +9,7 @@ export function Badge({ a, size }: { a: Achievement; size: number }) {
   return (
     <Dial value={a.value / a.target} size={size} stroke={Math.max(4, size / 16)} color={a.unlocked ? "var(--warn)" : "rgba(35,38,58,0.25)"}>
       <span className="relative grid place-items-center">
-        <Moji name={a.icon} size={size * 0.5} gray={!a.unlocked} />
+        <Moji name={a.icon} size={size * 0.5} gray={!a.unlocked} color />
         {!a.unlocked && <span className="absolute -bottom-1 -right-1.5"><Moji name="lock" size={size * 0.22} /></span>}
       </span>
     </Dial>
@@ -26,7 +26,7 @@ export function AchievementShowcase({ list }: { list: Achievement[] }) {
   return (
     <section className="mt-4 rounded-[20px] border border-line bg-surface p-4">
       <Link href="/achievements" className="flex items-center justify-between">
-        <span className="flex items-center gap-2 text-[1.0625rem] font-semibold"><Moji name="trophy" size={22} /> Achievements</span>
+        <span className="flex items-center gap-2 text-[1.0625rem] font-semibold"><Moji name="trophy" size={22} color /> Achievements</span>
         <span className="num flex items-center gap-1 text-[14px] text-ink-2">{earned.length}/{list.length}<Icon name="chevron" size={14} /></span>
       </Link>
       {next ? (

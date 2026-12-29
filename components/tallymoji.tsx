@@ -266,16 +266,21 @@ const glyphs: Record<Exclude<MojiName, DrinkMoji>, G> = {
   </>),
 };
 
+/** Stay in color even in the mono set: the AI sparkle and the leader's gold crown. */
+const ALWAYS_COLOR = new Set<MojiName>(["sparkle", "crown"]);
+
 type DrinkMoji = "sparkling" | "salt" | "sports" | "tea" | "milk" | "juice" | "soda" | "energy";
 
-export function Moji({ name, size = 24, className = "", title, gray }: { name: MojiName; size?: number; className?: string; title?: string; gray?: boolean }) {
+/** `color` keeps this one in the original color set (achievements). */
+export function Moji({ name, size = 24, className = "", title, gray, color }: { name: MojiName; size?: number; className?: string; title?: string; gray?: boolean; color?: boolean }) {
+  const mono = MOJI_STYLE === "mono" && !color && !ALWAYS_COLOR.has(name);
   const uid = useId().replace(/:/g, "");
   const id = (k: string) => `m${uid}${k}`;
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={`shrink-0 ${className}`}
       role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}
-      style={gray ? (MOJI_STYLE === "mono" ? { opacity: 0.35 } : { filter: "grayscale(1) brightness(0.7)", opacity: 0.6 }) : undefined}>
-      {MOJI_STYLE === "mono" || !(name in glyphs) ? MONO[name] : glyphs[name as Exclude<MojiName, DrinkMoji>](id)}
+      style={gray ? (mono ? { opacity: 0.35 } : { filter: "grayscale(1) brightness(0.7)", opacity: 0.6 }) : undefined}>
+      {mono || !(name in glyphs) ? MONO[name] : glyphs[name as Exclude<MojiName, DrinkMoji>](id)}
     </svg>
   );
 }
