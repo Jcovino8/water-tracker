@@ -137,3 +137,4 @@
 - 2026-12-29 01:36 compliance_lead: 0074 review, drop email-derived username fallback
 - 483551f 0074 username fallback no longer uses email (patcher, live, not pushed)
 - 2026-12-29 01:37 compliance_lead: 0074 accept
+- bbe5984 0048 health-sync v13 throttle/cron batch/date clamp (patcher, live, not pushed)
