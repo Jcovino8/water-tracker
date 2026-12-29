@@ -572,6 +572,10 @@ export default function TodayPage() {
             );
           })}
           <Link href="/manual-log" aria-label="Custom amount" className="flex h-9 shrink-0 items-center self-center rounded-full border border-dashed border-ink/25 px-3 text-[0.8125rem] font-semibold text-ink-2">Custom</Link>
+          {native && (
+            <button type="button" aria-label="Scan your Fathom tag" onClick={async () => { const path = await scanTag(); if (path) window.location.href = path; }}
+              className="flex h-9 shrink-0 items-center gap-1.5 self-center rounded-full bg-surface-3 px-3 text-[0.8125rem] font-semibold text-ink-2 active:scale-95"><Icon name="tag" size={14} /> Scan tag</button>
+          )}
         </section>
         {bottlePick && bottles!.length > 1 && (
           <div role="menu" aria-label="Pick a bottle" className="absolute left-0 top-full z-30 mt-2 w-[240px] overflow-hidden rounded-[18px] border border-line bg-surface shadow-[0_10px_30px_rgba(0,0,0,0.16)]">
