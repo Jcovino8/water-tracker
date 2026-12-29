@@ -23,7 +23,7 @@ async function getSecrets() {
   const { data, error } = await admin.from("app_secrets").select("key, value");
   if (error) throw error;
   secrets = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
-  webpush.setVapidDetails("mailto:support@tally.app", secrets.vapid_public_key, secrets.vapid_private_key);
+  webpush.setVapidDetails(secrets.vapid_subject || "mailto:support@fathomhydration.com", secrets.vapid_public_key, secrets.vapid_private_key);
   return secrets;
 }
 
