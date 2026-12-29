@@ -13,6 +13,56 @@ const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { a
 const LLM_KEY = Deno.env.get("LLM_API_KEY") ?? "";
 const LLM_URL = (Deno.env.get("LLM_BASE_URL") ?? "https://api.groq.com/openai/v1").replace(/\/$/, "");
 const LLM_MODEL = Deno.env.get("LLM_MODEL") ?? "openai/gpt-oss-20b";
+
+// Provider quota (0117). Groq's free plan allows 100 requests per day for the whole org. Track what it reports so a
+// spent day degrades to rule-based answers instead of "swamped", and keep the last few requests for the review accounts.
+const QUOTA_RESERVE = 15;
+const REVIEW_EMAILS = new Set(["appreview@fathom.app", "sam.demo@fathom.app", "priya.demo@fathom.app", "marcus.demo@fathom.app"]);
+const quota = { remaining: null as number | null, resetAt: 0, exhaustedUntil: 0, loadedAt: 0, storedLow: false };
+/** "14h3m2.5s", "2m59.56s", "7.66s", "120" -> ms (0 if unparseable). */
+function durMs(v: string | null | undefined): number {
+  if (!v) return 0;
+  const n = Number(v);
+  if (Number.isFinite(n)) return n * 1000;
+  const m = /^(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m(?!s))?(?:(\d+(?:\.\d+)?)s)?$/.exec(v.trim());
+  if (!m || !(m[1] || m[2] || m[3])) return 0;
+  return ((Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0)) * 60 + Number(m[3] ?? 0)) * 1000;
+}
+async function loadQuota() {
+  if (Date.now() - quota.loadedAt < 60_000) return;
+  quota.loadedAt = Date.now();
+  const { data } = await admin.from("app_secrets").select("value").eq("key", "llm_quota").maybeSingle();
+  try {
+    const q = JSON.parse(data?.value ?? "{}");
+    if (Number(q.exhaustedUntil) > quota.exhaustedUntil) quota.exhaustedUntil = Number(q.exhaustedUntil);
+    // A stored low reading is trusted for 30 minutes at most (same rolling-window reasoning as noteQuota).
+    const storedReset = Math.max(Math.min(Number(q.resetAt) || 0, (Date.parse(q.at) || 0) + 30 * 60_000), Number(q.exhaustedUntil) || 0);
+    if (q.remaining != null && storedReset > Date.now() && (quota.remaining == null || quota.resetAt < storedReset)) {
+      quota.remaining = Number(q.remaining); quota.resetAt = storedReset;
+    }
+    quota.storedLow = Number(q.exhaustedUntil) > Date.now() || (q.remaining != null && Number(q.remaining) < QUOTA_RESERVE && storedReset > Date.now());
+  } catch { /* no row yet */ }
+}
+async function saveQuotaIfChanged() {
+  const low = quota.exhaustedUntil > Date.now() || (quota.remaining != null && quota.remaining < QUOTA_RESERVE);
+  if (!low && !quota.storedLow) return; // only write around the reserve, not on every call
+  quota.storedLow = low;
+  await admin.from("app_secrets").upsert({ key: "llm_quota", value: JSON.stringify({
+    remaining: quota.remaining, resetAt: quota.resetAt, exhaustedUntil: quota.exhaustedUntil, at: new Date().toISOString() }) })
+    .then(({ error }) => { if (error) console.error("quota save failed", error.message); });
+}
+function noteQuota(r: Response) {
+  const rem = r.headers.get("x-ratelimit-remaining-requests");
+  if (rem != null && Number.isFinite(Number(rem))) {
+    quota.remaining = Number(rem);
+    const reset = durMs(r.headers.get("x-ratelimit-reset-requests"));
+    if (reset) quota.resetAt = Date.now() + reset;
+    // The daily window rolls, so requests free up long before the reported full reset. Re-check a held reserve
+    // every 30 minutes instead of locking everyone else out for a day.
+    if (quota.remaining < QUOTA_RESERVE) quota.resetAt = Math.min(quota.resetAt || Infinity, Date.now() + 30 * 60_000);
+  }
+}
+const RESTING_FILL = "The coach's AI is resting until later today, so I can't fill in drinks right now. You can add them on Today with the + button.";
 const DAILY_LIMIT = 40;
 
 const cors = {
@@ -318,6 +368,12 @@ Deno.serve(async (req) => {
     const added: { day: string; oz: number; type: string }[] = [];
     const skipped: string[] = [];
     let busy = false;
+    // Quota spent (or held in reserve for the review accounts): answer from rules instead of the model (0117).
+    await loadQuota();
+    const reviewer = REVIEW_EMAILS.has((u.user.email ?? "").toLowerCase());
+    const reserveHeld = quota.remaining != null && quota.remaining < QUOTA_RESERVE && quota.resetAt > Date.now();
+    let quotaOut = quota.exhaustedUntil > Date.now() || (reserveHeld && !reviewer);
+    if (quotaOut) trace.push({ quota: { remaining: quota.remaining, exhaustedUntil: quota.exhaustedUntil, reviewer } });
     const sum = (xs: Entry[]) => Math.round(xs.reduce((t, e) => t + Number(e.amount_oz), 0));
 
     /** One chat completion with retries for rate limits and malformed tool calls. Returns null if the provider is unavailable. */
@@ -330,9 +386,21 @@ Deno.serve(async (req) => {
           signal: AbortSignal.timeout(25000),
         }).catch((e) => { trace.push({ llm_error: String(e) }); return null; });
         if (!r) return null;
+        noteQuota(r);
         if (r.ok) return (await r.json())?.choices?.[0]?.message ?? null;
         const t = await r.text().catch(() => "");
         trace.push({ llm_status: r.status, body: t.slice(0, 200) });
+        if (r.status === 429) {
+          // A spent daily quota won't come back in seconds: stop retrying and remember it until the reset (0117).
+          const retryMs = durMs(r.headers.get("retry-after")) || durMs(/try again in ((?:\d+(?:\.\d+)?[hms])+)/i.exec(t)?.[1]);
+          if (r.headers.get("x-ratelimit-remaining-requests") === "0" || retryMs > 60_000 || /per day|\(RPD\)/i.test(t)) {
+            quota.exhaustedUntil = Date.now() + Math.min(retryMs || 3_600_000, 6 * 3_600_000);
+            quota.remaining = 0; quota.resetAt = quota.exhaustedUntil;
+            quotaOut = true;
+            await saveQuotaIfChanged();
+            return null;
+          }
+        }
         if (r.status === 400 && /tool_use_failed|tool call validation/i.test(t) && attempt === 0) continue;
         if (r.status !== 429 || Date.now() - askedAt.getTime() > 30000) { console.error("LLM error", r.status, t); return null; }
         const wait = Math.min(12, Number(r.headers.get("retry-after")) || Number(/try again in ([\d.]+)s/.exec(t)?.[1]) || 5);
@@ -341,7 +409,7 @@ Deno.serve(async (req) => {
       return null;
     }
 
-    if (LLM_KEY) {
+    if (LLM_KEY && !quotaOut) {
       const history = [...(hist.data ?? [])].sort(byTime).map((m) => ({ role: m.role as "user" | "assistant", content: String(m.content).slice(0, 700) }));
       const memoryBlock = memories.length ? "THINGS YOU REMEMBER about them:\n" + memories.map((m, i) => `(m${i + 1}) ${m.fact}`).join("\n") : "THINGS YOU REMEMBER about them: nothing yet.";
       const earlier = sumRow.data?.summary ? `EARLIER CONVERSATIONS (summary):\n${sumRow.data.summary}` : "";
@@ -450,12 +518,15 @@ Deno.serve(async (req) => {
         reply = `Done. Today is at ${sum(fresh.todays)} oz and yesterday at ${sum(fresh.yest)} oz.`;
       }
       // Provider down or rate-limited: say so honestly instead of a canned stats answer.
-      if (!reply && !provider) {
+      if (!reply && !provider && !quotaOut) {
         busy = true;
         reply = fill ? "I'm a bit swamped right now and couldn't log that yet. Give me a few seconds and send it again."
           : "I'm a bit swamped right now. Give me a few seconds and ask again.";
       }
     }
+    await saveQuotaIfChanged();
+    // Out of quota: rule-based answers still work, but filling in drinks needs the model, so say so plainly and save nothing.
+    if (quotaOut && !reply && !changed && fill) return json({ reply: RESTING_FILL, ai: false, changed: false, ...(body.debug ? { trace } : {}) });
     const bottleOz = Number((st.data as { bottle_size_oz?: number } | null)?.bottle_size_oz) || null;
     if (reply && !changed && unsafePacing(reply, o, bottleOz)) { trace.push({ pacing_guard: reply }); reply = ""; ai = false; }
     if (!reply) reply = fallback(message, o, h, bottleOz);
@@ -468,7 +539,8 @@ Deno.serve(async (req) => {
       { user_id: uid, role: "assistant", content: reply, created_at: new Date(Math.max(Date.now(), askedAt.getTime() + 1)).toISOString() },
     ]);
     // Fold older messages into a rolling summary in the background so long chats aren't forgotten.
-    if (LLM_KEY) {
+    // Skipped when the provider quota is low so it doesn't spend the reserve (0117).
+    if (LLM_KEY && !quotaOut && !(quota.remaining != null && quota.remaining < QUOTA_RESERVE)) {
       const task = (async () => {
         const through = sumRow.data?.through ?? "1970-01-01T00:00:00Z";
         const { data: recentWindow } = await admin.from("coach_messages").select("created_at").eq("user_id", uid).order("created_at", { ascending: false }).range(HISTORY - 1, HISTORY - 1);
