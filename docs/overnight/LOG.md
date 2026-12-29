@@ -203,3 +203,4 @@
 - 02:52 patcher 0126 review: PKCE + no URL session (login CSRF)
 - 02:58 patcher 0128 review: handoff heir must exist (migration 6700)
 - 03:08 patcher 0127 review: coach-chat v31 reminder parser
+- 02:24 patcher 0018 review: siwa-token v2 binds id_token sub; 0127 v32 edge; 0054 tag lower bound
