@@ -112,12 +112,16 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
                     ))}
                   </ol>
                 )}
-                {c.my_status === "joined" && !c.finished && (
-                  <button type="button" className="mt-3 text-[13px] text-ink-3 hover:text-bad"
-                    onClick={() => confirm(c.is_creator ? "Cancel this challenge for everyone?" : "Leave this challenge?") && act(leaveChallenge(c.id), c.is_creator ? "Challenge canceled" : "Left challenge")}>
-                    {c.is_creator ? "Cancel challenge" : "Leave"}
-                  </button>
-                )}
+                {c.my_status === "joined" && !c.finished && (() => {
+                  // The server only cancels when nobody else has joined; otherwise the creator just leaves (0082).
+                  const cancels = c.is_creator && !c.standings.some((s) => !s.is_me && s.status === "joined");
+                  return (
+                    <button type="button" className="mt-3 text-[13px] text-ink-3 hover:text-bad"
+                      onClick={() => confirm(cancels ? "Cancel this challenge for everyone?" : c.is_creator ? "Leave this challenge? It keeps going for everyone else." : "Leave this challenge?") && act(leaveChallenge(c.id), cancels ? "Challenge canceled" : "Left challenge")}>
+                      {cancels ? "Cancel challenge" : "Leave"}
+                    </button>
+                  );
+                })()}
               </Card>
             );
           })}
