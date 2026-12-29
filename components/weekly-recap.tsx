@@ -87,10 +87,9 @@ export function buildRecap(o: Overview): Recap | null {
   };
 }
 
-/** "Last week" card on Home, Monday–Wednesday, dismissable per week. Renders nothing while loading or without data. */
+/** "Last week" card on Home, Monday–Wednesday, not dismissable. Renders nothing while loading or without data. */
 export function WeeklyRecap({ today, name, userId, show = true, onEligible }: { today: string; name: string; userId: string | null; show?: boolean; onEligible?: (v: boolean) => void }) {
   const [recap, setRecap] = useState<Recap | null>(null);
-  const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -101,23 +100,19 @@ export function WeeklyRecap({ today, name, userId, show = true, onEligible }: { 
       const first = userId ? buildFirstWeekRecap(o) : null;
       const r = first ?? (dow <= 2 ? buildRecap(o) : null);
       let dismissed = false;
-      try { dismissed = !!r && !!localStorage.getItem(r.first ? firstKey(userId!) : keyFor(r.weekStart)); } catch { /* storage disabled */ }
+      try { dismissed = !!r?.first && !!localStorage.getItem(firstKey(userId!)); /* the weekly card has no close button; it just runs Mon-Wed */ } catch { /* storage disabled */ }
       if (live) setRecap(dismissed ? null : r);
     }).catch(() => { /* fail soft: no card */ });
     return () => { live = false; };
   }, [today, userId]);
 
-  const visible = !!recap && !gone;
+  const visible = !!recap;
   useEffect(() => { onEligible?.(visible); }, [visible, onEligible]);
 
   if (!visible || !show) return null;
 
   function markSeen() {
     try { localStorage.setItem(recap!.first && userId ? firstKey(userId) : keyFor(recap!.weekStart), "1"); } catch { /* storage disabled */ }
-  }
-  function dismiss() {
-    markSeen();
-    setGone(true);
   }
 
   async function share() {
@@ -138,8 +133,6 @@ export function WeeklyRecap({ today, name, userId, show = true, onEligible }: { 
       <div className="flex items-center gap-2">
         <p className="text-[0.9375rem] font-semibold">{title}</p>
         <span className="text-[0.8125rem] text-ink-3">{recap.label}</span>
-        <button type="button" aria-label={recap.first ? "Dismiss first week recap" : "Dismiss last week recap"} onClick={dismiss}
-          className="-mr-3 -my-1.5 ml-auto grid h-11 w-11 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
       </div>
       <div className="mt-1 flex items-end gap-2">
         <span className="num text-[52px] font-bold leading-none">{recap.hits}/7</span>
