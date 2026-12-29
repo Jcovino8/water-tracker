@@ -77,7 +77,7 @@ export default function TodayPage() {
     let t: ReturnType<typeof setTimeout> | undefined;
     let alive = true;
     takeNewCheers(userId).then(async (cheers) => {
-      if (!cheers.length) return;
+      if (!cheers.length || !alive) return;
       const who = new Set(cheers.map((c) => c.senderId ?? c.name));
       if (who.size > 1) {
         t = setTimeout(() => toast(`${who.size} friends cheered your goal`, { action: { label: "See", ariaLabel: "See your crew", onPress: () => router.push("/social") } }), 1200);
