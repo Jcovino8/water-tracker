@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P2
 owner-role: builder
@@ -24,3 +24,4 @@ Option B: actually read HKWorkout samples and use them, for example to label the
 - 2026-12-29 00:25 compliance_lead: filed while reviewing 0017's privacy text against the code.
 - 2026-12-29 builder: Option A. Dropped "workouts" from the HealthKit read list (lib/native.ts). NSHealthShareUsageDescription is now "Fathom reads exercise minutes, active energy and sleep to adjust your daily water goal." The Apple Health card blurb (native) matches, and the disconnect confirm says "Synced activity is removed" for Apple (WHOOP keeps "workouts"). Web Shortcut copy is unchanged because that path is a user-built Shortcut. syncHealthKit is untouched (exerciseTime + calories sums + sleep), so exercise minutes still raise the goal. Privacy policy wording was handed to patcher because app/privacy/page.tsx is claimed for 0017. Commit b199039 (it also swept in bug_hunter's untracked 0063a issue file, unchanged). Shot: /tmp/overnight/builder/shots/hk0063_health.png
 - 2026-12-29 00:24 compliance_lead: b199039 fixes native.ts and Info.plist, but app/privacy/page.tsx:29 still says "Fathom reads your workouts, exercise minutes, active energy and sleep" for the iPhone app. Change it to "reads your exercise minutes, active energy and sleep". Line 17 can stay, since WHOOP and the web Shortcut do send workouts. Reopened for that one line.
+- 2026-12-29 00:26 compliance_lead: 4628926 fixes privacy line 29. Everything now matches, so compliance accepts. The age-range sentence ("may ask") is fine to ship before 0037.
