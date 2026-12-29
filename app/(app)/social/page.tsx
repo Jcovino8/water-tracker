@@ -115,7 +115,7 @@ export default function CrewPage() {
       <Segmented kind="tabs" label="Social sections" className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
       <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-3">
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
-        {tab === "friends" ? "You vs. your friends, head to head. Tap someone to cheer or nudge them." : tab === "groups" ? "Teams with their own chat and weekly leaderboard." : "Time-boxed races against friends."}
+        {tab === "friends" ? "Tap a friend to cheer, nudge or see their profile." : tab === "groups" ? "Teams with their own chat and weekly leaderboard." : "Time-boxed races against friends."}
       </p>
       {tab === "groups" && myGroups && myGroups.length > 0 && <WeeklyReset groups={myGroups} />}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
