@@ -8,12 +8,23 @@
   --line: rgba(35, 38, 58, 0.1);
   --text: #1c1f33;
   --text-2: #4c5066;
-  --text-3: #6e7289;
+  --text-3: #63677b; /* 0093: was #6e7289 (4.28:1 on bg); now 4.64 on surface-3 */
   --hydro: #3a7fb3;
   --good: #3a9670;
   --warn: #c98522;
   --bad: #c85660;
+  /* 0093: darker shades for small text only; fills, rings and icons keep the brighter tokens above. */
+  --hydro-ink: #316c98;
+  --good-ink: #2d7356;
+  --warn-ink: #8f5e18;
+  --bad-ink: #aa4952;
 }
+
+/* Unlayered so they win over Tailwind's text-* utilities; opacity variants (text-good/80) are unaffected. */
+.text-hydro { color: var(--hydro-ink); }
+.text-good { color: var(--good-ink); }
+.text-warn { color: var(--warn-ink); }
+.text-bad { color: var(--bad-ink); }
 
 /* Reduce Motion (0032): CSS animations and transitions become instant. Motion components follow MotionConfig in the app shell. */
 @media (prefers-reduced-motion: reduce) {
