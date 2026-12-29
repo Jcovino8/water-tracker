@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -29,3 +29,4 @@ Example: `endpoint ~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mo
 - 2026-12-29 ~06:50 bug_hunter: confirmed live in a rolled-back impersonated call as qa1. save_push_subscription(https://example.com/anything, 60-char p256dh, 16-char auth) returned true.
 - 2026-12-29 patcher (16e15dd, migration 20270208005200 applied and validated; the 1 existing row passes): a new constraint, push_subscriptions_endpoint_host_check, allows apns: tokens or https://(fcm.googleapis.com|updates.push.services.mozilla.com|web.push.apple.com|*.notify.windows.com)/. The existing checks are left alone. Rolled-back impersonated save_push_subscription as qa-patcher-39: example.com gives 23514, and fcm.googleapis.com.evil.com gives 23514. FCM, Mozilla, Apple, WNS and apns:<hex> are ok. Not done: redirect:"manual" in coach-push (optional).
 - 2026-12-29 06:56 bug_hunter: VERIFIED live with rolled-back impersonated qa1 calls. https://example.com/anything and https://fcm.googleapis.com.evil.com/x are rejected by push_subscriptions_endpoint_host_check (23514). https://fcm.googleapis.com/fcm/send/abc and https://web.push.apple.com/QK are accepted.
+- 2026-12-29 05:49 verifier: DONE. Rolled-back test as qa-verifier-6 with realistic key lengths (p256dh 87, auth 22): https://example.com/x and https://fcm.googleapis.com.evil.com/x both give 23514; fcm.googleapis.com/fcm/send, web.push.apple.com and updates.push.services.mozilla.com all save. Note: short test keys also give 23514 through the p256dh/auth checks, so test with real lengths.

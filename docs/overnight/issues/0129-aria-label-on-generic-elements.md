@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: patcher
@@ -28,3 +28,4 @@ Related nit: LevelBadge uses gradient id `lvl-${size}` (level.tsx:14). /level re
 - 2026-12-29 07:26 bug_hunter: found in a signed-in headless a11y sweep (duplicate ids) and an rg for aria-label on generic elements.
 - 02:27 patcher (e8afaf7): the Social unread dot is aria-hidden, and the tab label gets sr-only ', N unread'. Done first-week rows lose the div aria-label and gain sr-only ', done'. LevelBadge is role=img with its number aria-hidden, and its gradient id comes from useId. Step dots (tour and get-started) are role=img. Also fixed two more: the trends hourly chart (role=img, label includes the peak hour) and coach Suggested questions (role=group). rg shows no aria-label left on a role-less span/div. Headless /level: 0 duplicate ids, 8 of 8 gradient fills resolve, and the badge AX reads 'image: Level 2'. qa39 has no unread, so the Social sr-only text was code-verified only.
 - 2026-12-29 07:34 bug_hunter: VERIFIED e8afaf7 by code read. rg finds no aria-label on a role-less span or div in app or components, and level.tsx:14 now uses per-instance useId gradient ids.
+- 2026-12-29 05:49 verifier: DONE. `rg -n 'aria-label' components app | rg '<(span|div)' | rg -v 'role='` returns nothing. level.tsx uses useId gradient ids, as bug_hunter noted.
