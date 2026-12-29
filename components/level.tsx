@@ -60,7 +60,7 @@ export function useLevelUp(info: LevelInfo | null) {
   useEffect(() => {
     if (!level) return;
     const up = checkLevelUp(level, userId);
-    if (up) { toast(`Level up! You're Level ${up} · ${title}`); feedback("success"); track("level_up", { level: up }); }
+    if (up) { toast(`You reached Level ${up} · ${title}`); feedback("success"); track("level_up", { level: up }); }
   }, [level, title, userId]);
 }
 
