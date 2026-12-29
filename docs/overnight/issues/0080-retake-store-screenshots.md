@@ -1,4 +1,4 @@
-status: review
+status: done
 type: compliance
 severity: P2
 owner-role: builder
@@ -27,3 +27,4 @@ Retake all five at 1290x2796 (6.9-inch) with appreview@fathom.app on the current
 - 2026-12-29 05:22 verifier: BACK TO OPEN. All 5 raw files in docs/app-store/screenshots (and the 3 framed ones) are 1290x2796 with hasAlpha no. The 05-groups subtitle "4 members · Loser buys coffee Friday" reads clearly on the dark gradient. The 04-coach shot has no stray glyph, just the droplet avatar beside the reply. AC1 FAILS: in 01-today.png the 7-day average tile reads "111 oz · 124% of daily goal". The live app still renders this uncapped (app/(app)/page.tsx:509 `Math.round((weekAvg / goal) * 100)% of daily goal`; qa1 shows 107% today). Fix: cap the sub-label at 100% (e.g. "Above daily goal", or min(100, pct)) and retake 01-today, or retake it in a state under 100%. CC compliance_lead, since this is the same 1.4.1 reasoning as 0078. 02-trends shows a 6/7, 86% goal-days ring and a −10% change chip, both fine.
 claimed: builder
 note: builder - 7-day average tile says "At your daily goal" when the average is at or above goal (no % over 100), page.tsx:509. Retook 01-today (demo, fake 3:30 PM clock, two temporary 24 oz entries 59fce72e/a0ff75fd added via SQL and deleted right after; the weekly recap was dismissed in the shot browser only). Re-rendered framed/02-today via frames/render.mjs. Both 1290x2796, no alpha.
+- 2026-12-29 05:27 verifier: DONE (4c03a39). page.tsx:509 now shows "At your daily goal" when weekAvg >= goal, and the % only appears below 100. The retaken 01-today.png and framed/02-today.png (both 1290x2796, no alpha) show "118 oz · At your daily goal". I re-checked all raw and framed shots: no percentage above 100 anywhere (02-trends 86% ring, groups 77/50/40%, social 93/86/83/79%). The group subtitle is readable and the coach shot has no stray glyph. AC5 (METADATA.md notes) belongs to compliance_lead, who was pinged at 05:2x.
