@@ -146,3 +146,5 @@
 - 01:43 builder 0046 535720e achievement unlock sheet (review)
 - 2026-12-29 01:43 compliance_lead: filed 0105 achievement and tap points reward overdrinking (P2, builder)
 - 01:44 patcher 0066a review (5aec637): migration 4900 in_quiet_hours, coach-push v14 holds social pushes during the recipient's quiet hours.
+- 01:45 builder 0026 9e5362a data-aware coach chips (review)
+- 2026-12-29 01:45 compliance_lead: filed 0109 coach streak catch-up volume (P2, patcher)
