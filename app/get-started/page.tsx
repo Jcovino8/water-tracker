@@ -13,7 +13,10 @@ import { browserSupabase } from "@/lib/supabase-browser";
 import { defaultGoalOz } from "@/lib/tally";
 import { markOnboardingSeen, readSignupProfile, saveSignupProfile, type SignupProfile } from "@/lib/onboarding";
 import { FathomMark } from "@/components/fathom-logo";
-import { Button, Field, haptic, Icon, Notice } from "@/components/ui";
+import { Button, Field, haptic, Icon, Notice, toast } from "@/components/ui";
+import { Moji } from "@/components/tallymoji";
+import { errorText } from "@/lib/tally";
+import { isNative } from "@/lib/native";
 import { BOTTLE_PRESETS, validBottle } from "@/components/bottle-size";
 import { OAuthButton, useSocialSignIn } from "@/components/oauth-button";
 
@@ -193,10 +196,14 @@ export default function GetStartedPage() {
                     <p className="caps mt-3 text-[12px] text-ink-2">Your daily goal</p>
                     <p className="num mt-1 text-[64px] font-bold leading-none">{goal}<span className="ml-1 text-[24px] text-ink-2">oz</span></p>
                     <p className="mt-2 text-[15px] text-ink-2">{bottles ? `About ${bottles} of your ${p.bottleSize === "17" ? "16.9" : p.bottleSize} oz bottles.` : "a day"}</p>
+                    <p className="mt-2 text-[12px] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
                   </div>
 
                   {sentTo ? (
-                    <Notice tone="good">Almost done. Open the link we sent to {sentTo} and you&apos;re in.</Notice>
+                    <CheckEmail email={sentTo} password={password} onChangeEmail={() => {
+                      setSentTo(""); setEmailOpen(true);
+                      setTimeout(() => document.querySelector<HTMLInputElement>('input[type="email"]')?.focus(), 50);
+                    }} />
                   ) : (
                     <>
                       <p className="pt-1 text-center text-[15px] font-semibold">Save your goal and start tracking</p>
@@ -224,5 +231,83 @@ export default function GetStartedPage() {
         </AnimatePresence>
       </div>
     </main>
+  );
+}
+
+const RESEND_WAIT_S = 30;
+const POLL_MS = 4000;
+const POLL_MAX_MS = 15 * 60 * 1000;
+
+/** Wait screen after email signup: open Mail, resend, fix the address, and continue by itself once confirmed.
+ *  The password stays in component memory only (never storage) so we can sign in as soon as the link is tapped anywhere. */
+function CheckEmail({ email, password, onChangeEmail }: { email: string; password: string; onChangeEmail: () => void }) {
+  const [wait, setWait] = useState(RESEND_WAIT_S);
+  const [resending, setResending] = useState(false);
+  const [err, setErr] = useState("");
+  const [offline, setOffline] = useState(false);
+  const [mail, setMail] = useState<{ apple: boolean; gmail: boolean }>({ apple: false, gmail: false });
+
+  useEffect(() => {
+    const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- platform check needs the browser
+    setMail({ apple, gmail: isNative() && /@(gmail|googlemail)\.com$/i.test(email) });
+    const on = () => setOffline(!navigator.onLine);
+    on();
+    window.addEventListener("online", on); window.addEventListener("offline", on);
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", on); };
+  }, [email]);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  // Auto-continue: try signing in every few seconds while visible; "Email not confirmed" is expected and silent.
+  useEffect(() => {
+    if (!password) return;
+    const started = Date.now();
+    let stopped = false, busy = false;
+    const tick = async () => {
+      if (stopped || busy || document.visibilityState !== "visible" || !navigator.onLine) return;
+      if (Date.now() - started > POLL_MAX_MS) { stopped = true; return; }
+      busy = true;
+      const { data, error } = await browserSupabase.auth.signInWithPassword({ email, password });
+      busy = false;
+      if (stopped) return;
+      if (data.session) { stopped = true; window.location.replace("/"); return; }
+      if (error && !/not confirmed/i.test(error.message)) stopped = true;
+    };
+    const id = setInterval(tick, POLL_MS);
+    return () => { stopped = true; clearInterval(id); };
+  }, [email, password]);
+
+  async function resend() {
+    setResending(true); setErr("");
+    const { error } = await browserSupabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+    setResending(false);
+    if (error) { setErr(errorText(error)); return; }
+    setWait(RESEND_WAIT_S);
+    toast("Link sent again");
+  }
+
+  return (
+    <div className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur" role="status" aria-live="polite">
+      <Moji name="sparkle" size={40} className="mx-auto" />
+      <p className="mt-3 text-[19px] font-semibold">Check your email</p>
+      <p className="mt-1 text-[15px] text-ink-2">We sent a link to <span className="break-all font-medium text-ink">{email}</span>. Tap it and you&apos;ll land right here, ready to log.</p>
+      <div className="mt-5 space-y-2">
+        {mail.apple && <Button size="lg" className="w-full" onClick={() => { window.location.href = "message://"; }}>Open Mail</Button>}
+        {mail.gmail && <Button variant="secondary" className="w-full" onClick={() => { window.location.href = "googlegmail://"; }}>Open Gmail</Button>}
+        <Button variant={mail.apple ? "ghost" : "secondary"} className="w-full" loading={resending} disabled={wait > 0 || offline} onClick={resend}>
+          {wait > 0 ? `Resend in ${wait}s` : "Resend link"}
+        </Button>
+        <button type="button" onClick={onChangeEmail} className="w-full py-2 text-[14px] font-medium text-ink-2">Use a different email</button>
+      </div>
+      {err && <div className="mt-3 text-left"><Notice>{err}</Notice></div>}
+      <p className="mt-3 flex items-center justify-center gap-2 text-[12px] text-ink-3">
+        {offline ? "You're offline. We'll keep checking when you're back." : (<><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-hydro motion-safe:animate-pulse" />Waiting for confirmation…</>)}
+      </p>
+    </div>
   );
 }

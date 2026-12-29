@@ -47,3 +47,4 @@
 - c30457f 0020 doctor reminder line on Profile goal sheet and /health (get-started via builder) (patcher)
 - 2026-12-29 00:31 compliance: accepted 0020
 - ac1f2b8 0009 health-sync local-noon started_at, deployed v10 (patcher)
+- 00:32 0038 Signup check-email wait screen with auto-continue/resend; 0020 goal disclaimer line (builder)
