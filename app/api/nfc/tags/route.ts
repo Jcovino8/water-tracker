@@ -103,6 +103,9 @@ export async function POST(request: Request) {
     if (error.message?.includes("pair up to 20")) {
       return NextResponse.json({ error: "You can pair up to 20 bottles." }, { status: 400 });
     }
+    if (error.message?.includes("paired too many bottles")) {
+      return NextResponse.json({ error: "This account has paired too many bottles. Contact support to pair more." }, { status: 400 });
+    }
     return NextResponse.json({ error: "Unable to register this bottle." }, { status: 500 });
   }
 
