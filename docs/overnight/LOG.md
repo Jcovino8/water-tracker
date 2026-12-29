@@ -285,3 +285,4 @@
 - 04:24 patcher 0177 review: tomorrowWake = usual_wake_minute when woke_today, checkpoint from a plan on that wake; today's tile unchanged; node check 10:40 today/7:00 usual -> 7:00 AM, cp 10:45
 - 04:26 patcher 0180 filed+review: migration 8500 block_suspended_writes covers coach_notifications kind cheer and group_message_cheers inserts; rolled-back: suspended before=ok, after=42501 both; unsuspended ok
 - 04:31 patcher 0081 follow-up: migration 8600 applied; advisors: no initplan, no duplicate_index, cheers FK covered
+- 04:37 patcher 0182 review: migration 8700 applied; trigger still fills group_id (rolled-back insert), direct call denied, advisor cleared
