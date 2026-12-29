@@ -153,4 +153,4 @@ Info.plist sets `ITSAppUsesNonExemptEncryption = false`. The app only uses HTTPS
 
 ## Screenshots
 
-There are five 6.9-inch shots (1290×2796) in docs/app-store/screenshots/: Today, Trends, Social, Coach, Groups. They're captured from the real app with the demo account. Retake 04-coach.png after the coach consent change (0014) ships, so the first-run state is consistent, and check the stray droplet glyph at the left edge of the coach reply bubble. The 6.5-inch size is optional now that 6.9-inch is provided.
+There are five 6.9-inch shots (1290×2796) in docs/app-store/screenshots/: Today, Trends, Social, Coach, Groups. They're captured from the real app with the demo account. Retaken in 0080 (65a70e7) on the current build at a mid-afternoon demo state. No leaderboard shows above 100%, the group header subtitle is readable, and the coach avatar glyph is fixed. Retake them again if the Home layout, the Crew/Groups boards or the coach screen change visibly. The 6.5-inch size is optional now that 6.9-inch is provided.
