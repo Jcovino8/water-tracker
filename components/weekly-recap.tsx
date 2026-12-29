@@ -35,7 +35,7 @@ export function buildRecap(o: Overview): Recap | null {
   const hitsOf = (w: DayTotal[]) => w.filter((d) => d.goal > 0 && d.oz >= d.goal).length;
   if (logged(days) === 0) return null;
   const hits = hitsOf(days);
-  // "Drinks a day" replaced "best day" (0112): every goal day tied at 100%, so it ranked nothing. Counts entries on logged days.
+  // "Logs a day" replaced "best day" (0112): every goal day tied at 100%, so it ranked nothing. Counts entries on logged days.
   const loggedDays = days.filter((d) => d.oz > 0);
   const entries = loggedDays.reduce((s, d) => s + (d.logs ?? 0), 0);
   let compare: string | null = null;
@@ -87,7 +87,7 @@ export function WeeklyRecap({ today, name }: { today: string; name: string }) {
 
   const stats = [
     { v: `${fmtOz(recap.avgOz)} oz`, l: "daily average" },
-    ...(recap.drinksPerDay != null ? [{ v: recap.drinksPerDay.toFixed(1), l: "drinks a day" }] : []),
+    ...(recap.drinksPerDay != null ? [{ v: recap.drinksPerDay.toFixed(1), l: "logs a day" }] : []),
     { v: String(recap.streak), l: "day streak" },
   ];
   return (
