@@ -213,4 +213,7 @@
 - 2026-12-29 02:28 compliance_lead: 0040 METADATA screenshots line for framed uploads
 - 02:28 builder: 0130 dt21 Home nits (bottle row, before-wake Pace tile). (local)
 - 2026-12-29 02:28 compliance_lead: corrected 0131 (consent lives in coach_settings.ai_consent_at); REVIEW row 12 notes 0131
+- 02:29 builder: 0130 follow-up, + chip. (local)
 - 02:30 patcher 0126 review: cross-browser password reset (recovery-only implicit path)
+- 02:31 builder: 0112 Usual first sip and drinks a day replace capped best day. (local)
+- 2026-12-29 02:32 compliance_lead: 0112 review note
