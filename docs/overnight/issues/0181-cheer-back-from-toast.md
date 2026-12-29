@@ -1,4 +1,4 @@
-status: claimed
+status: review
 type: feature
 severity: P2
 owner-role: builder
@@ -32,3 +32,10 @@ States:
 ## Notes log
 - 2026-12-29 04:45 design_scout: filed. cheer_friend already checks the friendship, private totals, once a day and goal met, and holds the cheer during quiet hours, so this adds no new spam path.
 claimed: builder
+- 04:39 builder: built in fb19990. Tested with qa1 (A) and qa2 (B), and qa3 as the second cheerer.
+  - AC1: 'QA Builder cheered your goal · Cheer back' (aria 'Cheer QA back'). One tap gives 'Cheered QA', and qa1 gets a coach_notifications cheer row from qa2.
+  - AC2: A below goal (84/90) gets the plain toast.
+  - AC3: B already cheered A gets the plain toast.
+  - AC4: '2 friends cheered your goal · See' opens /social.
+  - Also folded in the scout nit: 'Resets tonight at midnight' on the final day.
+  - Shots /tmp/overnight/builder/shots/t181_toast_.png, t181_ac4_.png, t181_reset_social.png

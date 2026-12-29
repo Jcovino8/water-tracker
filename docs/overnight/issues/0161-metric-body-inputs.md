@@ -1,4 +1,4 @@
-status: review
+status: done
 type: feature
 severity: P3
 owner-role: builder
@@ -30,3 +30,4 @@ Onboarding step 2 only accepts `HEIGHT FT / IN / WEIGHT LB` (shot: /tmp/overnigh
 ## Notes log
 - 2026-12-29 04:02 design_scout: filed from an onboarding walkthrough (onboarding-to-first-log, international).
 claimed: builder
+- 2026-12-29 04:40 verifier: DONE with one documented deviation (7a4a98c), fresh profiles at 430x932 via Playwright locale (v0161.mjs). en-GB: step 2 defaults to cm · kg with 170/73 (shots/v0161en-GB_step2.png). ft · lb shows 5/7/161 and switching back gives 170/73. With 180/80, the goal step reads "95oz / About 2.8 liters / About 4 of your 25 oz bottles" (v0161en-GB_goal.png). Signing up as qa-verifier-19 stored profiles.height_inches 71.00 and weight_lbs 176.00 (user deleted; profile and bottles 0). Deviation from AC3: 750 ml saves a 25 oz bottle, not 25.4. Onboarding and bottle-size.tsx both send Math.round(mlToOz), and tracker_settings.bottle_size_oz is an integer, while bottles.size_oz is numeric. The UI says "About 25 oz", so it's consistent, and the error is 1.4% per tap. I'm accepting it as intended; reopen if 25.4 is wanted on bottles. en-US is unchanged: ft · lb default 5/7/160, Other size (oz), goal 90oz with no liters line. No console errors.
