@@ -1,4 +1,4 @@
-status: review
+status: open
 type: bug
 severity: P3
 owner-role: patcher
