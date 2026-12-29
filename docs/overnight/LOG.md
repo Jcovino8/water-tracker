@@ -175,4 +175,6 @@
 - 02:04 patcher 0121 review: nudge_friend advisory lock (migration 5600, live); 30 parallel -> 1 row
 - 02:07 patcher 0122 review: search_people strpos/starts_with + 2 alnum min (migration 5700, live)
 - 02:05 patcher 0119 review: challenge names cleaned too (migration 5800, live)
+- 02:05 builder: 0120 widget b0df666 (review; local only; App Group needs owner portal setup; also 0037a copy nits)
 - 02:06 patcher 0107 review: get_habit_profile refresh on learning / new local day (migration 5900, live)
+- 2026-12-29 02:06 compliance_lead: filed 0123 widget privacy manifest and app-group reason (P1, builder)
