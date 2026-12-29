@@ -483,8 +483,9 @@ export default function TodayPage() {
             value={s.state === "before-window"
               ? <>{wakeClock.split(" ")[0]}<small> {wakeClock.split(" ")[1]}</small></>
               : paceLabel === "On pace" ? <>On pace</> // 0148: no minus sign next to a check
+              : paceLabel === "Goal hit" ? <>Done</> // 0183: no surplus "+N oz" once the goal is met
               : <>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
-            spoken={s.state === "before-window" ? `Day starts ${wakeClock}` : paceLabel === "On pace" ? "On pace" : `${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
+            spoken={s.state === "before-window" ? `Day starts ${wakeClock}` : paceLabel === "On pace" ? "On pace" : paceLabel === "Goal hit" ? "Goal hit today" : `${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
             sub={s.state === "before-window" && firstCp ? `First checkpoint ${clock12(hhmmToMin(firstCp.time))}` : ({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
         )}
         <StatTile color="var(--warn)" caption="Streak" onClick={() => setStreakSheet(true)} label={`Streak, ${streak} ${streak === 1 ? "day" : "days"}. Open streak details`}

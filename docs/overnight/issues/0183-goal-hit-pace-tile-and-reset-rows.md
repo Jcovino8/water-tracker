@@ -1,4 +1,4 @@
-status: open
+status: review
 type: design
 severity: P3
 owner-role: builder
@@ -23,3 +23,5 @@ Two small hierarchy issues show up in builder's 0181 shots (/tmp/overnight/build
 1. A qa account at 95 of 90 oz shows the Pace tile value "Done" with no "+" anywhere in the tile. At 50 of 90 oz in the afternoon it still shows "−N oz".
 2. A qa account leading two groups shows two rows reading "QA Cheers 0159 … You're #1 · +4 pts" and "QA 0173 … You're #1 · +50 pts". No row starts with "#".
 3. At 130% Dynamic Type the reset rows truncate the group name, not the standing text.
+claimed: builder
+note: builder - Pace value Done/spoken Goal hit today on Goal hit; reset rows name-left, standing right (You're #N · +x pts / Tied for #1 / x pts back), aria-labels per spec. Shots /tmp/overnight/builder/shots/b183_pace.png, b183g2_social.png, b183big_social.png (130%). Side note: Today's plan still says 'Goal complete — 5 oz above target.' (surplus wording, out of scope)

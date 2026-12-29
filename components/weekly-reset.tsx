@@ -55,6 +55,12 @@ export function WeeklyReset({ groups }: { groups: GroupSummary[] }) {
   }, [ids]);
 
   if (!groups.length) return null;
+  // 0183: the group name leads each row; the standing is "your rank in this group", not a ranking table.
+  const pts = (n: number) => `${fmtOz(n)} ${n === 1 ? "pt" : "pts"}`;
+  const spoken = (s: { name: string; of: number; rank: number; lead: number; behind: number }) =>
+    s.of < 2 ? `${s.name}: invite friends to compete`
+    : s.rank === 1 && s.lead <= 0 ? `${s.name}: tied for number 1`
+    : `${s.name}: you're number ${s.rank}, ${s.rank === 1 ? `${fmtOz(s.lead)} ${s.lead === 1 ? "point" : "points"} ahead` : `${fmtOz(Math.max(1, s.behind))} ${Math.max(1, s.behind) === 1 ? "point" : "points"} back`}`;
   const reset = nextReset(now);
   const ms = reset.getTime() - now.getTime();
   const final = ms < 24 * 3600_000;
@@ -73,11 +79,11 @@ export function WeeklyReset({ groups }: { groups: GroupSummary[] }) {
         <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
           {standings!.map((s) => (
             <li key={s.id}>
-              <Link href={`/groups/${s.id}`} className="flex items-center gap-2 text-[0.8125rem]">
-                <span className={`num w-7 font-bold ${s.rank === 1 ? "text-warn" : "text-ink-2"}`}>#{s.rank}</span>
+              <Link href={`/groups/${s.id}`} aria-label={spoken(s)} className="flex min-h-7 items-center gap-2 text-[0.8125rem]">
                 <span className="min-w-0 flex-1 truncate text-ink-2">{s.name}</span>
-                <span className="shrink-0 text-ink-3">
-                  {s.of < 2 ? "Invite friends to compete" : s.rank === 1 ? (s.lead > 0 ? `Leading by ${fmtOz(s.lead)} ${s.lead === 1 ? "pt" : "pts"}` : "Tied for first") : `${fmtOz(Math.max(1, s.behind))} ${Math.max(1, s.behind) === 1 ? "pt" : "pts"} behind #${s.rank - 1}`}
+                <span aria-hidden className="shrink-0 text-ink-3">
+                  {s.of < 2 ? "Invite friends to compete" : s.rank === 1 && s.lead <= 0 ? <>Tied for <span className="num font-bold text-warn">#1</span></>
+                    : <>You&apos;re <span className={`num font-bold ${s.rank === 1 ? "text-warn" : "text-ink-2"}`}>#{s.rank}</span> · {s.rank === 1 ? `+${pts(s.lead)}` : `${pts(Math.max(1, s.behind))} back`}</>}
                 </span>
               </Link>
             </li>
