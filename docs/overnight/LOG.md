@@ -37,3 +37,4 @@
 - 00:24 0063 HealthKit no longer requests unused workouts read; copy aligned (builder)
 - 2026-12-29 00:24 patcher 0007: atomic coach_usage counter (migration 20270208001100), coach-chat v21
 - bd39b88 0008 group bans: removed/blocked users can't rejoin (migration 20270208001200) (patcher)
+- 2026-12-29 00:26 compliance: accepted 0063
