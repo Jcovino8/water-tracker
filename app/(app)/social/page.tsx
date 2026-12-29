@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import {
   createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, removeFriendship, respondFriendRequest,
 } from "@/lib/tally";
-import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Notice, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
+import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, Notice, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { ChallengesTab, prefetchChallenges, tieRanks } from "@/components/challenges";
@@ -116,8 +116,7 @@ export default function CrewPage() {
 
   return (
     <div>
-      <AppHeader title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton />
-        {tab === "groups" ? <IconButton name="plus" label="New group" onClick={() => setSheet("create")} /> : <IconButton name="plus" label="Add friend" onClick={() => setSheet("add")} />}</div>} />
+      <AppHeader title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton /></div>} />
       <Segmented kind="tabs" label="Social sections" className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
       <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-3">
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
@@ -141,6 +140,10 @@ export default function CrewPage() {
               ))}
             </div>
           )}
+
+          <div className="mt-4">
+            <Button variant="primary" className="w-full" onClick={() => setSheet("add")}><Icon name="plus" size={18} /> Add friends</Button>
+          </div>
 
           <Segmented label="Leaderboard period" className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "Week" }]} />
 
