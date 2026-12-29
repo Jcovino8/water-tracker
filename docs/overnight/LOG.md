@@ -136,3 +136,4 @@
 - 7d0b9ae 0074 generate_username + backfill + UI guards (patcher, live, not pushed)
 - 2026-12-29 01:36 compliance_lead: 0074 review, drop email-derived username fallback
 - 483551f 0074 username fallback no longer uses email (patcher, live, not pushed)
+- 2026-12-29 01:37 compliance_lead: 0074 accept
