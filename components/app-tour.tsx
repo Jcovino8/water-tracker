@@ -9,17 +9,13 @@ import { haptic } from "@/components/ui";
 
 type Step = { route: string; target?: string; moji: MojiName; title: string; body: string };
 
-// One stop per tab, in nav order. Keep this at 10 steps or fewer.
+// Four in-place stops on Today (0028): teach in context and get the user to their first log fast.
+// The route/hand-off machinery stays so a step can point at another tab later, but none do now.
 const STEPS: Step[] = [
-  { route: "/", moji: "drop", title: "Welcome to Fathom", body: "A quick tour of each tab. You can skip any time." },
-  { route: "/", target: "dial", moji: "target", title: "Today", body: "The ring fills as you drink, and the marker shows where you should be by now. Log a bottle in one tap below it." },
-  { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, hot days, short sleep and caffeine raise today's goal. The breakdown shows exactly why." },
-  { route: "/", target: "coach", moji: "sparkle", title: "Your coach", body: "Ask anything, get reminders at the right time, or tell it what you drank and it fills in your logs." },
-  { route: "/trends", target: "trends", moji: "up", title: "Trends", body: "Your streaks, weekly patterns and the times of day you drink most." },
-  { route: "/manual-log", target: "log", moji: "bottle", title: "Log", body: "Enter any amount and drink type. Have a Fathom tag? Tap your bottle instead and it logs automatically." },
-  { route: "/social", target: "crew", moji: "crew", title: "Crew", body: "See how you stack up with friends, join groups, start challenges and nudge anyone falling behind." },
-  { route: "/profile", target: "profile", moji: "shield", title: "Profile", body: "Set your goal, bottles, coach and health sync. You can replay this tour from here." },
-  { route: "/", moji: "rocket", title: "You're all set", body: "Log your first drink and start your streak today." },
+  { route: "/", target: "dial", moji: "target", title: "Today", body: "The ring fills as you drink. The marker shows where you should be by now." },
+  { route: "/", target: "quick", moji: "bottle", title: "Log in one tap", body: "Tap a bottle button, or tap your Fathom tag with your phone." },
+  { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, heat, short sleep and caffeine can raise today's goal. The breakdown shows what changed." },
+  { route: "/", target: "coach", moji: "sparkle", title: "Your coach", body: "Ask anything, get reminders at the right time, or tell it what you drank." },
 ];
 
 const PAD = 8;
@@ -139,7 +135,7 @@ export function AppTour({ userId }: { userId: string }) {
   const handoff = phase === "handoff";
   const title = handoff ? `Next: ${tabName}` : i === 0 && returning ? "Welcome back" : step.title;
   const body = handoff ? `Opening the ${tabName} tab. Tap it in the bar below any time to come back here.`
-    : i === 0 && returning ? "It's been a while, and Fathom has grown. Here's a quick look at what's new and where everything lives." : step.body;
+    : i === 0 && returning ? `It's been a while, so here's a quick refresher. ${step.body}` : step.body;
   const moji: MojiName = handoff ? "rocket" : step.moji;
 
   return (
@@ -187,7 +183,7 @@ export function AppTour({ userId }: { userId: string }) {
               <button type="button" onClick={back} className="px-2 text-[14px] text-ink-3">Back</button>
             )}
             <button type="button" onClick={next} disabled={handoff} className="h-10 rounded-full bg-hydro px-5 text-[14px] font-semibold text-white transition active:scale-95 disabled:opacity-50">
-              {i === 0 ? "Show me" : i === STEPS.length - 1 ? "Let's go" : "Next"}
+              {i === STEPS.length - 1 ? "Start" : "Next"}
             </button>
           </div>
           {i > 0 && i < STEPS.length - 1 && (
