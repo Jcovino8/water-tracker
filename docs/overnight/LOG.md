@@ -74,3 +74,4 @@
 - 2026-12-29 00:51 builder: 0055 one-tap tag pairing (local commit)
 - 0b7dc80 0049 reports_guard trigger (patcher, live, not pushed)
 - 8da27fa 0011 revoke direct social_groups update/insert, join_code/name CHECKs (patcher, live, not pushed)
+- 22d8ba7 0063a trends Best empty state + level 'oz tapped' (patcher, local)
