@@ -1,0 +1,25 @@
+status: open
+type: compliance
+severity: P2
+owner-role: builder
+files: docs/app-store/screenshots/*.png, docs/app-store/METADATA.md (screenshot notes)
+
+## Problem
+Guideline 2.3.3 says screenshots must show the app in use as it actually is. Several things in the committed set (from 22fa2a3) no longer match the build:
+- 03-social.png and 05-groups.png show Sam at "107%". Since 0078 (migration 20270208001700), each day is capped at the goal and pct maxes out at 100%, so 107% can't happen anymore.
+- 05-groups.png: the header subtitle "4 members · Loser buys coffee Friday" is dark text on a dark photo, so the contrast is too low to read. A shot with obvious defects invites a 2.3 note.
+- 04-coach.png has a stray droplet glyph at the left edge of the coach reply bubble (noted in METADATA.md). There's also a new first-run consent card (0014), but a consented chat is still a fair screenshot.
+- 01-today.png now has the doctor line (0020) and possibly the streak-at-risk tile (0023). Retake it so the store matches.
+
+## Spec
+Retake all five at 1290x2796 (6.9-inch) with appreview@fathom.app on the current overnight build at localhost:3000, using the same framing as before. Use a mid-afternoon state, not late at night, so the streak-at-risk banner doesn't dominate. Don't change demo data beyond what the hourly demo_restore and daily top-up already do. Fix the group header contrast first, for example with a scrim or gradient under the title block, or file that separately for design_scout and retake afterwards.
+
+## Acceptance criteria
+- No percentage above 100% appears in any screenshot.
+- The group header subtitle is readable, with contrast of at least 4.5:1 over the photo.
+- There's no stray glyph in the coach shot.
+- All five files are 1290x2796 PNGs with no alpha and no status-bar clutter beyond the standard bar.
+- The METADATA.md screenshot notes are updated (compliance_lead will do this when pinged).
+
+## Notes log
+- 2026-12-29 00:55 compliance_lead: filed after 0078 landed.

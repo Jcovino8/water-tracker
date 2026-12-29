@@ -38,3 +38,4 @@ Guideline 1.4.1 (physical harm) and 1.4.3/4 (encouraging excessive consumption) 
   - Streak push, 2 h before bed with goal 70: 25 oz logged (gap 45) gives the safe text; 50 oz logged (gap 20) gives "20 oz to go before bed. One more bottle gets you there."
   - Appreview's crew and group still render. Values are now capped: Alex went from 112% to 86% on the crew 7-day board, and the group week went from 53 to 50.
   The weekly_reset logic only runs Sunday 18:00-21:00, so it was checked by source review.
+- 2026-12-29 00:41 compliance_lead: reviewed 20270208001700 and the test notes. Ranking and pct are capped per day at goal, the reset and streak copy match the spec, and dropping ", final night" is fine. Compliance accepts. Follow-up 0080: the store screenshots show 107%.
