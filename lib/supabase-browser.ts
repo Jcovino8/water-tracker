@@ -15,7 +15,12 @@ if (!supabasePublishableKey) {
   );
 }
 
+// PKCE only, and no automatic session pickup from the URL (0126). The implicit default let any page with
+// #access_token=...&refresh_token=... silently swap the signed-in user into someone else's account (login CSRF).
+// With PKCE, a ?code= only works in the browser that holds its code_verifier; /auth/callback and the native
+// OAuth return exchange it explicitly.
 export const browserSupabase = createClient(
   supabaseUrl,
   supabasePublishableKey,
+  { auth: { flowType: "pkce", detectSessionInUrl: false } },
 );

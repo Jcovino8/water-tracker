@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { AuthFrame } from "@/components/auth-frame";
@@ -20,17 +20,16 @@ function safeNext(n: string | null) {
 export default function AuthCallbackPage() {
   const router = useRouter();
   const [message, setMessage] = useState("Signing you in…");
+  // The fragment is read once: it's stripped below, and a re-run of the effect must not lose what it held.
+  const initialHash = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     async function completeSignIn() {
       const queryParams = new URLSearchParams(window.location.search);
-      const hashParams = new URLSearchParams(
-        window.location.hash.startsWith("#")
-          ? window.location.hash.slice(1)
-          : window.location.hash,
-      );
+      if (initialHash.current === null) initialHash.current = window.location.hash;
+      const hashParams = new URLSearchParams(initialHash.current.replace(/^#/, ""));
 
       const authError =
         queryParams.get("error_description") ||
@@ -52,25 +51,17 @@ export default function AuthCallbackPage() {
           return;
         }
       } else {
-        const accessToken = hashParams.get("access_token");
-        const refreshToken = hashParams.get("refresh_token");
-
-        if (!accessToken || !refreshToken) {
-          setMessage(
-            "This sign-in link is invalid or has expired. Log in, or request a new link from the login page.",
-          );
-          return;
-        }
-
-        const { error } = await browserSupabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        });
-
-        if (error) {
-          setMessage(LINK_FAILED);
-          return;
-        }
+        // Tokens in the fragment are never adopted (0126): anyone could craft that link and sign the visitor
+        // into their own account. Drop them from the address bar and history. An older implicit-style email
+        // link still confirmed the email on Supabase's side, so LINK_FAILED points people to log in.
+        const hadTokens = hashParams.has("access_token") || hashParams.has("refresh_token");
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+        setMessage(
+          hadTokens
+            ? LINK_FAILED
+            : "This sign-in link is invalid or has expired. Log in, or request a new link from the login page.",
+        );
+        return;
       }
 
       window.history.replaceState(
