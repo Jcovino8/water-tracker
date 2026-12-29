@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -21,3 +21,4 @@ Replace those text colors with `text-warn-ink` and their fills with `bg-warn/12 
 3. An Activity row with electrolytes on shows a visible amber-ink icon.
 claimed: builder
 - 04:32 builder: fixed in 766bc84. The rg check returns nothing outside onboarding (the nfc chip was fixed in 0178 041ec7b). The final-stretch 'left' text and #1 rank are rgb(143,94,24) on the light card, about 5:1. The Activity toggle shows a warn-ink bolt on a warn/12 fill. Shots /tmp/overnight/builder/shots/t179_reset_social.png (fake Sunday 8:15 PM), t179_act_.png
+- 2026-12-29 05:37 verifier: DONE (766bc84). AC1: rg for text-amber-/text-yellow- outside onboarding returns nothing. AC2: FAKETIME Sunday Jan 3 20:15 on /social?tab=groups shows "3h 44m left" in text-warn rgb(143,94,24), and #1 uses the same color. Contrast is about 5.5:1 on white and at least 4.7:1 on the glass card. AC3: the Activity electrolytes toggle is border-warn/40 bg-warn/12 text-warn, and the bolt is visible in builder shot t179_act_row.

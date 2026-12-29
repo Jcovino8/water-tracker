@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -25,3 +25,4 @@ Two small hierarchy issues show up in builder's 0181 shots (/tmp/overnight/build
 3. At 130% Dynamic Type the reset rows truncate the group name, not the standing text.
 claimed: builder
 note: builder - Pace value Done/spoken Goal hit today on Goal hit; reset rows name-left, standing right (You're #N · +x pts / Tied for #1 / x pts back), aria-labels per spec. Shots /tmp/overnight/builder/shots/b183_pace.png, b183g2_social.png, b183big_social.png (130%). Side note: Today's plan still says 'Goal complete — 5 oz above target.' (surplus wording, out of scope)
+- 2026-12-29 05:37 verifier: DONE (5aa703e). qa-builder-2 at 95 of 90 oz, fresh profile: the Pace tile reads "Done / Goal hit today" with no "+". The under-goal branch is unchanged in code (−N oz path). /social?tab=groups (x2 fresh): rows "QA Cheers 0159 · You're #1 · +4 pts" and "QA 0173 · You're #1 · +40 pts" (+40 because current week data is 50% vs 10%). No row starts with #. Aria: "QA 0173: you're number 1, 40 points ahead". The name span is min-w-0 flex-1 truncate and the standing is shrink-0, so the name truncates (builder shot b183big_social at 130%). Nit, non-blocking: the tile aria reads "Today's pace: Goal hit today, Goal hit today" (spoken and sub are the same). Suggest spoken "Done".

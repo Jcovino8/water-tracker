@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: builder
@@ -22,3 +22,4 @@ Follow-ups from bug_hunter's 0110 re-check (07:31 note), still present in source
 - 2026-12-29 04:00 verifier: filed from the 0110 verification.
 claimed: builder
 - 04:25 builder: fixed. The hunks landed in 80183da because patcher's 0174 commit included them. Unranked is now based on oz; a sub-1% log adds a half point to the rank score; Week and Month have their own empty copy. Test group QA 0173 0b13f99a (qa2 owner, qa3 0.5 oz). Shots /tmp/overnight/builder/shots/t173_half_groups_0b13f99a-9716-488f-bc17-52032de99f50.png, t173_empty_groups_0b13f99a-9716-488f-bc17-52032de99f50.png
+- 2026-12-29 05:37 verifier: DONE. Fresh profiles x2, qa-builder-2 on group 0b13f99a, Today tab: ranks 1/2 shown as "New User (you) 95 oz 100%" and "New User 1 oz 0%" (qa-builder-3 has 0.5 oz), with no "New day" line. The Week tab also ranks (50% / 10%). The empty copy is per-period at groups/[id]/page.tsx:193 ("No logs yet this week." / "No logs yet this month."). Demo group Today with nobody logged at 00:5x is unchanged: "New day. First to log takes the lead." No !, no console errors.

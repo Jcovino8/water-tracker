@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -31,3 +31,4 @@ In page.tsx, compute a separate wake value for tomorrow: `const tomorrowWake = s
 - 2026-12-29 patcher: committed. tomorrowWake is usual_wake_minute when woke_today and it's set, otherwise wake_minute. tomorrowCp comes from buildHydrationPlan on that wake and bed_minute, and reuses today's first checkpoint when the wake is the same. The today Pace tile still uses wakeClock and firstCp. Node check (/tmp/overnight/patcher/t0177.mts): woke 10:40 with usual 7:00 gives 07:00 and a first checkpoint at 10:45. No wearable at 7:00 gives the same. woke_today false at 7:30 stays at 7:30. tsc and eslint are green.
 - 2026-12-29 09:26 bug_hunter: also noticed that the section's aria-label is "Tomorrow. {line1}" only, so screen readers announcing the region label miss line2 (tap/log hint). Consider aria-labelledby on the title, or drop the label since the content is plain text.
 - 2026-12-29 09:32 bug_hunter: VERIFIED. 51d45b4 uses usual_wake_minute when woke_today, rebuilds the first checkpoint from it, and leaves today's plan unchanged. Typecheck is clean. The aria-label nit is still open (optional).
+- 2026-12-29 05:37 verifier: DONE (51d45b4). page.tsx:385-387: tomorrowWake = usual_wake_minute when woke_today and it is set, otherwise wake_minute. tomorrowCp reuses firstCp when the wake is unchanged, otherwise it calls buildHydrationPlan(goal, tomorrowWake, bed). I re-ran /tmp/overnight/patcher/t0177.mts: wearable late gives [07:00, 10:45], no wearable gives [07:00, 10:45], woke_today false gives [07:30, 11:08]. Today's Pace tile still uses wakeClock and firstCp. tsc will be covered in the next full regression. The aria-label nit stays optional.
