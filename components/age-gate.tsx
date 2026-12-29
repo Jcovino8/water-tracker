@@ -47,7 +47,7 @@ function UnderAge() {
     <div role="dialog" aria-modal="true" aria-labelledby="age-gate-title"
       className="fixed inset-0 z-[100] flex items-center justify-center bg-[#f3eff8]/80 px-6 backdrop-blur-xl">
       <div className="w-full max-w-[400px] rounded-[24px] border border-line bg-surface p-6 text-center shadow-xl">
-        <Moji name="shield" size={56} className="mx-auto" />
+        <Moji name="lock" size={56} className="mx-auto" />
         <h1 id="age-gate-title" className="mt-4 text-[22px] font-semibold">Fathom is for ages 13 and up</h1>
         <p className="mt-2 text-[15px] text-ink-2">
           Your Apple Account says you&apos;re under 13, so this account can&apos;t be used. If that&apos;s wrong, a parent can update the age in Settings, then open Fathom again.

@@ -106,11 +106,11 @@ export default function HealthPage() {
         {[
           ["bolt", "Workouts", "Workouts raise your goal, and harder or longer sessions raise it more. Synced or logged by hand."],
           ["flame", "Sauna & steam room", "Dry sauna and steam room sessions raise your goal."],
-          ["shield", "Recovery & sleep", "Low recovery or a short night's sleep adds a little extra."],
+          ["bed", "Recovery & sleep", "Low recovery or a short night's sleep adds a little extra."],
           ["up", "Yesterday", "Fell well short yesterday? Part of the gap is added back today."],
           ["bolt", "Caffeine", "Several coffees or energy drinks in a day nudge your goal up."],
           ["moon", "Alcohol", "Alcoholic drinks raise your goal."],
-          ["sunrise", "Heat", "Hot days raise your goal, if you turn it on."],
+          ["sun", "Heat", "Hot days raise your goal, if you turn it on."],
           ["drop", "Other drinks", "Coffee, tea, juice and other drinks count toward your goal, weighted by how hydrating they are."],
         ].map(([m, t, b]) => (
           <div key={t} className="flex gap-3 px-4 py-3">
