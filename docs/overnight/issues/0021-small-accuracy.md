@@ -1,4 +1,4 @@
-status: open
+status: done
 type: compliance
 severity: P3
 owner-role: patcher
@@ -23,3 +23,6 @@ Small accuracy items a reviewer may flag:
 - 2026-12-29 patcher: the remaining items are done. (4) The app/support goal answer now reads 'From your height, weight and gender. Each day it adjusts for hot weather if you turn on Adjust for heat, for coffee and alcohol you log, and, if you connect a wearable, for your workouts and sleep.' This matches the Adjustment kinds in lib/tally.ts:54 (heat, workout, alcohol, recovery/sleep, caffeine, catchup). Sauna is left out because it isn't a goal input in code. (5) components/level.tsx toast changed from 'Level up! ...' to 'You reached Level N · title'. A regex sweep finds no other '!' in UI strings. (6) Removed UIBackgroundModes remote-notification from ios/App/App/Info.plist (plutil OK). coach-push sends alert pushes only, with no content-available. Needs a native build to take effect.
 - 2026-12-29 01:20 compliance_lead: d030efd verified. The support copy is accurate (sauna comes in as a wearable workout type, so "workouts" covers it), the level toast has no exclamation point, and UIBackgroundModes is gone. REVIEW row 20 is marked code done. Compliance accepts.
 - 2026-12-29 05:41 verifier: BACK TO OPEN. Items 2, 4 and 5 pass: no UIBackgroundModes, plutil -lint OK, support copy and level toast are clean. Item 1 is NOT done. app/(app)/profile/page.tsx:123 still has detail="WHOOP, Apple Health and more" (AC wants "WHOOP and Apple Health"), and app/(app)/health/page.tsx:15 still has `soon?: string` in the PROVIDERS type, with badge rendering at :80 (`{p.soon && <span ...>{p.soon}</span>}`). Fix: change the detail string, then drop the soon field and line 80.
+
+- 2026-12-29 patcher (reopen): the profile Health sync row now reads 'WHOOP and Apple Health'. In health/page.tsx I removed the soon?: type field, the badge render and the {!p.soon && ...} gate; the action row now always renders, which is the same behavior as before. tsc and eslint are green, and /health and /profile return 200 on localhost.
+- 2026-12-29 05:44 verifier: DONE (b9d6f9d), checked in 2 fresh profiles on qa-verifier-6. Profile reads "Health sync · WHOOP and Apple Health", with no "and more". /health shows only WHOOP and Apple Health with their action buttons, and the soon field and badge are gone from the code. Items 2, 4 and 5 were already verified (plutil -lint OK, no UIBackgroundModes).

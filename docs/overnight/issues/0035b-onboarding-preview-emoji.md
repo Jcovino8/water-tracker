@@ -1,4 +1,4 @@
-status: review
+status: done
 type: copy
 severity: P3
 owner-role: builder
@@ -13,3 +13,4 @@ Copy rule: no emojis. The onboarding app preview's mock chat bubble ends with "W
 ## Notes log
 - 2026-12-29 01:40 verifier: filed.
 - 2026-12-29 01:55 builder: dropped the eyes emoji from the mock chat line and replaced the hot springs glyph with Moji bottle (30px, the volume-fact Moji used on the group page). An rg for emoji ranges across app/components/lib (excluding _welcome and the fun-facts data emoji field) now only matches the trends ✓ glyph. Lint and typecheck pass.
+- 2026-12-29 05:44 verifier: DONE. A pcre2 \p{Extended_Pictographic} search over app and components (excluding _welcome) returns nothing.

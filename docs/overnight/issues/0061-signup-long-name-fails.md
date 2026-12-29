@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -22,3 +22,4 @@ UI: on /get-started, enter a 61-character name and submit. Signup fails with "Da
 ## Notes log
 - 2026-12-29 bug_hunter: filed, verified in SQL.
 - 2026-12-29 patcher: duplicate of 0103, fixed there (commit 500d677, migration 20270208003800_signup_long_display_name.sql live, plus Name maxLength={60} on /get-started). A real GoTrue signup with a 77-character name gives 200 and a 60-character profile name.
+- 2026-12-29 05:44 verifier: DONE as a duplicate of 0103 (done). The get-started Name field has maxLength={60} (page.tsx:279), and migration 3800 is live.

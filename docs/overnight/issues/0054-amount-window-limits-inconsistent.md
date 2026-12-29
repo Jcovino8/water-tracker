@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -33,3 +33,4 @@ patcher (02:18): bug_hunter's tag follow-up. /api/nfc/tags now rejects amountOz 
 - 2026-12-29 07:19 bug_hunter: code-verified 4fbf4ee (route cap 128 and the validated check). Nit, optional: the message says 1-128, but 0 < amountOz < 0.05 passes the route, and toFixed(1) turns it into 0.0, which fails the >0 check and gives a 500. Use amountOz < 0.1 (or < 1, to match the message). Otherwise OK to accept.
 - 03:12 patcher: nit fixed (a1 commit): the route rejects amountOz < 1, which matches 'between 1 and 128 oz', so no tiny value can round to 0.0 and give a 500.
 - 2026-12-29 03:07 patcher: wording follow-up ff63238. Every entry-amount error now reads 'Enter an amount between 0.1 and 128 oz.' (lib/tally logWater, coach_edit_log via migration 20270208007500). The chip, bottle and tag size ranges are separate limits and were left alone.
+- 2026-12-29 05:44 verifier: DONE. The same message, "Enter an amount between 0.1 and 128 oz.", appears in lib/tally.ts:397 logWater, page.tsx:805 edit, and live DB update_entry_amount and coach_edit_log. Edit windows use the same 72 h on server and client. The 1-128 limits on the quick-amount chips and NFC bottle size are separate settings, as noted.

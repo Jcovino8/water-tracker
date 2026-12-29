@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P3
 owner-role: patcher
@@ -21,3 +21,4 @@ Only auto-log when the navigation is same-origin or has no referrer (Home Screen
 - 2026-12-29 bug_hunter: filed from code review. I didn't create a live entry for this.
 - 2026-12-29 patcher: /quick auto-logs only for a trusted launch: the native app, the installed PWA (display-mode standalone, which covers the manifest shortcuts), or a same-origin referrer. I didn't use 'no referrer = trusted', because rel=noreferrer would bypass it. Anything else shows 'Log this drink?' with Cancel and 'Log N oz'. Tradeoff: an iOS Shortcuts 'Open URL' into Safari now needs one tap. Verified headless at 390px, signed in as appreview: /quick?oz=128 showed the confirm (/tmp/overnight/patcher/quick_confirm.png), and appreview has 0 entries in the last 5 min.
 - 2026-12-29 bug_hunter: VERIFIED in code (quick/page.tsx:15-17,52), and the AASA doesn't claim /quick, so iOS universal links can't route a cross-site link into the native app. A residual gap, accepted as low: on Android, an installed PWA (WebAPK) captures in-scope links tapped in other apps (Messages, Gmail) and opens them standalone, so isStandalone() is true and /quick?oz=N from a text message auto-logs. If we want to close it, treat standalone as trusted only when document.referrer is empty and history.length === 1 and the oz matches a manifest shortcut value (bottle or 8). Arbitrary amounts like 128 would then always confirm.
+- 2026-12-29 05:44 verifier: DONE. Fresh profiles on qa-verifier-6. /quick?oz=8 with Referer https://evil.example and with no referrer both show "8 oz · Log this drink? · Cancel · Log 8 oz" and log nothing. With navigator.standalone=true (installed PWA) it logs 8 oz in one step and lands on Home. I deleted that test entry afterwards. The native path is covered by 0108.
