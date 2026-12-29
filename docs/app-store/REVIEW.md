@@ -10,7 +10,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 1 | Stripe/external checkout | Not applicable. No payments in the app. |
 | 2 | Missing Sign in with Apple | Native Sign in with Apple sheet. Google only shows when Apple is enabled too (guideline 4.8). Needs Supabase setup below. |
 | 3 | Account deletion | Profile → Delete account (type DELETE). Deletes the auth user and all data. |
-| 4 | "Website in a box" (4.2) | Native features: Core NFC tag scanning, HealthKit sync, APNs push, native haptics, native Apple sign-in, Universal Links from tags, native share. |
+| 4 | "Website in a box" (4.2) | Native features: Core NFC tag scanning and tag writing (pairing writes and can lock the tag in-app), HealthKit sync, APNs push, native haptics, native Apple sign-in, Universal Links from tags, native share. |
 | 5 | Demo login | `appreview@fathom.app` / `FathomReview2026`. 3 weeks of history, 3 friends, a group with chat, coach history. |
 | 6 | Broken iPad UI | iPhone-only build (`TARGETED_DEVICE_FAMILY = 1`); iPad runs it in iPhone compatibility mode. |
 | 7 | Screenshots don't match | `docs/app-store/screenshots/` are captured from the real app (1290×2796, 6.9"). |
