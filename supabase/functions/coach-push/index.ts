@@ -52,6 +52,8 @@ async function apnsToken(s: Record<string, string>) {
   apnsJwt = { token: `${head}.${claims}.${b64url(sig)}`, at: Date.now() };
   return apnsJwt.token;
 }
+// Hydration reminder kinds from coach_claim_notifications. Social, goal-hit, fill-in, creatine and weekly pushes get no actions.
+const REMINDER_TAG = /^tally-(kickoff|slump|streak|behind|test)$/;
 async function sendApns(s: Record<string, string>, deviceToken: string, c: { title: string; body: string; url: string; tag: string }) {
   const host = s.apns_env === "development" ? "api.sandbox.push.apple.com" : "api.push.apple.com";
   const res = await fetch(`https://${host}/3/device/${deviceToken}`, {
@@ -60,7 +62,9 @@ async function sendApns(s: Record<string, string>, deviceToken: string, c: { tit
       authorization: `bearer ${await apnsToken(s)}`, "apns-topic": s.apns_bundle_id || "com.fathom.hydration",
       "apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": c.tag.slice(0, 64),
     },
-    body: JSON.stringify({ aps: { alert: { title: c.title, body: c.body }, sound: "default", "thread-id": c.tag }, url: c.url }),
+    // 0041: hydration reminders get the FATHOM_LOG category (Log my bottle / Log 8 oz actions). Everything else gets none.
+    // Older app builds don't register the category, so iOS ignores it there.
+    body: JSON.stringify({ aps: { alert: { title: c.title, body: c.body }, sound: "default", "thread-id": c.tag, ...(REMINDER_TAG.test(c.tag) ? { category: "FATHOM_LOG" } : {}) }, url: c.url }),
   });
   return res.status;
 }
