@@ -4,6 +4,7 @@ import { connectHealthKit, disconnectHealthKit, useIsNative } from "@/lib/native
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
+  finishWhoop,
   connectWhoop, createAppleToken, disconnectHealth, errorText, fetchHealthConnections, HealthConnection, HealthProvider, syncHealthNow,
 } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -40,6 +41,13 @@ export default function HealthPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the OAuth result
     if (err) setError(err === "denied" ? "WHOOP access wasn't granted." : err === "expired" ? "That link expired. Try connecting again." : "Couldn't connect WHOOP. Try again.");
     if (q.size) window.history.replaceState(null, "", "/health");
+    const code = q.get("whoop_code"), state = q.get("state");
+    if (code && state) {
+      // Bound WHOOP connect (0087): finish it as the signed-in user.
+      setBusy("whoop");
+      finishWhoop(code, state).then(() => toast("WHOOP connected"), (e) => setError(errorText(e))).finally(() => { setBusy(null); load(); });
+      return;
+    }
     load();
   }, [load]);
 

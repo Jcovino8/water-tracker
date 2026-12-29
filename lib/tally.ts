@@ -484,7 +484,7 @@ async function healthFn(body: Record<string, unknown>) {
 export async function connectWhoop() {
   track("health_connect_started", { provider: "whoop" });
   const { isNative } = await import("@/lib/native");
-  const r = await healthFn({ action: "start", provider: "whoop", native: isNative() });
+  const r = await healthFn({ action: "start", provider: "whoop", native: isNative(), bind: true });
   if (isNative()) {
     // In the iOS app, sign in to WHOOP in the in-app browser, then refresh when it's closed.
     const { Browser } = await import("@capacitor/browser");
@@ -493,6 +493,8 @@ export async function connectWhoop() {
   }
   window.location.href = String(r.url);
 }
+/** Second half of a bound WHOOP connect (0087): the server checks this session started it. */
+export const finishWhoop = (code: string, state: string) => healthFn({ action: "finish", code, state });
 export const syncHealthNow = () => healthFn({ action: "sync" });
 export const disconnectHealth = (provider: HealthProvider) => healthFn({ action: "disconnect", provider });
 export async function createAppleToken(): Promise<string> {

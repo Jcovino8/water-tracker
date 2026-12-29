@@ -217,6 +217,11 @@ async function applyAppleDay(uid: string, body: Record<string, unknown>) {
   return { ok: true, day, workouts, sleep: sleep ?? null, message: "Synced to Fathom" };
 }
 
+// WHOOP connect: bound states (new clients) must be finished by the same signed-in user (0087). Unbound states are what
+// the live main client still creates; set LEGACY_UNBOUND_OK = false once main ships the bind/finish client.
+const STATE_TTL_MS = 10 * 60_000;
+const LEGACY_UNBOUND_OK = true;
+
 // ---------------------------------------------------------------- router
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -226,13 +231,21 @@ Deno.serve(async (req) => {
   if (req.method === "GET") {
     const state = url.searchParams.get("state") ?? "";
     const code = url.searchParams.get("code");
-    const { data: st } = await admin.from("health_oauth_states").delete().eq("state", state).select().maybeSingle();
+    // Bound states (0087) are only read here; "finish" consumes them. Legacy states are consumed here as before.
+    const { data: peek } = await admin.from("health_oauth_states").select().eq("state", state).maybeSingle();
+    const { data: st } = peek?.bound ? { data: peek } : await admin.from("health_oauth_states").delete().eq("state", state).select().maybeSingle();
     // Started from the iOS app: return to the app via its URL scheme so the in-app browser closes.
     const back = (q: string) => st?.native
       ? new Response(null, { status: 302, headers: { Location: `fathom://health?${q}` } })
       : redirect(`/health?${q}`);
     if (url.searchParams.get("error")) return back("error=denied");
-    if (!st || !code || Date.now() - new Date(st.created_at).getTime() > 15 * 60_000) return back("error=expired");
+    if (!st || !code || Date.now() - new Date(st.created_at).getTime() > STATE_TTL_MS) return back("error=expired");
+    if (st.bound) {
+      // 0087: hand the code back to the signed-in app, which proves who it is with action "finish". Nothing is stored here,
+      // so a connect link started by someone else can't attach this WHOOP account to their Fathom account.
+      return back(new URLSearchParams({ whoop_code: code, state }).toString());
+    }
+    if (!LEGACY_UNBOUND_OK) return back("error=expired");
     try {
       const t = await whoopToken({ grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI });
       await admin.from("health_connections").upsert({
@@ -271,11 +284,28 @@ Deno.serve(async (req) => {
       const { id } = await whoopCreds();
       const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
       await admin.from("health_oauth_states").delete().lt("created_at", new Date(Date.now() - 3600_000).toISOString());
-      await admin.from("health_oauth_states").insert({ state, user_id: uid, provider: "whoop", native: body.native === true });
+      await admin.from("health_oauth_states").insert({ state, user_id: uid, provider: "whoop", native: body.native === true, bound: body.bind === true });
       const q = new URLSearchParams({ response_type: "code", client_id: id, redirect_uri: REDIRECT_URI, scope: WHOOP_SCOPES, state });
       return json({ url: `${WHOOP.auth}?${q}` });
     } catch (e) {
       return json({ error: (e as Error).message }, 503);
+    }
+  }
+  if (body.action === "finish") {
+    const state = String(body.state ?? ""), code = String(body.code ?? "");
+    const { data: st } = await admin.from("health_oauth_states").delete().eq("state", state).eq("bound", true).select().maybeSingle();
+    if (!st || !code || Date.now() - new Date(st.created_at).getTime() > STATE_TTL_MS) return json({ error: "That link expired. Try connecting again." }, 400);
+    if (st.user_id !== uid) return json({ error: "That connection link wasn't started on this account. Try Connect again." }, 403);
+    try {
+      const t = await whoopToken({ grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI });
+      await admin.from("health_connections").upsert({
+        user_id: uid, provider: "whoop", access_token: t.access_token, refresh_token: t.refresh_token ?? null,
+        expires_at: new Date(Date.now() + t.expires_in * 1000).toISOString(), last_error: null,
+      }, { onConflict: "user_id,provider" });
+      await syncUser(uid);
+      return json({ ok: true });
+    } catch {
+      return json({ error: "Couldn't connect WHOOP. Try again." }, 502);
     }
   }
   if (body.action === "apple_native") {
