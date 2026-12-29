@@ -13,6 +13,7 @@ import {
 } from "@/lib/tally";
 import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
+import { browserSupabase } from "@/lib/supabase-browser";
 import { ChallengesTab, tieRanks } from "@/components/challenges";
 import { ShareButton } from "@/components/share-card";
 import { cheerFriend, fetchMyCheersToday, nudgeFriend } from "@/lib/tally";
@@ -30,6 +31,9 @@ export default function CrewPage() {
   const [cheered, setCheered] = useState<Set<string>>(new Set());
   const [cheering, setCheering] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // 0149: yesterday's goal hits for the empty morning board. null = loading or failed (falls back to the "New day" line).
+  const [yesterday, setYesterday] = useState<YesterdayRow[] | null>(null);
+  useEffect(() => { browserSupabase.rpc("get_crew_yesterday").then(({ data, error }) => { if (!error && Array.isArray(data)) setYesterday(data as YesterdayRow[]); }); }, []);
   const [sheet, setSheet] = useState<null | "add" | "create" | "join">(null);
   const [myGroups, setMyGroups] = useState<GroupSummary[] | null>(null);
   const [invites, setInvites] = useState<GroupInvite[]>([]);
@@ -117,8 +121,8 @@ export default function CrewPage() {
 
           <Segmented className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
 
-          {(() => { const rows = crew.leaderboard.filter((x) => !blocked.has(x.id)); return rows.length > 1 && rows.every((r) => !r.pct); })() && (
-            <p className="mt-3 text-[0.8125rem] text-ink-3">New day. First to log takes the lead.</p>
+          {period === "1" && (() => { const rows = crew.leaderboard.filter((x) => !blocked.has(x.id)); return rows.length > 1 && rows.every((r) => !r.pct); })() && (
+            <YesterdayStrip yesterday={yesterday} board={crew.leaderboard.filter((x) => !blocked.has(x.id))} onPick={setPerson} />
           )}
           <ol data-tour="crew" className="mt-4 space-y-2">
             {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !r.pct); const rank = unranked ? "" : tieRanks(rows.map((r) => r.pct))[i]; return (
@@ -321,4 +325,39 @@ function FormSheet({ open, onClose, title, label, placeholder, cta, maxLength, o
 function boardRows<T extends { pct: number | null; is_me: boolean; display_name: string }>(rows: T[]): T[] {
   if (!rows.every((r) => !r.pct)) return rows;
   return [...rows].sort((a, b) => Number(b.is_me) - Number(a.is_me) || a.display_name.localeCompare(b.display_name));
+}
+
+// ---------------------------------------------------------------- Yesterday strip (0149)
+type YesterdayRow = { id: string; hit: boolean; hit_at: string | null };
+type BoardPerson = Crew["leaderboard"][number];
+/** Goal hits only (no amounts, compliance 0078/0123), people who hit first in the order they hit. */
+function YesterdayStrip({ yesterday, board, onPick }: { yesterday: YesterdayRow[] | null; board: BoardPerson[]; onPick: (p: BoardPerson) => void }) {
+  const byId = new Map(board.map((p) => [p.id, p]));
+  const rows = (yesterday ?? []).filter((y) => byId.has(y.id));
+  if (!yesterday || rows.length < 2) return <p className="mt-3 text-[0.8125rem] text-ink-3">New day. First to log takes the lead.</p>;
+  const hit = rows.filter((y) => y.hit).sort((a, b) => Date.parse(a.hit_at ?? "") - Date.parse(b.hit_at ?? ""));
+  const n = hit.length, m = rows.length;
+  const line = n === m ? "Everyone hit their goal" : n === 0 ? "A fresh start for everyone" : `${n} of ${m} hit their goal`;
+  const shown = hit.slice(0, 5);
+  return (
+    <div className="mt-3 rounded-[20px] border border-line bg-surface/90 p-4 backdrop-blur-xl">
+      <div role="text" aria-label={`Yesterday, ${line}`}>
+        <p aria-hidden className="caps text-[0.625rem] text-ink-3">Yesterday</p>
+        <p aria-hidden className="mt-0.5 text-[0.9375rem] font-semibold">{line}</p>
+      </div>
+      {n > 0 && (
+        <div className="mt-2.5 flex items-center pl-1.5">
+          {shown.map((y, i) => { const p = byId.get(y.id)!; return (
+            <button key={y.id} type="button" disabled={p.is_me} onClick={() => onPick(p)} aria-label={`${p.is_me ? "You" : p.display_name}, hit goal`} style={{ zIndex: shown.length - i }}
+              className="relative -ml-1.5 rounded-full ring-2 ring-white/90 transition enabled:active:scale-95">
+              <Avatar name={p.display_name} url={p.avatar_url} size={28} />
+              <span className="absolute -bottom-1 -right-1"><Moji name="check" size={12} /></span>
+            </button>
+          ); })}
+          {n > shown.length && <span className="num ml-2 text-[0.8125rem] font-semibold text-ink-2">+{n - shown.length}</span>}
+        </div>
+      )}
+      <p className="mt-2.5 text-[0.8125rem] text-ink-3">First to log today takes the lead.</p>
+    </div>
+  );
 }
