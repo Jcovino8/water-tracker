@@ -13,7 +13,7 @@ const GLASS_OZ = 8;
 
 /** Day-1 "Had anything to drink yet today?" (0138). Shown above the dial when the account has never logged, is under a
  *  day old and the day is an hour in. One tap backfills one drink at the midpoint between wake and now. Holds the tour. */
-export function FirstSipCard({ eligible, wakeMinute, bottleOz, onLogged, onVisible }: { eligible: boolean; wakeMinute: number; bottleOz: number; onLogged: () => Promise<void> | void; onVisible?: (v: boolean) => void }) {
+export function FirstSipCard({ eligible, wakeMinute, bottleOz, onLogged, onVisible, show = true }: { eligible: boolean; wakeMinute: number; bottleOz: number; onLogged: () => Promise<void> | void; onVisible?: (v: boolean) => void; show?: boolean }) {
   const [dismissed, setDismissed] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -27,18 +27,19 @@ export function FirstSipCard({ eligible, wakeMinute, bottleOz, onLogged, onVisib
   }, []);
 
   const visible = dismissed === false && (eligible || done != null);
+  const shown = visible && show;
+  useEffect(() => { onVisible?.(visible); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    holdTour(visible);
-    onVisible?.(visible);
+    holdTour(shown);
     return () => holdTour(false);
-  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown]);
   useEffect(() => {
     if (done == null) return;
     const t = setTimeout(() => setDismissed(true), 2000);
     return () => clearTimeout(t);
   }, [done]);
 
-  if (!visible) return null;
+  if (!shown) return null;
 
   const close = () => { try { localStorage.setItem(KEY, "1"); } catch { /* ignore */ } };
 

@@ -34,6 +34,17 @@ export function holdTour(on: boolean) {
   window.dispatchEvent(new Event("tally:tour-hold"));
 }
 
+/** True while the tour is on screen; Home keeps tour targets (the coach card) rendered for it (0139). */
+export function useTourOpen() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const f = (e: Event) => setOn(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener("tally:tour-open", f);
+    return () => window.removeEventListener("tally:tour-open", f);
+  }, []);
+  return on;
+}
+
 export function AppTour({ userId }: { userId: string }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -74,6 +85,7 @@ export function AppTour({ userId }: { userId: string }) {
     window.addEventListener("tally:tour-hold", hold);
     return () => { alive = false; window.removeEventListener("tally:tour", manual); window.removeEventListener("tally:tour-hold", hold); };
   }, [userId]);
+  useEffect(() => { window.dispatchEvent(new CustomEvent("tally:tour-open", { detail: open })); }, [open]);
 
   useEffect(() => {
     if (pathname !== "/" || !deferred.current || open || tourHeld) return;

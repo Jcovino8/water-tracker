@@ -18,7 +18,7 @@ export function isStandalone() {
 }
 
 /** Card nudging users to add Fathom to their Home Screen (needed for iPhone notifications). */
-export function InstallPrompt() {
+export function InstallPrompt({ show = true, onEligible }: { show?: boolean; onEligible?: (v: boolean) => void } = {}) {
   const [mode, setMode] = useState<null | "ios" | "android">(null);
   const [bip, setBip] = useState<BIPEvent | null>(null);
 
@@ -35,7 +35,9 @@ export function InstallPrompt() {
     return () => window.removeEventListener("beforeinstallprompt", onBip);
   }, []);
 
-  if (!mode) return null;
+  useEffect(() => { onEligible?.(!!mode); }, [mode, onEligible]);
+
+  if (!mode || !show) return null;
   const dismiss = () => { localStorage.setItem(KEY, String(Date.now())); setMode(null); };
 
   return (

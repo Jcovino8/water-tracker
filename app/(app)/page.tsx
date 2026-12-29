@@ -22,6 +22,7 @@ import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, type HabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
 import { FirstSipCard } from "@/components/first-sip-card";
+import { useTourOpen } from "@/components/app-tour";
 import { SmartGoal } from "@/components/smart-goal";
 import { FillInCard } from "@/components/fill-in-card";
 import { FirstWeek } from "@/components/first-week";
@@ -55,7 +56,10 @@ export default function TodayPage() {
   const [now, setNow] = useState(() => nowInTZ());
   const [habits, setHabits] = useState<HabitProfile | null>(null);
   const [celebrate, setCelebrate] = useState(0);
-  const [firstSipShown, setFirstSipShown] = useState(false);
+  // 0139 card budget: each card reports whether it has something to say; pickCards decides who gets a slot.
+  const [elig, setElig] = useState<Partial<Record<CardKey, boolean>>>({});
+  const report = useMemo(() => Object.fromEntries(CARD_KEYS.map((k) => [k, (v: boolean) => setElig((e) => (!!e[k] === v ? e : { ...e, [k]: v }))])) as Record<CardKey, (v: boolean) => void>, []);
+  const tourOn = useTourOpen();
   // Undo for the log that crossed the goal; the goal toast carries it (0137).
   const pendingUndo = useRef<{ at: number; undo: () => void } | null>(null);
   const [burstOn, setBurstOn] = useState(false);
@@ -346,6 +350,20 @@ export default function TodayPage() {
   // Coach tip counts logging days from the first log (0030a).
   // 0107: no logs yet means no rhythm to report, even if a stale habit profile says otherwise. The card stays (tour target) with its generic copy.
   const tip: Insight | null = habits && overview.first_day ? buildInsights(habits, { trackedDays: overview.first_day ? Math.round(daysIn) + 1 : 0 })[0] ?? null : null;
+  async function answerCreatine(yes: boolean) {
+    setData((d) => (d ? { ...d, settings: { ...d.settings, takes_creatine: yes } } : d));
+    try { await saveSettings({ takes_creatine: yes }); } catch (e) { setError(errorText(e)); }
+    if (yes) { fetchCreatineStatus().then(setCreatine).catch(() => {}); toast("Creatine tracking on"); }
+  }
+  const cards = pickCards({
+    risk: riskBanner, fillIn: !offlineSince && !!elig.fillIn, emptyDay: todayOz === 0, firstSip: !!elig.firstSip,
+    firstWeek: !!elig.firstWeek, recap: !!elig.recap,
+    // The generic coach card stays on screen while the tour points at it.
+    coach: (habits?.status === "ready" && !!tip) || tourOn,
+    install: !native && !isFirstDay && !!elig.install,
+    creatine: settings.takes_creatine == null && entries.length > 0 && daysIn >= 3,
+  });
+  const inFeed = (k: FeedKey) => cards.feed.includes(k);
   const day1Pace = noLogsEver || (isFirstDay && s.state === "after-window");
 
   return (
@@ -367,8 +385,13 @@ export default function TodayPage() {
       {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}
       <WidgetSync todayOz={todayOz} goal={goal} streak={streak} day={overview.today} dayDone={dayOver || todayOz >= goal}
         bottleOz={quickOz} next={s.state !== "after-window" && nextCp ? { oz: nextCp.targetOz, time: nextCp.time, label: nextCp.label } : null} />
-      <FirstSipCard eligible={firstSipEligible} wakeMinute={schedule.wake_minute} bottleOz={quickOz} onLogged={load} onVisible={setFirstSipShown} />
-      {!offlineSince && !(riskBanner && todayOz > 0) && <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} />}
+      {/* Mounted whenever the top slot is free too, so its "streak safe" flash can play after the goal lands. */}
+      {(cards.top === "risk" || !cards.top) && (
+        <StreakRiskBanner risk={risk} streak={streak} banked={banked} todayOz={todayOz} quickOz={quickOz} today={overview.today}
+          busy={busy === quickOz} onLog={() => quickLog(quickOz, primary?.name)} onDismiss={() => setRiskDismissBump((n) => n + 1)} />
+      )}
+      <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} show={cards.top === "fillIn"} onEligible={report.fillIn} />
+      <FirstSipCard eligible={firstSipEligible} wakeMinute={schedule.wake_minute} bottleOz={quickOz} onLogged={load} onVisible={report.firstSip} show={cards.top === "firstSip"} />
 
       <section data-tour="dial" className="relative mt-4 flex flex-col items-center">
         {burstOn && <div className="pointer-events-none absolute left-0 right-0 top-0 h-[264px]" aria-hidden><Burst key={celebrate} count={36} spread={200} duration={1.2} colors={["#3a7fb3", "#7fc3a4", "#9fd3ef", "#e6f4fb"]} /></div>}
@@ -389,12 +412,6 @@ export default function TodayPage() {
         {showLegend && <p className="mt-2 flex items-center gap-2 text-[0.75rem] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-ink" /> where you should be by now</p>}
         {lateStart && <p className="mt-2 max-w-[300px] text-center text-[0.8125rem] text-ink-2">Late start. Log what you can tonight; tomorrow is your first full day.</p>}
       </section>
-
-      {/* Hidden while the fill-in card owns an empty day, so there's never two banners. */}
-      {(todayOz > 0 || !riskBanner) && (
-        <StreakRiskBanner risk={risk} streak={streak} banked={banked} todayOz={todayOz} quickOz={quickOz} today={overview.today}
-          busy={busy === quickOz} onLog={() => quickLog(quickOz, primary?.name)} onDismiss={() => setRiskDismissBump((n) => n + 1)} />
-      )}
 
       <section className="mt-6 grid grid-cols-3 gap-2.5">
 {day1Pace ? (
@@ -460,14 +477,10 @@ export default function TodayPage() {
         </>
       )}
 
-      <FirstWeek overview={overview} userId={userId} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
-
-      <WeeklyRecap today={overview.today} name={profile.display_name} />
-
-      {!native && !firstSipShown && <InstallPrompt />}
-      <AchievementUnlock userId={userId} list={achievements} level={level?.level ?? null} />
-
-      {(
+      {/* 0139: at most two of these at a time, in pickCards order. */}
+      <FirstWeek overview={overview} userId={userId} show={inFeed("firstWeek")} onEligible={report.firstWeek} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
+      <WeeklyRecap today={overview.today} name={profile.display_name} show={inFeed("recap")} onEligible={report.recap} />
+      {inFeed("coach") && (
         <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
           <Moji name={tip?.moji ?? "sparkle"} size={30} />
           <span className="min-w-0 flex-1">
@@ -478,6 +491,10 @@ export default function TodayPage() {
           </span>
         </Link>
       )}
+
+      {!native && <InstallPrompt show={inFeed("install")} onEligible={report.install} />}
+      {inFeed("creatine") && <CreatineAsk onAnswer={answerCreatine} />}
+      <AchievementUnlock userId={userId} list={achievements} level={level?.level ?? null} />
 
       <div data-tour="goal"><SmartGoal base={settings.daily_goal_oz} adjustments={overview.today_adjustments ?? []} today={overview.today} onChange={load} /></div>
 
@@ -535,13 +552,7 @@ export default function TodayPage() {
         {firstWeek && <p className="mt-3 text-[0.75rem] text-ink-3">Day {dayOfFirstWeek} of your first week</p>}
       </Link>
 
-      <CreatineRow settings={settings} status={creatine} entries={entries}
-        onAnswer={async (yes) => {
-          setData((d) => (d ? { ...d, settings: { ...d.settings, takes_creatine: yes } } : d));
-          try { await saveSettings({ takes_creatine: yes }); } catch (e) { setError(errorText(e)); }
-          if (yes) { fetchCreatineStatus().then(setCreatine).catch(() => {}); toast("Creatine tracking on"); }
-        }}
-        onAdd={(e) => toggleCreatine(e, true)} />
+      <CreatineRow settings={settings} status={creatine} entries={entries} onAdd={(e) => toggleCreatine(e, true)} />
 
       <SectionHeader title="Activity" action={<span className="caps text-[0.6875rem] text-ink-3">{entries.length} {entries.length === 1 ? "log" : "logs"}</span>} />
       {entries.length === 0 ? (
@@ -640,24 +651,42 @@ function ScheduleNote({ schedule }: { schedule: Schedule }) {
   );
 }
 
-/** Creatine: asked once, then a single compact row. Hidden entirely for people who said no. */
-function CreatineRow({ settings, status, entries, onAnswer, onAdd }: {
-  settings: Data["settings"]; status: CreatineStatus | null; entries: Entry[];
-  onAnswer: (yes: boolean) => void; onAdd: (e: Entry) => void;
-}) {
-  const takes = settings.takes_creatine ?? null;
-  if (takes === false) return null;
-  if (takes === null) {
-    if (entries.length === 0) return null; // don't ask before they've logged anything
-    return (
-      <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
+// ---------------------------------------------------------------- Home card budget (0139)
+const CARD_KEYS = ["fillIn", "firstSip", "firstWeek", "recap", "install", "creatine"] as const;
+type CardKey = (typeof CARD_KEYS)[number] | "risk" | "coach";
+type FeedKey = "firstWeek" | "recap" | "coach" | "install" | "creatine";
+const PROMOS: FeedKey[] = ["install", "creatine"];
+/** One card above the dial and at most two under the quick buttons, by fixed priority; never two promos in a row. */
+function pickCards(c: { risk: boolean; fillIn: boolean; emptyDay: boolean; firstSip: boolean } & Record<FeedKey, boolean>): { top?: "risk" | "fillIn" | "firstSip"; feed: FeedKey[] } {
+  // The fill-in card owns an empty day (it can log the missed drinks); otherwise a streak at risk comes first.
+  const top = c.risk && !(c.emptyDay && c.fillIn) ? "risk" : c.fillIn ? "fillIn" : c.firstSip ? "firstSip" : undefined;
+  const feed: FeedKey[] = [];
+  for (const k of ["firstWeek", "recap", "coach", "install", "creatine"] as FeedKey[]) {
+    if (feed.length === 2) break;
+    if (!c[k]) continue;
+    if (PROMOS.includes(k) && feed.length && PROMOS.includes(feed[feed.length - 1])) continue;
+    feed.push(k);
+  }
+  return { top, feed };
+}
+
+/** Creatine: asked once (from day 4, in the Home feed), then a single compact row. */
+function CreatineAsk({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
+  return (
+      <div className="mt-4 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
         <Moji name="scoop" size={28} />
         <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">Take creatine? Fathom can track it with your water.</p>
         <button type="button" onClick={() => onAnswer(false)} className="h-8 shrink-0 rounded-full px-3 text-[0.8125rem] font-semibold text-ink-3">No</button>
         <button type="button" onClick={() => onAnswer(true)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[0.8125rem] font-semibold">Yes</button>
       </div>
-    );
-  }
+  );
+}
+
+/** Hidden entirely for people who said no or haven't answered. */
+function CreatineRow({ settings, status, entries, onAdd }: {
+  settings: Data["settings"]; status: CreatineStatus | null; entries: Entry[]; onAdd: (e: Entry) => void;
+}) {
+  if (settings.takes_creatine !== true) return null;
   const today = status?.today || entries.some((e) => hasAddition(e, "Creatine"));
   const target = entries.find((e) => !e.pending && drinkInfo(e.drink_type).group === "water") ?? entries.find((e) => !e.pending);
   return (

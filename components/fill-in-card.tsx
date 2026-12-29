@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Moji } from "@/components/tallymoji";
 import { Icon } from "@/components/ui";
@@ -15,7 +15,7 @@ const LOW = 0.35;
  * Shows when today or yesterday looks like the user stopped tracking, and offers to let the coach
  * fill it in from a quick plain-English summary.
  */
-export function FillInCard({ overview, todayOz, expectedOz, firstDay }: { overview: Overview; todayOz: number; expectedOz: number; firstDay: string | null }) {
+export function FillInCard({ overview, todayOz, expectedOz, firstDay, show: allowed = true, onEligible }: { overview: Overview; todayOz: number; expectedOz: number; firstDay: string | null; show?: boolean; onEligible?: (v: boolean) => void }) {
   // Rendered only after the home page's client-side data load, so localStorage is available.
   const [dismissed, setDismissed] = useState<string | null>(() => (typeof window === "undefined" ? null : localStorage.getItem(KEY)));
 
@@ -32,7 +32,9 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay }: { overvi
   const key = day ? `${overview.today}:${frozen ? "frozen" : day}` : "";
   const banked = overview.freezes_banked ?? 0;
   const dismiss = () => { localStorage.setItem(KEY, key); setDismissed(key); };
-  const show = !!day && dismissed !== key;
+  const eligible = !!day && dismissed !== key;
+  useEffect(() => { onEligible?.(eligible); }, [eligible, onEligible]);
+  const show = eligible && allowed;
   const oz = Math.round(day === "today" ? todayOz : (y?.oz ?? 0));
   const title = oz === 0 ? `Nothing logged ${day}` : `Only ${oz} oz logged ${day}`;
 

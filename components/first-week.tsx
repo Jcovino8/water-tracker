@@ -36,7 +36,7 @@ function inFirstWeek(o: Overview) {
  * "Your first week" getting-started checklist on Home (0027). Only real data; nothing is unlocked or rewarded
  * by any step, and reminders stay optional (App Review 5.1.2(i)).
  */
-export function FirstWeek({ overview, userId, onLogFirst }: { overview: Overview; userId: string | null; onLogFirst: () => void }) {
+export function FirstWeek({ overview, userId, onLogFirst, show = true, onEligible }: { overview: Overview; userId: string | null; onLogFirst: () => void; show?: boolean; onEligible?: (v: boolean) => void }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [hidden, setHidden] = useState(() => { try { return !!localStorage.getItem(HIDDEN); } catch { return false; } });
   const [doneBefore] = useState(() => { try { return !!localStorage.getItem(DONE); } catch { return false; } });
@@ -65,7 +65,10 @@ export function FirstWeek({ overview, userId, onLogFirst }: { overview: Overview
     if (allDone) try { localStorage.setItem(DONE, "1"); } catch { /* storage disabled */ }
   }, [allDone]);
 
-  if (!eligible || !status) return null;
+  const visible = eligible && !!status;
+  useEffect(() => { onEligible?.(visible); }, [visible, onEligible]);
+
+  if (!visible || !show) return null;
 
   if (allDone) {
     return (

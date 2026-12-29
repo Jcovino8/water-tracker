@@ -53,7 +53,7 @@ export function buildRecap(o: Overview): Recap | null {
 }
 
 /** "Last week" card on Home, Monday–Wednesday, dismissable per week. Renders nothing while loading or without data. */
-export function WeeklyRecap({ today, name }: { today: string; name: string }) {
+export function WeeklyRecap({ today, name, show = true, onEligible }: { today: string; name: string; show?: boolean; onEligible?: (v: boolean) => void }) {
   const [recap, setRecap] = useState<Recap | null>(null);
   const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,7 +72,10 @@ export function WeeklyRecap({ today, name }: { today: string; name: string }) {
     return () => { live = false; };
   }, [today]);
 
-  if (!recap || gone) return null;
+  const visible = !!recap && !gone;
+  useEffect(() => { onEligible?.(visible); }, [visible, onEligible]);
+
+  if (!visible || !show) return null;
 
   function dismiss() {
     try { localStorage.setItem(keyFor(recap!.weekStart), "1"); } catch { /* storage disabled */ }
