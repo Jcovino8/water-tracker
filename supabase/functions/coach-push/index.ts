@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
       if (cronBody.action === "notify") {
         // Deliver one social notification (friend request / accepted) queued by a database trigger.
         const { data: n } = await admin.from("coach_notifications").select("id, user_id, kind, title, body, url, delivered")
-          .eq("id", String(cronBody.id ?? "")).in("kind", ["friend_request", "friend_accepted", "group_invite", "group_join", "group_message", "report"])
+          .eq("id", String(cronBody.id ?? "")).in("kind", ["friend_request", "friend_accepted", "group_invite", "challenge_invite", "challenge_accepted", "group_join", "group_message", "report"])
           .gte("sent_at", new Date(Date.now() - 5 * 60_000).toISOString()).maybeSingle();
         if (!n || n.delivered) return json({ error: "Nothing to deliver." }, 404);
         // Respect the recipient's quiet hours for social pushes (0066a). The row stays, so the in-app list still shows it.

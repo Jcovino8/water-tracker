@@ -22,6 +22,8 @@
 
 /* Unlayered so they win over Tailwind's text-* utilities; opacity variants (text-good/80) are unaffected. */
 .text-hydro { color: var(--hydro-ink); }
+/* White text needs the darker blue behind it to pass WCAG AA (5.5:1, was 4.3:1). */
+.bg-hydro.text-white { background-color: var(--hydro-ink); }
 .text-good { color: var(--good-ink); }
 .text-warn { color: var(--warn-ink); }
 .text-bad { color: var(--bad-ink); }
