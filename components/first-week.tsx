@@ -83,7 +83,7 @@ export function FirstWeek({ overview, userId, onLogFirst }: { overview: Overview
         <p className="text-[15px] font-semibold">Your first week</p>
         <span className="num ml-auto text-[13px] font-semibold text-ink-2">{done} of {items.length}</span>
         <button type="button" aria-label="Hide first week checklist" onClick={() => { try { localStorage.setItem(HIDDEN, "1"); } catch { /* storage disabled */ } setHidden(true); }}
-          className="-mr-2 grid h-8 w-8 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
+          className="-mr-3 -my-1.5 grid h-11 w-11 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
       </div>
       <div className="mx-4 mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
         <div className="h-full rounded-full bg-hydro transition-all" style={{ width: `${(done / items.length) * 100}%` }} />

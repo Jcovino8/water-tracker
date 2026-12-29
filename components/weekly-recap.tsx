@@ -94,7 +94,7 @@ export function WeeklyRecap({ today, name }: { today: string; name: string }) {
         <p className="text-[15px] font-semibold">Last week</p>
         <span className="text-[13px] text-ink-3">{recap.label}</span>
         <button type="button" aria-label="Dismiss last week recap" onClick={dismiss}
-          className="-mr-2 ml-auto grid h-8 w-8 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
+          className="-mr-3 -my-1.5 ml-auto grid h-11 w-11 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
       </div>
       <div className="mt-1 flex items-end gap-2">
         <span className="num text-[52px] font-bold leading-none">{recap.hits}/7</span>

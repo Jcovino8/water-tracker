@@ -182,7 +182,10 @@ function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSav
   const [wake, setWake] = useState(settings.wake_time || "07:00");
   const [bed, setBed] = useState(settings.sleep_time || "23:00");
   const hours = dayHours(wake, bed);
-  const windowErr = wake && bed && (hours < 8 || hours > 20) ? `That's a ${Math.round(hours)}-hour day. Pick times ${hours < 8 ? "at least 8" : "no more than 20"} hours apart.` : "";
+  // Bedtimes before 4 PM count as after midnight (same rule as get_my_schedule), so say that instead of "a 27-hour day".
+  const windowErr = !wake || !bed || (hours >= 8 && hours <= 20) ? ""
+    : hours > 20 && toMin(bed) < 960 && toMin(bed) > toMin(wake) ? "Bedtimes before 4 PM count as after midnight. Pick a bedtime in the evening or night."
+    : `That's a ${Math.round(hours)}-hour day. Pick times ${hours < 8 ? "at least 8" : "no more than 20"} hours apart.`;
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const recommended = defaultGoalOz(gender, heightIn != null ? Number(heightIn) : null, weightLbs != null ? Number(weightLbs) : null);
