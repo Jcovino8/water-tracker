@@ -35,7 +35,7 @@ const EMPTY: SignupProfile = { name: "", gender: "", birthDate: "", heightFeet: 
 const STEP_KEY = "fathom_signup_step";
 const UNDERAGE_KEY = "fathom_signup_underage"; // this visit only; the birthday itself is never kept
 const TITLES = ["Which best describes you?", "When's your birthday?", "Your height and weight", "Your everyday bottle", "Your daily goal"];
-const SUBS = ["We use this to size your daily goal.", "Your age helps size your goal. Only you can see it.", "This sizes your goal. They start at typical adult values.", "Each tap of your Fathom tag logs one full bottle.", ""];
+const SUBS = ["We use this to size your daily goal.", "Your age helps size your goal. Only you can see it.", "This sizes your goal.", "Each tap of your Fathom tag logs one full bottle.", ""];
 
 /** "0715199" -> "07 / 15 / 199" as you type. */
 function maskBday(v: string) {
