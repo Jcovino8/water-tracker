@@ -64,7 +64,7 @@ export function BottlesSheet({ open, onClose, bottles }: { open: boolean; onClos
           <Field label="Name" value={edit.name} maxLength={40} placeholder="e.g. Gym jug" onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
           <BottleSizePicker value={edit.size} onChange={(size) => setEdit({ ...edit, size })} />
           {!list.find((b) => b.id === edit.id)?.is_primary && (
-            <label className="flex items-center gap-3 text-[15px]">
+            <label className="flex items-center gap-3 text-[0.9375rem]">
               <input type="checkbox" checked={edit.primary} onChange={(e) => setEdit({ ...edit, primary: e.target.checked })} className="h-5 w-5 accent-[var(--hydro)]" />
               Make this my primary bottle
             </label>
@@ -80,14 +80,14 @@ export function BottlesSheet({ open, onClose, bottles }: { open: boolean; onClos
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-[14px] text-ink-2">Your primary bottle sets the quick-add button and how much each tag tap logs. Tap a bottle to switch.</p>
+          <p className="text-[0.875rem] text-ink-2">Your primary bottle sets the quick-add button and how much each tag tap logs. Tap a bottle to switch.</p>
           <div className="overflow-hidden rounded-[16px] border border-line">
             {list.map((b) => (
               <div key={b.id} className={`flex items-center gap-3 border-b border-line px-3 py-3 last:border-b-0 ${b.is_primary ? "bg-hydro/[0.07]" : ""}`}>
                 <button type="button" onClick={() => pick(b)} disabled={!!busy} className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-70">
                   <Moji name="bottle" size={30} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] font-semibold">{b.name}</span>
+                    <span className="block truncate text-[1rem] font-semibold">{b.name}</span>
                     <span className="num block text-[13px] text-ink-3">{fmtOz(b.size_oz)} oz{b.is_primary ? " · Primary" : ""}</span>
                   </span>
                   {b.is_primary

@@ -10,7 +10,7 @@ export function AuthFrame({ title, subtitle, children }: { title: string; subtit
           <Icon name="drop" size={26} stroke={2.4} />
         </span>
         <h1 className="num mt-6 text-[36px] font-bold uppercase leading-none tracking-wide">{title}</h1>
-        {subtitle && <p className="mt-3 text-[15px] leading-6 text-ink-2">{subtitle}</p>}
+        {subtitle && <p className="mt-3 text-[0.9375rem] leading-6 text-ink-2">{subtitle}</p>}
         <div className="mt-8">{children}</div>
       </div>
     </main>

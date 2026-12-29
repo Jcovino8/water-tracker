@@ -169,8 +169,8 @@ export function AppTour({ userId }: { userId: string }) {
           <div className="flex items-start gap-3">
             <Moji name={moji} size={36} />
             <div className="min-w-0 flex-1">
-              <p className="text-[18px] font-semibold leading-tight">{title}</p>
-              <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">{body}</p>
+              <p className="text-[1.125rem] font-semibold leading-tight">{title}</p>
+              <p className="mt-1.5 text-[0.875rem] leading-relaxed text-ink-2">{body}</p>
             </div>
           </div>
           <div className="mt-5 flex items-center gap-3">
@@ -178,16 +178,16 @@ export function AppTour({ userId }: { userId: string }) {
               {STEPS.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-hydro" : "w-1.5 bg-ink/20"}`} />)}
             </div>
             {i === 0 ? (
-              <button type="button" onClick={finish} className="px-2 text-[14px] text-ink-3">Skip</button>
+              <button type="button" onClick={finish} className="px-2 text-[0.875rem] text-ink-3">Skip</button>
             ) : (
-              <button type="button" onClick={back} className="px-2 text-[14px] text-ink-3">Back</button>
+              <button type="button" onClick={back} className="px-2 text-[0.875rem] text-ink-3">Back</button>
             )}
-            <button type="button" onClick={next} disabled={handoff} className="h-10 rounded-full bg-hydro px-5 text-[14px] font-semibold text-white transition active:scale-95 disabled:opacity-50">
+            <button type="button" onClick={next} disabled={handoff} className="h-10 rounded-full bg-hydro px-5 text-[0.875rem] font-semibold text-white transition active:scale-95 disabled:opacity-50">
               {i === STEPS.length - 1 ? "Start" : "Next"}
             </button>
           </div>
           {i > 0 && i < STEPS.length - 1 && (
-            <button type="button" onClick={finish} className="absolute right-4 top-4 text-[12px] text-ink-3">Skip</button>
+            <button type="button" onClick={finish} className="absolute right-4 top-4 text-[0.75rem] text-ink-3">Skip</button>
           )}
           </motion.div>
         </AnimatePresence>

@@ -323,7 +323,7 @@ export default function TodayPage() {
             <FathomMark size={18} />
             <span className="num text-[17px] font-bold uppercase leading-none" style={{ letterSpacing: "0.3em", marginRight: "-0.3em" }}>Fathom</span>
           </p>
-          <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-3">Today · {todayLabel()}</p>
+          <p className="mt-1 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-ink-3">Today · {todayLabel()}</p>
         </div>
         <Link href="/pair-chip" data-tour="tags" aria-label="Fathom tag" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
       </header>
@@ -341,17 +341,17 @@ export default function TodayPage() {
           <Label className="mb-1">Hydration</Label>
           <p className="num text-[76px] font-bold leading-[0.9]">{fmtOz(todayOz)}</p>
           <p className="num mt-1 text-[17px] font-semibold uppercase tracking-wider text-ink-2">of {fmtOz(goal)} oz</p>
-          <p className="mt-2 h-[20px] text-[15px] font-semibold leading-[20px]" style={{ color: dialLine.color }}>{dialLine.text}</p>
+          <p className="mt-2 h-[20px] text-[0.9375rem] font-semibold leading-[20px]" style={{ color: dialLine.color }}>{dialLine.text}</p>
         </Dial>
         {(mix.caffeine > 0 || mix.other > 0) && (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] text-ink-2">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.75rem] text-ink-2">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.water }} />Water <span className="num text-ink">{fmtOz(mix.water)}</span></span>
             {mix.caffeine > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.caffeine }} />Coffee &amp; tea <span className="num text-ink">{fmtOz(mix.caffeine)}</span></span>}
             {mix.other > 0 && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.other }} />Other drinks <span className="num text-ink">{fmtOz(mix.other)}</span></span>}
           </div>
         )}
-        {showLegend && <p className="mt-2 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-ink" /> where you should be by now</p>}
-        {lateStart && <p className="mt-2 max-w-[300px] text-center text-[13px] text-ink-2">Late start. Log what you can tonight; tomorrow is your first full day.</p>}
+        {showLegend && <p className="mt-2 flex items-center gap-2 text-[0.75rem] text-ink-3"><span className="inline-block h-2.5 w-0.5 rounded bg-ink" /> where you should be by now</p>}
+        {lateStart && <p className="mt-2 max-w-[300px] text-center text-[0.8125rem] text-ink-2">Late start. Log what you can tonight; tomorrow is your first full day.</p>}
       </section>
 
       {/* Hidden while the fill-in card owns an empty day, so there's never two banners. */}
@@ -392,27 +392,27 @@ export default function TodayPage() {
               className={`flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] px-3 text-left transition active:scale-[0.97] disabled:opacity-60 ${bt.is_primary ? "bg-hydro text-white" : "border border-line bg-surface-2 text-ink"}`}>
               <Moji name="bottle" size={26} />
               <span className="min-w-0">
-                <span className="num block text-[20px] font-bold leading-none">+{fmtOz(bt.size_oz)}<span className="ml-0.5 text-[12px] font-semibold opacity-70">oz</span></span>
-                <span className={`mt-1 block truncate text-[12px] font-medium ${bt.is_primary ? "text-white/80" : "text-ink-2"}`}>{busyId === bt.id ? "Logging…" : bt.name}</span>
+                <span className="num block text-[20px] font-bold leading-none">+{fmtOz(bt.size_oz)}<span className="ml-0.5 text-[0.75rem] font-semibold opacity-70">oz</span></span>
+                <span className={`mt-1 block truncate text-[0.75rem] font-medium ${bt.is_primary ? "text-white/80" : "text-ink-2"}`}>{busyId === bt.id ? "Logging…" : bt.name}</span>
               </span>
             </button>
           ))}
           <button type="button" onClick={() => setBottleSheet(true)} aria-label="Manage bottles"
             className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] border border-dashed border-line text-ink-2"><Icon name="edit" size={18} /></button>
-          <Link href="/manual-log" aria-label="Custom amount" className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] bg-surface-3 text-[12px] font-semibold text-ink-2">Custom</Link>
+          <Link href="/manual-log" aria-label="Custom amount" className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] bg-surface-3 text-[0.75rem] font-semibold text-ink-2">Custom</Link>
         </section>
       ) : (
         <>
-          <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex min-h-11 w-full items-center gap-2 text-left text-[13px] text-ink-2 active:opacity-70">
+          <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex min-h-11 w-full items-center gap-2 text-left text-[0.8125rem] text-ink-2 active:opacity-70">
             <Moji name="bottle" size={18} />
             <span className="min-w-0 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
             <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro">Add bottle<Icon name="chevron" size={14} /></span>
           </button>
           <section data-tour="quick" className={`mt-2 grid gap-3 ${native ? "grid-cols-[1fr_1fr_auto_auto]" : "grid-cols-[1fr_1fr_auto]"}`}>
-            <Button variant="hydro" size="lg" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)} aria-label={`+${fmtOz(quickOz)} oz, log${primary?.name ? ` from ${primary.name}` : ""}`}>
+            <Button variant="hydro" size="lg" className="whitespace-nowrap" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)} aria-label={`+${fmtOz(quickOz)} oz, log${primary?.name ? ` from ${primary.name}` : ""}`}>
               <Icon name="bottle" size={18} /> +{fmtOz(quickOz)} oz
             </Button>
-            <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
+            <Button variant="secondary" size="lg" className="whitespace-nowrap" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
             <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
             {native && (
               <button type="button" aria-label="Scan your Fathom tag" onClick={async () => { const path = await scanTag(); if (path) window.location.href = path; }}
@@ -433,10 +433,10 @@ export default function TodayPage() {
         <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
           <Moji name={tip?.moji ?? "sparkle"} size={30} />
           <span className="min-w-0 flex-1">
-            <span className="caps block text-[10px] text-hydro">Coach</span>
-            <span className="mt-0.5 block text-[15px] font-semibold">{tip?.title ?? "Questions about your hydration?"}</span>
-            <span className="mt-0.5 block text-[13px] text-ink-2">{tip?.body ?? "Your coach knows your goal, logs and habits."}</span>
-            <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-hydro">Ask your coach <Icon name="chevron" size={14} /></span>
+            <span className="caps block text-[0.625rem] text-hydro">Coach</span>
+            <span className="mt-0.5 block text-[0.9375rem] font-semibold">{tip?.title ?? "Questions about your hydration?"}</span>
+            <span className="mt-0.5 block text-[0.8125rem] text-ink-2">{tip?.body ?? "Your coach knows your goal, logs and habits."}</span>
+            <span className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-hydro">Ask your coach <Icon name="chevron" size={14} /></span>
           </span>
         </Link>
       )}
@@ -446,12 +446,12 @@ export default function TodayPage() {
       <SectionHeader title="Today's plan" />
       <Card className="p-5">
         {noLogsEver ? (<>
-          <p className="text-[15px] font-semibold">Your first day</p>
-          <p className="mt-1 text-[14px] text-ink-2">Tap your bottle or the +{fmtOz(quickOz)} oz button. Your plan and pace start with your first drink.</p>
+          <p className="text-[0.9375rem] font-semibold">Your first day</p>
+          <p className="mt-1 text-[0.875rem] text-ink-2">Tap your bottle or the +{fmtOz(quickOz)} oz button. Your plan and pace start with your first drink.</p>
         </>) : (<>
-        <p className="text-[15px] font-medium">{dayOver && s.suggestion ? `Finished ${fmtOz(todayOz)} of ${fmtOz(goal)} oz today.` : s.message}</p>
+        <p className="text-[0.9375rem] font-medium">{dayOver && s.suggestion ? `Finished ${fmtOz(todayOz)} of ${fmtOz(goal)} oz today.` : s.message}</p>
         {/* 0111: after the window there's a suggestion only when one bottle closes the gap. */}
-        {s.suggestion && <p className="mt-1 text-[14px] text-ink-2">{s.suggestion}</p>}
+        {s.suggestion && <p className="mt-1 text-[0.875rem] text-ink-2">{s.suggestion}</p>}
         <ScheduleNote schedule={schedule} />
         <ol className="mt-5 grid grid-cols-4 gap-2">
           {pace.plan.checkpoints.map((c, i) => {
@@ -467,8 +467,8 @@ export default function TodayPage() {
                   <span aria-hidden className={`grid h-9 w-9 place-items-center rounded-full border-2 ${missed ? "border-warn/60 text-warn" : current ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}><span className="num text-[14px] font-bold">{i + 1}</span></span>
                 )}
                 <span aria-hidden className="num mt-2 text-[17px] font-bold leading-none">{fmtOz(c.targetOz)}</span>
-                <span aria-hidden className="mt-1 text-[11px] text-ink-3">{time}</span>
-                {missed && <span aria-hidden className="text-[11px] leading-tight text-ink-3">missed</span>}
+                <span aria-hidden className="mt-1 text-[0.6875rem] text-ink-3">{time}</span>
+                {missed && <span aria-hidden className="text-[0.6875rem] leading-tight text-ink-3">missed</span>}
               </li>
             );
           })}
@@ -476,7 +476,7 @@ export default function TodayPage() {
         </>)}
       </Card>
 
-      <SectionHeader title="This week" action={<Link href="/trends" className="caps text-[11px] text-hydro">Trends</Link>} />
+      <SectionHeader title="This week" action={<Link href="/trends" className="caps text-[0.6875rem] text-hydro">Trends</Link>} />
       <Link href="/trends" className="block rounded-[20px] border border-line bg-surface px-4 pb-4 pt-5 active:scale-[0.99]">
         <div className="flex h-28 items-end gap-2">
           {weekDays.map((d, i) => {
@@ -489,12 +489,12 @@ export default function TodayPage() {
                 <div className="relative w-full flex-1">
                   <div className="absolute inset-x-0 bottom-0 rounded-md transition-all" style={{ height: `${h}%`, background: oz >= dayGoal ? "var(--good)" : isToday ? "var(--hydro)" : "rgba(47,211,240,0.35)" }} />
                 </div>
-                <span className={`caps text-[10px] ${isToday ? "text-ink" : "text-ink-3"}`}>{fmtDay(d.date, { weekday: "narrow" })}</span>
+                <span className={`caps text-[0.625rem] ${isToday ? "text-ink" : "text-ink-3"}`}>{fmtDay(d.date, { weekday: "narrow" })}</span>
               </div>
             );
           })}
         </div>
-        {firstWeek && <p className="mt-3 text-[12px] text-ink-3">Day {dayOfFirstWeek} of your first week</p>}
+        {firstWeek && <p className="mt-3 text-[0.75rem] text-ink-3">Day {dayOfFirstWeek} of your first week</p>}
       </Link>
 
       <CreatineRow settings={settings} status={creatine} entries={entries}
@@ -505,12 +505,12 @@ export default function TodayPage() {
         }}
         onAdd={(e) => toggleCreatine(e, true)} />
 
-      <SectionHeader title="Activity" action={<span className="caps text-[11px] text-ink-3">{entries.length} {entries.length === 1 ? "log" : "logs"}</span>} />
+      <SectionHeader title="Activity" action={<span className="caps text-[0.6875rem] text-ink-3">{entries.length} {entries.length === 1 ? "log" : "logs"}</span>} />
       {entries.length === 0 ? (
         <Card className="flex flex-col items-center px-5 py-8 text-center">
           <Moji name="drop" size={44} className="mb-3" />
-          <p className="text-[15px] font-medium">Nothing logged yet today</p>
-          <p className="mt-1 text-[14px] text-ink-2">Tap your bottle or use the buttons above.</p>
+          <p className="text-[0.9375rem] font-medium">Nothing logged yet today</p>
+          <p className="mt-1 text-[0.875rem] text-ink-2">Tap your bottle or use the buttons above.</p>
         </Card>
       ) : (
         <div className="divide-y divide-line overflow-hidden rounded-[20px] border border-line bg-surface">
@@ -523,12 +523,12 @@ export default function TodayPage() {
                   {hasAddition(e, "Creatine") && <span className="absolute -left-1 -top-1"><Moji name="scoop" size={16} /></span>}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
-                  <span className="block truncate text-[13px] text-ink-3">
+                  <span className="block truncate text-[0.9375rem] font-medium">{e.source === "nfc" ? "Bottle tap" : e.bottle_name || "Manual log"}</span>
+                  <span className="block truncate text-[0.8125rem] text-ink-3">
                     {fmtTime(e.created_at)}{[hasAddition(e, "Electrolytes") && "electrolytes", hasAddition(e, "Creatine") && "creatine"].filter(Boolean).length ? ` · with ${[hasAddition(e, "Electrolytes") && "electrolytes", hasAddition(e, "Creatine") && "creatine"].filter(Boolean).join(" + ")}` : ""}{e.pending ? " · waiting to sync" : ""}
                   </span>
                 </span>
-                <span className="num pr-1 text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[13px] text-ink-3">oz</span></span>
+                <span className="num pr-1 text-[22px] font-bold">{fmtOz(Number(e.amount_oz), 1)}<span className="ml-0.5 text-[0.8125rem] text-ink-3">oz</span></span>
               </button>
               {!e.pending && (e.drink_type ?? "water") === "water" && (
                 <button type="button" onClick={() => toggleElectrolytes(e, !hasAddition(e, "Electrolytes"))}
@@ -548,9 +548,9 @@ export default function TodayPage() {
             <div className="flex items-end justify-between rounded-[20px] bg-surface-2 p-5">
               <div>
                 <Label>{selected.source === "nfc" ? "Bottle tap" : "Manual"}</Label>
-                <p className="mt-1 text-[14px] text-ink-2">{fmtTime(selected.created_at)}</p>
+                <p className="mt-1 text-[0.875rem] text-ink-2">{fmtTime(selected.created_at)}</p>
               </div>
-              {!canEditAmount(selected) && <p className="num text-[44px] font-bold leading-none">{fmtOz(Number(selected.amount_oz), 1)}<span className="text-[18px] text-ink-3"> oz</span></p>}
+              {!canEditAmount(selected) && <p className="num text-[44px] font-bold leading-none">{fmtOz(Number(selected.amount_oz), 1)}<span className="text-[1.125rem] text-ink-3"> oz</span></p>}
             </div>
             {canEditAmount(selected) && (
               <AmountEditor key={selected.id} entry={selected} onSaved={async (amt) => { setSelected({ ...selected, amount_oz: amt }); toast("Amount updated"); await load(); }} />
@@ -559,7 +559,7 @@ export default function TodayPage() {
               <div className="flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
                 <span className="flex items-center gap-3">
                   <Moji name="bolt" size={30} />
-                  <span><span className="block text-[15px] font-medium">Electrolytes</span><span className="block text-[13px] text-ink-3">Mixed into this {selected.source === "nfc" ? "bottle" : "drink"}</span></span>
+                  <span><span className="block text-[0.9375rem] font-medium">Electrolytes</span><span className="block text-[0.8125rem] text-ink-3">Mixed into this {selected.source === "nfc" ? "bottle" : "drink"}</span></span>
                 </span>
                 <Toggle label="Electrolytes" checked={hasAddition(selected, "Electrolytes")} onChange={(v) => toggleElectrolytes(selected, v)} />
               </div>
@@ -568,7 +568,7 @@ export default function TodayPage() {
               <div className="flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
                 <span className="flex items-center gap-3">
                   <Moji name="scoop" size={30} />
-                  <span><span className="block text-[15px] font-medium">Creatine</span><span className="block text-[13px] text-ink-3">{settings.creatine_grams} g mixed in · one dose a day</span></span>
+                  <span><span className="block text-[0.9375rem] font-medium">Creatine</span><span className="block text-[0.8125rem] text-ink-3">{settings.creatine_grams} g mixed in · one dose a day</span></span>
                 </span>
                 <Toggle label="Creatine" checked={hasAddition(selected, "Creatine")} onChange={(v) => toggleCreatine(selected, v)} />
               </div>
@@ -587,14 +587,14 @@ export default function TodayPage() {
 function ScheduleNote({ schedule }: { schedule: Schedule }) {
   const clock = (m: number) => { const n = ((m % 1440) + 1440) % 1440, h = Math.floor(n / 60); return `${h % 12 || 12}:${String(n % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
   if (!schedule.source) return (
-    <p className="mt-3 text-[12px] leading-snug text-ink-3">
+    <p className="mt-3 text-[0.75rem] leading-snug text-ink-3">
       Your {clock(schedule.wake_minute)} – {clock(schedule.bed_minute)} plan · <Link href="/profile?sheet=goal" className="inline-flex min-h-6 items-center font-semibold text-hydro">Edit</Link>
       {" · "}<Link href="/health" className="inline-flex min-h-6 items-center font-semibold text-hydro">Connect a wearable</Link>
     </p>
   );
   const who = providerName(schedule.source);
   return (
-    <p className="mt-3 text-[12px] leading-snug text-ink-3">
+    <p className="mt-3 text-[0.75rem] leading-snug text-ink-3">
       {schedule.tailored
         ? <><span className="font-semibold text-good">{who} connected</span> · {schedule.woke_today ? "up" : "usually up"} at {clock(schedule.wake_minute)} · bed ~{clock(schedule.bed_minute)}</>
         : <><span className="font-semibold text-good">{who} connected</span> · learning your sleep, using 7 AM – 11 PM for now</>}
@@ -614,9 +614,9 @@ function CreatineRow({ settings, status, entries, onAnswer, onAdd }: {
     return (
       <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
         <Moji name="scoop" size={28} />
-        <p className="min-w-0 flex-1 text-[14px] leading-snug text-ink-2">Take creatine? Fathom can track it with your water.</p>
-        <button type="button" onClick={() => onAnswer(false)} className="h-8 shrink-0 rounded-full px-3 text-[13px] font-semibold text-ink-3">No</button>
-        <button type="button" onClick={() => onAnswer(true)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[13px] font-semibold">Yes</button>
+        <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">Take creatine? Fathom can track it with your water.</p>
+        <button type="button" onClick={() => onAnswer(false)} className="h-8 shrink-0 rounded-full px-3 text-[0.8125rem] font-semibold text-ink-3">No</button>
+        <button type="button" onClick={() => onAnswer(true)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[0.8125rem] font-semibold">Yes</button>
       </div>
     );
   }
@@ -626,14 +626,14 @@ function CreatineRow({ settings, status, entries, onAnswer, onAdd }: {
     <div className="mt-6 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
       <Moji name="scoop" size={28} gray={!today} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-medium">Creatine</span>
-        <span className="block truncate text-[12px] text-ink-3">
+        <span className="block text-[0.875rem] font-medium">Creatine</span>
+        <span className="block truncate text-[0.75rem] text-ink-3">
           {today ? `${settings.creatine_grams} g logged today` : "Not logged yet today"}{status && status.streak >= 2 ? ` · ${status.streak}-day streak` : ""}
         </span>
       </span>
-      {today ? <span className="flex items-center gap-1 text-[13px] font-semibold text-good"><Icon name="check" size={14} /> Done</span>
-        : target ? <button type="button" onClick={() => onAdd(target)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[13px] font-semibold active:scale-95">Add to last bottle</button>
-        : <span className="text-[12px] text-ink-3">Log a bottle first</span>}
+      {today ? <span className="flex items-center gap-1 text-[0.8125rem] font-semibold text-good"><Icon name="check" size={14} /> Done</span>
+        : target ? <button type="button" onClick={() => onAdd(target)} className="h-8 shrink-0 rounded-full bg-surface-3 px-3.5 text-[0.8125rem] font-semibold active:scale-95">Add to last bottle</button>
+        : <span className="text-[0.75rem] text-ink-3">Log a bottle first</span>}
     </div>
   );
 }
@@ -682,10 +682,10 @@ function StatTile({ color, caption, dial, value, spoken, sub }: { color: string;
   return (
     <div role="group" aria-label={`${caption}: ${spoken}, ${sub}`} className="flex flex-col items-center rounded-[20px] border px-2 pb-3.5 pt-3 text-center shadow-[0_6px_20px_rgba(35,38,58,0.08)] backdrop-blur-xl"
       style={{ borderColor: `color-mix(in srgb, ${color} 30%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${color} 16%, rgba(255,255,255,0.85)), rgba(255,255,255,0.72))` }}>
-      <p aria-hidden className="caps text-[10px] font-semibold" style={{ color }}>{caption}</p>
+      <p aria-hidden className="caps text-[0.625rem] font-semibold" style={{ color }}>{caption}</p>
       <div aria-hidden className="mt-2">{dial}</div>
       <p aria-hidden className="num mt-2 text-[24px] font-bold leading-none text-ink [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-ink-2">{value}</p>
-      <p aria-hidden className="mt-1.5 text-[11px] font-medium leading-tight text-ink-2">{sub}</p>
+      <p aria-hidden className="mt-1.5 text-[0.6875rem] font-medium leading-tight text-ink-2">{sub}</p>
     </div>
   );
 }

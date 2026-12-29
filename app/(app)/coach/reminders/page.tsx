@@ -76,18 +76,18 @@ export default function CoachPage() {
             <div className="flex items-start gap-4">
               <Moji name={on ? "sparkle" : "moon"} size={44} />
               <div className="min-w-0 flex-1">
-                <p className="text-[17px] font-semibold">{on ? "Your coach is on" : "Get timely nudges"}</p>
-                <p className="mt-1 text-[14px] text-ink-2">Reminders are based on your own rhythm, not a fixed timer. Most days you&apos;ll get two or fewer.</p>
+                <p className="text-[1.0625rem] font-semibold">{on ? "Your coach is on" : "Get timely nudges"}</p>
+                <p className="mt-1 text-[0.875rem] text-ink-2">Reminders are based on your own rhythm, not a fixed timer. Most days you&apos;ll get two or fewer.</p>
               </div>
               {support === "supported" && <Toggle label="Coach reminders" checked={on} onChange={toggle} />}
             </div>
             {support === "needs-install" && (
-              <div className="mt-4 rounded-[14px] bg-surface-2 p-4 text-[14px] text-ink-2">
+              <div className="mt-4 rounded-[14px] bg-surface-2 p-4 text-[0.875rem] text-ink-2">
                 iPhone only allows notifications from apps on your Home Screen. In Safari tap <span className="text-ink">Share</span> › <span className="text-ink">Add to Home Screen</span>, then open Fathom from the new icon and come back here.
               </div>
             )}
             {support === "unsupported" && <div className="mt-4"><Notice tone="info">This browser doesn&apos;t support notifications. Try Safari on iPhone or Chrome.</Notice></div>}
-            {busy === "toggle" && <p className="mt-3 text-[13px] text-ink-3">Waiting for permission…</p>}
+            {busy === "toggle" && <p className="mt-3 text-[0.8125rem] text-ink-3">Waiting for permission…</p>}
             {on && (
               <Button variant="secondary" size="sm" className="mt-4" loading={busy === "test"} onClick={async () => {
                 setBusy("test"); setError("");
@@ -104,8 +104,8 @@ export default function CoachPage() {
                   <div key={r.id} className="flex items-center gap-3 py-2 pl-4 pr-1.5">
                     <Moji name="hourglass" size={28} />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold">{dayWord(r.fire_at)} · {fmtTime(r.fire_at)}</span>
-                      {r.note && <span className="block truncate text-[13px] text-ink-3">{r.note}</span>}
+                      <span className="block text-[0.9375rem] font-semibold">{dayWord(r.fire_at)} · {fmtTime(r.fire_at)}</span>
+                      {r.note && <span className="block truncate text-[0.8125rem] text-ink-3">{r.note}</span>}
                     </span>
                     <button type="button" aria-label={`Remove reminder for ${dayWord(r.fire_at)} at ${fmtTime(r.fire_at)}`}
                       className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-surface-2"
@@ -115,7 +115,7 @@ export default function CoachPage() {
                       }}><Icon name="close" size={16} /></button>
                   </div>
                 ))}
-                {!on && <p className="px-4 py-3 text-[13px] text-ink-2">Notifications are off on this device. Turn on coach reminders above so these can reach you.</p>}
+                {!on && <p className="px-4 py-3 text-[0.8125rem] text-ink-2">Notifications are off on this device. Turn on coach reminders above so these can reach you.</p>}
               </Card>
             </>
           )}
@@ -126,14 +126,14 @@ export default function CoachPage() {
               <Field label="From" type="time" value={s.quiet_start} onChange={(e) => e.target.value && update({ quiet_start: e.target.value })} />
               <Field label="Until" type="time" value={s.quiet_end} onChange={(e) => e.target.value && update({ quiet_end: e.target.value })} />
             </div>
-            <p className="mt-3 text-[13px] text-ink-3">No reminders from {fmt(s.quiet_start)} to {fmt(s.quiet_end)}. Your coach also stays quiet outside your wake and bed times.</p>
+            <p className="mt-3 text-[0.8125rem] text-ink-3">No reminders from {fmt(s.quiet_start)} to {fmt(s.quiet_end)}. Your coach also stays quiet outside your wake and bed times.</p>
           </Card>
 
           <SectionHeader title="Daily limit" />
           <Card className="p-4">
             <Segmented value={String(s.max_per_day)} onChange={(v) => update({ max_per_day: Number(v) })}
               options={[{ value: "2", label: "Light · 2" }, { value: "4", label: "Normal · 4" }, { value: "6", label: "Push me · 6" }]} />
-            <p className="mt-3 text-[13px] text-ink-3">At most {s.max_per_day} a day, and never more than one every 90 minutes.</p>
+            <p className="mt-3 text-[0.8125rem] text-ink-3">At most {s.max_per_day} a day, and never more than one every 90 minutes.</p>
           </Card>
 
           <SectionHeader title="What you'll hear about" />
@@ -141,7 +141,7 @@ export default function CoachPage() {
             {KINDS.map((k) => (
               <div key={k.title} className="flex items-start gap-3 px-4 py-3.5">
                 <Moji name={k.moji} size={26} className="mt-0.5" />
-                <div><p className="text-[15px] font-medium">{k.title}</p><p className="text-[13px] text-ink-3">{k.body}</p></div>
+                <div><p className="text-[0.9375rem] font-medium">{k.title}</p><p className="text-[0.8125rem] text-ink-3">{k.body}</p></div>
               </div>
             ))}
           </Card>
@@ -149,8 +149,8 @@ export default function CoachPage() {
           <Card className="p-4">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-medium">AI coach: {ai ? "On" : "Off"}</p>
-                <p className="mt-0.5 text-[13px] text-ink-3">When on, your coach messages and hydration data are sent to Groq, an outside AI provider, to write replies. Reminders work either way. <Link href="/privacy" className="text-hydro">Privacy policy</Link></p>
+                <p className="text-[0.9375rem] font-medium">AI coach: {ai ? "On" : "Off"}</p>
+                <p className="mt-0.5 text-[0.8125rem] text-ink-3">When on, your coach messages and hydration data are sent to Groq, an outside AI provider, to write replies. Reminders work either way. <Link href="/privacy" className="text-hydro">Privacy policy</Link></p>
               </div>
               {ai !== null && <Toggle label="AI coach" checked={ai} onChange={toggleAi} />}
             </div>

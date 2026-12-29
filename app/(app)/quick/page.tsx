@@ -66,7 +66,7 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
         <div>
           <Moji name="drop" size={72} className="mx-auto" />
           <p className="num mt-5 text-[40px] font-bold leading-none">{fmtOz(state.amount, 1)} oz</p>
-          <p className="mt-2 text-[15px] text-ink-2">Log this drink?</p>
+          <p className="mt-2 text-[0.9375rem] text-ink-2">Log this drink?</p>
           <div className="mt-6 flex justify-center gap-3">
             <Button variant="secondary" onClick={() => router.replace("/")}>Cancel</Button>
             <Button onClick={() => commit(state.amount, state.bottleName)}>Log {fmtOz(state.amount, 1)} oz</Button>
@@ -77,13 +77,13 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
         <div>
           <Moji name="check" size={88} className="mx-auto" />
           <p className="num mt-5 text-[48px] font-bold leading-none">+{fmtOz(state.amount, 1)} oz</p>
-          <p className="mt-2 text-[15px] text-ink-2">{state.queued ? "Saved offline. Will sync soon." : "Logged"}</p>
+          <p className="mt-2 text-[0.9375rem] text-ink-2">{state.queued ? "Saved offline. Will sync soon." : "Logged"}</p>
         </div>
       )}
       {state.kind === "error" && (
         <div>
           <Moji name="hourglass" size={72} className="mx-auto" />
-          <p className="mt-4 text-[16px]">{state.message}</p>
+          <p className="mt-4 text-[1rem]">{state.message}</p>
           <Button className="mt-6" onClick={() => router.replace("/")}>Open Fathom</Button>
         </div>
       )}

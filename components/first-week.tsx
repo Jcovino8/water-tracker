@@ -71,7 +71,7 @@ export function FirstWeek({ overview, userId, onLogFirst }: { overview: Overview
     return (
       <div className="mt-4 flex items-center gap-3 rounded-[20px] border border-line bg-surface p-4" role="status">
         <Moji name="party" size={32} />
-        <p className="text-[15px] font-semibold">First week, done</p>
+        <p className="text-[0.9375rem] font-semibold">First week, done</p>
       </div>
     );
   }
@@ -80,7 +80,7 @@ export function FirstWeek({ overview, userId, onLogFirst }: { overview: Overview
   return (
     <section className="mt-4 overflow-hidden rounded-[20px] border border-line bg-surface" aria-label="Your first week">
       <div className="flex items-center gap-2 px-4 pt-4">
-        <p className="text-[15px] font-semibold">Your first week</p>
+        <p className="text-[0.9375rem] font-semibold">Your first week</p>
         <span className="num ml-auto text-[13px] font-semibold text-ink-2">{done} of {items.length}</span>
         <button type="button" aria-label="Hide first week checklist" onClick={() => { try { localStorage.setItem(HIDDEN, "1"); } catch { /* storage disabled */ } setHidden(true); }}
           className="-mr-3 -my-1.5 grid h-11 w-11 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
@@ -93,8 +93,8 @@ export function FirstWeek({ overview, userId, onLogFirst }: { overview: Overview
           const body = (
             <>
               <Moji name={i.moji} size={26} gray={i.done} />
-              <span className={`min-w-0 flex-1 text-[15px] ${i.done ? "text-ink-3 line-through decoration-ink-3/50" : "font-medium"}`}>
-                {i.label}{i.optional && !i.done && <span className="ml-2 text-[12px] font-normal text-ink-3">Optional</span>}
+              <span className={`min-w-0 flex-1 text-[0.9375rem] ${i.done ? "text-ink-3 line-through decoration-ink-3/50" : "font-medium"}`}>
+                {i.label}{i.optional && !i.done && <span className="ml-2 text-[0.75rem] font-normal text-ink-3">Optional</span>}
               </span>
               {i.done ? <span className="text-good"><Icon name="check" size={18} /></span> : (i.href || i.key === "log") ? <span className="text-ink-3"><Icon name="chevron" size={16} /></span> : null}
             </>

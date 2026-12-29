@@ -105,7 +105,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
             <FathomMark size={46} color="var(--hydro)" />
           </span>
           <h1 className="mt-6 text-[32px] font-bold leading-tight">Welcome back</h1>
-          <p className="mt-1.5 text-[15px] text-ink-2">Log in to keep your streak going.</p>
+          <p className="mt-1.5 text-[0.9375rem] text-ink-2">Log in to keep your streak going.</p>
         </div>
 
         <div className="mt-auto space-y-3 pt-10">
@@ -117,7 +117,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
             {stage === "choose" ? (
               <motion.button key="choose" type="button" onClick={() => setStage("email")}
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}
-                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] border border-white/70 bg-white/60 text-[16px] font-semibold text-ink backdrop-blur transition active:scale-[0.99]">
+                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] border border-white/70 bg-white/60 text-[1rem] font-semibold text-ink backdrop-blur transition active:scale-[0.99]">
                 Continue with email <Icon name="chevron" size={16} className="rotate-90 opacity-50" />
               </motion.button>
             ) : (
@@ -128,25 +128,25 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
                   <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus required placeholder="you@example.com" />
                 ) : (
                   <>
-                    <div className="flex items-center justify-between rounded-[14px] bg-white/60 px-4 py-3 text-[15px] backdrop-blur">
+                    <div className="flex items-center justify-between rounded-[14px] bg-white/60 px-4 py-3 text-[0.9375rem] backdrop-blur">
                       <span className="truncate font-medium">{email.trim()}</span>
-                      <button type="button" onClick={() => { reset(); setPassword(""); setStage("email"); }} className="ml-3 shrink-0 text-[14px] font-semibold text-hydro">Change</button>
+                      <button type="button" onClick={() => { reset(); setPassword(""); setStage("email"); }} className="ml-3 shrink-0 text-[0.875rem] font-semibold text-hydro">Change</button>
                     </div>
                     <Field label="Password" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" autoFocus required
-                      right={<button type="button" onClick={() => setShowPw((v) => !v)} className="ml-2 text-[13px] font-medium text-ink-3">{showPw ? "Hide" : "Show"}</button>} />
+                      right={<button type="button" onClick={() => setShowPw((v) => !v)} className="ml-2 text-[0.8125rem] font-medium text-ink-3">{showPw ? "Hide" : "Show"}</button>} />
                   </>
                 )}
                 {error && <Notice>{error}</Notice>}
                 {message && <Notice tone="good">{message}</Notice>}
-                {unconfirmed && <button type="button" onClick={resend} disabled={mailing} aria-busy={mailing || undefined} className="text-[14px] font-medium text-hydro disabled:opacity-60">{mailing ? "Sending…" : "Resend confirmation link"}</button>}
+                {unconfirmed && <button type="button" onClick={resend} disabled={mailing} aria-busy={mailing || undefined} className="text-[0.875rem] font-medium text-hydro disabled:opacity-60">{mailing ? "Sending…" : "Resend confirmation link"}</button>}
                 <Button type="submit" size="lg" className="w-full" loading={busy}>{stage === "email" ? "Continue" : "Log in"}</Button>
-                {stage === "password" && <button type="button" onClick={forgot} disabled={mailing} aria-busy={mailing || undefined} className="w-full py-1 text-center text-[14px] font-medium text-ink-2 disabled:opacity-60">{mailing ? "Sending…" : "Forgot password?"}</button>}
+                {stage === "password" && <button type="button" onClick={forgot} disabled={mailing} aria-busy={mailing || undefined} className="w-full py-1 text-center text-[0.875rem] font-medium text-ink-2 disabled:opacity-60">{mailing ? "Sending…" : "Forgot password?"}</button>}
               </motion.form>
             )}
           </AnimatePresence>
         </div>
 
-        <p className="mt-8 text-center text-[15px] text-ink-2">New to Fathom? <Link href="/get-started" className="font-semibold text-hydro">Get started</Link></p>
+        <p className="mt-8 text-center text-[0.9375rem] text-ink-2">New to Fathom? <Link href="/get-started" className="font-semibold text-hydro">Get started</Link></p>
       </div>
     </main>
   );

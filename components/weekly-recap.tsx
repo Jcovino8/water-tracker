@@ -93,14 +93,14 @@ export function WeeklyRecap({ today, name }: { today: string; name: string }) {
   return (
     <section className="mt-4 rounded-[20px] border border-line bg-surface p-4" aria-label="Last week">
       <div className="flex items-center gap-2">
-        <p className="text-[15px] font-semibold">Last week</p>
-        <span className="text-[13px] text-ink-3">{recap.label}</span>
+        <p className="text-[0.9375rem] font-semibold">Last week</p>
+        <span className="text-[0.8125rem] text-ink-3">{recap.label}</span>
         <button type="button" aria-label="Dismiss last week recap" onClick={dismiss}
           className="-mr-3 -my-1.5 ml-auto grid h-11 w-11 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
       </div>
       <div className="mt-1 flex items-end gap-2">
         <span className="num text-[52px] font-bold leading-none">{recap.hits}/7</span>
-        <span className="mb-1.5 text-[14px] text-ink-2">days on goal</span>
+        <span className="mb-1.5 text-[0.875rem] text-ink-2">days on goal</span>
       </div>
       <div className="mt-3 flex gap-1.5" aria-hidden>
         {recap.days.map((d) => (
@@ -112,11 +112,11 @@ export function WeeklyRecap({ today, name }: { today: string; name: string }) {
           <div key={s.l} className="rounded-[14px] bg-surface-2 px-3 py-2.5">
             <dt className="sr-only">{s.l}</dt>
             <dd className="num text-[20px] font-bold leading-tight">{s.v}</dd>
-            <dd aria-hidden className="text-[12px] text-ink-3">{s.l}</dd>
+            <dd aria-hidden className="text-[0.75rem] text-ink-3">{s.l}</dd>
           </div>
         ))}
       </dl>
-      {recap.compare && <p className="mt-3 text-[13px] text-ink-2">{recap.compare}</p>}
+      {recap.compare && <p className="mt-3 text-[0.8125rem] text-ink-2">{recap.compare}</p>}
       <Button variant="secondary" size="sm" className="mt-3 w-full" loading={busy} onClick={share}>
         <Icon name="share" size={16} /> Share
       </Button>

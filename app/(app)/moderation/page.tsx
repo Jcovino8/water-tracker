@@ -111,24 +111,24 @@ export default function ModerationPage() {
             <Card key={r.id} className="p-4">
               <div className="flex items-center justify-between gap-2">
                 <Label>{KIND_LABEL[r.kind] ?? r.kind}</Label>
-                <span className="text-[13px] text-ink-3">{ago(r.created_at)}</span>
+                <span className="text-[0.8125rem] text-ink-3">{ago(r.created_at)}</span>
               </div>
-              <p className="mt-1 text-[17px] font-semibold">{r.reason}</p>
-              {r.details && <p className="mt-1 whitespace-pre-wrap break-words text-[14px] text-ink-2">{r.details}</p>}
+              <p className="mt-1 text-[1.0625rem] font-semibold">{r.reason}</p>
+              {r.details && <p className="mt-1 whitespace-pre-wrap break-words text-[0.875rem] text-ink-2">{r.details}</p>}
 
               {r.message ? (
                 <div className="mt-3 rounded-[14px] bg-surface-2 px-3.5 py-2.5">
-                  <p className="text-[12px] text-ink-3">{r.group ? `In ${r.group.name}` : "Group message"}</p>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px]">{r.message.body}</p>
+                  <p className="text-[0.75rem] text-ink-3">{r.group ? `In ${r.group.name}` : "Group message"}</p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[0.9375rem]">{r.message.body}</p>
                 </div>
               ) : r.kind === "message" ? (
-                <p className="mt-3 text-[13px] text-ink-3">The message has been deleted.</p>
+                <p className="mt-3 text-[0.8125rem] text-ink-3">The message has been deleted.</p>
               ) : null}
 
               {r.group && !r.message && (
                 <div className="mt-3 flex items-center gap-3 rounded-[14px] bg-surface-2 px-3.5 py-2.5">
                   <Avatar name={r.group.name} url={r.group.photo_url} size={36} />
-                  <p className="min-w-0 truncate text-[15px] font-medium">{r.group.name}</p>
+                  <p className="min-w-0 truncate text-[0.9375rem] font-medium">{r.group.name}</p>
                 </div>
               )}
 
@@ -136,12 +136,12 @@ export default function ModerationPage() {
                 <div className="mt-3 flex items-start gap-3">
                   <Avatar name={r.target_user.display_name ?? "?"} url={r.target_user.avatar_url} size={40} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-medium">
+                    <p className="truncate text-[0.9375rem] font-medium">
                       {r.target_user.display_name ?? "No name"}
                       {r.target_user.username && <span className="text-ink-3"> @{r.target_user.username}</span>}
                     </p>
-                    {r.target_user.bio ? <p className="line-clamp-3 break-words text-[13px] text-ink-2">{r.target_user.bio}</p> : <p className="text-[13px] text-ink-3">No bio</p>}
-                    {r.target_user.suspended && <p className="mt-1 text-[13px] font-semibold text-bad">Suspended</p>}
+                    {r.target_user.bio ? <p className="line-clamp-3 break-words text-[0.8125rem] text-ink-2">{r.target_user.bio}</p> : <p className="text-[0.8125rem] text-ink-3">No bio</p>}
+                    {r.target_user.suspended && <p className="mt-1 text-[0.8125rem] font-semibold text-bad">Suspended</p>}
                   </div>
                 </div>
               )}
@@ -156,7 +156,7 @@ export default function ModerationPage() {
                 </div>
               ) : (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[13px] text-ink-2">
+                  <p className="text-[0.8125rem] text-ink-2">
                     {(r.action ?? r.status).split(",").map((a) => ACTION_LABEL[a] ?? a).join(" · ")}
                     {r.resolved_at && <span className="text-ink-3"> · {ago(r.resolved_at)}</span>}
                   </p>

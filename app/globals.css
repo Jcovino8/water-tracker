@@ -37,6 +37,8 @@
 }
 
 @theme inline {
+  /* 0045: spacing stays in px so Dynamic Type grows text, not the layout grid. */
+  --spacing: 4px;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);

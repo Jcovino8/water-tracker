@@ -49,7 +49,7 @@ export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId
       <div className="space-y-2">
         {REASONS[kind].map((r) => (
           <button key={r} type="button" onClick={() => setReason(r)}
-            className={`flex h-12 w-full items-center rounded-[14px] border px-4 text-left text-[15px] font-medium transition ${reason === r ? "border-ink bg-ink text-white" : "border-line bg-surface-2"}`}>
+            className={`flex h-12 w-full items-center rounded-[14px] border px-4 text-left text-[0.9375rem] font-medium transition ${reason === r ? "border-ink bg-ink text-white" : "border-line bg-surface-2"}`}>
             {r}
           </button>
         ))}
@@ -58,14 +58,14 @@ export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId
         <Field label="Details (optional)" value={details} onChange={(e) => setDetails(e.target.value.slice(0, 2000))} placeholder={kind === "bug" ? "What happened?" : "Anything we should know?"} />
       </div>
       {targetUserId && (kind === "user" || kind === "message") && (
-        <label className="mt-4 flex items-center gap-3 text-[15px]">
+        <label className="mt-4 flex items-center gap-3 text-[0.9375rem]">
           <input type="checkbox" checked={alsoBlock} onChange={(e) => setAlsoBlock(e.target.checked)} className="h-5 w-5 accent-[var(--hydro)]" />
           Also block them. You won&apos;t see their messages and they can&apos;t add you.
         </label>
       )}
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       <Button size="lg" className="mt-4 w-full" loading={busy} onClick={submit}>Send report</Button>
-      {(kind === "user" || kind === "message") && <p className="mt-3 text-center text-[12px] text-ink-3">Reports are private. The person won&apos;t know you reported them.</p>}
+      {(kind === "user" || kind === "message") && <p className="mt-3 text-center text-[0.75rem] text-ink-3">Reports are private. The person won&apos;t know you reported them.</p>}
     </Sheet>
   );
 }
@@ -110,13 +110,13 @@ export function BlockedSheet({ open, onClose }: { open: boolean; onClose: () => 
   }, [open]);
   return (
     <Sheet open={open} onClose={() => { setPeople(null); onClose(); }} title="Blocked people">
-      {people === null ? <p className="text-[15px] text-ink-3">Loading…</p>
-        : people.length === 0 ? <p className="text-[15px] text-ink-2">You haven&apos;t blocked anyone.</p>
+      {people === null ? <p className="text-[0.9375rem] text-ink-3">Loading…</p>
+        : people.length === 0 ? <p className="text-[0.9375rem] text-ink-2">You haven&apos;t blocked anyone.</p>
         : (
           <div className="space-y-2">
             {people.map((p) => (
               <div key={p.id} className="flex items-center justify-between rounded-[14px] bg-surface-2 px-4 py-3">
-                <span className="min-w-0"><span className="block truncate text-[15px] font-medium">{p.display_name}</span>{p.username && <span className="block text-[13px] text-ink-3">@{p.username}</span>}</span>
+                <span className="min-w-0"><span className="block truncate text-[0.9375rem] font-medium">{p.display_name}</span>{p.username && <span className="block text-[0.8125rem] text-ink-3">@{p.username}</span>}</span>
                 <Button size="sm" variant="secondary" loading={busy === p.id} onClick={async () => {
                   setBusy(p.id);
                   try { await unblockUser(p.id); setPeople((cur) => (cur ?? []).filter((x) => x.id !== p.id)); toast(`Unblocked ${p.display_name}`); }

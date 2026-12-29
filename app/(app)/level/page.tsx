@@ -39,10 +39,10 @@ export default function LevelPage() {
           <section className="mt-6 flex flex-col items-center text-center">
             <LevelBadge level={info.level} size={132} />
             <p className="num mt-4 text-[30px] font-bold uppercase leading-none tracking-wide">Level {info.level}</p>
-            <p className="mt-1 text-[16px] text-hydro">{info.title}</p>
+            <p className="mt-1 text-[1rem] text-hydro">{info.title}</p>
             <div className="mt-5 w-full">
               <LevelBar info={info} />
-              <div className="mt-2 flex justify-between text-[13px] text-ink-3">
+              <div className="mt-2 flex justify-between text-[0.8125rem] text-ink-3">
                 <span className="num">{info.points.toLocaleString()} pts</span>
                 <span className="num">{info.next.toLocaleString()} pts · Level {info.level + 1}</span>
               </div>
@@ -61,21 +61,21 @@ export default function LevelPage() {
           </Card>
 
           <SectionHeader title="How to earn" />
-          <Card className="space-y-3 p-4 text-[14px] text-ink-2">
+          <Card className="space-y-3 p-4 text-[0.875rem] text-ink-2">
             <p className="flex items-start gap-3"><Moji name="trophy" size={24} /><span><span className="font-semibold text-ink">Unlock achievements.</span> Quick wins are worth 10 to 40 pts. Long streaks and big lifetime totals are worth up to 2,000.</span></p>
             <p className="flex items-start gap-3"><Moji name="tap" size={24} /><span><span className="font-semibold text-ink">Tap your Fathom tag.</span> Every 100 oz you log by tapping earns {TAP_POINTS_PER_100_OZ} pts. Manual entries don&apos;t count toward points, so levels stay honest.</span></p>
           </Card>
 
           {nextUp.length > 0 && (
             <>
-              <SectionHeader title="Closest points" action={<Link href="/achievements" className="caps text-[11px] text-hydro">All</Link>} />
+              <SectionHeader title="Closest points" action={<Link href="/achievements" className="caps text-[0.6875rem] text-hydro">All</Link>} />
               <div className="space-y-2">
                 {nextUp.map((a) => (
                   <div key={a.key} className="flex items-center gap-3 rounded-[18px] border border-line bg-surface px-4 py-3">
                     <Moji name={a.icon} size={28} gray />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold">{a.title}</span>
-                      <span className="block truncate text-[13px] text-ink-3">{a.detail} · {Math.round((a.value / a.target) * 100)}%</span>
+                      <span className="block truncate text-[0.9375rem] font-semibold">{a.title}</span>
+                      <span className="block truncate text-[0.8125rem] text-ink-3">{a.detail} · {Math.round((a.value / a.target) * 100)}%</span>
                     </span>
                     <span className="num text-[15px] font-bold text-hydro">+{a.points}</span>
                   </div>
@@ -91,13 +91,13 @@ export default function LevelPage() {
               return (
                 <div key={l} className={`flex items-center gap-3 border-b border-line px-4 py-3 last:border-0 ${current ? "bg-hydro/[0.07]" : "bg-surface"}`}>
                   <span className={reached ? "" : "opacity-40"}><LevelBadge level={l} size={36} /></span>
-                  <span className={`flex-1 text-[15px] ${reached ? "font-semibold" : "text-ink-3"}`}>{levelTitle(l)}{current && <span className="ml-2 text-[12px] text-hydro">You</span>}</span>
+                  <span className={`flex-1 text-[0.9375rem] ${reached ? "font-semibold" : "text-ink-3"}`}>{levelTitle(l)}{current && <span className="ml-2 text-[0.75rem] text-hydro">You</span>}</span>
                   <span className="num text-[14px] text-ink-3">{pointsForLevel(l).toLocaleString()} pts</span>
                 </div>
               );
             })}
           </div>
-          <p className="mt-3 pb-6 text-center text-[13px] text-ink-3">There&apos;s no top level. Keep tapping.</p>
+          <p className="mt-3 pb-6 text-center text-[0.8125rem] text-ink-3">There&apos;s no top level. Keep tapping.</p>
         </>
       )}
     </div>

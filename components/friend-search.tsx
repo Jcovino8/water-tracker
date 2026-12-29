@@ -65,15 +65,15 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
           <Icon name="user" size={18} className="text-ink-3" />
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value.slice(0, 40))} placeholder="Search by name or username"
             autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" aria-label="Search people"
-            className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
+            className="min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-ink-3" />
           {q && <button type="button" aria-label="Clear" onClick={() => setQ("")} className="text-ink-3"><Icon name="close" size={16} /></button>}
         </label>
 
-        <p className="caps text-[11px] text-ink-3">{term.length >= 2 ? "Results" : "People you may know"}</p>
+        <p className="caps text-[0.6875rem] text-ink-3">{term.length >= 2 ? "Results" : "People you may know"}</p>
         {shown === null ? (
           <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
         ) : shown.length === 0 ? (
-          <p className="rounded-[16px] border border-dashed border-line px-4 py-5 text-center text-[14px] text-ink-3 [overflow-wrap:anywhere]">
+          <p className="rounded-[16px] border border-dashed border-line px-4 py-5 text-center text-[0.875rem] text-ink-3 [overflow-wrap:anywhere]">
             {isMe ? `That's you. Share @${me} so friends can find you.` : term.length >= 2 ? `No one matches "${term}". Try part of their name, or send them an invite.` : "Suggestions show up once you join groups or have friends on Fathom."}
           </p>
         ) : (
@@ -82,8 +82,8 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
               <li key={p.id} className="flex items-center gap-3 rounded-[16px] px-1 py-2">
                 <Avatar name={p.display_name} url={p.avatar_url} size={44} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold">{p.display_name}</span>
-                  <span className="block truncate text-[13px] text-ink-3">
+                  <span className="block truncate text-[0.9375rem] font-semibold">{p.display_name}</span>
+                  <span className="block truncate text-[0.8125rem] text-ink-3">
                     {p.username ? `@${p.username}` : "No username yet"}{p.mutual > 0 ? ` · ${p.mutual} mutual` : p.group_name ? ` · in ${p.group_name}` : ""}
                   </span>
                 </span>
@@ -96,8 +96,8 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
         <button type="button" onClick={invite} className="flex w-full items-center gap-3 rounded-[16px] border border-line bg-surface px-4 py-3.5 text-left active:scale-[0.99]">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-hydro/15 text-hydro"><Icon name="mail" size={18} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">Invite a friend</span>
-            <span className="block truncate text-[13px] text-ink-3">{me ? `Share a link with your username @${me}` : "Share a link to Fathom"}</span>
+            <span className="block text-[0.9375rem] font-semibold">Invite a friend</span>
+            <span className="block truncate text-[0.8125rem] text-ink-3">{me ? `Share a link with your username @${me}` : "Share a link to Fathom"}</span>
           </span>
           <Icon name="chevron" size={16} className="text-ink-3" />
         </button>
@@ -107,11 +107,11 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
 }
 
 function RelationButton({ p, busy, onAdd }: { p: PersonResult; busy: boolean; onAdd: () => void }) {
-  if (p.relation === "friend") return <span className="flex items-center gap-1 text-[13px] font-semibold text-good"><Icon name="check" size={14} /> Friends</span>;
-  if (p.relation === "sent") return <span className="text-[13px] font-semibold text-ink-3">Requested</span>;
+  if (p.relation === "friend") return <span className="flex items-center gap-1 text-[0.8125rem] font-semibold text-good"><Icon name="check" size={14} /> Friends</span>;
+  if (p.relation === "sent") return <span className="text-[0.8125rem] font-semibold text-ink-3">Requested</span>;
   return (
     <button type="button" disabled={busy} onClick={onAdd}
-      className={`h-9 shrink-0 rounded-full px-4 text-[13px] font-bold active:scale-95 disabled:opacity-60 ${p.relation === "received" ? "bg-good text-white" : "bg-hydro text-white"}`}>
+      className={`h-9 shrink-0 rounded-full px-4 text-[0.8125rem] font-bold active:scale-95 disabled:opacity-60 ${p.relation === "received" ? "bg-good text-white" : "bg-hydro text-white"}`}>
       {busy ? "…" : p.relation === "received" ? "Accept" : "Add"}
     </button>
   );

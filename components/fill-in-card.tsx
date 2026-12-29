@@ -50,20 +50,20 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay }: { overvi
         <Moji name={frozen ? "shield" : "sparkle"} size={32} />
         {frozen ? (
           <div>
-            <p className="text-[15px] font-semibold">A freeze saved your {overview.current_streak}-day streak</p>
-            <p className="mt-0.5 text-[14px] text-ink-2">{y && y.oz > 0 ? `Yesterday ended at ${Math.round(y.oz)} of ${Math.round(y.goal)} oz` : "Nothing was logged yesterday"}, so one of your saved freezes covered it. {banked ? `${banked} left.` : "That was your last one."}</p>
+            <p className="text-[0.9375rem] font-semibold">A freeze saved your {overview.current_streak}-day streak</p>
+            <p className="mt-0.5 text-[0.875rem] text-ink-2">{y && y.oz > 0 ? `Yesterday ended at ${Math.round(y.oz)} of ${Math.round(y.goal)} oz` : "Nothing was logged yesterday"}, so one of your saved freezes covered it. {banked ? `${banked} left.` : "That was your last one."}</p>
           </div>
         ) : (
           <div>
-            <p className="text-[15px] font-semibold">{title}</p>
-            <p className="mt-0.5 text-[14px] text-ink-2">Forgot to track? Tell the coach roughly what you drank and it&apos;ll fill in the logs for you.</p>
+            <p className="text-[0.9375rem] font-semibold">{title}</p>
+            <p className="mt-0.5 text-[0.875rem] text-ink-2">Forgot to track? Tell the coach roughly what you drank and it&apos;ll fill in the logs for you.</p>
           </div>
         )}
       </div>
-      <Link href={`/coach?fill=${day}`} className="mt-3 flex h-11 items-center justify-center rounded-full bg-hydro text-[15px] font-semibold text-white">
+      <Link href={`/coach?fill=${day}`} className="mt-3 flex h-11 items-center justify-center rounded-full bg-hydro text-[0.9375rem] font-semibold text-white">
         Fill in {day}
       </Link>
-      {frozen && <button type="button" onClick={dismiss} className="mt-1 flex h-10 w-full items-center justify-center text-[15px] font-semibold text-ink-2">Got it</button>}
+      {frozen && <button type="button" onClick={dismiss} className="mt-1 flex h-10 w-full items-center justify-center text-[0.9375rem] font-semibold text-ink-2">Got it</button>}
     </div>
     </motion.div>
       )}

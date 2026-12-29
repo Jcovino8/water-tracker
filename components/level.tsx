@@ -42,11 +42,11 @@ export function LevelCard({ info }: { info: LevelInfo }) {
       <LevelBadge level={info.level} size={58} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="text-[17px] font-semibold">Level {info.level} · {info.title}</span>
+          <span className="text-[1.0625rem] font-semibold">Level {info.level} · {info.title}</span>
           <span className="num shrink-0 text-[13px] text-ink-3">{info.points.toLocaleString()} pts</span>
         </span>
         <LevelBar info={info} className="mt-2" />
-        <span className="mt-1.5 block text-[13px] text-ink-3">{(info.next - info.points).toLocaleString()} pts to Level {info.level + 1}</span>
+        <span className="mt-1.5 block text-[0.8125rem] text-ink-3">{(info.next - info.points).toLocaleString()} pts to Level {info.level + 1}</span>
       </span>
       <Icon name="chevron" size={16} className="text-ink-3" />
     </Link>

@@ -59,7 +59,7 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
   return (
     <div className="mt-5">
       <Button className="w-full" onClick={() => setCreating({ picked: [] })} disabled={friends.length === 0}><Icon name="plus" size={18} /> New challenge</Button>
-      {friends.length === 0 && <p className="mt-2 text-center text-[13px] text-ink-3">Add a friend first to challenge them.</p>}
+      {friends.length === 0 && <p className="mt-2 text-center text-[0.8125rem] text-ink-3">Add a friend first to challenge them.</p>}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
       {list === null ? (
         <div className="mt-5 space-y-3"><Skeleton className="h-40" /></div>
@@ -88,13 +88,13 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
                 <div className="flex items-start gap-3">
                   <Moji name={c.finished ? "crown" : "trophy"} size={34} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[17px] font-semibold">{c.name}</p>
-                    <p className="text-[13px] text-ink-3">{METRIC_LABEL[c.metric] ?? "Challenge"} · {timeLeft(c.ends_at, now)}</p>
+                    <p className="truncate text-[1.0625rem] font-semibold">{c.name}</p>
+                    <p className="text-[0.8125rem] text-ink-3">{METRIC_LABEL[c.metric] ?? "Challenge"} · {timeLeft(c.ends_at, now)}</p>
                   </div>
                 </div>
                 {c.my_status === "invited" ? (
                   <div className="mt-4">
-                    <p className="text-[14px] text-ink-2">{c.creator_name} invited you.</p>
+                    <p className="text-[0.875rem] text-ink-2">{c.creator_name} invited you.</p>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <Button size="sm" variant="secondary" onClick={() => act(respondChallenge(c.id, false), "Declined")}>Decline</Button>
                       <Button size="sm" onClick={() => act(respondChallenge(c.id, true), "You're in")}>Join</Button>
@@ -104,11 +104,11 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
                   <ol className="mt-4 space-y-2">
                     {standings.map((s, i) => (
                       <li key={s.id} className={`flex items-center gap-3 rounded-[14px] px-3 py-2 ${s.is_me ? "bg-hydro/[0.08]" : "bg-surface-2"}`}>
-                        {!unranked && <span className={`num min-w-5 text-center font-bold text-ink-3 ${ranks[i].startsWith("T") ? "text-[12px]" : "text-[15px]"}`}>{ranks[i]}</span>}
+                        {!unranked && <span className={`num min-w-5 text-center font-bold text-ink-3 ${ranks[i].startsWith("T") ? "text-[0.75rem]" : "text-[0.9375rem]"}`}>{ranks[i]}</span>}
                         <Avatar name={s.display_name} url={s.avatar_url} size={30} />
-                        <span className="min-w-0 flex-1 truncate text-[15px]">{s.display_name}{s.is_me && <span className="text-ink-3"> (you)</span>}</span>
+                        <span className="min-w-0 flex-1 truncate text-[0.9375rem]">{s.display_name}{s.is_me && <span className="text-ink-3"> (you)</span>}</span>
                         <span className="num text-[16px] font-bold">
-                          {s.status !== "joined" ? <span className="text-[12px] font-normal text-ink-3">Invited</span> : scoreText(c.metric, s.score)}
+                          {s.status !== "joined" ? <span className="text-[0.75rem] font-normal text-ink-3">Invited</span> : scoreText(c.metric, s.score)}
                         </span>
                         {c.finished && s.status === "joined" && (s.score ?? 0) > 0 && s.score === leaderScore && <Moji name="crown" size={18} />}
                       </li>
@@ -119,7 +119,7 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
                   // The server only cancels when nobody else has joined; otherwise the creator just leaves (0082).
                   const cancels = c.is_creator && !c.standings.some((s) => !s.is_me && s.status === "joined");
                   return (
-                    <button type="button" className="mt-3 text-[13px] text-ink-3 hover:text-bad"
+                    <button type="button" className="mt-3 text-[0.8125rem] text-ink-3 hover:text-bad"
                       onClick={() => confirm(cancels ? "Cancel this challenge for everyone?" : c.is_creator ? "Leave this challenge? It keeps going for everyone else." : "Leave this challenge?") && act(leaveChallenge(c.id), cancels ? "Challenge canceled" : "Left challenge")}>
                       {cancels ? "Cancel challenge" : "Leave"}
                     </button>
@@ -166,7 +166,7 @@ function CreateSheet({ open, preset, friends, onClose, onDone }: {
         <Field label="Name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
         <div>
           <Segmented value={metric} onChange={setMetric} options={[{ value: "goal_pct", label: "Goal points" }, { value: "goal_days", label: "Goal days" }, { value: "oz", label: "Most ounces" }]} />
-          <p className="mt-1.5 px-1 text-[13px] text-ink-3">{METRIC_HINT[metric]}</p>
+          <p className="mt-1.5 px-1 text-[0.8125rem] text-ink-3">{METRIC_HINT[metric]}</p>
         </div>
         <Segmented value={days} onChange={setDays} options={["3", "7", "14", "30"].map((d) => ({ value: d, label: `${d} days` }))} />
         <div className="max-h-56 divide-y divide-line overflow-y-auto rounded-[16px] border border-line">

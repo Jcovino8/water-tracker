@@ -136,7 +136,7 @@ export default function GetStartedPage() {
           <div className={`flex flex-1 gap-1.5 ${sentTo ? "invisible" : ""}`} aria-hidden={!!sentTo || undefined} aria-label={`Step ${step + 1} of 4`}>
             {TITLES.map((_, k) => <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors ${k <= step ? "bg-hydro" : "bg-ink/15"}`} />)}
           </div>
-          <Link href="/login" className="shrink-0 rounded-full bg-white/70 px-3.5 py-2 text-[14px] font-semibold text-ink-2 backdrop-blur">Log in</Link>
+          <Link href="/login" className="shrink-0 rounded-full bg-white/70 px-3.5 py-2 text-[0.875rem] font-semibold text-ink-2 backdrop-blur">Log in</Link>
         </div>
 
         <AnimatePresence mode="wait" custom={dir} initial={false}>
@@ -145,13 +145,13 @@ export default function GetStartedPage() {
             transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}>
             {step < 3 && <>
               <h1 className="text-[30px] font-bold leading-tight">{TITLES[step]}</h1>
-              <p className="mt-2 text-[15px] text-ink-2">{SUBS[step]}</p>
+              <p className="mt-2 text-[0.9375rem] text-ink-2">{SUBS[step]}</p>
             </>}
 
             <div className="mt-7 space-y-4">
               {step === 0 && GENDERS.map((g) => (
                 <button key={g.value} type="button" onClick={() => pickGender(g.value)}
-                  className={`flex h-[58px] w-full items-center justify-between rounded-[18px] border px-5 text-[17px] font-semibold transition active:scale-[0.99] ${p.gender === g.value ? "border-ink bg-ink text-white" : "border-white/70 bg-white/80 text-ink backdrop-blur"}`}>
+                  className={`flex h-[58px] w-full items-center justify-between rounded-[18px] border px-5 text-[1.0625rem] font-semibold transition active:scale-[0.99] ${p.gender === g.value ? "border-ink bg-ink text-white" : "border-white/70 bg-white/80 text-ink backdrop-blur"}`}>
                   {g.label}<Icon name="chevron" size={18} className="opacity-40" />
                 </button>
               ))}
@@ -163,7 +163,7 @@ export default function GetStartedPage() {
                     <Field label="in" type="number" inputMode="numeric" value={p.heightInches} onFocus={(e) => e.target.select()} onChange={(e) => setP({ ...p, heightInches: e.target.value })} />
                     <Field label="Weight lb" type="number" inputMode="decimal" value={p.weightLbs} onFocus={(e) => e.target.select()} onChange={(e) => setP({ ...p, weightLbs: e.target.value })} />
                   </div>
-                  <p className="text-[13px] text-ink-3">Only you can see this.</p>
+                  <p className="text-[0.8125rem] text-ink-3">Only you can see this.</p>
                   {error && <Notice>{error}</Notice>}
                   <Button type="submit" size="lg" className="w-full">Continue</Button>
                 </form>
@@ -176,7 +176,7 @@ export default function GetStartedPage() {
                       <button key={b} type="button" onClick={() => pickBottle(String(b))}
                         className={`flex h-[72px] flex-col items-center justify-center rounded-[18px] border transition active:scale-[0.98] ${Number(p.bottleSize) === b ? "border-hydro bg-hydro/15" : "border-white/70 bg-white/80 backdrop-blur"}`}>
                         <span className="num text-[24px] font-bold leading-none">{b === 17 ? "16.9" : b}</span>
-                        <span className="text-[12px] text-ink-3">oz</span>
+                        <span className="text-[0.75rem] text-ink-3">oz</span>
                       </button>
                     ))}
                   </div>
@@ -186,7 +186,7 @@ export default function GetStartedPage() {
                       <Button type="submit" size="lg">Next</Button>
                     </form>
                   ) : (
-                    <button type="button" onClick={() => setCustomBottle(true)} className="w-full py-2 text-center text-[15px] font-medium text-ink-2">Different size</button>
+                    <button type="button" onClick={() => setCustomBottle(true)} className="w-full py-2 text-center text-[0.9375rem] font-medium text-ink-2">Different size</button>
                   )}
                   {error && <Notice>{error}</Notice>}
                 </>
@@ -196,10 +196,10 @@ export default function GetStartedPage() {
                 <>
                   <div className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur">
                     <span className="mx-auto grid h-12 w-12 place-items-center rounded-[14px] bg-hydro/10"><FathomMark size={30} color="var(--hydro)" /></span>
-                    <p className="caps mt-3 text-[12px] text-ink-2">Your daily goal</p>
-                    <p className="num mt-1 text-[64px] font-bold leading-none">{goal}<span className="ml-1 text-[24px] text-ink-2">oz</span></p>
-                    <p className="mt-2 text-[15px] text-ink-2">{bottles ? `About ${bottles} of your ${p.bottleSize === "17" ? "16.9" : p.bottleSize} oz bottles.` : "a day"}</p>
-                    <p className="mt-2 text-[12px] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
+                    <p className="caps mt-3 text-[0.75rem] text-ink-2">Your daily goal</p>
+                    <p className="num mt-1 text-[64px] font-bold leading-none">{goal}<span className="ml-1 text-[1.5rem] text-ink-2">oz</span></p>
+                    <p className="mt-2 text-[0.9375rem] text-ink-2">{bottles ? `About ${bottles} of your ${p.bottleSize === "17" ? "16.9" : p.bottleSize} oz bottles.` : "a day"}</p>
+                    <p className="mt-2 text-[0.75rem] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
                   </div>
 
                   {sentTo ? (
@@ -209,7 +209,7 @@ export default function GetStartedPage() {
                     }} />
                   ) : (
                     <>
-                      <p className="pt-1 text-center text-[15px] font-semibold">Save your goal and start tracking</p>
+                      <p className="pt-1 text-center text-[0.9375rem] font-semibold">Save your goal and start tracking</p>
                       <OAuthButton provider="apple" nextPath="/" onError={setError} onStart={() => saveSignupProfile(p, true)} />
                       <OAuthButton provider="google" nextPath="/" onError={setError} onStart={() => saveSignupProfile(p, true)} />
                       {emailOpen || socialOn === false ? (
@@ -217,14 +217,14 @@ export default function GetStartedPage() {
                           <Field label="Name" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} maxLength={60} autoComplete="name" autoFocus={emailOpen} placeholder="Jordan Smith" />
                           <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com" />
                           <Field label="Password" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required placeholder="8+ characters"
-                            right={<button type="button" onClick={() => setShowPw((s) => !s)} className="ml-2 text-[13px] font-medium text-ink-3">{showPw ? "Hide" : "Show"}</button>} />
+                            right={<button type="button" onClick={() => setShowPw((s) => !s)} className="ml-2 text-[0.8125rem] font-medium text-ink-3">{showPw ? "Hide" : "Show"}</button>} />
                           <Button type="submit" size="lg" className="w-full" loading={busy}>Create account</Button>
                         </form>
                       ) : (
-                        <button type="button" onClick={() => setEmailOpen(true)} className="w-full py-2 text-center text-[15px] font-medium text-ink-2">Use email instead</button>
+                        <button type="button" onClick={() => setEmailOpen(true)} className="w-full py-2 text-center text-[0.9375rem] font-medium text-ink-2">Use email instead</button>
                       )}
                       {error && <Notice>{error}</Notice>}
-                      <p className="pt-1 text-center text-[12px] leading-snug text-ink-3">By continuing you agree to the <Link href="/terms" className="underline">Terms of Use</Link>, including zero tolerance for abusive content, and the <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>
+                      <p className="pt-1 text-center text-[0.75rem] leading-snug text-ink-3">By continuing you agree to the <Link href="/terms" className="underline">Terms of Use</Link>, including zero tolerance for abusive content, and the <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>
                     </>
                   )}
                 </>
@@ -340,24 +340,24 @@ function CheckEmail({ email, password, onChangeEmail }: { email: string; passwor
   return (
     <div className="rounded-[24px] border border-white/70 bg-white/80 p-6 text-center shadow-[0_20px_60px_rgba(58,127,179,0.18)] backdrop-blur">
       <Moji name="sparkle" size={40} className="mx-auto" />
-      <p className="mt-3 text-[19px] font-semibold">Check your email</p>
-      <p className="mt-1 text-[15px] text-ink-2">We sent a link to <span className="break-all font-medium text-ink">{email}</span>. Tap it and you&apos;ll land right here, ready to log.</p>
+      <p className="mt-3 text-[1.1875rem] font-semibold">Check your email</p>
+      <p className="mt-1 text-[0.9375rem] text-ink-2">We sent a link to <span className="break-all font-medium text-ink">{email}</span>. Tap it and you&apos;ll land right here, ready to log.</p>
       <div className="mt-5 space-y-2">
         {mail.apple && <Button size="lg" className="w-full" onClick={() => { window.location.href = "message://"; }}>Open Mail</Button>}
         {mail.gmail && <Button variant="secondary" className="w-full" onClick={() => { window.location.href = "googlegmail://"; }}>Open Gmail</Button>}
         <Button variant={mail.apple ? "ghost" : "secondary"} className="w-full" loading={resending} disabled={wait > 0 || offline} onClick={resend} aria-live="off">
           {wait > 0 ? `Resend in ${wait}s` : "Resend link"}
         </Button>
-        <button type="button" onClick={onChangeEmail} className="w-full py-2 text-[14px] font-medium text-ink-2">Use a different email</button>
+        <button type="button" onClick={onChangeEmail} className="w-full py-2 text-[0.875rem] font-medium text-ink-2">Use a different email</button>
       </div>
       <div role="status">{err && <div className="mt-3 text-left"><Notice>{err}</Notice></div>}</div>
       {stopped ? (
         <button type="button" onClick={continueNow} disabled={checking}
-          className="mt-3 inline-flex min-h-11 items-center justify-center px-3 text-[14px] text-ink-2 disabled:opacity-60">
+          className="mt-3 inline-flex min-h-11 items-center justify-center px-3 text-[0.875rem] text-ink-2 disabled:opacity-60">
           Already confirmed?&nbsp;<span className="font-semibold text-hydro">{checking ? "Checking…" : "Continue"}</span>
         </button>
       ) : (
-        <p role="status" className="mt-3 flex items-center justify-center gap-2 text-[12px] text-ink-3">
+        <p role="status" className="mt-3 flex items-center justify-center gap-2 text-[0.75rem] text-ink-3">
           {offline ? "You're offline. We'll keep checking when you're back." : (<><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-hydro motion-safe:animate-pulse" />Waiting for confirmation…</>)}
         </p>
       )}

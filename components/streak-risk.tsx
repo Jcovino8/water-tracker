@@ -71,7 +71,7 @@ export function StreakRiskBanner({ risk, streak, banked = 0, todayOz, quickOz, t
           {celebrate !== null ? (
             <div className="mt-4 flex items-center gap-3 rounded-[20px] border border-good/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.85),rgba(214,240,226,0.8))] p-4 shadow-[0_6px_24px_rgba(47,158,106,0.14)] backdrop-blur-xl" role="status">
               <Moji name="check" size={32} />
-              <p className="text-[15px] font-semibold">Streak safe · {celebrate} days</p>
+              <p className="text-[0.9375rem] font-semibold">Streak safe · {celebrate} days</p>
             </div>
           ) : (
             <div className="relative mt-4 rounded-[20px] border border-warn/35 bg-[linear-gradient(135deg,rgba(255,255,255,0.85),rgba(252,236,214,0.8))] p-4 shadow-[0_6px_24px_rgba(245,165,36,0.16)] backdrop-blur-xl">
@@ -80,13 +80,13 @@ export function StreakRiskBanner({ risk, streak, banked = 0, todayOz, quickOz, t
               <div className="flex items-start gap-3 pr-6">
                 <Moji name="flame" size={32} />
                 <div className="min-w-0">
-                  <p className="text-[15px] font-semibold">Keep your {streak}-day streak</p>
+                  <p className="text-[0.9375rem] font-semibold">Keep your {streak}-day streak</p>
                   {risk.safe ? (
-                    <p className="mt-0.5 text-[14px] text-ink-2">
+                    <p className="mt-0.5 text-[0.875rem] text-ink-2">
                       {fmtOz(risk.left)} oz to go before midnight. One {fmtOz(quickOz)} oz bottle {quickOz >= risk.left ? "does it" : `gets you to ${fmtOz(after)}`}.
                     </p>
                   ) : (
-                    <p className="mt-0.5 text-[14px] text-ink-2">
+                    <p className="mt-0.5 text-[0.875rem] text-ink-2">
                       Log what you&apos;ve had today. If you&apos;re short, tomorrow&apos;s a fresh start.
                     </p>
                   )}
@@ -98,7 +98,7 @@ export function StreakRiskBanner({ risk, streak, banked = 0, todayOz, quickOz, t
                 </Button>
               )}
               {/* 0110: the freeze is a backstop, not a free pass, so it follows the CTA. */}
-              {banked >= 1 && <p className="mt-2 text-[13px] text-ink-3">You have {banked} {banked === 1 ? "freeze" : "freezes"} saved if today slips.</p>}
+              {banked >= 1 && <p className="mt-2 text-[0.8125rem] text-ink-3">You have {banked} {banked === 1 ? "freeze" : "freezes"} saved if today slips.</p>}
             </div>
           )}
         </motion.div>

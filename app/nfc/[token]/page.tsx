@@ -158,7 +158,7 @@ export default function NfcTapPage({
         {state.kind === "working" && (
           <>
             <div className="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-ink/10 border-t-hydro" />
-            <p className="caps mt-6 text-[13px] text-ink-2">Logging your refill</p>
+            <p className="caps mt-6 text-[0.8125rem] text-ink-2">Logging your refill</p>
           </>
         )}
 
@@ -167,23 +167,23 @@ export default function NfcTapPage({
             <div className="flex justify-center">
               <Dial value={today ? today.oz / today.goal : 0} size={220} stroke={14} color="var(--good)">
                 <p className="num text-[64px] font-bold leading-none">+{fmtOz(state.amountOz, 1)}</p>
-                <p className="caps mt-1 text-[13px] text-ink-2">oz logged</p>
+                <p className="caps mt-1 text-[0.8125rem] text-ink-2">oz logged</p>
               </Dial>
             </div>
-            <span className="mt-6 flex items-center justify-center gap-2 text-[17px] font-semibold">{today && today.oz >= today.goal ? <Moji name="party" size={24} /> : <Moji name="tap" size={24} />}{state.bottle}</span>
-            <p className="mt-1 text-[15px] text-ink-2">
+            <span className="mt-6 flex items-center justify-center gap-2 text-[1.0625rem] font-semibold">{today && today.oz >= today.goal ? <Moji name="party" size={24} /> : <Moji name="tap" size={24} />}{state.bottle}</span>
+            <p className="mt-1 text-[0.9375rem] text-ink-2">
               {today ? (today.oz >= today.goal ? `Goal hit · ${fmtOz(today.oz)} oz today` : `${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today`) : "\u00a0"}
             </p>
             {state.entryId && (
               <button type="button" disabled={savingLytes} onClick={() => toggleLytes(state.entryId!)} aria-pressed={electrolytes}
-                className={`mx-auto mt-6 flex h-12 items-center gap-2.5 rounded-full border px-5 text-[15px] font-semibold transition active:scale-[0.97] ${electrolytes ? "border-amber-300/50 bg-amber-300/15 text-amber-200" : "border-line bg-surface-2 text-ink"}`}>
+                className={`mx-auto mt-6 flex h-12 items-center gap-2.5 rounded-full border px-5 text-[0.9375rem] font-semibold transition active:scale-[0.97] ${electrolytes ? "border-amber-300/50 bg-amber-300/15 text-amber-200" : "border-line bg-surface-2 text-ink"}`}>
                 <Moji name="bolt" size={22} />
                 {electrolytes ? "Electrolytes added · Undo" : "Had electrolytes in it?"}
               </button>
             )}
             {state.entryId && creatineOffer && (
               <button type="button" onClick={() => toggleCreatine(state.entryId!)} aria-pressed={creatine}
-                className={`mx-auto mt-3 flex h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition active:scale-[0.97] ${creatine ? "border-good/50 bg-good/15 text-good" : "border-line text-ink-2"}`}>
+                className={`mx-auto mt-3 flex h-11 items-center gap-2 rounded-full border px-4 text-[0.875rem] font-semibold transition active:scale-[0.97] ${creatine ? "border-good/50 bg-good/15 text-good" : "border-line text-ink-2"}`}>
                 <Moji name="scoop" size={20} />
                 {creatine ? "Creatine logged · Undo" : "Creatine in this one?"}
               </button>
@@ -195,7 +195,7 @@ export default function NfcTapPage({
           <>
             <Moji name="check" size={96} className="mx-auto" />
             <p className="num mt-6 text-[30px] font-bold uppercase tracking-wide">Already counted</p>
-            <p className="mt-2 text-[15px] text-ink-2">{state.message}</p>
+            <p className="mt-2 text-[0.9375rem] text-ink-2">{state.message}</p>
           </>
         )}
 
@@ -203,15 +203,15 @@ export default function NfcTapPage({
           <>
             <Moji name={state.title === "Not your bottle" ? "lock" : "hourglass"} size={96} className="mx-auto" />
             <p className="num mt-6 text-[30px] font-bold uppercase tracking-wide">{state.title}</p>
-            <p className="mt-2 text-[15px] text-ink-2">{state.message}</p>
+            <p className="mt-2 text-[0.9375rem] text-ink-2">{state.message}</p>
           </>
         )}
 
         {state.kind === "rejected" && state.pair && (
-          <Link href="/pair-chip" className="mt-10 flex h-14 items-center justify-center rounded-full border border-line bg-surface-2 text-[16px] font-semibold text-ink active:scale-[0.98]">Pair a tag</Link>
+          <Link href="/pair-chip" className="mt-10 flex h-14 items-center justify-center rounded-full border border-line bg-surface-2 text-[1rem] font-semibold text-ink active:scale-[0.98]">Pair a tag</Link>
         )}
         {state.kind !== "working" && (
-          <Link href="/" className={`${state.kind === "rejected" && state.pair ? "mt-3" : "mt-10"} flex h-14 items-center justify-center rounded-full bg-ink text-[16px] font-semibold text-white active:scale-[0.98]`}>Open Fathom</Link>
+          <Link href="/" className={`${state.kind === "rejected" && state.pair ? "mt-3" : "mt-10"} flex h-14 items-center justify-center rounded-full bg-ink text-[1rem] font-semibold text-white active:scale-[0.98]`}>Open Fathom</Link>
         )}
       </section>
     </main>

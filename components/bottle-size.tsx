@@ -19,7 +19,7 @@ export function BottleSizePicker({ value, onChange }: { value: string; onChange:
           <button key={p} type="button" onClick={() => { onChange(String(p)); haptic(6); }}
             className={`flex h-14 flex-col items-center justify-center rounded-[14px] border transition ${n === p ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface-2 text-ink-2"}`}>
             <span className="num text-[20px] font-bold leading-none">{p === 17 ? "16.9" : p}</span>
-            <span className="text-[11px] text-ink-3">oz</span>
+            <span className="text-[0.6875rem] text-ink-3">oz</span>
           </button>
         ))}
       </div>
@@ -52,7 +52,7 @@ export function BottleSizeSheet({ open, onClose, current, onSaved }: { open: boo
       <div className="space-y-4">
         <div className="flex items-center gap-3 rounded-[16px] bg-surface-2 p-3">
           <Moji name="tap" size={30} />
-          <p className="text-[14px] text-ink-2">Each tap of your Fathom tag logs one full bottle. Got a new bottle? Update it here.</p>
+          <p className="text-[0.875rem] text-ink-2">Each tap of your Fathom tag logs one full bottle. Got a new bottle? Update it here.</p>
         </div>
         <BottleSizePicker value={value} onChange={setValue} />
         {err && <Notice>{err}</Notice>}

@@ -84,11 +84,11 @@ export default function ProfilePage() {
             catch (e) { setError(errorText(e)); }
           }} />
         <div className="min-w-0">
-          <p className="truncate text-[22px] font-bold">{profile.display_name}</p>
-          <p className="truncate text-[14px] text-ink-2">{profile.username ? `@${profile.username} · since ${since}` : `Member since ${since}`}</p>
+          <p className="truncate text-[1.375rem] font-bold">{profile.display_name}</p>
+          <p className="truncate text-[0.875rem] text-ink-2">{profile.username ? `@${profile.username} · since ${since}` : `Member since ${since}`}</p>
         </div>
       </section>
-      {profile.bio && <p className="mt-4 text-[15px] text-ink-2">{profile.bio}</p>}
+      {profile.bio && <p className="mt-4 text-[0.9375rem] text-ink-2">{profile.bio}</p>}
       {level && <LevelCard info={level} />}
       {achievements && <AchievementShowcase list={achievements} />}
 
@@ -99,7 +99,7 @@ export default function ProfilePage() {
           { v: overview.goal_days, u: "", l: "Goal days" },
         ].map((s) => (
           <div key={s.l} className="text-center">
-            <p className="num text-[28px] font-bold leading-none">{s.v}<span className="ml-1 text-[14px] text-ink-3">{s.u}</span></p>
+            <p className="num text-[28px] font-bold leading-none">{s.v}<span className="ml-1 text-[0.875rem] text-ink-3">{s.u}</span></p>
             <Label className="mt-1.5">{s.l}</Label>
           </div>
         ))}
@@ -122,7 +122,7 @@ export default function ProfilePage() {
         <ListRow icon="edit" title="Edit profile" detail="Name, username, bio, body" onClick={() => setSheet("profile")} />
         <div className="flex items-center gap-3 px-4 py-3.5">
           <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Icon name="eye" size={18} /></span>
-          <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">Share totals with friends</span><span className="block text-[13px] text-ink-3">Shown on leaderboards</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-[0.9375rem] font-medium">Share totals with friends</span><span className="block text-[0.8125rem] text-ink-3">Shown on leaderboards</span></span>
           <Toggle label="Share totals with friends" checked={profile.friends_can_view_summary} onChange={async (v) => {
             setProfile({ ...profile, friends_can_view_summary: v });
             try { await saveProfile({ friends_can_view_summary: v }); } catch (e) { setError(errorText(e)); setProfile(profile); }
@@ -132,7 +132,7 @@ export default function ProfilePage() {
         {settings && (
           <div className="flex items-center gap-3 px-4 py-3.5">
             <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Moji name="scoop" size={22} /></span>
-            <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">I take creatine</span><span className="block text-[13px] text-ink-3">Log it with a bottle, plus an evening reminder</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-[0.9375rem] font-medium">I take creatine</span><span className="block text-[0.8125rem] text-ink-3">Log it with a bottle, plus an evening reminder</span></span>
             <Toggle label="I take creatine" checked={!!settings.takes_creatine} onChange={async (v) => {
               setSettings({ ...settings, takes_creatine: v });
               try { await saveSettings({ takes_creatine: v }); } catch (e) { setError(errorText(e)); setSettings(settings); }
@@ -214,11 +214,11 @@ function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSav
           <Field label="Usually up at" type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
           <Field label="Usually in bed by" type="time" value={bed} onChange={(e) => setBed(e.target.value)} />
         </div>
-        {windowErr && !err && <p className="-mt-2 text-[12px] text-bad">{windowErr}</p>}
-        <p className="text-[13px] text-ink-3">{wearable
+        {windowErr && !err && <p className="-mt-2 text-[0.75rem] text-bad">{windowErr}</p>}
+        <p className="text-[0.8125rem] text-ink-3">{wearable
           ? `${providerName(wearable)} sets these from your sleep. These times are used when it has no data.`
           : `Your plan runs from ${clock12(wake || "07:00")} to an hour before ${clock12(bed || "23:00")}, front-loaded earlier in the day.`}</p>
-        <p className="text-[12px] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
+        <p className="text-[0.75rem] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={save}>Save</Button>
       </div>
@@ -263,7 +263,7 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
         {profile.avatar_url && (
           <div className="flex items-center gap-3 rounded-[14px] bg-surface-2 p-3">
             <Avatar name={profile.display_name} url={profile.avatar_url} size={44} />
-            <span className="flex-1 text-[14px] text-ink-2">Profile photo</span>
+            <span className="flex-1 text-[0.875rem] text-ink-2">Profile photo</span>
             <Button size="sm" variant="danger" onClick={async () => {
               try { await removeAvatar(); onSaved({ ...profile, avatar_url: null }, "Photo removed"); onClose(); } catch (e) { setErr(errorText(e)); }
             }}>Remove</Button>
@@ -300,7 +300,7 @@ function DeleteAccountSheet({ open, onClose }: { open: boolean; onClose: () => v
   }
   return (
     <Sheet open={open} onClose={() => { setConfirm(""); setErr(""); onClose(); }} title="Delete account">
-      <p className="text-[15px] text-ink-2">This permanently deletes your account and everything in it: drinks, streaks, friends, coach history and paired tags. Groups and challenges you created pass to another member. It can&apos;t be undone.</p>
+      <p className="text-[0.9375rem] text-ink-2">This permanently deletes your account and everything in it: drinks, streaks, friends, coach history and paired tags. Groups and challenges you created pass to another member. It can&apos;t be undone.</p>
       <div className="mt-4"><Field label='Type DELETE to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} autoCapitalize="characters" autoCorrect="off" autoComplete="off" /></div>
       {err && <div className="mt-3"><Notice>{err}</Notice></div>}
       <Button variant="danger" size="lg" className="mt-4 w-full" loading={busy} disabled={confirm.trim().toUpperCase() !== "DELETE"} onClick={del}>Delete my account</Button>

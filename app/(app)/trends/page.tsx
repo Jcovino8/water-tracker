@@ -65,7 +65,7 @@ export default function TrendsPage() {
         <Card className="mt-5 glass-clear">
           <EmptyState moji="up" title="Your trends start with your first drink"
             body="Log today and you'll see your average, best day and streak here. After 3 days of logging, your coach starts spotting patterns."
-            action={<Link href="/manual-log" className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-5 text-[15px] font-semibold text-white">Log a drink</Link>} />
+            action={<Link href="/manual-log" className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-5 text-[0.9375rem] font-semibold text-white">Log a drink</Link>} />
         </Card>
       ) : (
         <>
@@ -75,7 +75,7 @@ export default function TrendsPage() {
               <div>
                 <Label>{hover != null ? `${fmtDay(o.daily[hover].date)}${o.frozen_days?.includes(o.daily[hover].date) ? " · Frozen" : ""}` : "Daily average"}</Label>
                 <p className="num mt-1 text-[48px] font-bold leading-none">
-                  {fmtOz(hover != null ? o.daily[hover].oz : stats.avg)}<span className="ml-1 text-[18px] text-ink-3">oz</span>
+                  {fmtOz(hover != null ? o.daily[hover].oz : stats.avg)}<span className="ml-1 text-[1.125rem] text-ink-3">oz</span>
                 </p>
               </div>
               {hover == null && stats.change !== 0 && (
@@ -91,22 +91,22 @@ export default function TrendsPage() {
           <section className="mt-3 grid grid-cols-2 gap-3">
             <Card className="flex items-center gap-4 p-4">
               <Dial value={stats.hit / stats.n} size={56} stroke={6} color="var(--good)"><span className="num text-[15px] font-bold">{Math.round((stats.hit / stats.n) * 100)}%</span></Dial>
-              <div><p className="num text-[26px] font-bold leading-none">{stats.hit}<span className="text-[15px] text-ink-3">/{stats.n}</span></p><Label className="mt-1">Goal days</Label></div>
+              <div><p className="num text-[26px] font-bold leading-none">{stats.hit}<span className="text-[0.9375rem] text-ink-3">/{stats.n}</span></p><Label className="mt-1">Goal days</Label></div>
             </Card>
             <Card className="p-4">
-              <p className="num text-[26px] font-bold leading-none">{fmtGal(stats.total)}<span className="ml-1 text-[15px] text-ink-3">gal</span></p>
+              <p className="num text-[26px] font-bold leading-none">{fmtGal(stats.total)}<span className="ml-1 text-[0.9375rem] text-ink-3">gal</span></p>
               <Label className="mt-1">Total · {fmtOz(stats.total)} oz</Label>
             </Card>
             <Card className="p-4">
               {stats.best.oz > 0
-                ? <p className="num text-[26px] font-bold leading-none">{fmtOz(stats.best.oz)}<span className="ml-1 text-[15px] text-ink-3">oz</span></p>
+                ? <p className="num text-[26px] font-bold leading-none">{fmtOz(stats.best.oz)}<span className="ml-1 text-[0.9375rem] text-ink-3">oz</span></p>
                 : <p className="num text-[26px] font-bold leading-none text-ink-3">–</p>}
               <Label className="mt-1">{stats.best.oz > 0 ? `Best day · ${fmtDay(stats.best.date, { month: "short", day: "numeric" })}` : "Best day"}</Label>
             </Card>
             <Card className="p-4">
-              <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[15px] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p>
+              <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[0.9375rem] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p>
               <Label className="mt-1">Streak · best {o.best_streak}</Label>
-              {!!o.freezes_banked && <p className="mt-1 text-[12px] font-medium text-ink-3">{o.freezes_banked} {o.freezes_banked === 1 ? "freeze" : "freezes"} saved</p>}
+              {!!o.freezes_banked && <p className="mt-1 text-[0.75rem] font-medium text-ink-3">{o.freezes_banked} {o.freezes_banked === 1 ? "freeze" : "freezes"} saved</p>}
             </Card>
           </section>
 
@@ -137,7 +137,7 @@ function Insight({ moji, title, body }: { moji: MojiName; title: string; body: s
   return (
     <div className="flex gap-3 px-4 py-4">
       <Moji name={moji} size={24} className="mt-0.5" />
-      <div><p className="text-[15px] font-medium">{title}</p><p className="mt-0.5 text-[14px] text-ink-2">{body}</p></div>
+      <div><p className="text-[0.9375rem] font-medium">{title}</p><p className="mt-0.5 text-[0.875rem] text-ink-2">{body}</p></div>
     </div>
   );
 }
@@ -149,7 +149,7 @@ function MonthCalendar({ days, goal, firstDay, hover, onHover }: { days: { date:
   return (
     <div className="mt-5">
       <div className="grid grid-cols-7 gap-y-1 text-center">
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <span key={i} className="caps pb-1 text-[10px] text-ink-3">{d}</span>)}
+        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <span key={i} className="caps pb-1 text-[0.625rem] text-ink-3">{d}</span>)}
         {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
         {days.map((d, i) => {
           const g = d.goal ?? goal;
@@ -179,7 +179,7 @@ function MonthCalendar({ days, goal, firstDay, hover, onHover }: { days: { date:
           );
         })}
       </div>
-      <div className="mt-4 flex items-center justify-center gap-4 text-[12px] text-ink-3">
+      <div className="mt-4 flex items-center justify-center gap-4 text-[0.75rem] text-ink-3">
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-good" /> Goal hit</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-hydro" /> Not yet</span>
         <span className="flex items-center gap-1.5"><span className="h-1 w-1 rounded-full bg-ink" /> Today</span>
@@ -199,7 +199,7 @@ function BarChart({ days, goal, firstDay, frozen = [], hover, onHover }: { days:
     <div className="mt-6">
       <div className="relative h-[180px]" onPointerLeave={() => onHover(null)}>
         <div className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-ink/30" style={{ bottom: `${goalPct}%` }}>
-          <span className="caps absolute -top-5 right-0 rounded bg-surface/85 px-1 text-[10px] text-ink-2">Goal {fmtOz(goal)}</span>
+          <span className="caps absolute -top-5 right-0 rounded bg-surface/85 px-1 text-[0.625rem] text-ink-2">Goal {fmtOz(goal)}</span>
         </div>
         <div className="absolute inset-0 flex items-end" style={{ gap }}>
           {days.map((d, i) => pre(d) ? <span key={d.date} className="h-full flex-1" aria-hidden /> : (
@@ -223,7 +223,7 @@ function BarChart({ days, goal, firstDay, frozen = [], hover, onHover }: { days:
       </div>
       <div className="mt-2 flex" style={{ gap }}>
         {days.map((d, i) => (
-          <span key={d.date} className={`caps flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-ink-3 ${pre(d) ? "opacity-40" : ""}`}>
+          <span key={d.date} className={`caps flex-1 overflow-visible whitespace-nowrap text-center text-[0.625rem] text-ink-3 ${pre(d) ? "opacity-40" : ""}`}>
             {(n - 1 - i) % labelEvery === 0 ? (n <= 7 ? fmtDay(d.date, { weekday: "short" }) : fmtDay(d.date, { month: "short", day: "numeric" })) : ""}
           </span>
         ))}
@@ -241,7 +241,7 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
   const s = p.slump_start_hour;
   return (
     <>
-      <SectionHeader title="Your rhythm" action={<span className="caps text-[11px] text-ink-3">Last {p.window_days} days</span>} />
+      <SectionHeader title="Your rhythm" action={<span className="caps text-[0.6875rem] text-ink-3">Last {p.window_days} days</span>} />
       {p.status === "ready" && (
         <Card className="p-5">
           <div className="flex items-end justify-between">
@@ -257,8 +257,8 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
                 style={{ height: `${Math.max(3, (oz / max) * 100)}%`, background: inSlump ? "var(--warn)" : h === p.peak_hour ? "var(--good)" : "rgba(47,211,240,0.55)" }} />;
             })}
           </div>
-          <div className="caps mt-2 flex justify-between text-[10px] text-ink-3"><span>5 AM</span><span>Noon</span><span>6 PM</span><span>11 PM</span></div>
-          {s != null && <p className="mt-3 flex items-center gap-2 text-[12px] text-ink-3"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-warn" /> Dry spell <span className="ml-2 inline-block h-2.5 w-2.5 rounded-sm bg-good" /> Peak</p>}
+          <div className="caps mt-2 flex justify-between text-[0.625rem] text-ink-3"><span>5 AM</span><span>Noon</span><span>6 PM</span><span>11 PM</span></div>
+          {s != null && <p className="mt-3 flex items-center gap-2 text-[0.75rem] text-ink-3"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-warn" /> Dry spell <span className="ml-2 inline-block h-2.5 w-2.5 rounded-sm bg-good" /> Peak</p>}
         </Card>
       )}
       <Card className="mt-3 divide-y divide-line">

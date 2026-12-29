@@ -60,12 +60,12 @@ export function AchievementUnlock({ userId, list, level }: { userId: string; lis
               <Badge a={a} size={120} />
             </motion.div>
           </div>
-          <p className="mt-3 text-[22px] font-semibold leading-tight">{a.title}</p>
-          <p className="mt-1 text-[15px] text-ink-2">{a.detail}</p>
+          <p className="mt-3 text-[1.375rem] font-semibold leading-tight">{a.title}</p>
+          <p className="mt-1 text-[0.9375rem] text-ink-2">{a.detail}</p>
           <p className="num mt-2 text-[15px] font-semibold text-hydro">+{a.points} pts{level ? ` · Level ${level}` : ""}</p>
-          {shown.more > 0 && <p className="mt-1 text-[13px] text-ink-3">and {shown.more} more</p>}
+          {shown.more > 0 && <p className="mt-1 text-[0.8125rem] text-ink-3">and {shown.more} more</p>}
           <Button size="lg" className="mt-5 w-full" onClick={() => setShown(null)}>Nice</Button>
-          <Link href="/achievements" onClick={() => setShown(null)} className="mt-3 inline-flex h-11 items-center text-[15px] font-semibold text-hydro">See all</Link>
+          <Link href="/achievements" onClick={() => setShown(null)} className="mt-3 inline-flex h-11 items-center text-[0.9375rem] font-semibold text-hydro">See all</Link>
         </div>
       )}
     </Sheet>

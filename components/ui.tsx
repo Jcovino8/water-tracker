@@ -128,7 +128,7 @@ export function Dial({
 
 // ---------------------------------------------------------------- layout bits
 export function Label({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`caps text-[11px] text-ink-2 ${className}`}>{children}</p>;
+  return <p className={`caps text-[0.6875rem] text-ink-2 ${className}`}>{children}</p>;
 }
 
 export function Card({ children, className = "", onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
@@ -143,7 +143,7 @@ export function Card({ children, className = "", onClick }: { children: ReactNod
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <div className="mb-3 mt-8 flex items-center justify-between px-1">
-      <h2 className="caps text-[13px] text-ink">{title}</h2>
+      <h2 className="caps text-[0.8125rem] text-ink">{title}</h2>
       {action}
     </div>
   );
@@ -176,7 +176,7 @@ const btnStyles: Record<BtnVariant, string> = {
 export function Button({
   variant = "primary", size = "md", loading, className = "", children, ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: "sm" | "md" | "lg"; loading?: boolean }) {
-  const sz = size === "lg" ? "h-14 px-6 text-[16px]" : size === "sm" ? "h-9 px-3.5 text-[13px]" : "h-12 px-5 text-[15px]";
+  const sz = size === "lg" ? "min-h-14 px-6 py-2 text-[1rem]" : size === "sm" ? "min-h-9 px-3.5 py-1 text-[0.8125rem]" : "min-h-12 px-5 py-2 text-[0.9375rem]";
   return (
     <button
       {...rest}
@@ -202,7 +202,7 @@ export function Segmented<T extends string>({ value, options, onChange, classNam
       {options.map((o) => (
         <button
           key={o.value} type="button" role="tab" aria-selected={o.value === value} onClick={() => onChange(o.value)}
-          className={`caps relative h-9 flex-1 rounded-full text-[12px] transition ${o.value === value ? "text-ink" : "text-ink-2"}`}
+          className={`caps relative h-9 flex-1 rounded-full text-[0.75rem] transition ${o.value === value ? "text-ink" : "text-ink-2"}`}
         >
           {o.value === value && <motion.span layoutId={`seg-${options.map((x) => x.value).join("")}`} className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
           <span className="relative">{o.label}</span>
@@ -216,13 +216,13 @@ export function Field({ label, hint, error, right, ...rest }: InputHTMLAttribute
   const id = useId();
   return (
     <label htmlFor={id} className="block">
-      <span className="caps mb-2 block text-[11px] text-ink-2">{label}</span>
+      <span className="caps mb-2 block text-[0.6875rem] text-ink-2">{label}</span>
       <span className={`flex h-[52px] items-center rounded-[14px] border bg-surface-2 px-4 transition focus-within:border-ink/40 ${error ? "border-bad/60" : "border-line"}`}>
         <input id={id} aria-invalid={error ? true : undefined} aria-describedby={error || hint ? `${id}-msg` : undefined} {...rest}
-          className="h-full w-full min-w-0 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-3" />
+          className="h-full w-full min-w-0 bg-transparent text-[1rem] text-ink outline-none placeholder:text-ink-3" />
         {right}
       </span>
-      {(error || hint) && <span id={`${id}-msg`} className={`mt-1.5 block text-[12px] ${error ? "text-bad" : "text-ink-3"}`}>{error || hint}</span>}
+      {(error || hint) && <span id={`${id}-msg`} className={`mt-1.5 block text-[0.75rem] ${error ? "text-bad" : "text-ink-3"}`}>{error || hint}</span>}
     </label>
   );
 }
@@ -250,10 +250,10 @@ export function ListRow({ icon, title, detail, value, onClick, danger, href }: {
     <>
       {icon && <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] ${danger ? "bg-bad/15 text-bad" : "bg-surface-3 text-ink"}`}><Icon name={icon} size={18} /></span>}
       <span className="min-w-0 flex-1">
-        <span className={`block truncate text-[15px] font-medium ${danger ? "text-bad" : ""}`}>{title}</span>
-        {detail && <span className="block truncate text-[13px] text-ink-3">{detail}</span>}
+        <span className={`block truncate text-[0.9375rem] font-medium ${danger ? "text-bad" : ""}`}>{title}</span>
+        {detail && <span className="block truncate text-[0.8125rem] text-ink-3">{detail}</span>}
       </span>
-      {value != null && <span className="shrink-0 text-[14px] text-ink-2">{value}</span>}
+      {value != null && <span className="shrink-0 text-[0.875rem] text-ink-2">{value}</span>}
       {(onClick || href) && !danger && <Icon name="chevron" size={16} className="shrink-0 text-ink-3" />}
     </>
   );
@@ -275,8 +275,8 @@ export function EmptyState({ icon, moji, title, body, action }: { icon?: IconNam
   return (
     <div className="flex flex-col items-center px-6 py-10 text-center">
       {moji ? <Moji name={moji} size={52} className="mb-4" /> : icon ? <span className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-surface-2 text-ink-2"><Icon name={icon} size={24} /></span> : null}
-      <p className="text-[16px] font-semibold">{title}</p>
-      {body && <p className="mt-1 max-w-[280px] text-[14px] text-ink-2">{body}</p>}
+      <p className="text-[1rem] font-semibold">{title}</p>
+      {body && <p className="mt-1 max-w-[280px] text-[0.875rem] text-ink-2">{body}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -284,7 +284,7 @@ export function EmptyState({ icon, moji, title, body, action }: { icon?: IconNam
 
 export function Notice({ tone = "bad", children }: { tone?: "bad" | "good" | "info"; children: ReactNode }) {
   const c = tone === "bad" ? "border-bad/30 bg-bad/10 text-[#a3303b]" : tone === "good" ? "border-good/30 bg-good/10 text-[#22684b]" : "border-line bg-surface-2 text-ink-2";
-  return <div role={tone === "bad" ? "alert" : "status"} className={`rounded-[14px] border px-4 py-3 text-[14px] ${c}`}>{children}</div>;
+  return <div role={tone === "bad" ? "alert" : "status"} className={`rounded-[14px] border px-4 py-3 text-[0.875rem] ${c}`}>{children}</div>;
 }
 
 // ---------------------------------------------------------------- sheet
@@ -386,7 +386,7 @@ export function Toaster() {
       <AnimatePresence mode="popLayout">
         {items.slice(0, 1).map((t) => (
           <motion.div key={t.id} initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }}
-            className="flex items-center gap-2 rounded-full border border-line bg-surface-3/95 px-4 py-2.5 text-[14px] font-medium shadow-2xl backdrop-blur">
+            className="flex items-center gap-2 rounded-full border border-line bg-surface-3/95 px-4 py-2.5 text-[0.875rem] font-medium shadow-2xl backdrop-blur">
             {/couldn|can't|cannot|error|failed|try again|invalid|not allowed|too many|blocked|isn't|wasn't|unable/i.test(t.text)
               ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-bad" />
               : <Moji name="check" size={18} />}{t.text}

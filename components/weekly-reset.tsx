@@ -65,15 +65,15 @@ export function WeeklyReset({ groups }: { groups: GroupSummary[] }) {
       <div className="flex items-center gap-3">
         <Moji name={final ? "flame" : "calendar"} size={28} />
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold">{final ? "Final day to climb the leaderboard" : "This week's leaderboard race"}</p>
-          <p className="text-[13px] text-ink-3">Resets Monday at midnight · <span className={`num font-semibold ${final ? "text-amber-300" : "text-ink-2"}`}>{left(ms)} left</span></p>
+          <p className="text-[0.9375rem] font-semibold">{final ? "Final day to climb the leaderboard" : "This week's leaderboard race"}</p>
+          <p className="text-[0.8125rem] text-ink-3">Resets Monday at midnight · <span className={`num font-semibold ${final ? "text-amber-300" : "text-ink-2"}`}>{left(ms)} left</span></p>
         </div>
       </div>
       {best && (
         <ul className="mt-3 space-y-1.5 border-t border-line pt-3">
           {standings!.map((s) => (
             <li key={s.id}>
-              <Link href={`/groups/${s.id}`} className="flex items-center gap-2 text-[13px]">
+              <Link href={`/groups/${s.id}`} className="flex items-center gap-2 text-[0.8125rem]">
                 <span className={`num w-7 font-bold ${s.rank === 1 ? "text-amber-300" : "text-ink-2"}`}>#{s.rank}</span>
                 <span className="min-w-0 flex-1 truncate text-ink-2">{s.name}</span>
                 <span className="shrink-0 text-ink-3">

@@ -94,6 +94,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Branded launch screen: shown from first paint until signed in, for at least a beat so it never flashes.
   const [minShown, setMinShown] = useState(false);
   useEffect(() => { const t = setTimeout(() => setMinShown(true), 1100); return () => clearTimeout(t); }, []);
+  // Dynamic Type (0045): follow iOS Larger Text, capped at 21px root (~1.31x) so layouts hold.
+  useEffect(() => {
+    applyDynamicType();
+    const onVis = () => { if (document.visibilityState === "visible") applyDynamicType(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
   const launching = !session || !minShown;
 
   return (
@@ -191,11 +198,23 @@ export function LaunchScreen() {
           <FathomMark size={62} color="var(--hydro)" />
         </span>
         <h1 className="num mt-6 text-[46px] font-bold uppercase leading-none tracking-[0.14em] text-ink [text-shadow:0_0_24px_rgba(255,255,255,0.6)]">Fathom</h1>
-        <p className="mt-2 text-[13px] font-semibold uppercase tracking-[0.3em] text-ink-2">Sip. Tap. Track.</p>
+        <p className="mt-2 text-[0.8125rem] font-semibold uppercase tracking-[0.3em] text-ink-2">Sip. Tap. Track.</p>
         <span className="mt-10 block h-[3px] w-28 overflow-hidden rounded-full bg-ink/10">
           <motion.span className="block h-full w-1/3 rounded-full bg-hydro" animate={{ x: ["-100%", "300%"] }} transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }} />
         </span>
       </motion.div>
     </motion.div>
   );
+}
+
+/** iOS exposes the Larger Text setting only through the -apple-system-body font (17px at the default size).
+ *  Elsewhere the probe doesn't resolve and the root stays at the browser default. */
+function applyDynamicType() {
+  const probe = document.createElement("span");
+  probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;font:-apple-system-body";
+  if (!probe.style.font) { document.documentElement.style.fontSize = ""; return; }
+  document.body.appendChild(probe);
+  const px = parseFloat(getComputedStyle(probe).fontSize);
+  probe.remove();
+  document.documentElement.style.fontSize = px ? `${Math.min(21, Math.max(16, Math.round((16 * px) / 17 * 10) / 10))}px` : "";
 }

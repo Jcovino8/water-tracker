@@ -83,13 +83,13 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
     <>
       <SectionHeader title="Goal breakdown" action={<span className="num text-[15px] font-bold">{fmtOz(total)} oz</span>} />
       <Card className="p-4">
-        <div className="flex items-center justify-between text-[14px]">
+        <div className="flex items-center justify-between text-[0.875rem]">
           <span className="text-ink-2">Base goal</span><span className="num font-semibold">{fmtOz(base)} oz</span>
         </div>
         {visible.map((a) => {
           const l = label(a);
           return (
-            <div key={a.id} className="mt-2.5 flex items-center gap-2.5 text-[14px]">
+            <div key={a.id} className="mt-2.5 flex items-center gap-2.5 text-[0.875rem]">
               <Moji name={l.moji} size={20} />
               <span className="min-w-0 flex-1 truncate text-ink-2">{l.text}</span>
               <span className="num font-semibold text-hydro">+{fmtOz(Number(a.oz))}</span>
@@ -101,14 +101,14 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
             </div>
           );
         })}
-        {atMax && <p className="mt-3 text-[12px] leading-snug text-ink-3">Today&apos;s goal is at the safe maximum. Your kidneys can only clear about 1 L of water an hour, so Fathom won&apos;t push it higher.</p>}
+        {atMax && <p className="mt-3 text-[0.75rem] leading-snug text-ink-3">Today&apos;s goal is at the safe maximum. Your kidneys can only clear about 1 L of water an hour, so Fathom won&apos;t push it higher.</p>}
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
         <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
           <Chip onClick={() => setSheet("alcohol")}><Moji name="wine" size={16} /> Alcohol</Chip>
           {!weatherOn && <Chip onClick={enableWeather}><Moji name="sun" size={16} /> Adjust for heat</Chip>}
-          {wearable === null && <Link href="/health" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line px-3.5 text-[13px] font-medium text-ink-2"><Moji name="dumbbell" size={16} /> Connect a wearable for workouts</Link>}
+          {wearable === null && <Link href="/health" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line px-3.5 text-[0.8125rem] font-medium text-ink-2"><Moji name="dumbbell" size={16} /> Connect a wearable for workouts</Link>}
         </div>
-        {wearable && <p className="mt-3 flex items-center gap-1.5 text-[12px] text-ink-3"><Moji name="dumbbell" size={14} /> Workouts sync automatically from {wearable}.</p>}
+        {wearable && <p className="mt-3 flex items-center gap-1.5 text-[0.75rem] text-ink-3"><Moji name="dumbbell" size={14} /> Workouts sync automatically from {wearable}.</p>}
       </Card>
 
       <AlcoholSheet left={Math.max(0, MAX_ALCOHOL_DRINKS - drinksToday)} open={sheet === "alcohol"} onClose={() => setSheet(null)} onSaved={(oz) => { toast(oz ? `+${oz} oz to offset` : "Goal is already at the safe maximum"); onChange(); }} />
@@ -118,7 +118,7 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
 
 function Chip({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface-2 px-3.5 text-[13px] font-medium active:scale-95">
+    <button type="button" onClick={onClick} className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface-2 px-3.5 text-[0.8125rem] font-medium active:scale-95">
       {children}
     </button>
   );
@@ -137,8 +137,8 @@ function AlcoholSheet({ open, onClose, onSaved, left }: { open: boolean; onClose
           <div className="text-center"><p className="num text-[64px] font-bold leading-none">{count}</p><Label className="mt-1">{count === 1 ? "Drink" : "Drinks"}</Label></div>
           <button type="button" aria-label="More" onClick={() => setN(Math.min(Math.max(1, left), n + 1))} className="grid h-14 w-14 place-items-center rounded-full bg-surface-2"><Icon name="plus" size={22} /></button>
         </div>}
-        {left > 0 && <p className="text-[14px] text-ink-2">Alcohol increases fluid loss. Adds <span className="num text-[17px] font-bold text-hydro">{count * 8} oz</span> of water to today&apos;s goal. These don&apos;t count as hydration.</p>}
-        <p className="text-[12px] leading-snug text-ink-3">{left > 0 ? `Fathom offsets up to ${MAX_ALCOHOL_DRINKS} drinks a day (${left} left today). Past that, extra water won't cancel out more alcohol and too much water can be harmful.` : `You've hit today's limit of ${MAX_ALCOHOL_DRINKS} drinks. Extra water won't cancel out more alcohol, so pace yourself and add electrolytes.`}</p>
+        {left > 0 && <p className="text-[0.875rem] text-ink-2">Alcohol increases fluid loss. Adds <span className="num text-[17px] font-bold text-hydro">{count * 8} oz</span> of water to today&apos;s goal. These don&apos;t count as hydration.</p>}
+        <p className="text-[0.75rem] leading-snug text-ink-3">{left > 0 ? `Fathom offsets up to ${MAX_ALCOHOL_DRINKS} drinks a day (${left} left today). Past that, extra water won't cancel out more alcohol and too much water can be harmful.` : `You've hit today's limit of ${MAX_ALCOHOL_DRINKS} drinks. Extra water won't cancel out more alcohol, so pace yourself and add electrolytes.`}</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={async () => {
           setBusy(true); setErr("");

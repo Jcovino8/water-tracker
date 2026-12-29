@@ -129,15 +129,15 @@ export default function LogPage() {
             <button key={p} type="button" data-on={on && !editOz} aria-label={editOz ? `Remove ${fmtOz(p, 1)} oz` : `${fmtOz(p, 1)} oz`}
               onClick={() => (editOz ? updateAmounts(amounts.filter((v) => v !== p)) : set(p))}
               className={`num relative flex h-12 w-[60px] shrink-0 snap-start flex-col items-center justify-center rounded-[14px] border transition active:scale-95 ${on && !editOz ? "border-ink bg-ink text-white" : "border-line bg-surface-2 text-ink"}`}>
-              <span className="text-[17px] font-bold leading-none">{fmtOz(p, 1)}</span>
-              <span className={`text-[10px] font-semibold ${on && !editOz ? "text-white/80" : "text-ink-3"}`}>oz</span>
+              <span className="text-[1.0625rem] font-bold leading-none">{fmtOz(p, 1)}</span>
+              <span className={`text-[0.625rem] font-semibold ${on && !editOz ? "text-white/80" : "text-ink-3"}`}>oz</span>
               {editOz && <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-bad text-white"><Icon name="close" size={11} /></span>}
             </button>
           );
         })}
         {editOz && missingDefaults.length > 0 && (
           <button type="button" onClick={() => { updateAmounts([...amounts, ...missingDefaults]); toast("Default amounts restored"); }}
-            className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border border-hydro/40 bg-hydro/[0.08] px-3 text-[13px] font-semibold text-hydro active:scale-95">
+            className="flex h-12 shrink-0 items-center gap-1 rounded-[14px] border border-hydro/40 bg-hydro/[0.08] px-3 text-[0.8125rem] font-semibold text-hydro active:scale-95">
             Restore defaults
           </button>
         )}
@@ -148,7 +148,7 @@ export default function LogPage() {
           </button>
         )}
         <button type="button" onClick={() => setEditOz((v) => !v)}
-          className="flex h-12 shrink-0 items-center rounded-[14px] px-3 text-[12px] font-semibold uppercase tracking-wide text-hydro">{editOz ? "Done" : "Edit"}</button>
+          className="flex h-12 shrink-0 items-center rounded-[14px] px-3 text-[0.75rem] font-semibold uppercase tracking-wide text-hydro">{editOz ? "Done" : "Edit"}</button>
       </ScrollRow>
       <ScrollRow sel={`${amount}|${name}`} className="mt-3 snap-x">
         {settings && (bottles?.length ? [...bottles].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)) : [{ id: "default", name: "My bottle", size_oz: settings.bottle_size_oz }]).map((b) => (
@@ -158,17 +158,17 @@ export default function LogPage() {
         ))}
       </ScrollRow>
 
-      <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[12px] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
+      <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[0.75rem] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
       <ScrollRow sel={drink}>
         {DRINKS.map((d) => (
           <button key={d.type} type="button" data-on={drink === d.type} onClick={() => { setDrink(d.type); haptic(6); }}
-            className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${drink === d.type ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
+            className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-medium transition ${drink === d.type ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
             {d.label}
           </button>
         ))}
       </ScrollRow>
       {drink !== "water" && (
-        <p className="mt-3 flex items-start gap-2 text-[13px] text-ink-2">
+        <p className="mt-3 flex items-start gap-2 text-[0.8125rem] text-ink-2">
           <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: drinkInfo(drink).group === "caffeine" ? "#F5A524" : drinkInfo(drink).group === "other" ? "#A78BFA" : "var(--hydro)" }} />
           {drinkInfo(drink).note}
         </p>
@@ -180,13 +180,13 @@ export default function LogPage() {
           const on = min === 0 ? when.kind === "now" : when.kind === "ago" && when.min === min;
           return (
             <button key={l} type="button" aria-pressed={on} data-on={on} onClick={() => { setWhen(min === 0 ? { kind: "now" } : { kind: "ago", min }); haptic(6); }}
-              className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${on ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
+              className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-medium transition ${on ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
               {l}
             </button>
           );
         })}
         <button type="button" aria-pressed={when.kind === "custom"} data-on={when.kind === "custom"} onClick={openPicker}
-          className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition ${when.kind === "custom" ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
+          className={`flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-medium transition ${when.kind === "custom" ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
           <Icon name="clock" size={14} /> {when.kind === "custom" ? whenLabel(when.at, true) : "Earlier"}
         </button>
       </ScrollRow>
@@ -194,7 +194,7 @@ export default function LogPage() {
       {drink === "water" && <div className="mt-6 flex items-center justify-between rounded-[20px] border border-line bg-surface px-4 py-3.5">
         <span className="flex items-center gap-3">
           <Moji name="bolt" size={32} />
-          <span><span className="block text-[15px] font-medium">Electrolytes</span><span className="block text-[13px] text-ink-3">Mixed into your water</span></span>
+          <span><span className="block text-[0.9375rem] font-medium">Electrolytes</span><span className="block text-[0.8125rem] text-ink-3">Mixed into your water</span></span>
         </span>
         <Toggle checked={electrolytes} onChange={setElectrolytes} label="Electrolytes" />
       </div>}
@@ -212,7 +212,7 @@ export default function LogPage() {
           {whenErr && <Notice>{whenErr}</Notice>}
           <Button type="submit" size="lg" className="w-full" disabled={!pickTime}>Done</Button>
           {when.kind !== "now" && (
-            <button type="button" onClick={() => { setWhen({ kind: "now" }); setWhenOpen(false); }} className="w-full text-center text-[14px] font-semibold text-hydro">Log it as now instead</button>
+            <button type="button" onClick={() => { setWhen({ kind: "now" }); setWhenOpen(false); }} className="w-full text-center text-[0.875rem] font-semibold text-hydro">Log it as now instead</button>
           )}
         </form>
       </Sheet>
@@ -224,7 +224,7 @@ export default function LogPage() {
           <Button type="submit" size="lg" className="w-full" disabled={!newOz}>Add {newOz ? `${newOz} oz` : ""}</Button>
           {missingDefaults.length > 0 && (
             <button type="button" onClick={() => { updateAmounts([...amounts, ...missingDefaults]); setAddOpen(false); toast("Default amounts restored"); }}
-              className="w-full text-center text-[14px] font-semibold text-hydro">Restore default amounts ({missingDefaults.map((v) => fmtOz(v, 1)).join(", ")} oz)</button>
+              className="w-full text-center text-[0.875rem] font-semibold text-hydro">Restore default amounts ({missingDefaults.map((v) => fmtOz(v, 1)).join(", ")} oz)</button>
           )}
         </form>
       </Sheet>

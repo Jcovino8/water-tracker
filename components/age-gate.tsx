@@ -48,14 +48,14 @@ function UnderAge() {
       className="fixed inset-0 z-[100] flex items-center justify-center bg-[#f3eff8]/80 px-6 backdrop-blur-xl">
       <div className="w-full max-w-[400px] rounded-[24px] border border-line bg-surface p-6 text-center shadow-xl">
         <Moji name="lock" size={56} className="mx-auto" />
-        <h1 id="age-gate-title" className="mt-4 text-[22px] font-semibold">Fathom is for ages 13 and up</h1>
-        <p className="mt-2 text-[15px] text-ink-2">
+        <h1 id="age-gate-title" className="mt-4 text-[1.375rem] font-semibold">Fathom is for ages 13 and up</h1>
+        <p className="mt-2 text-[0.9375rem] text-ink-2">
           Your Apple Account says you&apos;re under 13, so this account can&apos;t be used. If that&apos;s wrong, a parent can update the age in Settings, then open Fathom again.
         </p>
         {err && <div className="mt-4 text-left"><Notice>{err}</Notice></div>}
         {confirm ? (
           <div className="mt-6 space-y-3">
-            <p className="text-[14px] text-ink-2">This permanently deletes the account and everything in it. It can&apos;t be undone.</p>
+            <p className="text-[0.875rem] text-ink-2">This permanently deletes the account and everything in it. It can&apos;t be undone.</p>
             <Button variant="danger" size="lg" className="w-full" loading={busy === "delete"} disabled={!!busy} onClick={del}>Delete for good</Button>
             <Button variant="ghost" className="w-full" disabled={!!busy} onClick={() => setConfirm(false)}>Cancel</Button>
           </div>

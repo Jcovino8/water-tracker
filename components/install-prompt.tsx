@@ -44,13 +44,13 @@ export function InstallPrompt() {
         {/* eslint-disable-next-line @next/next/no-img-element -- static app icon */}
         <img src="/icons/icon-192.png" alt="" className="h-11 w-11 rounded-[12px]" />
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold">Add Fathom to your Home Screen</p>
-          <p className="mt-0.5 text-[13px] text-ink-2">Opens full screen like an app, and unlocks coach reminders.</p>
+          <p className="text-[0.9375rem] font-semibold">Add Fathom to your Home Screen</p>
+          <p className="mt-0.5 text-[0.8125rem] text-ink-2">Opens full screen like an app, and unlocks coach reminders.</p>
         </div>
         <button type="button" aria-label="Dismiss" onClick={dismiss} className="-m-3 grid h-11 w-11 shrink-0 place-items-center text-ink-3"><Icon name="close" size={18} /></button>
       </div>
       {mode === "ios" ? (
-        <ol className="mt-3 space-y-2 text-[14px] text-ink-2">
+        <ol className="mt-3 space-y-2 text-[0.875rem] text-ink-2">
           <li className="flex items-center gap-2"><span className="num grid h-6 w-6 place-items-center rounded-full bg-surface-3 text-[13px] font-bold text-ink">1</span>
             Tap <span className="inline-flex items-center gap-1 rounded-md bg-surface-3 px-1.5 py-0.5 text-ink"><ShareGlyph /> Share</span> in Safari</li>
           <li className="flex items-center gap-2"><span className="num grid h-6 w-6 place-items-center rounded-full bg-surface-3 text-[13px] font-bold text-ink">2</span>
@@ -60,7 +60,7 @@ export function InstallPrompt() {
         </ol>
       ) : (
         <button type="button" onClick={async () => { await bip?.prompt(); const r = await bip?.userChoice; if (r?.outcome === "accepted") setMode(null); }}
-          className="mt-3 h-11 w-full rounded-full bg-ink text-[15px] font-semibold text-white active:scale-[0.98]">Install Fathom</button>
+          className="mt-3 h-11 w-full rounded-full bg-ink text-[0.9375rem] font-semibold text-white active:scale-[0.98]">Install Fathom</button>
       )}
     </div>
   );

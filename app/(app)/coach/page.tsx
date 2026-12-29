@@ -96,11 +96,11 @@ export default function CoachChatPage() {
         ) : gated && messages.length === 0 ? null : messages.length === 0 ? (
           <div className="flex flex-col items-center pt-8 text-center">
             <Moji name="sparkle" size={64} />
-            <p className="mt-4 text-[18px] font-semibold">Your hydration coach</p>
-            <p className="mt-1 max-w-[290px] text-[14px] text-ink-2">I know your goal, your logs and the rhythm I&apos;ve learned from them. Ask me anything, or tell me to fix today&apos;s or yesterday&apos;s logs.</p>
+            <p className="mt-4 text-[1.125rem] font-semibold">Your hydration coach</p>
+            <p className="mt-1 max-w-[290px] text-[0.875rem] text-ink-2">I know your goal, your logs and the rhythm I&apos;ve learned from them. Ask me anything, or tell me to fix today&apos;s or yesterday&apos;s logs.</p>
             <div className="mt-6 flex w-full flex-col gap-2">
               {chips.map((s) => (
-                <button key={s} type="button" onClick={() => send(s)} className="rounded-[14px] border border-line bg-surface px-4 py-3 text-left text-[15px] active:scale-[0.99]">{s}</button>
+                <button key={s} type="button" onClick={() => send(s)} className="rounded-[14px] border border-line bg-surface px-4 py-3 text-left text-[0.9375rem] active:scale-[0.99]">{s}</button>
               ))}
             </div>
           </div>
@@ -110,7 +110,7 @@ export default function CoachChatPage() {
             {fill && !gated && i === fillAt && <FillPrompt fill={fill} />}
             <div className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
               {m.role === "assistant" && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>}
-              <p {...(m.role === "assistant" ? longPress(() => setReported(m)) : {})} className={`max-w-[82%] select-none whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
+              <p {...(m.role === "assistant" ? longPress(() => setReported(m)) : {})} className={`max-w-[82%] select-none whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[0.9375rem] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
             </div>
             </Fragment>
           ))
@@ -132,20 +132,20 @@ export default function CoachChatPage() {
       {!gated && !!messages?.length && !thinking && !input && (
         <div aria-label="Suggested questions" className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_88%,transparent)] [scrollbar-width:none]">
           {chips.map((s) => (
-            <button key={s} type="button" onClick={() => send(s)} className="h-9 shrink-0 rounded-full border border-line bg-surface-2 px-3.5 text-[14px] font-medium backdrop-blur active:scale-[0.97]">{s}</button>
+            <button key={s} type="button" onClick={() => send(s)} className="h-9 shrink-0 rounded-full border border-line bg-surface-2 px-3.5 text-[0.875rem] font-medium backdrop-blur active:scale-[0.97]">{s}</button>
           ))}
         </div>
       )}
       {!gated && <form onSubmit={onSubmit} className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
         <input ref={input$} value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder={fill && messages !== null ? `What did you drink ${fill}?` : "Ask your coach…"} aria-label="Message"
-          className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
+          className="h-10 min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-ink-3" />
         <button type="submit" disabled={!input.trim() || thinking} aria-label="Send"
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-white transition disabled:opacity-30">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         </button>
       </form>}
       <ReportSheet open={!!reported} onClose={() => setReported(null)} kind="coach" context={{ reply: reported?.content?.slice(0, 1000), message_id: reported?.id }} />
-      <p className="mt-2 mb-1 text-center text-[12px] font-medium text-ink-2">General guidance, not medical advice.{!!messages?.some((m) => m.role === "assistant") && " Press and hold a reply to report it."}</p>
+      <p className="mt-2 mb-1 text-center text-[0.75rem] font-medium text-ink-2">General guidance, not medical advice.{!!messages?.some((m) => m.role === "assistant") && " Press and hold a reply to report it."}</p>
     </div>
   );
 }
@@ -154,7 +154,7 @@ function FillPrompt({ fill }: { fill: "today" | "yesterday" }) {
   return (
     <div className="flex items-end gap-2">
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>
-      <p className="max-w-[82%] rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-2.5 text-[15px] leading-relaxed">
+      <p className="max-w-[82%] rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-2.5 text-[0.9375rem] leading-relaxed">
         Tell me roughly what you drank {fill} and I&apos;ll log it for you. Something like &quot;2 coffees in the morning, my bottle at lunch, a couple glasses with dinner.&quot;
       </p>
     </div>
@@ -167,18 +167,18 @@ function AiConsentCard({ busy, onAllow }: { busy: boolean; onAllow: () => void }
       <div className="flex items-start gap-3">
         <Moji name="sparkle" size={40} />
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-semibold">Coach uses AI</p>
-          <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">
+          <p className="text-[1.0625rem] font-semibold">Coach uses AI</p>
+          <p className="mt-1.5 text-[0.875rem] leading-relaxed text-ink-2">
             To answer, Fathom sends your messages and your hydration data to Groq, an outside AI provider. That includes your name, goal, bottle size, wake and sleep times, drinks, streaks, patterns, goal adjustments (including workouts from connected health apps) and what the coach remembers about you.
           </p>
-          <p className="mt-2 text-[14px] leading-relaxed text-ink-2">
+          <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-2">
             Nothing is sent until you allow it. You can turn this off any time in Coach › Reminders. <Link href="/privacy" className="font-medium text-hydro underline-offset-2 hover:underline">Privacy policy</Link>
           </p>
         </div>
       </div>
       <div className="mt-4 flex flex-col gap-2">
         <Button loading={busy} onClick={onAllow}>Allow and continue</Button>
-        <Link href="/" className="flex h-11 items-center justify-center rounded-full text-[15px] font-semibold text-ink-2">Not now</Link>
+        <Link href="/" className="flex h-11 items-center justify-center rounded-full text-[0.9375rem] font-semibold text-ink-2">Not now</Link>
       </div>
     </Card>
   );

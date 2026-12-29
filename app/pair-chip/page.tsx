@@ -226,7 +226,7 @@ export default function PairChipPage() {
 
         <div className="mt-4 flex gap-3 rounded-[20px] border border-line bg-surface p-4">
           <Moji name="shield" size={34} />
-          <p className="text-[14px] text-ink-2">Tags are locked to your account. A tap only logs when your signed-in phone taps your own tag. Anyone else sees &ldquo;Not your bottle&rdquo; and nothing is logged.</p>
+          <p className="text-[0.875rem] text-ink-2">Tags are locked to your account. A tap only logs when your signed-in phone taps your own tag. Anyone else sees &ldquo;Not your bottle&rdquo; and nothing is logged.</p>
         </div>
 
         <div className="mt-4 space-y-3">
@@ -242,25 +242,25 @@ export default function PairChipPage() {
             {pair.kind === "paired" ? (
               <div className="flex flex-col items-center rounded-[20px] border border-line bg-surface p-6 text-center" role="status">
                 <Moji name="tap" size={64} />
-                <p className="mt-3 text-[18px] font-semibold">Tag paired</p>
-                <p className="mt-1 text-[14px] text-ink-2">Tap your bottle any time to log {bottleOz ?? "your bottle's"} oz.</p>
+                <p className="mt-3 text-[1.125rem] font-semibold">Tag paired</p>
+                <p className="mt-1 text-[0.875rem] text-ink-2">Tap your bottle any time to log {bottleOz ?? "your bottle's"} oz.</p>
                 {native ? (
                   <Button size="lg" variant="hydro" className="mt-5 w-full" onClick={async () => { const path = await scanTag(); if (path) window.location.href = path; }}>
                     <Icon name="tag" size={18} /> Try a tap
                   </Button>
-                ) : <p className="mt-4 text-[14px] font-medium text-ink">Hold your phone near the tag</p>}
-                <button type="button" onClick={resetPair} className="mt-3 h-11 px-4 text-[15px] font-semibold text-hydro">Done</button>
+                ) : <p className="mt-4 text-[0.875rem] font-medium text-ink">Hold your phone near the tag</p>}
+                <button type="button" onClick={resetPair} className="mt-3 h-11 px-4 text-[0.9375rem] font-semibold text-hydro">Done</button>
               </div>
             ) : (
               <form onSubmit={registerBottle} className="space-y-4 rounded-[20px] border border-line bg-surface p-4">
                 {newTag ? (
-                  <p className="text-[14px] text-ink-2"><span className="font-semibold text-ink">{newTag.label}</span> is saved. Write it to your tag to finish.</p>
+                  <p className="text-[0.875rem] text-ink-2"><span className="font-semibold text-ink">{newTag.label}</span> is saved. Write it to your tag to finish.</p>
                 ) : (
                   <Field label="Bottle name" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
                 )}
                 {!newTag && secureAvailable && (
                   <details className="group rounded-[14px] bg-surface-2 px-3 py-2.5">
-                    <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-ink-2">
+                    <summary className="flex cursor-pointer list-none items-center justify-between text-[0.8125rem] font-semibold text-ink-2">
                       Advanced: secure chip <Icon name="chevron" size={14} className="transition group-open:rotate-90" />
                     </summary>
                     <div className="mt-3">
@@ -272,29 +272,29 @@ export default function PairChipPage() {
                   {pair.kind === "writing" ? "Hold near your tag…" : <><Icon name="tag" size={18} /> {newTag ? "Write to tag" : "Pair a tag"}</>}
                 </Button>
                 <div aria-live="polite">
-                  {pair.kind === "cancelled" && <p className="text-[13px] text-ink-3">Pairing cancelled. Your bottle is saved; tap Write to tag to try again.</p>}
+                  {pair.kind === "cancelled" && <p className="text-[0.8125rem] text-ink-3">Pairing cancelled. Your bottle is saved; tap Write to tag to try again.</p>}
                   {pair.kind === "error" && (
                     <div className="space-y-2">
                       <Notice>{pair.message}</Notice>
-                      {newTag && !showLink && <button type="button" onClick={() => setShowLink(true)} className="text-[13px] font-semibold text-hydro">Show link</button>}
+                      {newTag && !showLink && <button type="button" onClick={() => setShowLink(true)} className="text-[0.8125rem] font-semibold text-hydro">Show link</button>}
                     </div>
                   )}
                 </div>
                 <div className="rounded-[14px] bg-surface-2">
                   <button type="button" aria-expanded={showLink} onClick={() => setShowLink((v) => !v)}
-                    className="flex min-h-11 w-full items-center justify-between px-3 text-left text-[13px] font-semibold text-ink-2">
+                    className="flex min-h-11 w-full items-center justify-between px-3 text-left text-[0.8125rem] font-semibold text-ink-2">
                     {newTag ? "Can't write here? Show link" : "Tag options"} <Icon name="chevron" size={14} className={`transition ${showLink ? "rotate-90" : ""}`} />
                   </button>
                   {showLink && (
                     <div className="space-y-3 px-3 pb-3">
                       <div className="flex items-start justify-between gap-3">
-                        <span><span className="block text-[14px] font-medium text-ink">Lock the tag</span><span className="block text-[12px] text-ink-3">Stops anyone from rewriting it. This can&apos;t be undone.</span></span>
+                        <span><span className="block text-[0.875rem] font-medium text-ink">Lock the tag</span><span className="block text-[0.75rem] text-ink-3">Stops anyone from rewriting it. This can&apos;t be undone.</span></span>
                         <Toggle checked={lockTag} onChange={setLockTag} label="Lock the tag" />
                       </div>
                       {newTag && (
                         <>
-                          <p className="text-[13px] text-ink-2">Keep this link private. Anyone with it could log to your account from this tag.</p>
-                          <div className="break-all rounded-[12px] bg-surface p-3 font-mono text-[12px] text-ink-2">{newTag.tapUrl}</div>
+                          <p className="text-[0.8125rem] text-ink-2">Keep this link private. Anyone with it could log to your account from this tag.</p>
+                          <div className="break-all rounded-[12px] bg-surface p-3 font-mono text-[0.75rem] text-ink-2">{newTag.tapUrl}</div>
                           <Button type="button" variant="secondary" className="w-full" onClick={() => copy(newTag.tapUrl)}><Icon name="copy" size={16} /> Copy link</Button>
                         </>
                       )}
@@ -311,7 +311,7 @@ export default function PairChipPage() {
               <Field label="Bottle name" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
               {secureAvailable && (
                 <details className="group rounded-[14px] bg-surface-2 px-3 py-2.5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-ink-2">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-[0.8125rem] font-semibold text-ink-2">
                     Advanced: secure chip <Icon name="chevron" size={14} className="transition group-open:rotate-90" />
                   </summary>
                   <div className="mt-3">
@@ -326,19 +326,19 @@ export default function PairChipPage() {
           <>
             <SectionHeader title={`Write “${newTag.label}” to the tag`} />
             <div className="space-y-4 rounded-[20px] border border-line bg-surface p-4">
-              <p className="text-[14px] text-ink-2">This link is shown once. It&apos;s the tag&apos;s secret, so only write it to your own tag.</p>
-              <div className="break-all rounded-[14px] bg-surface-2 p-3 font-mono text-[12px] text-ink-2">{newTag.secureTapUrlTemplate ?? newTag.tapUrl}</div>
+              <p className="text-[0.875rem] text-ink-2">This link is shown once. It&apos;s the tag&apos;s secret, so only write it to your own tag.</p>
+              <div className="break-all rounded-[14px] bg-surface-2 p-3 font-mono text-[0.75rem] text-ink-2">{newTag.secureTapUrlTemplate ?? newTag.tapUrl}</div>
               {newTag.secureTapUrlTemplate ? (
                 <details className="group rounded-[14px] bg-surface-2 px-3 py-2.5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-ink-2">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-[0.8125rem] font-semibold text-ink-2">
                     Advanced: secure chip setup <Icon name="chevron" size={14} className="transition group-open:rotate-90" />
                   </summary>
-                  <p className="mt-2 text-[13px] text-ink-2">Secure chips are set up with a chip programmer, not by your phone. Program this link into the chip with secure messaging turned on, so every tap carries a one-time code. If you&apos;re not sure, use a regular tag instead.</p>
+                  <p className="mt-2 text-[0.8125rem] text-ink-2">Secure chips are set up with a chip programmer, not by your phone. Program this link into the chip with secure messaging turned on, so every tap carries a one-time code. If you&apos;re not sure, use a regular tag instead.</p>
                 </details>
               ) : canWrite ? (
                 <>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-[14px] text-ink-2">Lock tag after writing (permanent)</span>
+                    <span className="text-[0.875rem] text-ink-2">Lock tag after writing (permanent)</span>
                     <Toggle checked={lockTag} onChange={setLockTag} label="Lock tag after writing" />
                   </div>
                   <Button size="lg" variant="hydro" className="w-full" loading={busy} onClick={writeTag}><Icon name="tag" size={18} /> Write to tag</Button>
@@ -346,7 +346,7 @@ export default function PairChipPage() {
               ) : (
                 <ol className="space-y-3">
                   {["Copy the link above.", "Open the free NFC Tools app › Write › Add a record › URL, and paste it.", "Tap Write and hold your phone to the tag.", "Optional: Other › Lock tag, so nobody can overwrite it."].map((s, i) => (
-                    <li key={s} className="flex gap-3 text-[14px] text-ink-2"><span className="num grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-3 text-[13px] font-bold text-ink">{i + 1}</span>{s}</li>
+                    <li key={s} className="flex gap-3 text-[0.875rem] text-ink-2"><span className="num grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-3 text-[13px] font-bold text-ink">{i + 1}</span>{s}</li>
                   ))}
                 </ol>
               )}
@@ -367,12 +367,12 @@ export default function PairChipPage() {
               <div key={tag.id} className={`flex items-center gap-3 px-4 py-3.5 ${tag.is_active ? "" : "opacity-50"}`}>
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2"><Moji name="bottle" size={24} /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2 truncate text-[15px] font-semibold">{tag.label}{tag.sdm_enabled && <span className="caps rounded bg-good/15 px-1.5 py-0.5 text-[9px] text-good">Secure</span>}</span>
-                  <span className="block truncate text-[13px] text-ink-3">{tag.default_amount_oz ?? bottleOz ?? "–"} oz per tap · {tag.last_scanned_at ? `last tap ${new Date(tag.last_scanned_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "never tapped"}</span>
+                  <span className="flex items-center gap-2 truncate text-[0.9375rem] font-semibold">{tag.label}{tag.sdm_enabled && <span className="caps rounded bg-good/15 px-1.5 py-0.5 text-[9px] text-good">Secure</span>}</span>
+                  <span className="block truncate text-[0.8125rem] text-ink-3">{tag.default_amount_oz ?? bottleOz ?? "–"} oz per tap · {tag.last_scanned_at ? `last tap ${new Date(tag.last_scanned_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "never tapped"}</span>
                 </span>
                 {tag.is_active ? (
-                  <button type="button" onClick={() => deactivate(tag)} className="text-[13px] font-medium text-bad">Deactivate</button>
-                ) : <span className="text-[13px] text-ink-3">Off</span>}
+                  <button type="button" onClick={() => deactivate(tag)} className="text-[0.8125rem] font-medium text-bad">Deactivate</button>
+                ) : <span className="text-[0.8125rem] text-ink-3">Off</span>}
               </div>
             ))}
           </div>
@@ -391,8 +391,8 @@ function BottleRow({ oz, onEdit }: { oz: number | null; onEdit: () => void }) {
     <button type="button" onClick={onEdit} className="mt-5 flex w-full items-center gap-3 rounded-[20px] border border-hydro/30 bg-hydro/[0.06] p-4 text-left active:scale-[0.99]">
       <Moji name="tap" size={34} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold">Each tap logs {oz ?? "…"} oz</span>
-        <span className="block text-[13px] text-ink-3">Your bottle size. Tap to change it.</span>
+        <span className="block text-[0.9375rem] font-semibold">Each tap logs {oz ?? "…"} oz</span>
+        <span className="block text-[0.8125rem] text-ink-3">Your bottle size. Tap to change it.</span>
       </span>
       <Icon name="chevron" size={16} className="text-ink-3" />
     </button>

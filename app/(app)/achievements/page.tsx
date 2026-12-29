@@ -32,8 +32,8 @@ export default function AchievementsPage() {
               <p className="num text-[13px] text-ink-3">of {list.length}</p>
             </Dial>
             <div>
-              <p className="text-[17px] font-semibold">{unlocked.length === list.length ? "Every badge earned" : `${list.length - unlocked.length} left to unlock`}</p>
-              {locked[0] && <p className="mt-1 text-[14px] text-ink-2">Closest: <span className="text-ink">{locked[0].title}</span> · {Math.round((locked[0].value / locked[0].target) * 100)}%</p>}
+              <p className="text-[1.0625rem] font-semibold">{unlocked.length === list.length ? "Every badge earned" : `${list.length - unlocked.length} left to unlock`}</p>
+              {locked[0] && <p className="mt-1 text-[0.875rem] text-ink-2">Closest: <span className="text-ink">{locked[0].title}</span> · {Math.round((locked[0].value / locked[0].target) * 100)}%</p>}
             </div>
           </section>
 
@@ -47,7 +47,7 @@ export default function AchievementsPage() {
         {open && (
           <div className="flex flex-col items-center pb-4 text-center">
             <Badge a={open} size={140} />
-            <p className="mt-5 text-[16px]">{open.detail}</p>
+            <p className="mt-5 text-[1rem]">{open.detail}</p>
             <p className="num mt-2 text-[20px] font-bold text-ink-2">{fmtOz(open.value)} / {fmtOz(open.target)}</p>
             <Label className="mt-1">{open.unlocked ? "Unlocked" : "Progress"}</Label>
             <p className="num mt-4 rounded-full bg-hydro/10 px-4 py-1.5 text-[15px] font-bold text-hydro">{open.unlocked ? `+${open.points} pts earned` : `Worth ${open.points} pts`}</p>
@@ -64,7 +64,7 @@ function Grid({ items, onOpen }: { items: Achievement[]; onOpen: (a: Achievement
       {items.map((a) => (
         <button key={a.key} type="button" onClick={() => onOpen(a)} className="flex flex-col items-center rounded-[20px] border border-line bg-surface px-2 pb-3 pt-4 transition active:scale-[0.97]">
           <Badge a={a} size={72} />
-          <p className={`mt-2.5 line-clamp-2 min-h-[2lh] text-balance text-center text-[13px] font-semibold leading-tight ${a.unlocked ? "" : "text-ink-2"}`}>{a.title}</p>
+          <p className={`mt-2.5 line-clamp-2 min-h-[2lh] text-balance text-center text-[0.8125rem] font-semibold leading-tight ${a.unlocked ? "" : "text-ink-2"}`}>{a.title}</p>
           <p className="num text-[12px] text-ink-3">{a.unlocked ? "Earned" : `${Math.round((a.value / a.target) * 100)}%`} · <span className={a.unlocked ? "text-hydro" : ""}>{a.points} pts</span></p>
         </button>
       ))}

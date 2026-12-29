@@ -63,7 +63,7 @@ export default function HealthPage() {
       <PageHeader title="Health sync" subtitle="Connected apps"
         right={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="chevron" size={18} className="rotate-180" /></Link>} />
 
-      <p className="mt-3 text-[14px] leading-relaxed text-ink-2">Connect a wearable and your daily goal adjusts by itself for workouts, recovery and sleep.</p>
+      <p className="mt-3 text-[0.875rem] leading-relaxed text-ink-2">Connect a wearable and your daily goal adjusts by itself for workouts, recovery and sleep.</p>
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       <div className="mt-5 space-y-3">
@@ -75,11 +75,11 @@ export default function HealthPage() {
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-surface-2"><Moji name={p.moji} size={26} /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="text-[16px] font-semibold">{p.name}</p>
-                    {c && <span className="rounded-full bg-good/15 px-2 py-0.5 text-[11px] font-semibold text-good">Connected</span>}
-                    {p.soon && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-ink-3">{p.soon}</span>}
+                    <p className="text-[1rem] font-semibold">{p.name}</p>
+                    {c && <span className="rounded-full bg-good/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-good">Connected</span>}
+                    {p.soon && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-3">{p.soon}</span>}
                   </div>
-                  <p className="mt-0.5 text-[13px] text-ink-3">{c ? (c.last_error ? c.last_error : ago(c.last_sync_at)) : p.id === "apple" && !native ? "Workouts, exercise minutes, active energy and sleep from your iPhone, sent by a Shortcut to adjust your goal." : p.blurb}</p>
+                  <p className="mt-0.5 text-[0.8125rem] text-ink-3">{c ? (c.last_error ? c.last_error : ago(c.last_sync_at)) : p.id === "apple" && !native ? "Workouts, exercise minutes, active energy and sleep from your iPhone, sent by a Shortcut to adjust your goal." : p.blurb}</p>
                 </div>
               </div>
               {!p.soon && (
@@ -89,7 +89,7 @@ export default function HealthPage() {
                   {p.id === "apple" && native && <Button size="sm" variant={c ? "secondary" : "primary"} loading={busy === "hk"} onClick={() => run("hk", async () => { const r = await connectHealthKit(); if (!r.ok) throw new Error(r.error || "Couldn't read Apple Health."); }, c ? "Synced" : "Apple Health connected")}>{c ? "Sync now" : "Connect Apple Health"}</Button>}
                   {p.id === "apple" && !native && <Button size="sm" variant={c ? "secondary" : "primary"} onClick={() => setAppleOpen(true)}>{c ? "Setup guide" : "Set up"}</Button>}
                   {c && (
-                    <button type="button" className="ml-auto text-[13px] text-ink-3 hover:text-bad"
+                    <button type="button" className="ml-auto text-[0.8125rem] text-ink-3 hover:text-bad"
                       onClick={() => confirm(`Disconnect ${p.name}? ${p.id === "apple" ? "Synced activity is" : "Synced workouts are"} removed from today's goal.${p.id === "apple" && native ? " Fathom stops saving water to Apple Health. To remove Fathom's access fully, go to Settings › Apps › Health › Data Access & Devices › Fathom." : ""}`) && run(`d-${p.id}`, () => { if (p.id === "apple") disconnectHealthKit(); return disconnectHealth(p.id); }, `${p.name} disconnected`)}>
                       Disconnect
                     </button>
@@ -115,10 +115,10 @@ export default function HealthPage() {
         ].map(([m, t, b]) => (
           <div key={t} className="flex gap-3 px-4 py-3">
             <Moji name={m as MojiName} size={22} />
-            <span><span className="block text-[14px] font-semibold">{t}</span><span className="block text-[13px] leading-snug text-ink-3">{b}</span></span>
+            <span><span className="block text-[0.875rem] font-semibold">{t}</span><span className="block text-[0.8125rem] leading-snug text-ink-3">{b}</span></span>
           </div>
         ))}
-        <div className="space-y-1.5 px-4 py-3 text-[12px] leading-snug text-ink-3">
+        <div className="space-y-1.5 px-4 py-3 text-[0.75rem] leading-snug text-ink-3">
           <p>Tap × on any adjustment on Today to remove it for the day.</p>
           <p>An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
         </div>
@@ -132,7 +132,7 @@ export default function HealthPage() {
 function Copy({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="caps text-[10px] text-ink-3">{label}</p>
+      <p className="caps text-[0.625rem] text-ink-3">{label}</p>
       <button type="button" onClick={async () => { await navigator.clipboard.writeText(value).catch(() => {}); toast("Copied"); }}
         className="mt-1 flex w-full items-center gap-2 rounded-[12px] bg-surface-2 px-3 py-2.5 text-left">
         <span className="num min-w-0 flex-1 truncate font-mono text-[12px]">{value}</span><Icon name="copy" size={15} className="text-hydro" />
@@ -152,7 +152,7 @@ function AppleSheet({ open, onClose, hasToken }: { open: boolean; onClose: () =>
   const body = `{"exercise_minutes": <Exercise Minutes>, "active_kcal": <Active Energy>, "sleep_hours": <Sleep>, "wake_time": "<Wake HH:MM>", "bed_time": "<Bedtime HH:MM>"}`;
   return (
     <Sheet open={open} onClose={onClose} title="Apple Health">
-      <div className="space-y-4 text-[14px]">
+      <div className="space-y-4 text-[0.875rem]">
         <p className="text-ink-2">Apple doesn&apos;t let web apps read Health directly, so a Shortcut on your iPhone sends today&apos;s totals to Fathom.</p>
         {!token ? (
           <>

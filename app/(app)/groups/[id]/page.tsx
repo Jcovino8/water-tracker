@@ -79,7 +79,7 @@ export default function GroupPage() {
         {error ? (
           <>
             <Notice>{error}</Notice>
-            <Link href="/social?tab=groups" className="flex h-12 items-center justify-center rounded-full bg-ink text-[15px] font-semibold text-white">Back to groups</Link>
+            <Link href="/social?tab=groups" className="flex h-12 items-center justify-center rounded-full bg-ink text-[0.9375rem] font-semibold text-white">Back to groups</Link>
           </>
         ) : <><Skeleton className="h-52" /><Skeleton className="h-12" /><Skeleton className="h-64" /></>}
       </div>
@@ -106,7 +106,7 @@ export default function GroupPage() {
         </div>
         <div className="absolute inset-x-5 bottom-4">
           <h1 className="num break-words text-[34px] font-bold uppercase leading-none tracking-wide text-white [overflow-wrap:anywhere] [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]">{g.name}</h1>
-          <p className="mt-1.5 truncate text-[14px] font-medium text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.description ? ` · ${g.description}` : ""}</p>
+          <p className="mt-1.5 truncate text-[0.875rem] font-medium text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.description ? ` · ${g.description}` : ""}</p>
         </div>
       </section>
 
@@ -155,7 +155,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
     <div className="mt-4">
       <Segmented value={period} onChange={setPeriod} options={[{ value: "today", label: "Today" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]} />
 
-      {unranked && ranked.length > 1 && <p className="mt-4 text-center text-[13px] text-ink-3">New day. First to log takes the lead.</p>}
+      {unranked && ranked.length > 1 && <p className="mt-4 text-center text-[0.8125rem] text-ink-3">New day. First to log takes the lead.</p>}
       {podium.length > 0 && !unranked && (
         <section className="mt-6 flex items-end justify-center gap-3">
           {order.map((m) => {
@@ -167,7 +167,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
                 <div className={`rounded-full p-[3px] ${first ? "bg-gradient-to-br from-amber-200 to-amber-500" : rank === 2 ? "bg-slate-300/70" : "bg-amber-700/70"}`}>
                   <Avatar name={m.display_name} url={m.avatar_url} size={first ? 76 : 60} />
                 </div>
-                <p className="mt-2 w-full truncate text-[14px] font-semibold">{m.is_me ? "You" : m.display_name.split(" ")[0]}</p>
+                <p className="mt-2 w-full truncate text-[0.875rem] font-semibold">{m.is_me ? "You" : m.display_name.split(" ")[0]}</p>
                 <p className="num text-[22px] font-bold leading-none" style={{ color: (m.pct ?? 0) >= 100 ? "var(--good)" : "var(--hydro)" }}>{m.pct}%</p>
                 <div className={`mt-2 w-full rounded-t-[14px] ${first ? "h-20 bg-amber-400/15" : rank === 2 ? "h-14 bg-ink/[0.07]" : "h-10 bg-ink/[0.05]"} grid place-items-center`}>
                   <span className="num text-[26px] font-bold text-ink/30">{rank}</span>
@@ -184,7 +184,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
         <div><p className="num text-[22px] font-bold leading-none">{detail.days}</p><Label className="mt-1">{detail.days === 1 ? "Day" : "Days"}</Label></div>
       </div>
 
-      <p className="caps mt-6 mb-2 text-[11px] text-ink-3">{PERIOD_LABEL[period]} · % of goal</p>
+      <p className="caps mt-6 mb-2 text-[0.6875rem] text-ink-3">{PERIOD_LABEL[period]} · % of goal</p>
       <ol className="space-y-2">
         {ranked.map((m, i) => (
           <motion.li layout key={m.id} transition={{ type: "spring", stiffness: 260, damping: 26 }}
@@ -192,8 +192,8 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
             {unranked ? null : i === 0 && (m.pct ?? 0) > 0 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{i + 1}</span>}
             <Avatar name={m.display_name} url={m.avatar_url} size={40} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-semibold">{m.display_name}{m.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
-              <span className="block truncate text-[13px] text-ink-3">
+              <span className="block truncate text-[0.9375rem] font-semibold">{m.display_name}{m.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
+              <span className="block truncate text-[0.8125rem] text-ink-3">
                 {fmtOz(m.oz ?? 0)} oz{period !== "today" && <> · {m.goal_days}/{detail.days} goal {detail.days === 1 ? "day" : "days"}</>}
               </span>
             </span>
@@ -205,7 +205,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
         {hidden.map((m) => (
           <li key={m.id} className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 opacity-60">
             <span className="w-[26px]" /><Avatar name={m.display_name} url={m.avatar_url} size={40} />
-            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{m.display_name}</span><span className="block text-[13px] text-ink-3">Keeps totals private</span></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-[0.9375rem] font-semibold">{m.display_name}</span><span className="block text-[0.8125rem] text-ink-3">Keeps totals private</span></span>
             <Icon name="lock" size={16} className="text-ink-3" />
           </li>
         ))}
@@ -237,11 +237,11 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
 
   return (
     <section className="mt-8">
-      <p className="caps mb-2 text-[11px] text-ink-3">{PERIOD_LABEL[period]} · group stats</p>
+      <p className="caps mb-2 text-[0.6875rem] text-ink-3">{PERIOD_LABEL[period]} · group stats</p>
       <div className="overflow-hidden rounded-[24px] border border-line bg-gradient-to-br from-hydro/[0.12] via-surface to-surface p-5">
         <Label>Together you drank</Label>
-        <p className="mt-1 flex items-baseline gap-2"><span className="num text-[44px] font-bold leading-none">{fmtOz(total)}</span><span className="text-[15px] font-semibold text-ink-2">oz</span></p>
-        <p className="mt-1 text-[13px] text-ink-3">{gallons >= 1 && <>{Math.round(gallons * 10) / 10} gallons · </>}{Math.round((total * 0.02957) * 10) / 10} liters</p>
+        <p className="mt-1 flex items-baseline gap-2"><span className="num text-[44px] font-bold leading-none">{fmtOz(total)}</span><span className="text-[0.9375rem] font-semibold text-ink-2">oz</span></p>
+        <p className="mt-1 text-[0.8125rem] text-ink-3">{gallons >= 1 && <>{Math.round(gallons * 10) / 10} gallons · </>}{Math.round((total * 0.02957) * 10) / 10} liters</p>
         {hero ? (
           <AnimatePresence mode="wait">
             <motion.button key={hero.key + i} type="button" onClick={() => setI((n) => n + 1)} aria-label="Show another fun fact"
@@ -249,19 +249,19 @@ function GroupStats({ detail, period, ranked }: { detail: GroupDetail; period: G
               className="mt-4 flex w-full items-center gap-3 rounded-[18px] bg-white/60 p-3.5 text-left active:scale-[0.99]">
               <Moji name={FACT_MOJI[hero.kind]} size={34} />
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-semibold leading-snug">{/^(weighs|fills|could|would|is|equals|matches|covers)\b/i.test(hero.text) ? <>Your group&apos;s total {hero.text[0].toLowerCase() + hero.text.slice(1)}</> : <>That&apos;s {hero.text[0].toLowerCase() + hero.text.slice(1)}</>}</span>
-                <span className="mt-0.5 block text-[12px] text-ink-3">{hero.detail ?? "Tap for another"}</span>
+                <span className="block text-[1rem] font-semibold leading-snug">{/^(weighs|fills|could|would|is|equals|matches|covers)\b/i.test(hero.text) ? <>Your group&apos;s total {hero.text[0].toLowerCase() + hero.text.slice(1)}</> : <>That&apos;s {hero.text[0].toLowerCase() + hero.text.slice(1)}</>}</span>
+                <span className="mt-0.5 block text-[0.75rem] text-ink-3">{hero.detail ?? "Tap for another"}</span>
               </span>
               <Icon name="chevron" size={16} className="shrink-0 text-ink-3" />
             </motion.button>
           </AnimatePresence>
         ) : (
-          <p className="mt-4 text-[14px] text-ink-2">Log some water and the fun facts start rolling in.</p>
+          <p className="mt-4 text-[0.875rem] text-ink-2">Log some water and the fun facts start rolling in.</p>
         )}
         {more.length > 0 && (
           <ul className="mt-3 space-y-2">
             {more.map((f) => (
-              <li key={f.key} className="flex items-center gap-2.5 text-[13px] text-ink-2"><Moji name={FACT_MOJI[f.kind]} size={28} /><span className="min-w-0 flex-1">{f.text}</span></li>
+              <li key={f.key} className="flex items-center gap-2.5 text-[0.8125rem] text-ink-2"><Moji name={FACT_MOJI[f.kind]} size={28} /><span className="min-w-0 flex-1">{f.text}</span></li>
             ))}
           </ul>
         )}
@@ -282,7 +282,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
     <div className="rounded-[20px] border border-line bg-surface p-4">
       <Label>{label}</Label>
       <p className="num mt-1 truncate text-[22px] font-bold leading-tight">{value}</p>
-      {sub && <p className="mt-0.5 truncate text-[12px] text-ink-3">{sub}</p>}
+      {sub && <p className="mt-0.5 truncate text-[0.75rem] text-ink-3">{sub}</p>}
     </div>
   );
 }
@@ -347,8 +347,8 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center pt-8 text-center">
             <Moji name="crew" size={60} />
-            <p className="mt-3 text-[17px] font-semibold">Start the conversation</p>
-            <p className="mt-1 max-w-[280px] text-[14px] text-ink-2">Trash talk, encouragement, reminders. Goal hits and new members show up here automatically.</p>
+            <p className="mt-3 text-[1.0625rem] font-semibold">Start the conversation</p>
+            <p className="mt-1 max-w-[280px] text-[0.875rem] text-ink-2">Trash talk, encouragement, reminders. Goal hits and new members show up here automatically.</p>
           </div>
         ) : (
           <AnimatePresence initial={false}>
@@ -362,22 +362,22 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
                 new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() > 5 * 60 * 1000;
               return (
                 <motion.div key={m.id} layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                  {newDay && <p className="caps my-4 text-center text-[11px] text-ink-3">{dayLabel(m.created_at)}</p>}
+                  {newDay && <p className="caps my-4 text-center text-[0.6875rem] text-ink-3">{dayLabel(m.created_at)}</p>}
                   {m.kind === "system" ? (
                     <div className="my-3 flex justify-center">
-                      <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] text-ink-2">
+                      <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[0.8125rem] text-ink-2">
                         <Moji name={m.meta.type === "goal" ? "party" : "crew"} size={18} />
                         <span><span className="font-semibold text-ink">{mine ? "You" : name}</span> {mine ? m.body.replace(/\btheir\b/g, "your") : m.body}{m.meta.type === "goal" && m.meta.oz ? ` · ${m.meta.oz} oz` : ""}</span>
-                        <span className="text-[11px] tabular-nums text-ink-3">{timeLabel(m.created_at)}</span>
+                        <span className="text-[0.6875rem] tabular-nums text-ink-3">{timeLabel(m.created_at)}</span>
                       </span>
                     </div>
                   ) : (
                     <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""} ${firstOfRun ? "mt-3" : "mt-1"}`}>
                       {!mine && (firstOfRun ? <Avatar name={name} url={who?.avatar_url} size={30} /> : <span className="w-[30px] shrink-0" />)}
                       <div className={`flex min-w-0 max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
-                        {firstOfRun && !mine && <span className="mb-1 ml-1 text-[12px] font-semibold text-ink-3">{name.split(" ")[0]}</span>}
-                        <p {...(!mine && !m.pending ? longPress(() => setReported(m)) : {})} className={`max-w-full select-none whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[20px] px-4 py-2.5 text-[15px] leading-relaxed ${mine ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"} ${m.pending ? "opacity-60" : ""}`}>{m.body}</p>
-                        <span className={`mt-0.5 text-[11px] tabular-nums text-ink-3 ${mine ? "mr-1" : "ml-1"}`}>{m.pending ? "Sending…" : timeLabel(m.created_at)}</span>
+                        {firstOfRun && !mine && <span className="mb-1 ml-1 text-[0.75rem] font-semibold text-ink-3">{name.split(" ")[0]}</span>}
+                        <p {...(!mine && !m.pending ? longPress(() => setReported(m)) : {})} className={`max-w-full select-none whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-[20px] px-4 py-2.5 text-[0.9375rem] leading-relaxed ${mine ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"} ${m.pending ? "opacity-60" : ""}`}>{m.body}</p>
+                        <span className={`mt-0.5 text-[0.6875rem] tabular-nums text-ink-3 ${mine ? "mr-1" : "ml-1"}`}>{m.pending ? "Sending…" : timeLabel(m.created_at)}</span>
                       </div>
                     </div>
                   )}
@@ -393,7 +393,7 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
 
       <form onSubmit={onSubmit} className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
         <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} placeholder="Message the group…" aria-label="Message"
-          className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-3" />
+          className="h-10 min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-ink-3" />
         <button type="submit" disabled={!input.trim()} aria-label="Send"
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-white transition disabled:opacity-30">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5 12l7-7 7 7" /></svg>
@@ -428,8 +428,8 @@ function Members({ detail, userId, onRemove, onLeave }: { detail: GroupDetail; u
           <div key={m.id} className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3 last:border-0">
             <Avatar name={m.display_name} url={m.avatar_url} size={40} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-semibold">{m.display_name}{m.id === userId && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
-              <span className="block truncate text-[13px] text-ink-3">{m.username ? `@${m.username}` : ""}{m.role === "owner" ? " · Owner" : ""}</span>
+              <span className="block truncate text-[0.9375rem] font-semibold">{m.display_name}{m.id === userId && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
+              <span className="block truncate text-[0.8125rem] text-ink-3">{m.username ? `@${m.username}` : ""}{m.role === "owner" ? " · Owner" : ""}</span>
             </span>
             {m.visible && m.today_pct !== null && <span className="num text-[13px] text-ink-3">{m.today_pct}% today</span>}
             {g.is_owner && m.id !== userId && (
@@ -471,7 +471,7 @@ function InviteFriends({ detail }: { detail: GroupDetail }) {
       <Sheet open={open} onClose={() => { setOpen(false); setPicked([]); }} title={`Invite to ${detail.group.name}`}>
         {friends === null ? <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
           : list.length === 0 ? (
-            <p className="rounded-[16px] border border-dashed border-line px-4 py-6 text-center text-[14px] text-ink-3">
+            <p className="rounded-[16px] border border-dashed border-line px-4 py-6 text-center text-[0.875rem] text-ink-3">
               {friends.length ? "All your friends are already here." : "Add friends on the Crew tab first, then invite them here."}
             </p>
           ) : (
@@ -484,7 +484,7 @@ function InviteFriends({ detail }: { detail: GroupDetail }) {
                       <button type="button" aria-pressed={on} onClick={() => setPicked((p) => (on ? p.filter((x) => x !== f.id) : [...p, f.id]))}
                         className={`flex w-full items-center gap-3 rounded-[16px] px-2 py-2 text-left ${on ? "bg-hydro/10" : ""}`}>
                         <Avatar name={f.display_name} url={f.avatar_url} size={42} />
-                        <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{f.display_name}</span>{f.username && <span className="block truncate text-[13px] text-ink-3">@{f.username}</span>}</span>
+                        <span className="min-w-0 flex-1"><span className="block truncate text-[0.9375rem] font-semibold">{f.display_name}</span>{f.username && <span className="block truncate text-[0.8125rem] text-ink-3">@{f.username}</span>}</span>
                         <span className={`grid h-7 w-7 place-items-center rounded-full border-2 ${on ? "border-hydro bg-hydro text-white" : "border-line"}`}>{on && <Icon name="check" size={14} />}</span>
                       </button>
                     </li>
@@ -523,9 +523,9 @@ function EditSheet({ open, onClose, detail, onSaved }: { open: boolean; onClose:
               try { const url = await uploadGroupPhoto(g.id, blob); setPhoto(url); toast("Group photo updated"); onSaved(); }
               catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
             }} />
-          <p className="mt-2 text-[13px] text-ink-3">Group photo</p>
+          <p className="mt-2 text-[0.8125rem] text-ink-3">Group photo</p>
           {photo && (
-            <button type="button" className="mt-1 text-[13px] font-semibold text-danger" onClick={async () => {
+            <button type="button" className="mt-1 text-[0.8125rem] font-semibold text-danger" onClick={async () => {
               setBusy(true);
               try { const r = await updateGroup(g.id, { clear_photo: true }); if (!r.ok) throw new Error(r.error); setPhoto(null); onSaved(); }
               catch (e) { setErr(errorText(e)); } finally { setBusy(false); }

@@ -5,7 +5,7 @@ import { AuthFrame } from "@/components/auth-frame";
 export default function NotFound() {
   return (
     <AuthFrame title="Not found" subtitle="This page doesn't exist or has moved.">
-      <Link href="/" className="inline-flex h-14 w-full items-center justify-center rounded-full bg-ink px-6 text-[16px] font-semibold text-white active:scale-[0.97]">
+      <Link href="/" className="inline-flex h-14 w-full items-center justify-center rounded-full bg-ink px-6 text-[1rem] font-semibold text-white active:scale-[0.97]">
         Back to Fathom
       </Link>
     </AuthFrame>
