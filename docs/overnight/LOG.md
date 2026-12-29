@@ -55,3 +55,4 @@
 - 22440c8 0058a coach_claim_notifications late-bedtime normalization (migration 20270208001500) (patcher)
 - e814cff 0062 app tour defers auto-open to / (patcher)
 - 2026-12-29 00:38 compliance: filed 0078 leaderboard/push overdrinking incentive (patcher, P1)
+- 5f3b4dc 0058a follow-up: skip coach pushes after midnight before wake (migration 20270208001600) (patcher, not pushed per 0075)
