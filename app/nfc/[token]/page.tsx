@@ -148,7 +148,7 @@ export default function NfcTapPage({
 
   useEffect(() => {
     if (state.kind !== "logged") return;
-    fetchOverview(1).then((o) => setToday({ oz: o.today_oz, goal: o.goal_oz })).catch(() => {});
+    fetchOverview(1).then((o) => setToday({ oz: o.today_oz, goal: o.today_goal_oz ?? o.goal_oz })).catch(() => {});
   }, [state.kind]);
 
   return (
