@@ -99,14 +99,14 @@ export function HealthPanel() {
       <SectionHeader title="How your goal adapts" />
       <Card className="divide-y divide-line p-0">
         {[
-          ["bolt", "Workouts", "Workouts raise your goal, and harder or longer sessions raise it more. Synced or logged by hand."],
+          ["dumbbell", "Workouts", "Workouts raise your goal, and harder or longer sessions raise it more. Synced or logged by hand."],
           ["flame", "Sauna & steam room", "Dry sauna and steam room sessions raise your goal."],
           ["bed", "Recovery & sleep", "Low recovery or a short night's sleep adds a little extra."],
           ["up", "Yesterday", "Fell well short yesterday? Part of the gap is added back today."],
-          ["coffee", "Caffeine", "Several coffees or energy drinks in a day nudge your goal up."],
-          ["moon", "Alcohol", "Alcoholic drinks raise your goal."],
+          ["soda", "Sugary drinks", "A lot of sugar from drinks in a day, like two sodas, nudges your goal up a little."],
+          ["wine", "Alcohol", "Alcoholic drinks raise your goal."],
           ["sun", "Heat", "Hot days raise your goal, if you turn it on."],
-          ["drop", "Other drinks", "Coffee, tea, juice and other drinks count toward your goal, weighted by how hydrating they are."],
+          ["drop", "Other drinks", "Coffee, tea, juice and other drinks count in full toward your goal."],
         ].map(([m, t, b]) => (
           <div key={t} className="flex gap-3 px-4 py-3">
             <Moji name={m as MojiName} size={22} />
