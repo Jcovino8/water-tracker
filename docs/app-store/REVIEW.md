@@ -44,6 +44,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 10. Sign in with Apple token revocation (issue 0018): in Apple Developer → Keys, create a key with Sign in with Apple enabled for `com.fathom.hydration`. Then insert into `app_secrets`: `apple_siwa_key_p8`, `apple_siwa_key_id`, `apple_team_id`.
 11. App Store Connect → App Information → Age Ratings: answer the questionnaire as listed in METADATA.md (expected result 13+). The Shared Location and Dating and Relationships items must be answered by Jan 12, 2027.
 12. Metadata: name, subtitle, keywords, description, promotional text and privacy label answers are drafted in `docs/app-store/METADATA.md`.
+13. Build with Xcode 26 or later and the iOS 26 SDK. App Store Connect has required this for uploads since April 28, 2026 (developer.apple.com/support/upcoming-requirements). The deployment target of iOS 16 is fine. This Mac has Xcode 27.3.
 
 ## Review notes (paste into App Review Information)
 
