@@ -6,7 +6,7 @@ import { longPress, ReportSheet } from "@/components/report-sheet";
 import { useBlocked } from "@/lib/blocks";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Avatar, Button, Dial, Field, Icon, Label, Notice, Segmented, Sheet, Skeleton, haptic, toast } from "@/components/ui";
 import { Moji, type MojiName } from "@/components/tallymoji";
@@ -19,7 +19,7 @@ import { pickFacts, type FactKind } from "@/lib/fun-facts";
 import { tieRanks } from "@/components/challenges";
 import { nativeShare } from "@/lib/native";
 import {
-  fetchGroup, fetchMessages, inviteToGroup, markGroupRead, removeGroupMember, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
+  cheerGroupGoal, fetchCheers, fetchGroup, fetchMessages, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
   type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod,
 } from "@/lib/groups";
 
@@ -42,6 +42,7 @@ export default function GroupPage() {
   const router = useRouter();
   const { userId } = useSession();
   const [tab, setTab] = useState<Tab>("board");
+  const reduceMotion = useReducedMotion();
   const [period, setPeriod] = useState<GroupPeriod>("week");
   const [detail, setDetail] = useState<GroupDetail | null>(null);
   const [messages, setMessages] = useState<GroupMessage[] | null>(null);
@@ -95,8 +96,19 @@ export default function GroupPage() {
 
   return (
     <div>
-      {/* Cover */}
-      <section className="relative -mx-5 h-[230px] overflow-hidden">
+      {/* Cover. On Chat it collapses to a 56pt glass bar so the conversation gets the room (0159). */}
+      {tab === "chat" ? (
+        <motion.section layout={!reduceMotion} transition={{ duration: reduceMotion ? 0 : 0.25 }}
+          className="sticky top-[env(safe-area-inset-top)] z-20 -mx-5 mt-[calc(env(safe-area-inset-top)+8px)] flex h-14 items-center gap-3 border-b border-line bg-surface/80 px-5 backdrop-blur-xl">
+          <Link href="/social?tab=groups" aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="num truncate text-[20px] font-bold uppercase leading-none tracking-wide">{g.name}</h1>
+            <p className="mt-0.5 text-[0.75rem] text-ink-3">{g.member_count} {g.member_count === 1 ? "member" : "members"}</p>
+          </div>
+          {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2"><Icon name="edit" size={17} /></button>}
+        </motion.section>
+      ) : (
+      <motion.section layout={!reduceMotion} transition={{ duration: reduceMotion ? 0 : 0.25 }} className="relative -mx-5 h-[230px] overflow-hidden">
         {g.photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- user-uploaded storage image
           <img src={g.photo_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -114,7 +126,8 @@ export default function GroupPage() {
           <h1 className="num break-words text-[34px] font-bold uppercase leading-none tracking-wide text-white [overflow-wrap:anywhere] [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]">{g.name}</h1>
           <p className="mt-1.5 truncate text-[0.875rem] font-medium text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">{g.member_count} {g.member_count === 1 ? "member" : "members"}{g.description ? ` · ${g.description}` : ""}</p>
         </div>
-      </section>
+      </motion.section>
+      )}
 
       <Segmented className="mt-4" value={tab} onChange={setTab}
         options={[{ value: "board", label: "Leaderboard" }, { value: "chat", label: unread ? `Chat · ${unread}` : "Chat" }, { value: "members", label: "Members" }]} />
@@ -328,6 +341,29 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
   const [reported, setReported] = useState<GroupMessage | null>(null);
   const blocked = useBlocked();
   const queue = useRef<Promise<void>>(Promise.resolve()); // send in order; typing ahead never drops a message
+  // Goal cheers (0159): message id -> user ids, in the order they cheered. Live while the chat is open.
+  const [cheers, setCheers] = useState<Map<string, string[]>>(new Map());
+  const [cheerList, setCheerList] = useState<string[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const add = (c: { message_id: string; user_id: string }) => setCheers((cur) => {
+      const ids = cur.get(c.message_id) ?? [];
+      if (ids.includes(c.user_id)) return cur;
+      return new Map(cur).set(c.message_id, [...ids, c.user_id]);
+    });
+    fetchCheers(groupId).then((rows) => { if (alive) rows.forEach(add); }).catch(() => {});
+    const off = subscribeCheers(groupId, add);
+    return () => { alive = false; off(); };
+  }, [groupId]);
+  async function cheer(m: GroupMessage) {
+    setCheers((cur) => new Map(cur).set(m.id, [...(cur.get(m.id) ?? []), userId]));
+    haptic(10);
+    try { await cheerGroupGoal(m.id, userId); }
+    catch {
+      setCheers((cur) => new Map(cur).set(m.id, (cur.get(m.id) ?? []).filter((u) => u !== userId)));
+      toast("Couldn't send that cheer");
+    }
+  }
   const end = useRef<HTMLDivElement>(null);
   const count = messages?.length ?? 0;
   // Keep the newest message in view (above the sticky composer and tab bar).
@@ -385,7 +421,34 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
               return (
                 <motion.div key={m.id} layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                   {newDay && <p className="caps my-4 text-center text-[0.6875rem] text-ink-3">{dayLabel(m.created_at)}</p>}
-                  {m.kind === "system" ? (
+                  {m.kind === "system" && m.meta.type === "goal" ? (() => {
+                    const by = (cheers.get(m.id) ?? []).filter((u) => !blocked.has(u));
+                    const iCheered = by.includes(userId);
+                    const canCheer = !mine && !!m.user_id && !m.id.startsWith("tmp-") && people.has(userId);
+                    return (
+                      <div className="my-3 flex flex-col items-center gap-1.5">
+                        <div className="flex max-w-full items-center gap-2">
+                          <span className="flex min-w-0 items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[0.8125rem] text-ink-2">
+                            <Moji name="party" size={18} />
+                            <span><span className="font-semibold text-ink">{mine ? "You" : name}</span> {mine ? m.body.replace(/\btheir\b/g, "your") : m.body}{m.meta.oz ? ` · ${m.meta.oz} oz` : ""}</span>
+                            <span className="shrink-0 whitespace-nowrap text-[0.6875rem] tabular-nums text-ink-3">{timeLabel(m.created_at)}</span>
+                          </span>
+                          {canCheer && (
+                            <button type="button" disabled={iCheered} onClick={() => cheer(m)} aria-label={iCheered ? `Cheered ${name.split(" ")[0]}` : `Cheer ${name.split(" ")[0]}`}
+                              className={`flex h-8 shrink-0 items-center gap-1 rounded-full border border-line bg-surface-2 pl-2 pr-3 text-[0.8125rem] font-semibold transition active:scale-95 ${iCheered ? "text-hydro" : "text-ink"}`}>
+                              <Moji name="party" size={16} />{iCheered ? "Cheered" : "Cheer"}
+                            </button>
+                          )}
+                        </div>
+                        {by.length > 0 && (
+                          <button type="button" onClick={() => setCheerList(by)} className="flex items-center gap-1.5 text-[0.75rem] text-ink-3" aria-label={`${by.length} cheered. Show who`}>
+                            <span className="flex pl-1" aria-hidden>{by.slice(0, 3).map((u) => { const p = people.get(u); return <span key={u} className="-ml-1 rounded-full ring-2 ring-white/90"><Avatar name={p?.display_name ?? "Member"} url={p?.avatar_url} size={18} /></span>; })}</span>
+                            {by.length} cheered
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })() : m.kind === "system" ? (
                     <div className="my-3 flex justify-center">
                       <span className="flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[0.8125rem] text-ink-2">
                         <Moji name={m.meta.type === "goal" ? "party" : "crew"} size={18} />
@@ -410,6 +473,13 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
         )}
         <div ref={end} />
       </div>
+      <Sheet open={!!cheerList} onClose={() => setCheerList(null)} title="Cheered">
+        <ul className="space-y-1 pb-2">
+          {(cheerList ?? []).map((u) => { const p = people.get(u); return (
+            <li key={u} className="flex items-center gap-3 py-1.5"><Avatar name={p?.display_name ?? "Member"} url={p?.avatar_url} size={36} /><span className="text-[0.9375rem] font-semibold">{u === userId ? "You" : p?.display_name ?? "Former member"}</span></li>
+          ); })}
+        </ul>
+      </Sheet>
       <ReportSheet open={!!reported} onClose={() => setReported(null)} kind="message" targetMessageId={reported?.id} targetUserId={reported?.user_id ?? undefined}
         context={{ group_id: groupId, body: reported?.body?.slice(0, 500) }} />
 

@@ -112,3 +112,22 @@ export async function respondGroupInvite(id: string, accept: boolean): Promise<O
   if (accept) track("group_joined", { via: "invite" });
   return data as Ok & { group_id?: string; name?: string };
 }
+
+// ---------------------------------------------------------------- goal cheers (0159)
+// One-tap cheers on goal rows in chat. No push; they only show in the chat.
+export type GroupCheer = { message_id: string; user_id: string };
+export async function fetchCheers(groupId: string): Promise<GroupCheer[]> {
+  const { data, error } = await sb.from("group_message_cheers").select("message_id, user_id").eq("group_id", groupId).order("created_at").limit(2000);
+  if (error) throw error;
+  return (data ?? []) as GroupCheer[];
+}
+export async function cheerGroupGoal(messageId: string, userId: string): Promise<void> {
+  const { error } = await sb.from("group_message_cheers").insert({ message_id: messageId, user_id: userId }); // group_id is filled in by the trigger
+  if (error && error.code !== "23505") throw error; // already cheered counts as success
+}
+export function subscribeCheers(groupId: string, onInsert: (c: GroupCheer) => void) {
+  const ch = sb.channel(`group-cheers:${groupId}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_message_cheers", filter: `group_id=eq.${groupId}` }, (p) => onInsert(p.new as GroupCheer))
+    .subscribe();
+  return () => { void sb.removeChannel(ch); };
+}
