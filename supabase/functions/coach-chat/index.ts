@@ -301,8 +301,9 @@ const clockLabel = (d: Date, tz: string) => d.toLocaleTimeString("en-US", { hour
 
 /** "Remind me at 3 PM" / "in an hour" / "at 5:30 tomorrow before my run" -> a fire time, without the model.
  *  Returns null when there's no clear time (the model then asks or uses set_reminder). */
-const PM_WORDS = /\b(tonight|this evening|in the evening|this afternoon|in the afternoon|at night)\b/i;
-const PM_WORDS_G = /\b(tonight|this evening|in the evening|this afternoon|in the afternoon|at night|this morning|in the morning|morning)\b/gi;
+const PM_WORDS = /\b(tonight|evening|afternoon|night)\b/i; // also "tomorrow night", "7 tomorrow evening" (0132a)
+const AM_WORDS = /\bmorning\b/i;
+const PM_WORDS_G = /\b(tonight|(?:this|in the|tomorrow) (?:evening|afternoon|morning)|tomorrow night|at night|morning)\b/gi;
 
 function parseReminder(msg: string, now: Date, tz: string, todayStr: string): { at: Date; note: string | null } | null {
   if (!ASKS_TO_REMIND.test(msg)) return null;
@@ -328,7 +329,11 @@ function parseReminder(msg: string, now: Date, tz: string, todayStr: string): { 
     if (h > 23 || mi > 59) return null;
     if (mer.startsWith("p") && h < 12) h += 12;
     else if (mer.startsWith("a") && h === 12) h = 0;
-    // "at 9 tonight", "7 this evening", "at 8 at night" are PM (0132).
+    // "12 tonight" / "12 in the morning" is midnight: unclear enough to let the model ask (0132a).
+    else if (!mer && h === 12 && (PM_WORDS.test(msg) || AM_WORDS.test(msg))) return null;
+    // "at 6 in the morning", "tomorrow morning at 6" stay AM (0132a).
+    else if (!mer && AM_WORDS.test(msg)) { /* AM as written */ }
+    // "at 9 tonight", "7 this evening", "tomorrow night at 9" are PM (0132, 0132a).
     else if (!mer && h >= 1 && h <= 11 && PM_WORDS.test(msg)) h += 12;
     else if (!mer && h >= 1 && h <= 6) h += 12; // "at 3" means the afternoon
     const tomorrow = /\btomorrow\b/i.test(msg);
@@ -344,7 +349,7 @@ function parseReminder(msg: string, now: Date, tz: string, todayStr: string): { 
   }
   if (!at) return null;
   const note = rest.replace(/\b(please|can you|could you|will you|hey|coach)\b/gi, " ")
-    .replace(/\b(remind|ping|nudge) me\b|\b(set )?a reminder\b|\btoday\b|\btomorrow\b|\bfrom now\b/gi, " ").replace(PM_WORDS_G, " ")
+    .replace(PM_WORDS_G, " ").replace(/\b(remind|ping|nudge) me\b|\b(set )?a reminder\b|\btoday\b|\btomorrow\b|\bfrom now\b/gi, " ")
     .replace(/[?.!,]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(?:(?:set|add|make|create|schedule|give)(?: me)?|i (?:need|want))(?:\s+|$)/i, "").replace(/^(to|about|that|at)\s+/i, "").slice(0, 80).trim();
   return { at, note: note.length >= 3 ? note[0].toUpperCase() + note.slice(1) : null };
 }
