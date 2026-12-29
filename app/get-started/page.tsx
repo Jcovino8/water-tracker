@@ -109,7 +109,7 @@ export default function GetStartedPage() {
     setBusy(false);
     if (err) return setError(err.message);
     if (data.user && data.user.identities?.length === 0) return setError("That email already has an account. Tap Log in above.");
-    track("signed_up", { gender: p.gender, bottle_oz: Math.round(Number(p.bottleSize)), confirmed: !!data.session });
+    track("signed_up", { bottle_oz: Math.round(Number(p.bottleSize)), confirmed: !!data.session });
     if (data.session) { window.location.replace("/"); return; }
     setSentTo(email.trim());
   }

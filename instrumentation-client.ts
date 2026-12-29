@@ -1,4 +1,5 @@
 import posthog from "posthog-js";
+import { scrubEvent } from "@/lib/analytics";
 
 // PostHog, proxied through /ingest (see next.config.ts) so ad blockers don't drop events.
 // Project API key is public by design (it only allows sending events).
@@ -19,6 +20,7 @@ if (key) {
       capture_heatmaps: false,
       mask_all_text: true,
       respect_dnt: true,
+      before_send: scrubEvent,         // no tokens, auth codes or ids in URLs
     });
   } catch { /* ignore */ }
 }

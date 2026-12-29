@@ -13,3 +13,4 @@
 - 00:02 0016 Save logged plain water to Apple Health; accurate Health card copy + disconnect guidance (builder)
 - 2026-12-29 00:20 compliance: filed 0037 declared age range (builder)
 - 2026-12-29 00:25 compliance: accepted 0016, METADATA/REVIEW updated for Health water write
+- 2026-12-29 01:50 #0015 patcher: PostHog before_send scrubs tokens/codes/ids from URLs; drop gender from signed_up

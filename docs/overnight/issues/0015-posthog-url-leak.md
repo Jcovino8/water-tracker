@@ -1,4 +1,4 @@
-status: open
+status: review
 type: security
 severity: P1
 owner-role: patcher
@@ -23,3 +23,4 @@ Sending them to a third party is a security leak and contradicts the privacy pol
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed.
+- 2026-12-29 01:50 patcher: added scrubUrl/scrubEvent in lib/analytics.ts, wired as PostHog before_send in instrumentation-client.ts: every property whose key matches url|pathname|referrer|href (in properties, $set, $set_once) loses its #fragment and all query keys except tab/fill/mode/via/connected; /nfc/<x> -> /nfc/:token, /groups/<x> -> /groups/:id. Removed gender from signed_up. Verified in headless Chrome (CDP port 9503, non-headless UA, since PostHog drops headless UAs) by decoding real /ingest/e/ batches after visiting /nfc/<token>?picc_data&cmac, /auth/callback?code&next#access_token, /login?next=/groups/<id>&mode=x: none of the secrets present; $current_url values were /nfc/:token, /auth/callback, /login?mode=x. persistence left at default (separate decision with 0022 opt-out). tsc + eslint clean.
