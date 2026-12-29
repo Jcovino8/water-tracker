@@ -13,7 +13,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  applyStreakFreeze, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
+  applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
   takeNewCheers,
 } from "@/lib/tally";
@@ -54,6 +54,8 @@ export default function TodayPage() {
   const [now, setNow] = useState(() => nowInTZ());
   const [habits, setHabits] = useState<HabitProfile | null>(null);
   const [celebrate, setCelebrate] = useState(0);
+  // Undo for the log that crossed the goal; the goal toast carries it (0137).
+  const pendingUndo = useRef<{ at: number; undo: () => void } | null>(null);
   const [burstOn, setBurstOn] = useState(false);
   const { userId } = useSession();
   // Cheers from friends since this device last looked: one toast, after the page settles (0044).
@@ -170,7 +172,9 @@ export default function TodayPage() {
     track("goal_hit", { goal_oz: Math.round(goalOz), streak: data.overview.current_streak });
     // Goal-hit moment, once per day per device (0025). The overview streak already includes today once it's hit.
     const n = data.overview.current_streak;
-    celebrateGoal(n);
+    const u = pendingUndo.current && Date.now() - pendingUndo.current.at < 10_000 ? pendingUndo.current.undo : undefined;
+    pendingUndo.current = null;
+    celebrateGoal(n, u);
     // No cleanup on purpose: the next data refresh re-runs this effect and must not cancel the moment.
     setTimeout(() => { setCelebrate((c) => c + 1); setBurstOn(true); }, 0);
     setTimeout(() => setBurstOn(false), 1300);
@@ -183,16 +187,39 @@ export default function TodayPage() {
       // The log that crosses the goal gets the goal-hit toast and haptic instead (fired once the reload lands, 0025).
       const goalOz = data ? data.overview.today_goal_oz ?? data.settings.daily_goal_oz : Infinity;
       const crosses = !r.queued && todayOz < goalOz && todayOz + oz >= goalOz;
+      const undo = () => void undoLog(r.id);
       if (!crosses) {
         haptic();
-        toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} ${r.queued ? "saved offline" : "logged"}`);
+        toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} ${r.queued ? "saved offline" : "logged"}`, { action: { label: "Undo", ariaLabel: "Undo log", onPress: undo } });
+      } else {
+        // eslint-disable-next-line react-hooks/purity -- event handler, not render
+        pendingUndo.current = { at: Date.now(), undo };
       }
       await load();
+      // The goal moment plays once per day per device. If it didn't claim this log's Undo, offer it on a plain toast.
+      if (crosses) setTimeout(() => {
+        if (pendingUndo.current?.undo !== undo) return;
+        pendingUndo.current = null;
+        haptic();
+        toast(`+${fmtOz(oz, 1)} oz${name ? ` · ${name}` : ""} logged`, { action: { label: "Undo", ariaLabel: "Undo log", onPress: undo } });
+      }, 400);
     } catch (e) {
       setError(errorText(e));
     } finally {
       setBusy(null); setBusyId(null);
     }
+  }
+
+  /** Undo from the log toast (0137). Offline copies are removed locally; a failed server delete keeps the entry. */
+  async function undoLog(id: string) {
+    haptic(8);
+    try {
+      await undoEntry(id);
+      toast("Removed");
+    } catch {
+      toast("Couldn't undo. Delete it from Activity.");
+    }
+    await load();
   }
 
   /** Attach/detach electrolytes on a logged drink (optimistic). */

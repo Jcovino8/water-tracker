@@ -345,11 +345,18 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 }
 
 // ---------------------------------------------------------------- toast
-let pushToast: ((id: number, t: string) => void) | null = null;
+type ToastAction = { label: string; onPress: () => void; ariaLabel?: string };
+type ToastItem = { id: number; text: string; action?: ToastAction; ms: number };
+let pushToast: ((t: ToastItem) => void) | null = null;
 let editToast: ((id: number, t: string) => void) | null = null;
 let toastSeq = 0;
-/** Shows a toast and returns its id (for updateToast). Toasts show one at a time (0111). */
-export function toast(text: string): number { const id = ++toastSeq; pushToast?.(id, text); return id; }
+/** Shows a toast and returns its id (for updateToast). Toasts show one at a time (0111).
+ *  An action (0137, e.g. Undo) keeps it up for 5 s; a newer action toast replaces an older one. */
+export function toast(text: string, opts: { action?: ToastAction; ms?: number } = {}): number {
+  const id = ++toastSeq;
+  pushToast?.({ id, text, action: opts.action, ms: opts.ms ?? (opts.action ? ACTION_MS : TOAST_MS) });
+  return id;
+}
 /** Rewrites a toast that's still showing or queued. Returns false if it's already gone. */
 export function updateToast(id: number, text: string): boolean {
   if (!liveToasts.has(id)) return false;
@@ -358,16 +365,19 @@ export function updateToast(id: number, text: string): boolean {
 }
 const liveToasts = new Set<number>();
 const TOAST_MS = 2500;
+const ACTION_MS = 5000;
 /** Waiting toasts beyond this are dropped oldest first, so a burst of quick logs can't build a backlog. */
 const TOAST_QUEUE = 2;
 export function Toaster() {
-  const [items, setItems] = useState<{ id: number; text: string }[]>([]);
-  const head = items[0]?.id;
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const head = items[0];
   useEffect(() => {
-    pushToast = (id, text) => {
-      liveToasts.add(id);
+    pushToast = (t) => {
+      liveToasts.add(t.id);
       setItems((s) => {
-        const next = [...s, { id, text }];
+        // Undo only ever applies to the newest log: drop older action toasts, even the one on screen.
+        const kept = t.action ? s.filter((x) => { if (x.action) liveToasts.delete(x.id); return !x.action; }) : s;
+        const next = [...kept, t];
         while (next.length > TOAST_QUEUE + 1) { const [gone] = next.splice(1, 1); liveToasts.delete(gone.id); }
         return next;
       });
@@ -376,20 +386,27 @@ export function Toaster() {
     return () => { pushToast = null; editToast = null; };
   }, []);
   // Only the first toast is on screen; the next waits until it times out.
+  const headId = head?.id, headMs = head?.ms;
   useEffect(() => {
-    if (head == null) return;
-    const t = setTimeout(() => { liveToasts.delete(head); setItems((s) => s.filter((x) => x.id !== head)); }, TOAST_MS);
+    if (headId == null) return;
+    const t = setTimeout(() => { liveToasts.delete(headId); setItems((s) => s.filter((x) => x.id !== headId)); }, headMs);
     return () => clearTimeout(t);
-  }, [head]);
+  }, [headId, headMs]);
+  const dismiss = (id: number) => { liveToasts.delete(id); setItems((s) => s.filter((x) => x.id !== id)); };
   return (
     <div role="status" aria-live="polite" aria-atomic="true" className="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),12px)] z-[60] flex flex-col items-center gap-2 px-4">
       <AnimatePresence mode="popLayout">
         {items.slice(0, 1).map((t) => (
           <motion.div key={t.id} initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }}
-            className="flex items-center gap-2 rounded-full border border-line bg-surface-3/95 px-4 py-2.5 text-[0.875rem] font-medium shadow-2xl backdrop-blur">
+            className={`flex items-center gap-2 rounded-full border border-line bg-surface-3/95 py-2.5 text-[0.875rem] font-medium shadow-2xl backdrop-blur ${t.action ? "pointer-events-auto pl-4 pr-1.5" : "px-4"}`}>
             {/couldn|can't|cannot|error|failed|try again|invalid|not allowed|too many|blocked|isn't|wasn't|unable/i.test(t.text)
               ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-bad" />
               : <Moji name="check" size={18} />}{t.text}
+            {t.action && (
+              <button type="button" aria-label={t.action.ariaLabel ?? t.action.label}
+                onClick={() => { const a = t.action!; dismiss(t.id); a.onPress(); }}
+                className="-my-2.5 ml-1 min-h-11 min-w-11 rounded-full px-3 font-semibold text-hydro active:opacity-60">{t.action.label}</button>
+            )}
           </motion.div>
         ))}
       </AnimatePresence>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { fetchCreatineStatus, fetchOverview, fetchSettings, fmtOz, setEntryCreatine, setEntryElectrolytes } from "@/lib/tally";
+import { fetchCreatineStatus, fetchOverview, fetchSettings, fmtOz, setEntryCreatine, setEntryElectrolytes, undoEntry } from "@/lib/tally";
 import { haptic } from "@/lib/feedback";
 import { Dial } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
@@ -30,6 +30,15 @@ export default function NfcTapPage({
   const cmac = typeof query.cmac === "string" ? query.cmac : undefined;
 
   const [state, setState] = useState<TapState>({ kind: "working" });
+  const [undo, setUndo] = useState<"idle" | "busy" | "done" | "failed">("idle");
+
+  // A pocket tap or the wrong bottle: take it back right here (0137).
+  async function undoTap(entryId: string) {
+    setUndo("busy");
+    haptic(8);
+    try { await undoEntry(entryId); setUndo("done"); } catch { setUndo("failed"); return; }
+    fetchOverview(1).then((o) => setToday({ oz: o.today_oz, goal: o.today_goal_oz ?? o.goal_oz })).catch(() => {});
+  }
   const started = useRef(false);
   const [electrolytes, setElectrolytes] = useState(false);
   const [savingLytes, setSavingLytes] = useState(false);
@@ -172,20 +181,26 @@ export default function NfcTapPage({
             </div>
             <span className="mt-6 flex items-center justify-center gap-2 text-[1.0625rem] font-semibold">{today && today.oz >= today.goal ? <Moji name="party" size={24} /> : <Moji name="tap" size={24} />}{state.bottle}</span>
             <p className="mt-1 text-[0.9375rem] text-ink-2">
-              {today ? (today.oz >= today.goal ? `Goal hit · ${fmtOz(today.oz)} oz today` : `${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today`) : "\u00a0"}
+              {undo === "done" ? "Removed. Nothing was counted." : undo === "failed" ? "Couldn't undo. Delete it from Activity." : today ? (today.oz >= today.goal ? `Goal hit · ${fmtOz(today.oz)} oz today` : `${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today`) : "\u00a0"}
             </p>
-            {state.entryId && (
+            {state.entryId && undo !== "done" && (
               <button type="button" disabled={savingLytes} onClick={() => toggleLytes(state.entryId!)} aria-pressed={electrolytes}
                 className={`mx-auto mt-6 flex h-12 items-center gap-2.5 rounded-full border px-5 text-[0.9375rem] font-semibold transition active:scale-[0.97] ${electrolytes ? "border-amber-300/50 bg-amber-300/15 text-amber-200" : "border-line bg-surface-2 text-ink"}`}>
                 <Moji name="bolt" size={22} />
                 {electrolytes ? "Electrolytes added · Undo" : "Had electrolytes in it?"}
               </button>
             )}
-            {state.entryId && creatineOffer && (
+            {state.entryId && creatineOffer && undo !== "done" && (
               <button type="button" onClick={() => toggleCreatine(state.entryId!)} aria-pressed={creatine}
                 className={`mx-auto mt-3 flex h-11 items-center gap-2 rounded-full border px-4 text-[0.875rem] font-semibold transition active:scale-[0.97] ${creatine ? "border-good/50 bg-good/15 text-good" : "border-line text-ink-2"}`}>
                 <Moji name="scoop" size={20} />
                 {creatine ? "Creatine logged · Undo" : "Creatine in this one?"}
+              </button>
+            )}
+            {state.entryId && (undo === "idle" || undo === "busy") && (
+              <button type="button" aria-label="Undo log" disabled={undo === "busy"} onClick={() => undoTap(state.entryId!)}
+                className="mx-auto mt-3 flex min-h-11 items-center px-4 text-[0.875rem] font-semibold text-ink-2 active:opacity-60 disabled:opacity-50">
+                {undo === "busy" ? "Undoing…" : "Undo this tap"}
               </button>
             )}
           </motion.div>

@@ -4,7 +4,7 @@ import { fetchBottles, primaryOf } from "@/lib/bottles";
 
 import { useRouter } from "next/navigation";
 import { use, useEffect, useRef, useState } from "react";
-import { errorText, fetchSettings, fmtOz, logWater } from "@/lib/tally";
+import { errorText, fetchSettings, fmtOz, logWater, undoEntry } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
 import { Button, haptic } from "@/components/ui";
 import { isStandalone } from "@/components/install-prompt";
@@ -24,7 +24,18 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
   const { oz, done } = use(searchParams);
   const router = useRouter();
   const ran = useRef(false);
-  const [state, setState] = useState<{ kind: "working" } | { kind: "confirm"; amount: number; bottleName?: string } | { kind: "done"; amount: number; queued: boolean } | { kind: "error"; message: string }>({ kind: "working" });
+  const redirect = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  async function undo(id: string) {
+    clearTimeout(redirect.current);
+    haptic(8);
+    setState((st) => (st.kind === "done" ? { ...st, undo: "busy" } : st));
+    let ok = true;
+    try { await undoEntry(id); } catch { ok = false; }
+    setState((st) => (st.kind === "done" ? { ...st, undo: ok ? "done" : "failed" } : st));
+    redirect.current = setTimeout(() => router.replace("/"), ok ? 900 : 2500);
+  }
+  const [state, setState] = useState<{ kind: "working" } | { kind: "confirm"; amount: number; bottleName?: string } | { kind: "done"; amount: number; queued: boolean; id: string; undo?: "busy" | "done" | "failed" } | { kind: "error"; message: string }>({ kind: "working" });
 
   async function commit(amount: number, bottleName?: string) {
     setState({ kind: "working" });
@@ -33,8 +44,9 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
       window.history.replaceState(null, "", "/quick?done=1");
       const r = await logWater(amount, { bottleName, via: "shortcut" });
       haptic(20);
-      setState({ kind: "done", amount, queued: r.queued });
-      setTimeout(() => router.replace("/"), 1400);
+      setState({ kind: "done", amount, queued: r.queued, id: r.id });
+      // Long enough to reach Undo (0137); a hidden screen (Siri, background) goes home sooner.
+      redirect.current = setTimeout(() => router.replace("/"), document.visibilityState === "visible" ? 4000 : 1400);
     } catch (e) { setState({ kind: "error", message: errorText(e) }); }
   }
 
@@ -77,7 +89,12 @@ export default function QuickLog({ searchParams }: { searchParams: Promise<{ oz?
         <div>
           <Moji name="check" size={88} className="mx-auto" />
           <p className="num mt-5 text-[48px] font-bold leading-none">+{fmtOz(state.amount, 1)} oz</p>
-          <p className="mt-2 text-[0.9375rem] text-ink-2">{state.queued ? "Saved offline. Will sync soon." : "Logged"}</p>
+          <p className="mt-2 text-[0.9375rem] text-ink-2">
+            {state.undo === "done" ? "Removed" : state.undo === "failed" ? "Couldn't undo. Delete it from Activity." : state.queued ? "Saved offline. Will sync soon." : "Logged"}
+          </p>
+          {state.undo !== "done" && state.undo !== "failed" && (
+            <Button variant="secondary" className="mt-6" aria-label="Undo log" loading={state.undo === "busy"} onClick={() => undo(state.id)}>Undo</Button>
+          )}
         </div>
       )}
       {state.kind === "error" && (

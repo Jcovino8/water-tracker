@@ -25,9 +25,11 @@ function successOnce() {
 }
 
 /** Goal reached for the first time today. */
-export function celebrateGoal(streak: number) {
+export function celebrateGoal(streak: number, undo?: () => void) {
   successOnce();
-  goal = { at: Date.now(), toast: toast(streak >= 2 ? `Goal hit · ${streak}-day streak` : "Goal hit · streak started") };
+  // The log that crossed the goal keeps its Undo on the merged goal toast (0137).
+  const action = undo ? { label: "Undo", ariaLabel: "Undo log", onPress: undo } : undefined;
+  goal = { at: Date.now(), toast: toast(streak >= 2 ? `Goal hit · ${streak}-day streak` : "Goal hit · streak started", { action }) };
 }
 
 /** New achievement(s). `open` shows the sheet; it runs after the goal burst if one is playing.
