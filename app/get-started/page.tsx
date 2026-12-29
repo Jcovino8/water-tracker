@@ -332,7 +332,7 @@ export default function GetStartedPage() {
                     }} />
                   ) : (
                     <>
-                      <p className="pt-1 text-center text-[0.9375rem] font-semibold">Save your goal and start tracking</p>
+                      <p className="pt-1 text-center text-[0.9375rem] font-semibold">Create an account below to save your goal and start tracking</p>
                       <OAuthButton provider="apple" nextPath="/" onError={setError} onStart={() => saveSignupProfile(p, true)} />
                       <OAuthButton provider="google" nextPath="/" onError={setError} onStart={() => saveSignupProfile(p, true)} />
                       {emailOpen || socialOn === false ? (
