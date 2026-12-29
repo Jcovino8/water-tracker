@@ -170,3 +170,4 @@
 - 02:12 patcher 0118 review: nudge_friend uniform ok; quiet/no-sub held as delivered=1 (migration 5400, live)
 - 02:02 builder 0037a 7c73146 quick actions + App Intents (review; gestures need manual sim check)
 - 2026-12-29 02:02 compliance_lead: 0037a review note, REVIEW row 4 quick actions and Siri
+- 02:20 patcher 0121 review: coach-push v17 nudge atomic claim; 6 parallel -> 1 delivery
