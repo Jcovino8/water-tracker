@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     registerServiceWorker();
-    browserSupabase.auth.getSession().then(({ data }) => {
+    browserSupabase.auth.getSession().then(async ({ data }) => {
       if (!alive) return;
       if (!data.session) {
         // First visit goes straight to onboarding (the intro video is parked until we have real bottle footage);
@@ -67,9 +67,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       const pendingJoin = takePendingJoin();
       const onJoinLink = window.location.pathname === "/social" && new URLSearchParams(window.location.search).has("join");
       if (pendingJoin && !onJoinLink) { window.location.replace(`/social?join=${pendingJoin}`); return; }
+      // Sync the zone before any page mounts so Today's first load and new logs use the device's day (0102).
+      await syncTimezone();
+      if (!alive) return;
       setSession({ userId: data.session.user.id, email: data.session.user.email ?? "" });
       identify(data.session.user.id);
-      syncTimezone();
       resyncPush().catch(() => {});
       applySignupProfile(data.session.user.created_at).catch(() => {});
       syncHealthKit().catch(() => {});
@@ -78,7 +80,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     const { data: sub } = browserSupabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") window.location.replace("/login");
     });
-    return () => { alive = false; sub.subscription.unsubscribe(); };
+    // Travelers: on return to the app, re-sync the zone and tell pages to reload if it changed (0102).
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      syncTimezone().then((changed) => { if (changed && alive) window.dispatchEvent(new Event("tally:tz")); });
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { alive = false; sub.subscription.unsubscribe(); document.removeEventListener("visibilitychange", onVisible); };
   }, []);
 
   const crewUnread = useGroupUnread(session?.userId ?? null, pathname);

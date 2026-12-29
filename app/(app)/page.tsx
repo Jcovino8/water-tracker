@@ -100,11 +100,13 @@ export default function TodayPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
     load();
     const onVis = () => { if (document.visibilityState === "visible") { load(); setNow(nowInTZ()); } };
+    const onTz = () => { load(); setNow(nowInTZ()); }; // zone changed and the profile is re-synced (0102)
     document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("tally:tz", onTz);
     window.addEventListener("tally:avatar", load);
     window.addEventListener("tally:bottles", load);
     const tick = setInterval(() => setNow(nowInTZ()), 60_000);
-    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:avatar", load); window.removeEventListener("tally:bottles", load); clearInterval(tick); };
+    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:tz", onTz); window.removeEventListener("tally:avatar", load); window.removeEventListener("tally:bottles", load); clearInterval(tick); };
   }, [load]);
 
   const level = useMemo(() => (data && tapOz !== null ? computeLevel(buildAchievements(data.overview), tapOz) : null), [data, tapOz]);

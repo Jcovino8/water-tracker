@@ -3,12 +3,28 @@ import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { saveWaterToHealth } from "@/lib/native";
 import type { MojiName } from "@/components/tallymoji";
 
-/** The device's own time zone (falls back to Eastern if unavailable). */
-export const TZ: string = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York"; } catch { return "America/New_York"; } })();
+/** The device's own time zone, read live so a web view that stays open across a flight follows the new zone (0102). */
+export function deviceTZ(): string {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York"; } catch { return "America/New_York"; }
+}
 
-/** Keep the profile's time zone in sync with the device so server-side days match. */
-export async function syncTimezone() {
-  try { await sb.rpc("set_my_timezone", { p_tz: TZ }); } catch { /* non-critical */ }
+let syncedTZ: string | null = null;
+
+/**
+ * Keep the profile's time zone in sync with the device so server-side days (local_day, overview) match.
+ * Resolves true when the zone changed since the last successful sync. Bounded so a hung request never blocks launch.
+ */
+export async function syncTimezone(): Promise<boolean> {
+  const tz = deviceTZ();
+  if (tz === syncedTZ) return false;
+  try {
+    const call = Promise.resolve(sb.rpc("set_my_timezone", { p_tz: tz })).then(({ error }) => !error);
+    const ok = await Promise.race([call, new Promise<boolean>((r) => setTimeout(() => r(false), 3000))]);
+    if (!ok) return false;
+    const changed = syncedTZ !== null;
+    syncedTZ = tz;
+    return changed;
+  } catch { return false; /* non-critical */ }
 }
 
 // ---------------------------------------------------------------- types
@@ -97,25 +113,25 @@ export function fmtGal(oz: number) {
   return (Math.round((oz / 128) * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
 }
 export function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
+  return new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: deviceTZ() });
 }
 export function fmtDay(date: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric" }) {
   return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", opts);
 }
 export function todayLabel() {
-  return new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: TZ });
+  return new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: deviceTZ() });
 }
 export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join("") || "?";
 }
 /** Today's date (YYYY-MM-DD) in the device time zone; matches water_entries.local_day after syncTimezone. */
 export function todayYMD() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: deviceTZ(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 /** Start of "today" in America/New_York as an ISO instant. */
 export function startOfTodayISO() {
   const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: deviceTZ(), year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
     .formatToParts(now)
     .reduce<Record<string, string>>((a, p) => ((a[p.type] = p.value), a), {});
   const elapsed = (Number(parts.hour) * 3600 + Number(parts.minute) * 60 + Number(parts.second)) * 1000;
@@ -123,7 +139,7 @@ export function startOfTodayISO() {
 }
 /** Current wall-clock time in New York as a Date whose local fields match. */
 export function nowInTZ() {
-  return new Date(new Date().toLocaleString("en-US", { timeZone: TZ }));
+  return new Date(new Date().toLocaleString("en-US", { timeZone: deviceTZ() }));
 }
 
 export function errorText(e: unknown) {
