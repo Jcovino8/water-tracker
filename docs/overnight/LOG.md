@@ -60,3 +60,4 @@
 - 2026-12-29 00:40 builder: 0076 suspended users can't join groups (trigger on social_group_members; local commit)
 - 9a6d7fa 0078 rankings capped at daily goal (crew/group/challenges), neutral weekly reset + streak copy, migration 20270208001700 applied live (patcher, not pushed per 0075)
 - 2026-12-29 00:41 compliance: accepted 0078, filed 0080 screenshots (builder)
+- c6fd902 0066 coach-chat no '!' (prompt rule + tidy strip), deployed v22 (patcher, not pushed per 0075)
