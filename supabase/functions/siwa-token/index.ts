@@ -28,8 +28,14 @@ Deno.serve(async (req) => {
     signal: AbortSignal.timeout(8000),
   }).catch((e) => { console.log("siwa-token: fetch failed", String(e)); return null; });
   if (!res?.ok) { console.log("siwa-token: exchange failed", res?.status, await res?.text().catch(() => "")); return json({ ok: true, stored: false }); }
-  const t = await res.json() as { refresh_token?: string };
+  const t = await res.json() as { refresh_token?: string; id_token?: string };
   if (!t.refresh_token) return json({ ok: true, stored: false });
+  // Only keep a token for this caller's own Apple identity: a code minted for another Apple ID must not be stored on
+  // this account (its delete would then revoke someone else's grant). The id_token came straight from Apple over TLS.
+  const appleSub = (u.user.identities ?? []).find((i) => i.provider === "apple")?.identity_data?.sub as string | undefined;
+  let tokenSub: string | undefined;
+  try { tokenSub = JSON.parse(atob((t.id_token ?? "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch { tokenSub = undefined; }
+  if (!appleSub || !tokenSub || tokenSub !== appleSub) { console.log("siwa-token: id_token sub doesn't match the caller's Apple identity"); return json({ ok: true, stored: false }); }
   const { error } = await admin.from("apple_siwa_tokens").upsert({ user_id: u.user.id, refresh_token: t.refresh_token, updated_at: new Date().toISOString() });
   if (error) { console.log("siwa-token: store failed", error.message); return json({ ok: true, stored: false }); }
   return json({ ok: true, stored: true });
