@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
     url: process.env.CAP_SERVER_URL || "https://water-tracker-blush.vercel.app",
     cleartext: (process.env.CAP_SERVER_URL || "").startsWith("http:"),
     errorPath: "index.html",
-    allowNavigation: ["water-tracker-blush.vercel.app", "*.supabase.co", ...(process.env.CAP_SERVER_URL ? ["localhost"] : [])],
+    allowNavigation: ["water-tracker-blush.vercel.app", "wlxxncpqcejeeapxpxvf.supabase.co", ...(process.env.CAP_SERVER_URL ? ["localhost"] : [])],
   },
   // iPhone-only app: the foldable polyfill writes CSS vars onto <html> before React hydrates,
   // which triggers a hydration mismatch on every launch.
