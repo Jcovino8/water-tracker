@@ -41,9 +41,12 @@ export function AchievementUnlock({ userId, list, level }: { userId: string; lis
     }
     const fresh = list.filter((a) => a.unlocked && !seen.has(a.key)).sort((x, y) => y.points - x.points);
     if (!fresh.length) return;
-    writeSeen(userId, [...new Set([...seen, ...unlocked])]);
     // The celebration queue (0111) holds the sheet until a goal burst from the same log has played.
-    celebrateAchievement(() => setShown({ a: fresh[0], more: fresh.length - 1 }));
+    // Mark seen only when the sheet opens; an unmount before then cancels, and the next Today visit shows it (0124).
+    return celebrateAchievement(() => {
+      writeSeen(userId, [...new Set([...(readSeen(userId) ?? seen), ...unlocked])]);
+      setShown({ a: fresh[0], more: fresh.length - 1 });
+    });
   }, [list, userId]);
 
   const a = shown?.a;

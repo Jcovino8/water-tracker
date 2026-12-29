@@ -30,14 +30,17 @@ export function celebrateGoal(streak: number) {
   goal = { at: Date.now(), toast: toast(streak >= 2 ? `Goal hit · ${streak}-day streak` : "Goal hit · streak started") };
 }
 
-/** New achievement(s). `open` shows the sheet; it runs after the goal burst if one is playing. */
-export function celebrateAchievement(open: () => void) {
+/** New achievement(s). `open` shows the sheet; it runs after the goal burst if one is playing.
+ *  Returns a cancel function for unmount, so a quick navigation doesn't drop the sheet (0124). */
+export function celebrateAchievement(open: () => void): () => void {
   sheetAt = Date.now();
+  let inner: ReturnType<typeof setTimeout> | undefined;
   // Child effects run before the page's goal effect in the same commit, so look for the goal a beat later.
-  setTimeout(() => {
+  const outer = setTimeout(() => {
     const wait = goal && recent(goal.at) ? Math.max(0, goal.at + GOAL_MS - Date.now()) : 0;
-    setTimeout(() => { open(); successOnce(); }, wait);
+    inner = setTimeout(() => { open(); successOnce(); }, wait);
   }, 50);
+  return () => { clearTimeout(outer); if (inner) clearTimeout(inner); };
 }
 
 /** Crossed into a new level. Skipped when the achievement sheet (which shows the level) opens. */
