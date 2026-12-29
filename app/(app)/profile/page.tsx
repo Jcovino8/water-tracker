@@ -1,6 +1,7 @@
 "use client";
 
-import { resetAnalytics } from "@/lib/analytics";
+import { resetAnalytics, track } from "@/lib/analytics";
+import { useIsNative } from "@/lib/native";
 import { forgetThisDevice } from "@/lib/coach";
 import { startTour } from "@/components/app-tour";
 import { BottlesSheet, useBottles } from "@/components/bottles";
@@ -18,12 +19,15 @@ import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { BlockedSheet, ReportSheet } from "@/components/report-sheet";
 import { AnalyticsToggle } from "@/components/analytics-toggle";
+import { FasterLogSheet } from "@/components/faster-log";
 import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
 import { cmToInches, defaultBodyUnits, inchesToCm, kgToLbs, lbsToKg, saveBodyUnits, validCm, validKg, type BodyUnits } from "@/lib/body-units";
 
 export default function ProfilePage() {
   const { email } = useSession();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const native = useIsNative();
+  const [fasterLog, setFasterLog] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [tapOz, setTapOz] = useState<number | null>(null);
@@ -114,6 +118,7 @@ export default function ProfilePage() {
         <ListRow icon="target" title="Goal & schedule" detail="Daily target and drinking plan" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
         <ListRow icon="bottle" title="Bottles" detail={primaryB ? `Primary: ${primaryB.name}` : "Logged each time you tap your tag"} value={bottles ? `${bottles.length} saved` : ""} onClick={() => setSheet("bottle")} />
         <ListRow icon="tag" title="Fathom tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
+        {native && <ListRow icon="bolt" title="Faster ways to log" detail="Widget, Siri and Back Tap" onClick={() => { track("faster_log", { from: "profile", action: "open" }); setFasterLog(true); }} />}
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
         <ListRow icon="heart-pulse" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
         <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} href="/level" />
@@ -166,6 +171,7 @@ export default function ProfilePage() {
       <GoalSheet key={`g${sheetKey}`} wearable={wearable} open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs}
         onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
       <BlockedSheet open={sheet === "blocked"} onClose={() => setSheet(null)} />
+      <FasterLogSheet open={fasterLog} onClose={() => setFasterLog(false)} />
       <ReportSheet open={sheet === "report"} onClose={() => setSheet(null)} kind="bug" />
       <DeleteAccountSheet open={sheet === "delete"} onClose={() => setSheet(null)} />
       <BottlesSheet open={sheet === "bottle"} onClose={() => setSheet(null)} bottles={bottles} />

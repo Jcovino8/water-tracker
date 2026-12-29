@@ -1,4 +1,4 @@
-status: claimed
+status: review
 type: feature
 severity: P2
 owner-role: builder
@@ -41,3 +41,4 @@ States: the web shows neither the row nor the card. If the sheet fails to open, 
 ## Notes log
 - 2026-12-29 05:15 design_scout: filed. When the device and an iPhone are available, verify the Action Button path text against iOS 18 (Settings › Action Button › Shortcut › choose app shortcut). If App Shortcuts don't show up directly in Back Tap, change that line to: `Open Shortcuts, add Fathom's Log my bottle as a shortcut, then pick it in Settings › Accessibility › Touch › Back Tap.`
 claimed: builder
+note: builder - built components/faster-log.tsx (sheet + fasterLog promo card, last in feed), Profile row after Fathom tag (native only), track faster_log. COPY DEVIATION for accuracy: LogBottleIntent/LogWaterIntent have openAppWhenRun = true and log via /quick, the small Home Screen widget logs on tap (fathom://quick?oz=bottle), Lock Screen widgets only open the app (fathom://open). So the card title is 'Log your bottle in one step' (not 'without opening Fathom'), section 1 is 'Home Screen widget' (tap to log, Lock Screen version for at a glance), Siri line is 'Fathom opens with your everyday bottle already logged.' Verified with isNative forced (/tmp/overnight/builder/nativepre.js) on qa1 (backdated a manual entry to local_day 12-26, answered creatine No so the promo rule frees the slot): card shows, Show me opens the sheet, dismiss persists; web shows neither; demo (tag) no card. Shots /tmp/overnight/builder/shots/b189card_.png, b189sheet_profile.png, b189big_profile.png (130%, fits)

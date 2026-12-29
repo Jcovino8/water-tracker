@@ -9,7 +9,7 @@ import { Moji } from "@/components/tallymoji";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 
 /** Active tag or any past bottle tap, the same check as the first-week checklist. Fails soft to "no tag". */
-async function hasTag(userId: string): Promise<boolean> {
+export async function hasTag(userId: string): Promise<boolean> {
   const ok = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
     try { const { count, error } = await q; return !error && (count ?? 0) > 0; } catch { return false; }
   };

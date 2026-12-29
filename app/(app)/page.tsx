@@ -31,6 +31,7 @@ import { SmartGoal } from "@/components/smart-goal";
 import { FillInCard } from "@/components/fill-in-card";
 import { FirstWeek } from "@/components/first-week";
 import { WeeklyRecap } from "@/components/weekly-recap";
+import { FasterLogCard } from "@/components/faster-log";
 import { StreakRiskBanner, streakRisk, streakRiskDismissed } from "@/components/streak-risk";
 import { motion, useReducedMotion } from "motion/react";
 import { Burst } from "@/components/onboarding/fx";
@@ -420,6 +421,8 @@ export default function TodayPage() {
     coach: (habits?.status === "ready" && !!tip) || tourOn,
     install: !native && !isFirstDay && !!elig.install,
     creatine: settings.takes_creatine == null && entries.length > 0 && daysIn >= 3,
+    // 0189: native-only widget/Siri promo, last in the feed.
+    fasterLog: native && !tourOn && !!elig.fasterLog,
   });
   const inFeed = (k: FeedKey) => cards.feed.includes(k);
   const day1Pace = noLogsEver || (isFirstDay && s.state === "after-window");
@@ -556,6 +559,7 @@ export default function TodayPage() {
 
       {!native && <InstallPrompt show={inFeed("install")} onEligible={report.install} />}
       {inFeed("creatine") && <CreatineAsk onAnswer={answerCreatine} />}
+      {native && <FasterLogCard show={inFeed("fasterLog")} userId={userId} daysIn={daysIn} onEligible={report.fasterLog} />}
       <AchievementUnlock userId={userId} list={achievements} level={level?.level ?? null} />
 
       <div data-tour="goal"><SmartGoal base={settings.daily_goal_oz} adjustments={overview.today_adjustments ?? []} today={overview.today} onChange={load} /></div>
@@ -724,16 +728,16 @@ function ScheduleNote({ schedule }: { schedule: Schedule }) {
 }
 
 // ---------------------------------------------------------------- Home card budget (0139)
-const CARD_KEYS = ["fillIn", "firstSip", "reminderAsk", "firstWeek", "recap", "install", "creatine"] as const;
+const CARD_KEYS = ["fillIn", "firstSip", "reminderAsk", "firstWeek", "recap", "install", "creatine", "fasterLog"] as const;
 type CardKey = (typeof CARD_KEYS)[number] | "risk" | "coach";
-type FeedKey = "reminderAsk" | "tomorrow" | "firstWeek" | "recap" | "coach" | "install" | "creatine";
-const PROMOS: FeedKey[] = ["install", "creatine"];
+type FeedKey = "reminderAsk" | "tomorrow" | "firstWeek" | "recap" | "coach" | "install" | "creatine" | "fasterLog";
+const PROMOS: FeedKey[] = ["install", "creatine", "fasterLog"];
 /** One card above the dial and at most two under the quick buttons, by fixed priority; never two promos in a row. */
 function pickCards(c: { risk: boolean; fillIn: boolean; emptyDay: boolean; firstSip: boolean } & Record<FeedKey, boolean>): { top?: "risk" | "fillIn" | "firstSip"; feed: FeedKey[] } {
   // The fill-in card owns an empty day (it can log the missed drinks); otherwise a streak at risk comes first.
   const top = c.risk && !(c.emptyDay && c.fillIn) ? "risk" : c.fillIn ? "fillIn" : c.firstSip ? "firstSip" : undefined;
   const feed: FeedKey[] = [];
-  for (const k of ["reminderAsk", "tomorrow", "firstWeek", "recap", "coach", "install", "creatine"] as FeedKey[]) {
+  for (const k of ["reminderAsk", "tomorrow", "firstWeek", "recap", "coach", "install", "creatine", "fasterLog"] as FeedKey[]) {
     if (feed.length === 2) break;
     if (!c[k]) continue;
     if (PROMOS.includes(k) && feed.length && PROMOS.includes(feed[feed.length - 1])) continue;
