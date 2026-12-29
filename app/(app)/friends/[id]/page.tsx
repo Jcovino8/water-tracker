@@ -33,7 +33,7 @@ export default function FriendProfilePage() {
   const level = useMemo(() => (achievements && s ? computeLevel(achievements, s.tap_oz ?? 0) : null), [achievements, s]);
   const week = s?.daily.slice(-7) ?? [];
   const weekHit = week.filter((d) => d.oz >= d.goal && d.goal > 0).length;
-  const todayPct = s && s.today_goal_oz > 0 ? Math.min(100, Math.round((s.today_oz / s.today_goal_oz) * 100)) : 0;
+  const todayPct = s && s.today_goal_oz > 0 ? Math.round((s.today_oz / s.today_goal_oz) * 100) : 0;
   const earned = achievements?.filter((a) => a.unlocked) ?? [];
 
   const back = <button type="button" onClick={() => router.back()} aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></button>;

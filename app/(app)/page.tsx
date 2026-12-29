@@ -439,7 +439,7 @@ export default function TodayPage() {
     : s.state === "before-window" || s.state === "after-window" ? dialLine.text
     : s.deltaOz < -1 ? `${fmtOz(-s.deltaOz)} ounces behind where you should be by now`
     : s.state === "ahead" ? "Ahead of pace" : "On pace"; // 0191: no amount when ahead
-  const dialLabel = `Hydration: ${fmtOz(todayOz)} of ${fmtOz(goal)} ounces, ${Math.round(Math.min(1, todayOz / Math.max(1, goal)) * 100)} percent. ${paceSentence}.`;
+  const dialLabel = `Hydration: ${fmtOz(todayOz)} of ${fmtOz(goal)} ounces, ${Math.round((todayOz / Math.max(1, goal)) * 100)} percent. ${paceSentence}.`;
   const daysIn = overview.first_day ? (Date.parse(overview.today + "T12:00:00Z") - Date.parse(overview.first_day + "T12:00:00Z")) / 864e5 : 0;
   const showLegend = daysIn < 3;
   // 0148: an average needs two finished days before it means anything.

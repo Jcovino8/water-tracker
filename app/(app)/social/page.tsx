@@ -148,7 +148,7 @@ export default function CrewPage() {
             <YesterdayStrip yesterday={yesterday} board={crew.leaderboard.filter((x) => !blocked.has(x.id))} onPick={setPerson} />
           )}
           <ol data-tour="crew" className="mt-4 space-y-2">
-            {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !Number(r.oz)); const rank = unranked ? "" : tieRanks(rows.map((r) => r.pct == null ? null : r.pct + (Number(r.oz) > 0 ? 0.5 : 0)))[i]; return (
+            {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !Number(r.oz)); const rank = unranked ? "" : tieRanks(rows.map((r) => r.pct == null ? null : Math.min(100, r.pct) + (Number(r.oz) > 0 ? 0.5 : 0)))[i]; return (
               <li key={p.id} className="relative">
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
                   className={`flex w-full items-center gap-3 rounded-[20px] border py-3 pl-4 text-left transition enabled:active:scale-[0.99] ${canCheer(p) ? "pr-[88px]" : "pr-4"} ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
