@@ -25,10 +25,10 @@ Last checked against the live App Review Guidelines (last updated Oct 16, 2026) 
 ## Keywords (100 bytes max)
 
 ```
-hydration,water,drink,reminder,nfc,bottle,habit,intake,goal,streak,coach,health,whoop,friends,log
+hydration,drink,reminder,nfc,tag,habit,intake,streak,coach,health,wearable,friends,log,sip,daily
 ```
 
-That's 97 bytes. Don't repeat words that are already in the name or subtitle (Apple indexes those), and don't use competitor names. "whoop" names a real integration, so it's allowed as an integration keyword. If the reviewer objects, swap it for "wearable".
+That's 96 bytes (limit 100). Leave out words that are already in the name or subtitle (water, tracker, bottle, goal), since Apple indexes those. Third-party trademarks (WHOOP, Apple Health) are also left out, because 2.3.7 rejects other brands in keywords. The description can name the WHOOP integration.
 
 ## Promotional text (170 max)
 
