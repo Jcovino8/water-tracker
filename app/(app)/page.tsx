@@ -10,7 +10,7 @@ import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
   buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
@@ -61,10 +61,13 @@ export default function TodayPage() {
     fetchHabitProfile().then(setHabits).catch(() => {});
   }, []);
 
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current; // only the newest load may write state (0099)
     try {
       await refreshMyGoal().catch(() => {});
       const [settings, overview, entries, profile, schedule] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile(), fetchSchedule()]);
+      if (seq !== loadSeq.current) return;
       setSchedule(schedule);
       fetchTapOz().then(setTapOz).catch(() => {});
       if (settings.takes_creatine) fetchCreatineStatus().then(setCreatine).catch(() => {});
@@ -74,6 +77,7 @@ export default function TodayPage() {
       setOfflineSince(null);
       setError("");
     } catch (e) {
+      if (seq !== loadSeq.current) return;
       const snap = readSnapshot<Data>(userId);
       if (snap && !navigator.onLine) { setData((d) => d ?? snap.data); setOfflineSince(snap.at); }
       else setError(errorText(e));
@@ -82,9 +86,11 @@ export default function TodayPage() {
 
   useEffect(() => {
     const refreshPending = () => setPending(pendingEntries(userId));
-    const onOnline = async () => { if (await flushOutbox()) toast("Offline logs synced"); refreshPending(); load(); };
+    // Mount only flushes (the load effect below does the first load); reload just when something synced (0099).
+    const flush = async () => { const n = await flushOutbox(); if (n) toast("Offline logs synced"); refreshPending(); return n; };
+    const onOnline = async () => { await flush(); load(); };
     refreshPending();
-    if (navigator.onLine) onOnline();
+    if (navigator.onLine) void flush().then((n) => { if (n) load(); });
     window.addEventListener("tally:outbox", refreshPending);
     window.addEventListener("online", onOnline);
     return () => { window.removeEventListener("tally:outbox", refreshPending); window.removeEventListener("online", onOnline); };
