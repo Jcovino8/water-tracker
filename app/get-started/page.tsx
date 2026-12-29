@@ -35,7 +35,7 @@ const EMPTY: SignupProfile = { name: "", gender: "", birthDate: "", heightFeet: 
 const STEP_KEY = "fathom_signup_step";
 const UNDERAGE_KEY = "fathom_signup_underage"; // this visit only; the birthday itself is never kept
 const TITLES = ["Which best describes you?", "When's your birthday?", "Your height and weight", "Your everyday bottle", "Your daily goal"];
-const SUBS = ["We use this to size your daily goal.", "Your age helps size your goal. Only you can see it.", "This sizes your goal.", "Each tap of your Fathom tag logs one full bottle.", ""];
+const SUBS = ["We use this to size your daily goal.", "Your age helps size your goal.", "This sizes your goal.", "Each tap of your Fathom tag logs one full bottle.", ""];
 
 /** "0715199" -> "07 / 15 / 199" as you type. */
 function maskBday(v: string) {
@@ -243,6 +243,7 @@ export default function GetStartedPage() {
                   {/* Just type the numbers; slashes fill in. Faster than a date wheel on a phone. */}
                   <Field label="Birthday" type="text" inputMode="numeric" autoComplete="bday" placeholder="MM / DD / YYYY" autoFocus maxLength={14}
                     value={bday} onChange={(e) => { setBday(maskBday(e.target.value)); setError(""); }}  />
+                  <p className="text-[0.8125rem] text-ink-3">Only you can see this.</p>
                   {error && <Notice>{error}</Notice>}
                   <Button type="submit" size="lg" className="w-full" disabled={bday.replace(/\D/g, "").length < 8}>Continue</Button>
                 </form>
