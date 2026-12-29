@@ -104,3 +104,4 @@
 - 2026-12-29 01:11 builder: 0072 check-email a11y, Continue after poll stops, no back on wait (local commit)
 - 2026-12-29 01:11 compliance_lead: REVIEW row 24 adds NFC tap cap (0095)
 - 2026-12-29 01:12 builder: 0053/0027 verifier nits (44pt X, before-4PM bedtime copy) (local commit)
+- 6586d96 0094 friend request hardening (patcher, live, not pushed)
