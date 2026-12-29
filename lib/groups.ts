@@ -1,5 +1,6 @@
 import { track } from "@/lib/analytics";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
+import { errorText } from "@/lib/errors";
 
 export type GroupPeriod = "today" | "week" | "month";
 export type GroupSummary = {
@@ -95,7 +96,7 @@ export type GroupInvite = { id: string; group_id: string; name: string; photo_ur
 const crewChanged = () => { if (typeof window !== "undefined") window.dispatchEvent(new Event("tally:groups-read")); };
 export async function inviteToGroup(groupId: string, userIds: string[]): Promise<Ok & { invited?: number }> {
   const { data, error } = await sb.rpc("invite_to_group", { p_group_id: groupId, p_user_ids: userIds });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: errorText(error) };
   track("group_invite_sent", { count: userIds.length });
   return data as Ok & { invited?: number };
 }
@@ -107,7 +108,7 @@ export async function fetchGroupInvites(): Promise<GroupInvite[]> {
 export async function respondGroupInvite(id: string, accept: boolean): Promise<Ok & { group_id?: string; name?: string }> {
   const { data, error } = await sb.rpc("respond_group_invite", { p_invite_id: id, p_accept: accept });
   crewChanged();
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: errorText(error) };
   if (accept) track("group_joined", { via: "invite" });
   return data as Ok & { group_id?: string; name?: string };
 }

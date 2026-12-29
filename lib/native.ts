@@ -5,6 +5,7 @@
 
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { safePath } from "@/lib/safe-path";
+import { errorText } from "@/lib/errors";
 
 type CapWindow = Window & { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } };
 export function isNative(): boolean {
@@ -130,7 +131,7 @@ export async function nativeAppleSignIn(): Promise<{ error?: string }> {
       nonce: await sha256hex(raw),
     });
     const { error } = await sb.auth.signInWithIdToken({ provider: "apple", token: response.identityToken, nonce: raw });
-    if (error) return { error: error.message };
+    if (error) return { error: errorText(error) };
     // Keep Apple's refresh token server-side so deleting the account can revoke it. Best-effort, never blocks sign-in.
     if (response.authorizationCode) void sb.functions.invoke("siwa-token", { body: { authorization_code: response.authorizationCode } }).catch(() => {});
     const name = [response.givenName, response.familyName].filter(Boolean).join(" ");
@@ -310,7 +311,7 @@ export async function syncHealthKit(): Promise<{ ok: boolean; error?: string }> 
       sleep_hours: asleepMs ? asleepMs / 3600_000 : undefined, bed_time: hhmm(bed), wake_time: hhmm(wake),
     },
   });
-  return error ? { ok: false, error: error.message } : { ok: true };
+  return error ? { ok: false, error: errorText(error) } : { ok: true };
 }
 
 import { useSyncExternalStore } from "react";

@@ -1,6 +1,8 @@
 import { track } from "@/lib/analytics";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { saveWaterToHealth } from "@/lib/native";
+import { errorText } from "@/lib/errors";
+export { errorText };
 import type { MojiName } from "@/components/tallymoji";
 
 /** The device's own time zone, read live so a web view that stays open across a flight follows the new zone (0102). */
@@ -142,15 +144,6 @@ export function nowInTZ() {
   return new Date(new Date().toLocaleString("en-US", { timeZone: deviceTZ() }));
 }
 
-export function errorText(e: unknown) {
-  if (e && typeof e === "object" && "message" in e) {
-    const m = String((e as { message: unknown }).message);
-    // Raw fetch failures ("TypeError: Failed to fetch", Safari's "Load failed") mean the device is offline.
-    if (/failed to fetch|load failed|networkerror|network request failed/i.test(m)) return "Couldn't reach Fathom. Check your connection and try again.";
-    return m;
-  }
-  return "Something went wrong. Try again.";
-}
 
 // ---------------------------------------------------------------- auth
 export async function getUserId() {
@@ -403,7 +396,7 @@ export async function saveProfile(patch: Partial<Pick<Profile, "display_name" | 
 
 async function rpc(name: string, args: Record<string, unknown>): Promise<RpcResult> {
   const { data, error } = await sb.rpc(name, args);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: errorText(error) };
   if (typeof data === "boolean") return { ok: data, error: data ? undefined : "Nothing changed." };
   return data as RpcResult;
 }
