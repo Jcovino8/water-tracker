@@ -195,29 +195,18 @@ export default function LogPage() {
       </ScrollRow>
 
       <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[0.75rem] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
-      <div className="grid grid-cols-3 gap-2">
+      <div className="flex flex-wrap gap-2">
         {PICKABLE_DRINKS.map((d) => {
           const on = !dbDrink && drink === d.type;
-          return (
-            <button key={d.type} type="button" aria-pressed={on} onClick={() => pickType(d.type)}
-              className={`flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-[16px] border px-1.5 py-2.5 text-[0.8125rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}>
-              <span aria-hidden className="text-[1.5rem] leading-none">{d.emoji}</span>{d.label}
-            </button>
-          );
+          return <button key={d.type} type="button" aria-pressed={on} onClick={() => pickType(d.type)} className={`h-9 max-w-full truncate rounded-full border px-3.5 text-[0.8125rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}>{d.label}</button>;
         })}
         {saved.map((d) => {
           const on = dbDrink?.code === d.code;
-          return (
-            <button key={d.code} type="button" aria-pressed={on} onClick={() => pickDb(d)} aria-label={`${drinkTitle(d)}, ${fmtOz(d.servingOz)} oz`}
-              className={`flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] border px-1.5 py-2.5 text-[0.75rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}>
-              <span aria-hidden className="text-[1.5rem] leading-none">{drinkInfo(d.type).emoji}</span>
-              <span className="line-clamp-2 w-full text-center leading-tight">{drinkTitle(d)}</span>
-            </button>
-          );
+          return <button key={d.code} type="button" aria-pressed={on} onClick={() => pickDb(d)} aria-label={`${drinkTitle(d)}, ${fmtOz(d.servingOz)} oz`} className={`h-9 max-w-full truncate rounded-full border px-3.5 text-[0.8125rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}>{drinkTitle(d)}</button>;
         })}
         <button type="button" onClick={() => setFindOpen(true)}
-          className="flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-[16px] border border-dashed border-ink/25 px-1.5 py-2.5 text-[0.8125rem] font-semibold text-hydro active:scale-[0.97]">
-          <Icon name="search" size={20} /> Look up
+          className="flex h-9 items-center gap-1.5 rounded-full border border-dashed border-ink/25 px-3.5 text-[0.8125rem] font-semibold text-hydro active:scale-[0.97]">
+          <Icon name="search" size={14} /> Look up a drink
         </button>
       </div>
       {dbDrink ? (

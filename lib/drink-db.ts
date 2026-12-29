@@ -72,19 +72,20 @@ function toDrink(h: Hit): DbDrink | null {
 }
 
 export async function searchDrinks(q: string, signal?: AbortSignal): Promise<DbDrink[]> {
-  const term = q.trim().replace(/["\\:]/g, " ");
-  if (term.length < 2) return [];
+  const words = q.toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, " ").split(/\s+/).filter(Boolean).slice(0, 5);
+  if (words.join("").length < 2) return [];
+  // Each word matches as a prefix (still typing) or with a typo or two (fuzzy).
+  const term = words.map((w) => (w.length >= 4 ? `(${w}* OR ${w}~)` : `${w}*`)).join(" ");
   const url = new URL("https://search.openfoodfacts.org/search");
   url.searchParams.set("q", `${term} categories:"en:beverages"`);
-  url.searchParams.set("page_size", "20");
-  url.searchParams.set("sort_by", "-unique_scans_n");
+  url.searchParams.set("page_size", "30"); // best match first; popularity sorting buries fuzzy hits
   url.searchParams.set("fields", "code,product_name,brands,serving_quantity,serving_quantity_unit,nutriments");
   const r = await fetch(url, { signal });
   if (!r.ok) throw new Error("The drink database isn't answering. Try again in a moment.");
   const j = (await r.json()) as { hits?: Hit[] };
   const seen = new Set<string>();
   return (j.hits ?? []).map(toDrink).filter((d): d is DbDrink => {
-    if (!d) return false;
+    if (!d || !/[a-z]/i.test(d.name)) return false;
     const k = `${d.brand ?? ""}|${d.name}`.toLowerCase();
     if (seen.has(k)) return false;
     seen.add(k);

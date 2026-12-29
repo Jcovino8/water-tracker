@@ -16,14 +16,14 @@ export function DrinkFinder({ open, onClose, onPick, saved, onForget }: { open: 
     const term = q.trim();
     if (term.length < 2) return;
     const ac = new AbortController();
-    // The database allows a limited number of searches a minute, so wait until typing pauses.
+    // Searches as you type; a short pause between keystrokes keeps it to one request.
     const t = setTimeout(() => {
       setLoading(true); setErr("");
       searchDrinks(term, ac.signal)
         .then(setHits)
         .catch((e) => { if (!ac.signal.aborted) setErr(e instanceof Error && e.message.startsWith("The drink") ? e.message : "Couldn't reach the drink database. Check your connection."); })
         .finally(() => { if (!ac.signal.aborted) setLoading(false); });
-    }, 450);
+    }, 200);
     return () => { clearTimeout(t); ac.abort(); };
   }, [q]);
 
