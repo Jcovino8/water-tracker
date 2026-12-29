@@ -345,17 +345,22 @@ function Chat({ groupId, userId, messages, setMessages, people }: {
   // Goal cheers (0159): message id -> user ids, in the order they cheered. Live while the chat is open.
   const [cheers, setCheers] = useState<Map<string, string[]>>(new Map());
   const [cheerList, setCheerList] = useState<string[] | null>(null);
+  const addCheer = useCallback((c: { message_id: string; user_id: string }) => setCheers((cur) => {
+    const ids = cur.get(c.message_id) ?? [];
+    if (ids.includes(c.user_id)) return cur;
+    return new Map(cur).set(c.message_id, [...ids, c.user_id]);
+  }), []);
+  // Live cheers for the whole group; stored cheers are fetched only for goal rows that are loaded (0167).
+  const cheersFetched = useRef<{ group: string; ids: Set<string> }>({ group: "", ids: new Set() });
+  useEffect(() => subscribeCheers(groupId, addCheer), [groupId, addCheer]);
   useEffect(() => {
-    let alive = true;
-    const add = (c: { message_id: string; user_id: string }) => setCheers((cur) => {
-      const ids = cur.get(c.message_id) ?? [];
-      if (ids.includes(c.user_id)) return cur;
-      return new Map(cur).set(c.message_id, [...ids, c.user_id]);
-    });
-    fetchCheers(groupId).then((rows) => { if (alive) rows.forEach(add); }).catch(() => {});
-    const off = subscribeCheers(groupId, add);
-    return () => { alive = false; off(); };
-  }, [groupId]);
+    if (cheersFetched.current.group !== groupId) cheersFetched.current = { group: groupId, ids: new Set() };
+    const seen = cheersFetched.current.ids;
+    const ids = (messages ?? []).filter((m) => m.kind === "system" && m.meta?.type === "goal" && !seen.has(m.id)).map((m) => m.id);
+    if (!ids.length) return;
+    ids.forEach((id) => seen.add(id));
+    fetchCheers(groupId, ids).then((rows) => rows.forEach(addCheer)).catch(() => ids.forEach((id) => seen.delete(id)));
+  }, [groupId, messages, addCheer]);
   async function cheer(m: GroupMessage) {
     setCheers((cur) => new Map(cur).set(m.id, [...(cur.get(m.id) ?? []), userId]));
     haptic(10);

@@ -127,8 +127,11 @@ export async function respondGroupInvite(id: string, accept: boolean): Promise<O
 // ---------------------------------------------------------------- goal cheers (0159)
 // One-tap cheers on goal rows in chat. No push; they only show in the chat.
 export type GroupCheer = { message_id: string; user_id: string };
-export async function fetchCheers(groupId: string): Promise<GroupCheer[]> {
-  const { data, error } = await sb.from("group_message_cheers").select("message_id, user_id").eq("group_id", groupId).order("created_at").limit(2000);
+/** Cheers for the given (loaded) messages only, so long-running groups stay bounded and correct (0167). */
+export async function fetchCheers(groupId: string, messageIds: string[]): Promise<GroupCheer[]> {
+  if (!messageIds.length) return [];
+  const { data, error } = await sb.from("group_message_cheers").select("message_id, user_id")
+    .eq("group_id", groupId).in("message_id", messageIds).order("created_at").limit(5000);
   if (error) throw error;
   return (data ?? []) as GroupCheer[];
 }
