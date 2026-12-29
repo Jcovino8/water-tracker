@@ -108,3 +108,4 @@
 - 662aae3 0092 error.tsx, (app)/error.tsx, global-error.tsx (patcher, not pushed)
 - 4615088 0096 allowNavigation narrowed (patcher, not pushed)
 - 2026-12-29 01:15 builder: 0032 reduced motion and dial/tile a11y (local commit)
+- 995e12d 0097 crew-unread realtime filtered, subscribe once per user (patcher, not pushed)
