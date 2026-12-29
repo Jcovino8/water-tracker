@@ -42,8 +42,8 @@ export function RemindersPanel() {
   async function toggle(on: boolean) {
     setBusy("toggle"); setError("");
     try {
-      if (on) { await enableReminders(); setHasDevice(true); toast("Coach reminders on"); }
-      else { await disableReminders(); setHasDevice(false); toast("Coach reminders off"); }
+      if (on) { await enableReminders(); setHasDevice(true); toast("Reminders on"); }
+      else { await disableReminders(); setHasDevice(false); toast("Reminders off"); }
       setS((x) => x && { ...x, enabled: on });
     } catch (e) { setError(errorText(e)); } finally { setBusy(null); }
   }
@@ -58,9 +58,9 @@ export function RemindersPanel() {
     setError("");
     try {
       await setAiConsent(next); setAi(next);
-      toast(next ? "AI coach on" : "AI coach off");
-      if (!next && confirm("Also delete your coach conversation and everything the coach remembers about you?")) {
-        await clearChat(); toast("Coach history deleted");
+      toast(next ? "Fathom AI on" : "Fathom AI off");
+      if (!next && confirm("Also delete your conversation with Fathom and everything it remembers about you?")) {
+        await clearChat(); toast("Chat history deleted");
       }
     } catch (e) { setError(errorText(e)); }
   }
@@ -77,10 +77,10 @@ export function RemindersPanel() {
             <div className="flex items-start gap-4">
               <Moji name={on ? "sparkle" : "moon"} size={44} />
               <div className="min-w-0 flex-1">
-                <p className="text-[1.0625rem] font-semibold">{on ? "Your coach is on" : "Get timely nudges"}</p>
+                <p className="text-[1.0625rem] font-semibold">{on ? "Reminders are on" : "Get timely nudges"}</p>
                 <p className="mt-1 text-[0.875rem] text-ink-2">Reminders are based on your own rhythm, not a fixed timer. Most days you&apos;ll get two or fewer.</p>
               </div>
-              {support === "supported" && <Toggle label="Coach reminders" checked={on} onChange={toggle} />}
+              {support === "supported" && <Toggle label="Reminders" checked={on} onChange={toggle} />}
             </div>
             {support === "needs-install" && (
               <div className="mt-4 rounded-[14px] bg-surface-2 p-4 text-[0.875rem] text-ink-2">
@@ -116,7 +116,7 @@ export function RemindersPanel() {
                       }}><Icon name="close" size={16} /></button>
                   </div>
                 ))}
-                {!on && <p className="px-4 py-3 text-[0.8125rem] text-ink-2">Notifications are off on this device. Turn on coach reminders above so these can reach you.</p>}
+                {!on && <p className="px-4 py-3 text-[0.8125rem] text-ink-2">Notifications are off on this device. Turn on reminders above so these can reach you.</p>}
               </Card>
             </>
           )}
@@ -146,14 +146,14 @@ export function RemindersPanel() {
               </div>
             ))}
           </Card>
-          <SectionHeader title="AI coach" />
+          <SectionHeader title="Fathom AI" />
           <Card className="p-4">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-[0.9375rem] font-medium">AI coach: {ai ? "On" : "Off"}</p>
+                <p className="text-[0.9375rem] font-medium">Fathom AI: {ai ? "On" : "Off"}</p>
                 <p className="mt-0.5 text-[0.8125rem] text-ink-3">When on, your coach messages and hydration data are sent to Groq, an outside AI provider, to write replies. Reminders work either way. <Link href="/privacy" className="text-hydro">Privacy policy</Link></p>
               </div>
-              {ai !== null && <Toggle label="AI coach" checked={ai} onChange={toggleAi} />}
+              {ai !== null && <Toggle label="Fathom AI" checked={ai} onChange={toggleAi} />}
             </div>
           </Card>
           <Label className="mt-4 px-1 normal-case tracking-normal">Times follow your phone&apos;s time zone.</Label>

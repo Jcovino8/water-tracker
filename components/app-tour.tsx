@@ -16,7 +16,7 @@ const STEPS: Step[] = [
   { route: "/", target: "dial", moji: "target", title: "Home", body: "The ring fills as you drink. The marker shows where you should be by now." },
   { route: "/", target: "quick", moji: "bottle", title: "Log in one tap", body: "Tap a bottle button, or tap your Fathom tag with your phone." },
   { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, heat, short sleep and caffeine can raise today's goal. The breakdown shows what changed." },
-  { route: "/", target: "coach", moji: "sparkle", title: "Your coach", body: "Ask anything, get reminders at the right time, or tell it what you drank." },
+  { route: "/", target: "coach", moji: "sparkle", title: "Meet Fathom", body: "Your hydration coach. Ask anything, get reminders at the right time, or tell it what you drank." },
 ];
 
 const PAD = 8;

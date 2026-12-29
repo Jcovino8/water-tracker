@@ -47,7 +47,7 @@ export function InstallPrompt({ show = true, onEligible }: { show?: boolean; onE
         <img src="/icons/icon-192.png" alt="" className="h-11 w-11 rounded-[12px]" />
         <div className="min-w-0 flex-1">
           <p className="text-[0.9375rem] font-semibold">Add Fathom to your Home Screen</p>
-          <p className="mt-0.5 text-[0.8125rem] text-ink-2">Opens full screen like an app, and unlocks coach reminders.</p>
+          <p className="mt-0.5 text-[0.8125rem] text-ink-2">Opens full screen like an app, and unlocks reminders.</p>
         </div>
         <button type="button" aria-label="Dismiss" onClick={dismiss} className="-m-3 grid h-11 w-11 shrink-0 place-items-center text-ink-3"><Icon name="close" size={18} /></button>
       </div>

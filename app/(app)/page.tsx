@@ -625,10 +625,10 @@ export default function TodayPage() {
       <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
         <Moji name={tip?.moji ?? "sparkle"} size={30} />
         <span className="min-w-0 flex-1">
-          <span className="caps block text-[0.625rem] text-hydro">Coach</span>
+          <span className="caps block text-[0.625rem] text-hydro">Fathom</span>
           <span className="mt-0.5 block text-[0.9375rem] font-semibold">{tip?.title ?? "Questions about your hydration?"}</span>
-          <span className="mt-0.5 block text-[0.8125rem] text-ink-2">{tip?.body ?? "Your coach knows your goal, logs and habits."}</span>
-          <span className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-hydro">Ask your coach <Icon name="chevron" size={14} /></span>
+          <span className="mt-0.5 block text-[0.8125rem] text-ink-2">{tip?.body ?? "Fathom knows your goal, logs and habits."}</span>
+          <span className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-hydro">Ask Fathom <Icon name="chevron" size={14} /></span>
         </span>
       </Link>
 

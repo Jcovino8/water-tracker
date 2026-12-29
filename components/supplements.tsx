@@ -45,7 +45,7 @@ export function SupplementsSheet({ open, onClose, value, onSaved }: { open: bool
             </div>); })}
         </div>
       )}
-      {tracked.length > 0 && <p className="mt-2 text-[0.75rem] text-ink-3">With coach reminders on, Fathom gives you a nudge if you haven&apos;t logged one by your usual time.</p>}
+      {tracked.length > 0 && <p className="mt-2 text-[0.75rem] text-ink-3">With reminders on, Fathom gives you a nudge if you haven&apos;t logged one by your usual time.</p>}
       <Button variant="hydro" size="lg" className="mt-5 w-full" loading={busy} onClick={save}>Save</Button>
     </Sheet>
   );

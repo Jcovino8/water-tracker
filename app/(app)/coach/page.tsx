@@ -7,6 +7,7 @@ import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { askCoach, ChatMessage, clearChat, errorText, fetchChat, fetchOverview, fetchProfile, Overview, tidyCoachText } from "@/lib/tally";
 import { fetchAiConsent, setAiConsent } from "@/lib/coach";
 import { Moji, type MojiName } from "@/components/tallymoji";
+import { FathomMark } from "@/components/fathom-logo";
 import { longPress, ReportSheet } from "@/components/report-sheet";
 import { Button, Card, Icon, Label, Notice, Skeleton } from "@/components/ui";
 
@@ -104,19 +105,19 @@ export default function CoachChatPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-110px)] flex-col">
-      <AppHeader title="Coach" subtitle="Ask anything"
+      <AppHeader title="Fathom" subtitle="Your hydration coach"
         right={<div className="flex gap-2">
-          {!!shown?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation and everything the coach remembers about you?")) { await clearChat().catch(() => {}); setFillAt(0); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
+          {!!shown?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation and everything Fathom remembers about you?")) { await clearChat().catch(() => {}); setFillAt(0); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
           <Link href="/coach/reminders" aria-label="Reminder settings" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="clock" size={18} /></Link>
         </div>} />
 
-      <div className="flex-1 space-y-3 pb-4 pt-3" role="log" aria-live="polite" aria-relevant="additions" aria-label="Coach conversation">
+      <div className="flex-1 space-y-3 pb-4 pt-3" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with Fathom">
         {shown === null ? (
           <><Skeleton className="h-16 w-3/4" /><Skeleton className="ml-auto h-12 w-1/2" /></>
         ) : gated && shown.length === 0 ? null : (
           <>
             <div className="flex items-end gap-2">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>
+              <FathomAvatar />
               <p className="max-w-[82%] rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-2.5 text-[0.9375rem] leading-relaxed">{greeting(firstName)}</p>
             </div>
             {shown.length === 0 && !resting && (
@@ -130,7 +131,7 @@ export default function CoachChatPage() {
             <Fragment key={m.id}>
             {fill && !gated && i === fillAt && <FillPrompt fill={fill} />}
             <div className={`flex items-end gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
-              {m.role === "assistant" && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>}
+              {m.role === "assistant" && <FathomAvatar />}
               <p {...(m.role === "assistant" ? longPress(() => setReported(m)) : {})} className={`max-w-[82%] select-none whitespace-pre-wrap rounded-[20px] px-4 py-2.5 text-[0.9375rem] leading-relaxed ${m.role === "user" ? "rounded-br-md bg-hydro text-white" : "rounded-bl-md bg-surface-2"}`}>{m.content}</p>
             </div>
             {fallbackIds.has(m.id) && <p className="-mt-2 pl-10 text-[0.75rem] text-ink-3">Quick answer from your stats</p>}
@@ -141,7 +142,7 @@ export default function CoachChatPage() {
         )}
         {thinking && (
           <div className="flex items-end gap-2">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>
+            <FathomAvatar />
             <span className="flex gap-1 rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-3.5">
               {[0, 1, 2].map((i) => <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-ink-3" style={{ animationDelay: `${i * 120}ms` }} />)}
             </span>
@@ -163,18 +164,18 @@ export default function CoachChatPage() {
       )}
       {!gated && <div className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))]">
       {resting && (
-        <div role="group" aria-label="The coach is resting. Full replies are back later today. Your stats, streak and reminders still work."
+        <div role="group" aria-label="Fathom is resting. Full replies are back later today. Your stats, streak and reminders still work."
           className="mb-2 flex items-center gap-3 rounded-[18px] border border-line bg-surface/90 px-3.5 py-3 backdrop-blur-xl">
           <Moji name="moon" size={22} className="shrink-0" />
           <span className="min-w-0 flex-1" aria-hidden>
-            <span className="block text-[0.875rem] font-semibold">The coach is resting</span>
+            <span className="block text-[0.875rem] font-semibold">Fathom is resting</span>
             <span className="block text-[0.8125rem] text-ink-2">Full replies are back later today. Your stats, streak and reminders still work.</span>
           </span>
           <Link href="/" className="flex min-h-11 shrink-0 items-center text-[0.8125rem] font-semibold text-hydro">Log on Home</Link>
         </div>
       )}
       <form onSubmit={onSubmit} className="flex items-center gap-2 rounded-full border border-line bg-surface-2/95 p-1.5 pl-4 backdrop-blur">
-        <input ref={input$} value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder={fill && messages !== null ? `What did you drink ${fill}?` : "Ask your coach…"} aria-label="Message"
+        <input ref={input$} value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder={fill && messages !== null ? `What did you drink ${fill}?` : "Ask Fathom…"} aria-label="Message"
           className="h-10 min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-ink-3" />
         <button type="submit" disabled={!input.trim() || thinking} aria-label="Send"
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hydro text-white transition disabled:opacity-30">
@@ -191,7 +192,7 @@ export default function CoachChatPage() {
 function FillPrompt({ fill }: { fill: "today" | "yesterday" }) {
   return (
     <div className="flex items-end gap-2">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line bg-surface-2"><Moji name="drop" size={20} /></span>
+      <FathomAvatar />
       <p className="max-w-[82%] rounded-[20px] rounded-bl-md bg-surface-2 px-4 py-2.5 text-[0.9375rem] leading-relaxed">
         Tell me roughly what you drank {fill} and I&apos;ll log it for you. Something like &quot;2 coffees in the morning, my bottle at lunch, a couple glasses with dinner.&quot;
       </p>
@@ -208,7 +209,7 @@ const VALUE_ROWS: { moji: MojiName; text: string }[] = [
 function CoachValueCard() {
   return (
     <Card className="p-4">
-      <Label>What the coach does</Label>
+      <Label>What Fathom does</Label>
       <ul className="mt-2.5 space-y-2.5">
         {VALUE_ROWS.map((r) => (
           <li key={r.moji} className="flex items-center gap-3">
@@ -228,12 +229,12 @@ function AiConsentCard({ busy, onAllow }: { busy: boolean; onAllow: () => void }
       <div className="flex items-start gap-3">
         <Moji name="sparkle" size={40} />
         <div className="min-w-0 flex-1">
-          <p className="text-[1.0625rem] font-semibold">Coach uses AI</p>
+          <p className="text-[1.0625rem] font-semibold">Fathom uses AI</p>
           <p className="mt-1.5 text-[0.875rem] leading-relaxed text-ink-2">
             To answer, Fathom sends your messages and your hydration data to Groq, an outside AI provider. That includes your name, goal, bottle size, wake and sleep times, drinks, streaks, patterns, goal adjustments (including workouts from connected health apps) and what the coach remembers about you.
           </p>
           <p className="mt-2 text-[0.875rem] leading-relaxed text-ink-2">
-            Nothing is sent until you allow it. You can turn this off any time in Coach › Reminders. <Link href="/privacy" className="font-medium text-hydro underline-offset-2 hover:underline">Privacy policy</Link>
+            Nothing is sent until you allow it. You can turn this off any time in Fathom › Reminders. <Link href="/privacy" className="font-medium text-hydro underline-offset-2 hover:underline">Privacy policy</Link>
           </p>
         </div>
       </div>
@@ -243,4 +244,9 @@ function AiConsentCard({ busy, onAllow }: { busy: boolean; onAllow: () => void }
       </div>
     </Card>
   );
+}
+
+/** Fathom's avatar in the chat: the Fathom mark in white on a blue circle. */
+function FathomAvatar() {
+  return <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-hydro shadow-[0_2px_8px_rgba(58,127,179,0.3)]"><FathomMark size={20} color="#fff" /></span>;
 }

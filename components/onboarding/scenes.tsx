@@ -748,7 +748,7 @@ export function Coach() {
   }, []);
   return (
     <div className="relative flex h-full flex-col px-6 pt-6">
-      <Eyebrow>Your coach</Eyebrow>
+      <Eyebrow>Meet Fathom</Eyebrow>
       <h2 className={`${display} mt-2 text-[10vw] font-extrabold leading-[0.95] tracking-[-0.04em] text-white sm:text-5xl`}>
         <KineticLine text="It learns your habits." delay={0.1} stagger={0.07} />
       </h2>

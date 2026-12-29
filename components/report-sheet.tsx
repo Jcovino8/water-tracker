@@ -16,7 +16,7 @@ const REASONS: Record<ReportKind, string[]> = {
   group: ["Inappropriate name or photo", "Harassment", "Spam", "Something else"],
   other: ["Something else"],
 };
-const TITLES: Record<ReportKind, string> = { user: "Report user", message: "Report message", coach: "Report coach reply", bug: "Report a problem", group: "Report group", other: "Report" };
+const TITLES: Record<ReportKind, string> = { user: "Report user", message: "Report message", coach: "Report Fathom reply", bug: "Report a problem", group: "Report group", other: "Report" };
 
 export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId, context }: {
   open: boolean; onClose: () => void; kind: ReportKind; targetUserId?: string; targetMessageId?: string; context?: Record<string, unknown>;

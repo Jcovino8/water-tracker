@@ -85,7 +85,7 @@ export default function TrendsPage() {
       ) : !o.first_day ? (
         <Card className="mt-5 glass-clear">
           <EmptyState moji="up" title="Your trends start with your first drink"
-            body="Log today and you'll see your average, best day and streak here. After 3 days of logging, your coach starts spotting patterns."
+            body="Log today and you'll see your average, best day and streak here. After 3 days of logging, Fathom starts spotting patterns."
             action={<Link href="/manual-log" className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-5 text-[0.9375rem] font-semibold text-white">Log a drink</Link>} />
         </Card>
       ) : (

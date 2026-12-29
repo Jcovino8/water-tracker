@@ -59,7 +59,7 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay, show: allo
         ) : (
           <div>
             <p className="text-[0.9375rem] font-semibold">{title}</p>
-            <p className="mt-0.5 text-[0.875rem] text-ink-2">Forgot to track? Tell the coach roughly what you drank and it&apos;ll fill in the logs for you.</p>
+            <p className="mt-0.5 text-[0.875rem] text-ink-2">Forgot to track? Tell Fathom roughly what you drank and it&apos;ll fill in the logs for you.</p>
           </div>
         )}
       </div>

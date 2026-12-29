@@ -24,7 +24,7 @@ type ModReport = {
   group: { id: string; name: string; photo_url: string | null } | null;
 };
 
-const KIND_LABEL: Record<ModReport["kind"], string> = { user: "Profile", message: "Group message", coach: "Coach reply", bug: "Problem", other: "Other" };
+const KIND_LABEL: Record<ModReport["kind"], string> = { user: "Profile", message: "Group message", coach: "Fathom reply", bug: "Problem", other: "Other" };
 const ACTION_LABEL: Record<string, string> = {
   dismiss: "Dismissed", remove_message: "Message removed", clear_profile: "Profile cleared",
   suspend_user: "User suspended", unsuspend_user: "Suspension lifted", remove_group_photo: "Group photo removed",

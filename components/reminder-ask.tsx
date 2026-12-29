@@ -140,7 +140,7 @@ export function ReminderAsk({ show, canAsk, onEligible }: { show: boolean; canAs
               <div className="min-w-0 flex-1">
                 <p className="text-[0.9375rem] font-semibold leading-snug">Want a nudge if you fall behind?</p>
                 {err
-                  ? <p role="alert" className="mt-0.5 text-[0.8125rem] text-bad">Couldn&apos;t turn on reminders. Try again, or turn them on in Coach › Reminders.</p>
+                  ? <p role="alert" className="mt-0.5 text-[0.8125rem] text-bad">Couldn&apos;t turn on reminders. Try again, or turn them on in Fathom › Reminders.</p>
                   : <p className="mt-0.5 text-[0.8125rem] text-ink-2">Fathom pings when you&apos;re behind pace or your streak is at risk. Never in your quiet hours, and you can change it anytime.</p>}
                 <div className="mt-3 flex items-center gap-2">
                   <button type="button" onClick={turnOn} disabled={busy}

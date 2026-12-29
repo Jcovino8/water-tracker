@@ -9,7 +9,7 @@ import { Icon } from "@/components/ui";
 export default function Page() {
   return (
     <div>
-      <AppHeader title="Reminders" subtitle="Coach" left={<Link href="/coach" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
+      <AppHeader title="Reminders" subtitle="Fathom" left={<Link href="/coach" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
       <div className="mt-4"><RemindersPanel /></div>
     </div>
   );
