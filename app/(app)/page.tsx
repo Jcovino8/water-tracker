@@ -501,9 +501,10 @@ export default function TodayPage() {
 function ScheduleNote({ schedule }: { schedule: Schedule }) {
   const clock = (m: number) => { const n = ((m % 1440) + 1440) % 1440, h = Math.floor(n / 60); return `${h % 12 || 12}:${String(n % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
   if (!schedule.source) return (
-    <Link href="/health" className="mt-3 block text-[12px] leading-snug text-ink-3">
-      Standard 7 AM – 11 PM plan · <span className="font-semibold text-hydro">Connect a wearable to tailor it</span>
-    </Link>
+    <p className="mt-3 text-[12px] leading-snug text-ink-3">
+      Your {clock(schedule.wake_minute)} – {clock(schedule.bed_minute)} plan · <Link href="/profile?sheet=goal" className="inline-flex min-h-6 items-center font-semibold text-hydro">Edit</Link>
+      {" · "}<Link href="/health" className="inline-flex min-h-6 items-center font-semibold text-hydro">Connect a wearable</Link>
+    </p>
   );
   const who = providerName(schedule.source);
   return (

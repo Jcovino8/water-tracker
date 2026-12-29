@@ -67,3 +67,4 @@
 - 2026-12-29 00:44 builder: 0027 first-week checklist (local commit)
 - 83add80 0042 goal_history + goal_on in overview/crew/group/challenges, past adjustment guard (patcher, live, not pushed)
 - 5fb6ef8 0083 revoke truncate from anon/authenticated on public tables (patcher, live, not pushed)
+- 2026-12-29 00:48 builder: 0053 manual wake/bed times (local commit)

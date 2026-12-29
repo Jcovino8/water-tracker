@@ -8,7 +8,7 @@ import { primaryOf } from "@/lib/bottles";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import {
-  buildAchievements, defaultGoalOz, errorText, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fmtGal, Overview, Profile, saveProfile, saveSettings, Settings,
+  buildAchievements, defaultGoalOz, errorText, fetchOverview, fetchProfile, fetchTapOz, fetchSchedule, fetchSettings, fmtGal, Overview, Profile, providerName, saveProfile, saveSettings, Settings,
 } from "@/lib/tally";
 import { useSession } from "@/components/app-shell";
 import { LevelCard, useLevelUp } from "@/components/level";
@@ -28,6 +28,7 @@ export default function ProfilePage() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [tapOz, setTapOz] = useState<number | null>(null);
   const [isMod, setIsMod] = useState(false);
+  const [wearable, setWearable] = useState<string | null>(null);
   const [error, setError] = useState("");
   const bottles = useBottles();
   const primaryB = bottles ? primaryOf(bottles) : null;
@@ -41,6 +42,7 @@ export default function ProfilePage() {
       const [p, s, o, t] = await Promise.all([fetchProfile(), fetchSettings(), fetchOverview(1), fetchTapOz().catch(() => 0)]);
       setTapOz(t);
       setProfile(p); setSettings(s); setOverview(o);
+      fetchSchedule().then((sc) => setWearable(sc.source)).catch(() => {});
     } catch (e) { setError(errorText(e)); }
   }, []);
   useEffect(() => {
@@ -50,6 +52,15 @@ export default function ProfilePage() {
     window.addEventListener("tally:avatar", load);
     return () => window.removeEventListener("tally:avatar", load);
   }, [load]);
+
+  // Deep link from Home's plan note: /profile?sheet=goal opens the goal & schedule sheet once data is in.
+  const ready = !!(profile && settings && overview);
+  useEffect(() => {
+    if (!ready || new URLSearchParams(window.location.search).get("sheet") !== "goal") return;
+    window.history.replaceState(null, "", window.location.pathname);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot deep link
+    setSheetKey((k) => k + 1); setSheetRaw("goal");
+  }, [ready]);
 
   const achievements = useMemo(() => (overview ? buildAchievements(overview) : null), [overview]);
   const level = useMemo(() => (achievements && tapOz !== null ? computeLevel(achievements, tapOz) : null), [achievements, tapOz]);
@@ -149,7 +160,7 @@ export default function ProfilePage() {
         </ListGroup>
       </div>
 
-      <GoalSheet key={`g${sheetKey}`} open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs}
+      <GoalSheet key={`g${sheetKey}`} wearable={wearable} open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs}
         onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
       <BlockedSheet open={sheet === "blocked"} onClose={() => setSheet(null)} />
       <ReportSheet open={sheet === "report"} onClose={() => setSheet(null)} kind="bug" />
@@ -161,8 +172,17 @@ export default function ProfilePage() {
   );
 }
 
-function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSaved }: { open: boolean; onClose: () => void; settings: Settings; gender: string | null; heightIn: number | null; weightLbs: number | null; onSaved: (s: Settings) => void }) {
+const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
+const clock12 = (t: string) => { const n = toMin(t) % 1440, h = Math.floor(n / 60); return `${h % 12 || 12}:${String(n % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+/** Awake hours between wake and bed; a bed time before 4 PM means after midnight. */
+const dayHours = (wake: string, bed: string) => { const b = toMin(bed); return ((b < 960 ? b + 1440 : b) - toMin(wake)) / 60; };
+
+function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSaved, wearable }: { wearable: string | null; open: boolean; onClose: () => void; settings: Settings; gender: string | null; heightIn: number | null; weightLbs: number | null; onSaved: (s: Settings) => void }) {
   const [goal, setGoal] = useState(String(settings.daily_goal_oz));
+  const [wake, setWake] = useState(settings.wake_time || "07:00");
+  const [bed, setBed] = useState(settings.sleep_time || "23:00");
+  const hours = dayHours(wake, bed);
+  const windowErr = wake && bed && (hours < 8 || hours > 20) ? `That's a ${Math.round(hours)}-hour day. Pick times ${hours < 8 ? "at least 8" : "no more than 20"} hours apart.` : "";
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const recommended = defaultGoalOz(gender, heightIn != null ? Number(heightIn) : null, weightLbs != null ? Number(weightLbs) : null);
@@ -172,10 +192,12 @@ function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSav
     if (!goal.trim() || !Number.isFinite(g)) return setErr("Enter a daily goal in ounces.");
     if (g < 16) return setErr("Goal must be at least 16 oz.");
     if (g > 160) return setErr("Goal can be at most 160 oz. Much more than that isn't a safe daily target.");
+    if (!wake || !bed) return setErr("Pick when you usually get up and go to bed.");
+    if (windowErr) return setErr(windowErr);
     setBusy(true); setErr("");
     try {
-      await saveSettings({ daily_goal_oz: g });
-      onSaved({ ...settings, daily_goal_oz: Math.round(g) });
+      await saveSettings({ daily_goal_oz: g, wake_time: wake, sleep_time: bed });
+      onSaved({ ...settings, daily_goal_oz: Math.round(g), wake_time: wake, sleep_time: bed });
       onClose();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
@@ -185,7 +207,14 @@ function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSav
       <div className="space-y-4">
         <Field label="Daily goal (oz)" type="number" inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)}
           hint={<>Recommended: <button type="button" className="font-semibold text-hydro" onClick={() => setGoal(String(recommended))}>{recommended} oz</button> {gender === "male" || gender === "female" ? "from drinks, based on National Academies guidance and your height and weight" : "(100 for men, 75 for women)"}. Workouts, heat and alcohol add to it.</>} />
-        <p className="text-[13px] text-ink-3">Your daily plan runs 7 AM – 11 PM. Connect WHOOP or Apple Health and it adapts to when you actually wake up and usually go to bed. It front-loads drinking earlier and wraps up an hour before bed.</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Usually up at" type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
+          <Field label="Usually in bed by" type="time" value={bed} onChange={(e) => setBed(e.target.value)} />
+        </div>
+        {windowErr && !err && <p className="-mt-2 text-[12px] text-bad">{windowErr}</p>}
+        <p className="text-[13px] text-ink-3">{wearable
+          ? `${providerName(wearable)} sets these from your sleep. These times are used when it has no data.`
+          : `Your plan runs from ${clock12(wake || "07:00")} to an hour before ${clock12(bed || "23:00")}, front-loaded earlier in the day.`}</p>
         <p className="text-[12px] leading-snug text-ink-3">An estimate, not medical advice. If you have a heart or kidney condition, are pregnant, or have been told to limit fluids, check with your doctor.</p>
         {err && <Notice>{err}</Notice>}
         <Button size="lg" className="w-full" loading={busy} onClick={save}>Save</Button>
