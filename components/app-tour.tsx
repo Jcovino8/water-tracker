@@ -174,7 +174,7 @@ export function AppTour({ userId }: { userId: string }) {
             </div>
           </div>
           <div className="mt-5 flex items-center gap-3">
-            <div className="flex flex-1 gap-1" aria-label={`Step ${i + 1} of ${STEPS.length}`}>
+            <div className="flex flex-1 gap-1" role="img" aria-label={`Step ${i + 1} of ${STEPS.length}`}>
               {STEPS.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-hydro" : "w-1.5 bg-ink/20"}`} />)}
             </div>
             {i === 0 ? (

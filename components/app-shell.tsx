@@ -128,10 +128,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ) : (
                     <span className="relative">
                       <Icon name={t.icon} size={22} className={active ? "text-ink" : "text-ink-3"} />
-                      {t.href === "/social" && crewUnread > 0 && <span aria-label={`${crewUnread} unread`} className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-hydro ring-2 ring-black" />}
+                      {t.href === "/social" && crewUnread > 0 && <span aria-hidden className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-hydro ring-2 ring-black" />}
                     </span>
                   )}
-                  <span className={`caps text-[10px] ${active ? "text-ink" : "text-ink-3"}`}>{t.label}</span>
+                  <span className={`caps text-[10px] ${active ? "text-ink" : "text-ink-3"}`}>{t.label}{t.href === "/social" && crewUnread > 0 && <span className="sr-only">, {crewUnread} unread</span>}</span>
                 </Link>
               </li>
             );

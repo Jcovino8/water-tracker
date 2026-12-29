@@ -2,7 +2,7 @@
 
 import { track } from "@/lib/analytics";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { motion } from "motion/react";
 import { Avatar, Dial, Icon } from "@/components/ui";
 import { celebrateLevel } from "@/lib/celebrate";
@@ -11,9 +11,9 @@ import { useSession } from "@/components/app-shell";
 
 /** Hexagon level badge with the level number, like a game rank. */
 export function LevelBadge({ level, size = 56 }: { level: number; size?: number }) {
-  const id = `lvl-${size}`;
+  const id = `lvl-${useId().replace(/:/g, "")}`; // unique per badge: /level renders several of one size (0129)
   return (
-    <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }} aria-label={`Level ${level}`}>
+    <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }} role="img" aria-label={`Level ${level}`}>
       <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7DE8FF" /><stop offset="1" stopColor="#1596C2" /></linearGradient>
@@ -21,7 +21,7 @@ export function LevelBadge({ level, size = 56 }: { level: number; size?: number 
         <path d="M50 3 92 27v46L50 97 8 73V27z" fill={`url(#${id})`} />
         <path d="M50 11 85 31v38L50 89 15 69V31z" fill="#04131a" opacity="0.92" />
       </svg>
-      <span className="num relative font-bold leading-none text-white" style={{ fontSize: size * (level >= 100 ? 0.3 : 0.4) }}>{level}</span>
+      <span aria-hidden className="num relative font-bold leading-none text-white" style={{ fontSize: size * (level >= 100 ? 0.3 : 0.4) }}>{level}</span>
     </span>
   );
 }

@@ -133,7 +133,7 @@ export default function GetStartedPage() {
             <button type="button" onClick={back} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/70 backdrop-blur"><Icon name="back" size={18} /></button>
           ) : <span className="h-10 w-10 shrink-0" />}
           {/* Hidden on the wait screen: going back would re-open the form for an account that already exists (0072). */}
-          <div className={`flex flex-1 gap-1.5 ${sentTo ? "invisible" : ""}`} aria-hidden={!!sentTo || undefined} aria-label={`Step ${step + 1} of 4`}>
+          <div className={`flex flex-1 gap-1.5 ${sentTo ? "invisible" : ""}`} aria-hidden={!!sentTo || undefined} role="img" aria-label={`Step ${step + 1} of 4`}>
             {TITLES.map((_, k) => <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors ${k <= step ? "bg-hydro" : "bg-ink/15"}`} />)}
           </div>
           <Link href="/login" className="shrink-0 rounded-full bg-white/70 px-3.5 py-2 text-[0.875rem] font-semibold text-ink-2 backdrop-blur">Log in</Link>

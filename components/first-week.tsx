@@ -102,10 +102,10 @@ export function FirstWeek({ overview, userId, onLogFirst }: { overview: Overview
           const label = `${i.label}${i.done ? ", done" : ""}`;
           return (
             <li key={i.key}>
-              {i.done ? <div className={row} aria-label={label}>{body}</div>
+              {i.done ? <div className={row}>{body}<span className="sr-only">, done</span></div>
                 : i.href ? <Link href={i.href} className={row} aria-label={label}>{body}</Link>
                 : i.key === "log" ? <button type="button" className={row} aria-label={label} onClick={onLogFirst}>{body}</button>
-                : <div className={row} aria-label={label}>{body}</div>}
+                : <div className={row}>{body}</div>}
             </li>
           );
         })}

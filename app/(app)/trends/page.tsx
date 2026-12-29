@@ -249,7 +249,7 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
             <div className="text-center"><Label>Peak hour</Label><p className="num mt-1 text-[24px] font-bold leading-none">{p.peak_hour != null ? clock(p.peak_hour * 60) : "–"}</p></div>
             <div className="text-right"><Label>Last sip</Label><p className="num mt-1 text-[24px] font-bold leading-none">{p.last_sip_minute != null ? clock(p.last_sip_minute) : "–"}</p></div>
           </div>
-          <div className="mt-5 flex h-20 items-end gap-[3px]" aria-label="Average ounces by hour of day">
+          <div className="mt-5 flex h-20 items-end gap-[3px]" role="img" aria-label={`Average ounces by hour of day${p.peak_hour != null ? `, peak around ${clock(p.peak_hour * 60)}` : ""}`}>
             {p.hourly_avg_oz.slice(5, 24).map((oz, i) => {
               const h = i + 5;
               const inSlump = s != null && h >= s && h < s + 3;

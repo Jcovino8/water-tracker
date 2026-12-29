@@ -130,7 +130,7 @@ export default function CoachChatPage() {
       </div>
 
       {!gated && !!messages?.length && !thinking && !input && (
-        <div aria-label="Suggested questions" className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_88%,transparent)] [scrollbar-width:none]">
+        <div role="group" aria-label="Suggested questions" className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,#000_88%,transparent)] [scrollbar-width:none]">
           {chips.map((s) => (
             <button key={s} type="button" onClick={() => send(s)} className="h-9 shrink-0 rounded-full border border-line bg-surface-2 px-3.5 text-[0.875rem] font-medium backdrop-blur active:scale-[0.97]">{s}</button>
           ))}
