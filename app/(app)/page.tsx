@@ -652,7 +652,7 @@ export default function TodayPage() {
       <Card className="p-4">
         {noLogsEver ? (<>
           <p className="text-[0.9375rem] font-semibold">Your first day</p>
-          <p className="mt-1 text-[0.875rem] text-ink-2">Tap your bottle or the +{fmtOz(quickOz)} oz button. Your plan and pace start with your first drink.</p>
+          <p className="mt-1 text-[0.875rem] text-ink-2">Tap your bottle button above, or tap your Fathom tag. Your plan and pace start with your first drink.</p>
         </>) : (<>
         <p className="text-[0.9375rem] font-medium">{dayOver && s.suggestion ? `Finished ${fmtOz(todayOz)} of ${fmtOz(goal)} oz today.` : s.message}</p>
         {/* 0111: after the window there's a suggestion only when one bottle closes the gap. */}
