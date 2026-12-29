@@ -333,6 +333,12 @@ export default function TodayPage() {
   const firstWeek = firstDayIdx > 0 || isFirstDay; // some of the last 7 days are before signup
   const weekDays = firstWeek ? last7.slice(Math.max(0, firstDayIdx)) : last7;
   const dayOfFirstWeek = weekDays.length;
+  // Week summary (0160): past days in the window, plus today only once it's at goal, so mornings don't read "6 of 7".
+  const todayAtGoal = goal > 0 && todayOz >= goal;
+  const pastWeek = weekDays.slice(0, -1);
+  const weekElapsed = pastWeek.length + (todayAtGoal ? 1 : 0);
+  const weekGoalDays = pastWeek.filter((d) => d.oz >= (d.goal ?? goal)).length + (todayAtGoal ? 1 : 0);
+  const todayPct = goal > 0 ? Math.floor((todayOz / goal) * 100) : 0;
   // Dial context line (0056): the next move instead of a second percentage.
   const clock12 = (m: number) => { const n = ((m % 1440) + 1440) % 1440, h = Math.floor(n / 60); return `${h % 12 || 12}:${String(n % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
   // Has a checkpoint's time gone by? Measured from wake so late bedtimes past midnight still work (0029).
@@ -536,7 +542,7 @@ export default function TodayPage() {
                 {met ? <Moji name="check" size={36} /> : (
                   <span aria-hidden className={`grid h-9 w-9 place-items-center rounded-full border-2 ${missed ? "border-warn/60 text-warn" : current ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}><span className="num text-[14px] font-bold">{i + 1}</span></span>
                 )}
-                <span aria-hidden className="num mt-2 text-[17px] font-bold leading-none">{fmtOz(c.targetOz)}</span>
+                <span aria-hidden className="num mt-2 whitespace-nowrap text-[17px] font-bold leading-none">{fmtOz(c.targetOz)}<small className="text-[11px] font-semibold text-ink-3"> oz</small></span>
                 <span aria-hidden className="mt-1 text-[0.6875rem] text-ink-3">{time}</span>
                 {missed && <span aria-hidden className="text-[0.6875rem] leading-tight text-ink-3">missed</span>}
               </li>
@@ -547,7 +553,16 @@ export default function TodayPage() {
       </Card>
 
       <SectionHeader title="This week" action={<Link href="/trends" className="caps text-[0.6875rem] text-hydro">Trends</Link>} />
-      <Link href="/trends" className="block rounded-[20px] border border-line bg-surface px-4 pb-4 pt-5 active:scale-[0.99]">
+      <Link href="/trends" className="block rounded-[20px] border border-line bg-surface px-4 pb-4 pt-4 active:scale-[0.99]"
+        aria-label={weekElapsed > 0 ? `This week, ${weekGoalDays} of ${weekElapsed} ${weekElapsed === 1 ? "day" : "days"} on goal. Open Trends` : "This week. Open Trends"}>
+        <div className="mb-4 flex items-baseline justify-between gap-3" aria-hidden>
+          {weekElapsed > 0 ? (
+            <p className="min-w-0"><span className="num text-[20px] font-bold">{weekGoalDays} of {weekElapsed}</span> <span className="text-[0.8125rem] text-ink-3">on goal this week</span></p>
+          ) : (
+            <p className="num text-[20px] font-bold">{firstWeek ? `Day ${dayOfFirstWeek} of your first week` : "New week"}</p>
+          )}
+          {todayOz > 0 && !todayAtGoal && <p className="shrink-0 text-[0.8125rem] font-semibold text-hydro">Today {todayPct}%</p>}
+        </div>
         <div className="flex h-28 items-end gap-2">
           {weekDays.map((d, i) => {
             const isToday = i === weekDays.length - 1;
@@ -564,7 +579,7 @@ export default function TodayPage() {
             );
           })}
         </div>
-        {firstWeek && <p className="mt-3 text-[0.75rem] text-ink-3">Day {dayOfFirstWeek} of your first week</p>}
+        {firstWeek && weekElapsed > 0 && <p className="mt-3 text-[0.75rem] text-ink-3">Day {dayOfFirstWeek} of your first week</p>}
       </Link>
 
       <CreatineRow settings={settings} status={creatine} entries={entries} onAdd={(e) => toggleCreatine(e, true)} />
