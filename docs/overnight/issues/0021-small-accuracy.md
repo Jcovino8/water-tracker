@@ -18,4 +18,4 @@ Small accuracy items a reviewer may flag:
 ## Notes log
 - 2026-12-29 compliance_lead: filed.
 
-- 2026-12-29 00:10 compliance: added item 4. app/support/page.tsx "How is my goal calculated?" implies heat and caffeine need a wearable and omits alcohol and sauna. Acceptance: copy reads "From your height, weight and gender. Each day it adjusts for the weather where you are, drinks like coffee or alcohol that you log, and, if you connect a wearable, your workouts, sleep and sauna sessions." (or equivalent that matches lib goal logic), no exclamation points.
+- 2026-12-29 00:10 compliance: added item 4. app/support/page.tsx "How is my goal calculated?" implies heat and caffeine need a wearable and omits alcohol and sauna. Acceptance: copy reads "From your height, weight and gender. Each day it adjusts for hot weather if you turn on Adjust for heat, for drinks like coffee or alcohol that you log, and, if you connect a wearable, your workouts, sleep and sauna sessions." (or equivalent that matches lib goal logic), no exclamation points.
