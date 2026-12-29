@@ -4,7 +4,7 @@ import { AgeGate } from "@/components/age-gate";
 import { identify } from "@/lib/analytics";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { normalizeJoinCode, savePendingJoin, takePendingJoin } from "@/lib/pending-join";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => { alive = false; sub.subscription.unsubscribe(); };
   }, []);
 
-  const crewUnread = useGroupUnread(!!session, pathname);
+  const crewUnread = useGroupUnread(session?.userId ?? null, pathname);
 
   // Branded launch screen: shown from first paint until signed in, for at least a beat so it never flashes.
   const [minShown, setMinShown] = useState(false);
@@ -129,10 +129,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /** Unread group chat messages plus pending friend requests; refreshes on navigation, focus, new messages and when a chat is read. */
-function useGroupUnread(enabled: boolean, pathname: string) {
+function useGroupUnread(userId: string | null, pathname: string) {
   const [n, setN] = useState(0);
+  const loadRef = useRef<(() => void) | null>(null);
+  // One realtime channel per signed-in user (0097): navigation no longer resubscribes, and only the
+  // user's own incoming rows arrive. DELETE events skip RLS and go to everyone, so they aren't subscribed.
   useEffect(() => {
-    if (!enabled) return;
+    if (!userId) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const load = () => {
@@ -144,15 +147,26 @@ function useGroupUnread(enabled: boolean, pathname: string) {
         ]).then(([msgs, reqs]) => { if (alive) setN(msgs + reqs); });
       }, 300);
     };
+    loadRef.current = load;
     load();
-    const ch = browserSupabase.channel("crew-unread").on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, load)
-      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, load)
-      .on("postgres_changes", { event: "*", schema: "public", table: "group_invites" }, load).subscribe();
+    const ch = browserSupabase.channel(`crew-unread:${userId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, load)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "friendships", filter: `addressee_id=eq.${userId}` }, load)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "friendships", filter: `addressee_id=eq.${userId}` }, load)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_invites", filter: `invitee_id=eq.${userId}` }, load)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "group_invites", filter: `invitee_id=eq.${userId}` }, load)
+      .subscribe();
     const onVis = () => { if (document.visibilityState === "visible") load(); };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("tally:groups-read", load);
-    return () => { alive = false; clearTimeout(timer); browserSupabase.removeChannel(ch); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:groups-read", load); };
-  }, [enabled, pathname]);
+    return () => {
+      alive = false; clearTimeout(timer); loadRef.current = null;
+      browserSupabase.removeChannel(ch);
+      document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:groups-read", load);
+    };
+  }, [userId]);
+  // Navigation refreshes the count (covers cancelled requests and deleted invites) without resubscribing.
+  useEffect(() => { loadRef.current?.(); }, [pathname]);
   return n;
 }
 
