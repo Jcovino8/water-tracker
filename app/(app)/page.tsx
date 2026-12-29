@@ -69,6 +69,16 @@ export default function TodayPage() {
   const [shortcuts, saveShortcuts] = useShortcuts();
   const [recents, setRecents] = useState<Recent[]>(readRecents);
   const [bottlePick, setBottlePick] = useState(false);
+  const pickRef = useRef<HTMLDivElement>(null);
+  // Tapping anywhere outside the bottle picker (or Escape) closes it.
+  useEffect(() => {
+    if (!bottlePick) return;
+    const down = (e: PointerEvent) => { if (!pickRef.current?.contains(e.target as Node)) setBottlePick(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setBottlePick(false); };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
+  }, [bottlePick]);
   useEffect(() => { const f = () => setRecents(readRecents()); window.addEventListener("tally:recents", f); window.addEventListener("storage", f); return () => { window.removeEventListener("tally:recents", f); window.removeEventListener("storage", f); }; }, []);
   const [shortcutSheet, setShortcutSheet] = useState(false);
   const [shortcutsTouched, setShortcutsTouched] = useState(() => { try { return !!localStorage.getItem("fathom.shortcuts.customized"); } catch { return true; } });
@@ -540,7 +550,7 @@ export default function TodayPage() {
       </section>
 
       {(bottles?.length ?? 0) >= 1 ? (
-        <div className="relative">
+        <div ref={pickRef} className="relative">
         <section data-tour="quick" className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5">
           {/* One box for every saved bottle; with several, it opens a picker. */}
           <button type="button" disabled={busy !== null} aria-expanded={bottles!.length > 1 ? bottlePick : undefined}
