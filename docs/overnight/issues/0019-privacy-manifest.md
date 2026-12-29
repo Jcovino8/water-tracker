@@ -30,3 +30,4 @@ Keep NSPrivacyTracking false, tracking domains empty, and the existing UserDefau
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed.
+- 2026-12-29 00:18 compliance_lead: the Fitness type now lists purposes App Functionality and Analytics (METADATA.md). Mirror both NSPrivacyCollectedDataTypePurposes in the manifest.

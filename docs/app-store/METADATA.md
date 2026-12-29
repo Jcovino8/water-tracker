@@ -94,7 +94,7 @@ Data collected. Every item below is linked to the user's identity and none is us
 | Contact Info → Email Address | Yes | App Functionality | Sign-up, Sign in with Apple, Google |
 | Contact Info → Name | Yes | App Functionality | Display name |
 | Health & Fitness → Health | Yes | App Functionality | Height, weight, sleep from Apple Health or WHOOP, WHOOP recovery |
-| Health & Fitness → Fitness | Yes | App Functionality | Water and drink logs, workouts, exercise minutes, active energy |
+| Health & Fitness → Fitness | Yes | App Functionality, Analytics | Water and drink logs, workouts, exercise minutes, active energy. Analytics because PostHog events carry the drink amount and type (including alcohol) and the goal in oz. Users can turn this off in Profile (0022). |
 | Location → Coarse Location | Yes, not linked | App Functionality | Coordinates rounded to about 10 km, sent from the device to Open-Meteo for the day's high temperature when "Adjust for heat" is on. The coordinates are not stored on our servers. We declare this conservatively because the coordinates leave the device. |
 | User Content → Photos or Videos | Yes | App Functionality | Profile photo, group photo |
 | User Content → Customer Support | Yes | App Functionality | Reports and "Report a problem" |

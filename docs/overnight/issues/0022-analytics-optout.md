@@ -18,3 +18,4 @@ Guideline 5.1.1(ii): "Apps that collect user or usage data must secure user cons
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed.
+- 2026-12-29 00:18 compliance_lead: on c44587c's AnalyticsToggle copy, "App events that help us improve Fathom. No health data." is not accurate. water_logged sends oz and drink type (including alcohol), and goal_hit and onboarding_completed send goal_oz. Acceptance: subtitle reads "App events like logging a drink or hitting your goal, to help us improve Fathom. Never your height, weight or health app data." Opting out must call posthog.opt_out_capturing() and persist across launches, and the privacy policy (0017) must name the toggle location (Profile > Share usage analytics).
