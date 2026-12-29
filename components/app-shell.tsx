@@ -212,9 +212,12 @@ export function LaunchScreen() {
 function applyDynamicType() {
   const probe = document.createElement("span");
   probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;font:-apple-system-body";
-  if (!probe.style.font) { document.documentElement.style.fontSize = ""; return; }
+  if (!probe.style.font) { document.documentElement.style.fontSize = ""; delete document.documentElement.dataset.dt; return; }
   document.body.appendChild(probe);
   const px = parseFloat(getComputedStyle(probe).fontSize);
   probe.remove();
-  document.documentElement.style.fontSize = px ? `${Math.min(21, Math.max(16, Math.round((16 * px) / 17 * 10) / 10))}px` : "";
+  const root = px ? Math.min(21, Math.max(16, Math.round((16 * px) / 17 * 10) / 10)) : 0;
+  document.documentElement.style.fontSize = root ? `${root}px` : "";
+  // Tight rows swap long labels for icons at the largest sizes (0130).
+  if (root >= 20) document.documentElement.dataset.dt = "lg"; else delete document.documentElement.dataset.dt;
 }

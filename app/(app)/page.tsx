@@ -293,6 +293,10 @@ export default function TodayPage() {
   const cpPassed = (fraction: number) => s.state === "after-window" || (s.state !== "before-window" && sinceWake >= fraction * pace.plan.windowMinutes);
   const dayOver = s.state === "after-window" && todayOz < goal;
   const nowHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  // Before wake the Pace tile shows when the day starts and the first checkpoint instead of "+0" (0130).
+  const wakeClock = clock12(schedule.wake_minute);
+  const firstCp = pace.plan.checkpoints[0] ?? null;
+  const hhmmToMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
   const nextCp = pace.plan.checkpoints.find((c) => c.time > nowHHMM && todayOz < c.targetOz);
   const dialLine: { text: string; color: string } =
     todayOz >= goal ? { text: "Goal hit", color: "var(--good)" }
@@ -369,9 +373,11 @@ export default function TodayPage() {
         ) : (
                 <StatTile color={toneColor} caption="Today's pace"
             dial={<Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={58} stroke={5} color={toneColor}><Moji name={paceMoji} size={26} /></Dial>}
-            value={<>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
-            spoken={`${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
-            sub={({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
+            value={s.state === "before-window"
+              ? <>{wakeClock.split(" ")[0]}<small> {wakeClock.split(" ")[1]}</small></>
+              : <>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
+            spoken={s.state === "before-window" ? `Day starts ${wakeClock}` : `${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
+            sub={s.state === "before-window" && firstCp ? `First checkpoint ${clock12(hhmmToMin(firstCp.time))}` : ({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
         )}
         <StatTile color="var(--warn)" caption="Streak"
           dial={<motion.div key={risk.atRisk ? "risk" : "calm"} initial={false} animate={risk.atRisk && !reduceMotion ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ duration: 0.6 }}>
@@ -405,8 +411,8 @@ export default function TodayPage() {
         <>
           <button type="button" onClick={() => setBottleSheet(true)} className="mt-4 flex min-h-11 w-full items-center gap-2 text-left text-[0.8125rem] text-ink-2 active:opacity-70">
             <Moji name="bottle" size={18} />
-            <span className="min-w-0 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
-            <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro">Add bottle<Icon name="chevron" size={14} /></span>
+            <span className="min-w-0 flex-1 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
+            <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro"><span className="dt-lg-hide">Add bottle</span><span className="hidden dt-lg-show"><Icon name="plus" size={16} /><span className="sr-only">Add bottle</span></span><Icon name="chevron" size={14} className="dt-lg-hide" /></span>
           </button>
           <section data-tour="quick" className={`mt-2 grid gap-3 ${native ? "grid-cols-[1fr_1fr_auto_auto]" : "grid-cols-[1fr_1fr_auto]"}`}>
             <Button variant="hydro" size="lg" className="whitespace-nowrap" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)} aria-label={`+${fmtOz(quickOz)} oz, log${primary?.name ? ` from ${primary.name}` : ""}`}>

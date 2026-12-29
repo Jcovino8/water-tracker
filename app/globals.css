@@ -130,3 +130,7 @@ body[data-scene="log"] { --scene: url("/bg-log.jpg"); }
 
 /* No halo on solid/dark fills or the dark onboarding */
 button, a[class*="bg-"], [class*="bg-ink"], [class*="bg-hydro"], [class*="bg-good"], .bg-black { text-shadow: none; }
+
+/* 0130: at Dynamic Type roots of 20px+ (set by app-shell), tight rows show icons instead of labels. */
+html[data-dt="lg"] .dt-lg-hide { display: none; }
+html[data-dt="lg"] .dt-lg-show { display: inline-flex; }
