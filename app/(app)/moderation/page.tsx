@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { errorText } from "@/lib/tally";
-import { Avatar, Button, Card, EmptyState, Icon, Label, Notice, PageHeader, Segmented, Skeleton, toast } from "@/components/ui";
+import { Avatar, Button, Card, EmptyState, Icon, Label, Notice, Segmented, Skeleton, toast } from "@/components/ui";
+import { AppHeader } from "@/components/inbox";
 
 type Action = "dismiss" | "remove_message" | "clear_profile" | "suspend_user" | "unsuspend_user" | "remove_group_photo";
 
@@ -84,7 +85,7 @@ export default function ModerationPage() {
   if (allowed === false) {
     return (
       <div>
-        <PageHeader title="Moderation" left={back} />
+        <AppHeader title="Moderation" left={back} />
         {error && <div className="mt-3"><Notice>{error}</Notice></div>}
         <Card className="mt-6"><EmptyState moji="shield" title="Moderators only" body="This page is for the Fathom team that reviews reports." /></Card>
       </div>
@@ -93,7 +94,7 @@ export default function ModerationPage() {
 
   return (
     <div>
-      <PageHeader title="Moderation" subtitle="Reports are reviewed within 24 hours" left={back} />
+      <AppHeader title="Moderation" subtitle="Reports are reviewed within 24 hours" left={back} />
       <Segmented kind="tabs" label="Report queue" className="mt-4" value={tab} onChange={(v) => { setTab(v); setReports(null); load(v); }}
         options={[{ value: "open", label: "Open" }, { value: "closed", label: "Resolved" }]} />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}

@@ -3,7 +3,8 @@ import { useCachedState } from "@/lib/view-cache";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Card, Icon, Label, Notice, PageHeader, SectionHeader, Skeleton } from "@/components/ui";
+import { Card, Icon, Label, Notice, SectionHeader, Skeleton } from "@/components/ui";
+import { AppHeader } from "@/components/inbox";
 import { Moji } from "@/components/tallymoji";
 import { LevelBadge, LevelBar, useLevelUp } from "@/components/level";
 import { buildAchievements, errorText, fetchOverview, fetchTapOz, fmtOz, type Overview } from "@/lib/tally";
@@ -31,7 +32,7 @@ export default function LevelPage() {
 
   return (
     <div>
-      <PageHeader title="Level" left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
+      <AppHeader title="Level" left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {!info ? (
         <div className="mt-6 space-y-4"><Skeleton className="h-64" /><Skeleton className="h-40" /></div>

@@ -2,7 +2,7 @@
 import { SupplementsSheet } from "@/components/supplements";
 import { supplementInfo } from "@/lib/supplements";
 import { useCachedState } from "@/lib/view-cache";
-import { NotificationBell } from "@/components/inbox";
+import { AppHeader } from "@/components/inbox";
 
 import { resetAnalytics, track } from "@/lib/analytics";
 import { useIsNative } from "@/lib/native";
@@ -24,7 +24,7 @@ import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { BlockedSheet, ReportSheet } from "@/components/report-sheet";
 import { AnalyticsToggle } from "@/components/analytics-toggle";
 import { FasterLogSheet } from "@/components/faster-log";
-import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
+import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, SectionHeader, Segmented, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
 import { cmToInches, defaultBodyUnits, inchesToCm, kgToLbs, lbsToKg, saveBodyUnits, validCm, validKg, type BodyUnits } from "@/lib/body-units";
 
 export default function ProfilePage() {
@@ -85,7 +85,7 @@ export default function ProfilePage() {
 
   return (
     <div>
-      <PageHeader left={<NotificationBell />} title="Profile" />
+      <AppHeader title="Profile" />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 
       <section className="mt-4 flex items-center gap-4">

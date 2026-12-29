@@ -2,7 +2,7 @@ import { track } from "@/lib/analytics";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { errorText } from "@/lib/errors";
 
-export type GroupPeriod = "today" | "week" | "month";
+export type GroupPeriod = "today" | "week";
 export type GroupSummary = {
   id: string; name: string; description: string | null; photo_url: string | null; join_code: string;
   is_owner: boolean; member_count: number; unread: number;

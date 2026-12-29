@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { cancelOneOffReminder, CoachSettings, disableReminders, fetchOneOffReminders, type OneOffReminder, enableReminders, fetchAiConsent, fetchCoachSettings, setAiConsent, pushSupport, PushSupport, saveCoachSettings, sendTestReminder } from "@/lib/coach";
 import { clearChat, errorText, fmtTime } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
-import { Button, Card, Field, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton, Toggle, toast } from "@/components/ui";
+import { Button, Card, Field, Icon, Label, Notice, SectionHeader, Segmented, Skeleton, Toggle, toast } from "@/components/ui";
+import { AppHeader } from "@/components/inbox";
 
 const KINDS: { moji: MojiName; title: string; body: string }[] = [
   { moji: "sunrise", title: "Start strong", body: "If nothing's logged well after you wake up." },
@@ -67,7 +68,7 @@ export default function CoachPage() {
 
   return (
     <div>
-      <PageHeader title="Reminders" subtitle="Coach" left={<Link href="/coach" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
+      <AppHeader title="Reminders" subtitle="Coach" left={<Link href="/coach" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 
       {!s ? <div className="mt-5 space-y-3"><Skeleton className="h-28" /><Skeleton className="h-40" /></div> : (

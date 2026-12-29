@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { ComponentProps, useCallback, useEffect, useState } from "react";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { respondChallenge, respondFriendRequest } from "@/lib/tally";
 import { respondGroupInvite } from "@/lib/groups";
-import { Avatar, Button, Icon, Sheet, toast } from "@/components/ui";
+import { Avatar, Button, Icon, PageHeader, Sheet, toast } from "@/components/ui";
 
 type Item = {
   kind: string; ref: string; title: string | null; body: string | null; url: string | null; at: string;
@@ -20,6 +20,7 @@ function line(i: Item): { text: string; sub?: string } {
     case "group_invite": return { text: `${who} invited you to ${i.title ?? "a group"}` };
     case "group_message": return { text: i.title ?? "Group chat", sub: i.body ?? undefined };
     case "challenge_invite": return { text: `${who} challenged you`, sub: i.title ?? undefined };
+    case "challenge_accepted": return { text: `${who} accepted your challenge`, sub: i.body ?? undefined };
     default: return { text: i.title ?? "Update", sub: i.body ?? undefined };
   }
 }
@@ -32,18 +33,27 @@ function ago(at: string) {
   return h < 24 ? `${h}h` : `${Math.round(h / 24)}d`;
 }
 
-export function NotificationBell() {
+/** Last inbox we loaded, so the bell doesn't blink as each page mounts its own. Sign-out reloads the app, which clears it. */
+const mem: { items: Item[] | null; unread: number } = { items: null, unread: 0 };
+
+/** Page header with the notification bell always in the top right corner. */
+export function AppHeader({ right, ...rest }: ComponentProps<typeof PageHeader>) {
+  return <PageHeader {...rest} right={<div className="flex shrink-0 items-center gap-2">{right}<NotificationBell /></div>} />;
+}
+
+export function NotificationBell({ className = "bg-surface-2" }: { className?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<Item[] | null>(null);
-  const [unread, setUnread] = useState(0);
+  const [items, setItems] = useState<Item[] | null>(mem.items);
+  const [unread, setUnread] = useState(mem.unread);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data } = await sb.rpc("get_inbox");
     if (!data) return;
-    setItems(data.items as Item[]);
-    setUnread(data.unread as number);
+    mem.items = data.items as Item[]; mem.unread = data.unread as number;
+    setItems(mem.items);
+    setUnread(mem.unread);
   }, []);
 
   useEffect(() => {
@@ -57,7 +67,7 @@ export function NotificationBell() {
   const show = () => {
     setOpen(true);
     load();
-    if (unread > 0) { setUnread(0); sb.rpc("mark_inbox_seen").then(() => {}); }
+    if (unread > 0) { setUnread(0); mem.unread = 0; sb.rpc("mark_inbox_seen").then(() => {}); }
   };
 
   const respond = async (i: Item, accept: boolean) => {
@@ -69,7 +79,7 @@ export function NotificationBell() {
     if (!r.ok) { toast(r.error ?? "Something went wrong."); return; }
     setItems((xs) => xs?.filter((x) => x.ref !== i.ref) ?? null);
     if (accept && i.kind === "group_invite" && "group_id" in r && r.group_id) { setOpen(false); router.push(`/groups/${r.group_id}`); }
-    else if (accept && i.kind === "challenge_invite" && i.url) { setOpen(false); router.push(i.url); }
+    else if (accept && i.kind === "challenge_invite") { setOpen(false); toast("Challenge on"); router.push("/social?tab=challenges"); }
     else toast(accept ? "Accepted" : "Declined");
   };
 
@@ -86,7 +96,7 @@ export function NotificationBell() {
   return (
     <>
       <button type="button" onClick={show} aria-label={unread ? `Notifications, ${unread} new` : "Notifications"}
-        className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2 active:scale-95">
+        className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full active:scale-95 ${className}`}>
         <Icon name="bell" size={18} />
         {unread > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-surface-2 bg-hydro" />}
       </button>

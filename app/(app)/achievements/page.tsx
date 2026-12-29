@@ -4,7 +4,8 @@ import { useCachedState } from "@/lib/view-cache";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Achievement, buildAchievements, errorText, fetchOverview, fmtOz } from "@/lib/tally";
-import { Dial, Icon, Label, Notice, PageHeader, SectionHeader, Sheet, Skeleton } from "@/components/ui";
+import { Dial, Icon, Label, Notice, SectionHeader, Sheet, Skeleton } from "@/components/ui";
+import { AppHeader } from "@/components/inbox";
 import { Badge } from "@/components/achievement-badge";
 
 export default function AchievementsPage() {
@@ -26,7 +27,7 @@ export default function AchievementsPage() {
 
   return (
     <div>
-      <PageHeader title="Achievements" left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
+      <AppHeader title="Achievements" left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {!list ? (
         <div className="mt-6 grid grid-cols-3 gap-3">{Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-32" />)}</div>

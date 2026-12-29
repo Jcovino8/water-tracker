@@ -1,11 +1,11 @@
 "use client";
 import { useCachedState } from "@/lib/view-cache";
-import { NotificationBell } from "@/components/inbox";
+import { AppHeader } from "@/components/inbox";
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview, dailyAverageOz, type DayTotal } from "@/lib/tally";
-import { Card, Dial, Icon, EmptyState, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton } from "@/components/ui";
+import { Card, Dial, Icon, EmptyState, Label, Notice, SectionHeader, Segmented, Skeleton } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, clock, fetchHabitProfile, HabitProfile } from "@/lib/habits";
 
@@ -78,7 +78,7 @@ export default function TrendsPage() {
 
   return (
     <div>
-      <PageHeader left={<NotificationBell />} title="Trends" subtitle="Hydration history" />
+      <AppHeader title="Trends" subtitle="Hydration history" />
       {(!o || o.first_day) && <Segmented label="Trend range" className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "This week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 

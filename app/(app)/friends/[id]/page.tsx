@@ -6,7 +6,8 @@ import { buildAchievements, type Overview } from "@/lib/tally";
 import { computeLevel } from "@/lib/levels";
 import { AvatarLevel } from "@/components/level";
 import { Moji } from "@/components/tallymoji";
-import { Icon, Notice, PageHeader, SectionHeader, Skeleton } from "@/components/ui";
+import { Icon, Notice, SectionHeader, Skeleton } from "@/components/ui";
+import { AppHeader } from "@/components/inbox";
 import { errorText } from "@/lib/errors";
 
 type Friend = {
@@ -39,7 +40,7 @@ export default function FriendProfilePage() {
 
   return (
     <div>
-      <PageHeader title="Profile" left={back} />
+      <AppHeader title="Profile" left={back} />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {!f && !error && <div className="mt-6 space-y-3"><Skeleton className="h-28" /><Skeleton className="h-24" /></div>}
       {f && (

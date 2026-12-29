@@ -453,7 +453,7 @@ export default function TodayPage() {
     <div>
       <h1 className="sr-only">Today</h1>
       <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pb-3 pt-[calc(env(safe-area-inset-top)+20px)]">
-        <div className="flex items-center gap-2 justify-self-start"><Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link><NotificationBell /></div>
+        <div className="flex items-center gap-2 justify-self-start"><Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link><Link href="/pair-chip" data-tour="tags" aria-label="Fathom tag" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link></div>
         <div className="flex flex-col items-center">
           <p className="flex items-center gap-1.5" aria-label="Fathom">
             <FathomMark size={18} />
@@ -461,7 +461,7 @@ export default function TodayPage() {
           </p>
           <p className="mt-1 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-ink-3">{new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</p>
         </div>
-        <Link href="/pair-chip" data-tour="tags" aria-label="Fathom tag" className="grid h-10 w-10 place-items-center justify-self-end rounded-full bg-surface-2"><Icon name="tag" size={18} /></Link>
+        <div className="justify-self-end"><NotificationBell /></div>
       </header>
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}

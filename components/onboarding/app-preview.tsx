@@ -82,13 +82,13 @@ export function TodayScreen({ oz, goal = 100, bottle = 25, streak = 4, avg = 92,
   const paceMoji: MojiName = oz >= goal ? "party" : delta >= 0 ? "rocket" : "hourglass";
   return (
     <div>
-      <header className="flex items-center justify-between pb-2 pt-2">
-        <Avatar name="Alex Rivera" size={38} />
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center pb-2 pt-2">
+        <div className="flex items-center gap-2"><Avatar name="Alex Rivera" size={38} /><span className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></span></div>
         <div className="text-center">
           <p className="num text-[17px] font-bold uppercase tracking-wider">Today</p>
           <p className="text-[12px] text-ink-3">Monday, Dec 28</p>
         </div>
-        <span className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="tag" size={18} /></span>
+        <span className="grid h-10 w-10 place-items-center justify-self-end rounded-full bg-surface-2"><Icon name="bell" size={18} /></span>
       </header>
       <section className="mt-4 flex flex-col items-center">
         <Dial value={progress} size={264} stroke={16} marker={expectedFrac}>

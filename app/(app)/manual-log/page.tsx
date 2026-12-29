@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, DEFAULT_QUICK_AMOUNTS, fmtOz, logWater, MAX_BACKDATE_MS, saveSettings, Settings } from "@/lib/tally";
-import { Button, Field, haptic, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Sheet, toast } from "@/components/ui";
+import { Button, Field, haptic, Icon, Label, Notice, SectionHeader, Segmented, Sheet, toast } from "@/components/ui";
+import { AppHeader } from "@/components/inbox";
 import { Moji } from "@/components/tallymoji";
 import { SupplementChips } from "@/components/supplements";
 
@@ -117,7 +118,7 @@ export default function LogPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-120px)] flex-col">
-      <PageHeader title="Log a drink" subtitle="Manual entry" />
+      <AppHeader title="Log a drink" subtitle="Manual entry" />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 
       <section data-tour="log" className="mt-6 flex items-center justify-between">

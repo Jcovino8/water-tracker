@@ -8,7 +8,8 @@ import {
   connectWhoop, createAppleToken, disconnectHealth, errorText, fetchHealthConnections, HealthConnection, HealthProvider, syncHealthNow,
 } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
-import { Button, Card, Icon, Notice, PageHeader, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { Button, Card, Icon, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { AppHeader } from "@/components/inbox";
 
 const INGEST_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlxxncpqcejeeapxpxvf.supabase.co"}/functions/v1/health-sync`;
 
@@ -60,8 +61,8 @@ export default function HealthPage() {
 
   return (
     <div>
-      <PageHeader title="Health sync" subtitle="Connected apps"
-        right={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="chevron" size={18} className="rotate-180" /></Link>} />
+      <AppHeader title="Health sync" subtitle="Connected apps"
+        left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
 
       <p className="mt-3 text-[0.875rem] leading-relaxed text-ink-2">Connect a wearable and your daily goal adjusts by itself for workouts, recovery and sleep.</p>
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}

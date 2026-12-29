@@ -17,6 +17,7 @@ import { useSession } from "@/components/app-shell";
 import { errorText, fetchCrew, fmtOz, leaveGroup, type CrewPerson } from "@/lib/tally";
 import { pickFacts, type FactKind } from "@/lib/fun-facts";
 import { tieRanks } from "@/components/challenges";
+import { NotificationBell } from "@/components/inbox";
 import { nativeShare } from "@/lib/native";
 import {
   cheerGroupGoal, fetchCheers, fetchGroup, fetchMessages, fetchMyGroups, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, removeGroupPhotos, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
@@ -113,6 +114,7 @@ export default function GroupPage() {
             <p className="mt-0.5 text-[0.75rem] text-ink-3">{g.member_count} {g.member_count === 1 ? "member" : "members"}</p>
           </div>
           {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2"><Icon name="edit" size={17} /></button>}
+          <NotificationBell />
         </motion.section>
       ) : (
       <motion.section layout={!reduceMotion} transition={{ duration: reduceMotion ? 0 : 0.25 }} className="relative -mx-5 h-[230px] overflow-hidden">
@@ -127,7 +129,10 @@ export default function GroupPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black" />
         <div className="absolute inset-x-5 top-[calc(env(safe-area-inset-top)+16px)] flex justify-between">
           <Link href="/social?tab=groups" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-white/60 backdrop-blur"><Icon name="back" size={18} /></Link>
-          {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 place-items-center rounded-full bg-white/60 backdrop-blur"><Icon name="edit" size={17} /></button>}
+          <div className="flex gap-2">
+            {g.is_owner && <button type="button" aria-label="Edit group" onClick={() => setEditing(true)} className="grid h-10 w-10 place-items-center rounded-full bg-white/60 backdrop-blur"><Icon name="edit" size={17} /></button>}
+            <NotificationBell className="bg-white/60 backdrop-blur" />
+          </div>
         </div>
         <div className="absolute inset-x-5 bottom-4">
           <h1 className="num break-words text-[34px] font-bold uppercase leading-none tracking-wide text-white [overflow-wrap:anywhere] [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]">{g.name}</h1>
@@ -171,7 +176,7 @@ export default function GroupPage() {
 
 /* ---------------------------------------------------------------- leaderboard */
 
-const PERIOD_LABEL: Record<GroupPeriod, string> = { today: "Today", week: "This week", month: "This month" };
+const PERIOD_LABEL: Record<GroupPeriod, string> = { today: "Today", week: "This week" };
 
 /** Floored pct for ties (0158), plus a half point for any oz so a sub-1% log still outranks nobody (0173). */
 const rankScore = (m: { pct: number | null; oz: number | null }) => (m.pct ?? 0) + (Number(m.oz) > 0 ? 0.5 : 0);
@@ -195,9 +200,9 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
 
   return (
     <div className="mt-4">
-      <Segmented label="Leaderboard period" value={period} onChange={setPeriod} options={[{ value: "today", label: "Today" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]} />
+      <Segmented label="Leaderboard period" value={period} onChange={setPeriod} options={[{ value: "today", label: "Today" }, { value: "week", label: "Week" }]} />
 
-      {unranked && ranked.length > 1 && <p className="mt-4 text-center text-[0.8125rem] text-ink-3">{period === "week" ? "No logs yet this week." : period === "month" ? "No logs yet this month." : "New day. First to log takes the lead."}</p>}
+      {unranked && ranked.length > 1 && <p className="mt-4 text-center text-[0.8125rem] text-ink-3">{period === "week" ? "No logs yet this week." : "New day. First to log takes the lead."}</p>}
       {podium.length > 0 && !unranked && (
         <section className="mt-6 flex items-end justify-center gap-3">
           {order.map((m) => {

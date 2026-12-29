@@ -3,7 +3,8 @@
 import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { Button, EmptyState, Field, Icon, Notice, PageHeader, SectionHeader, Toaster, Toggle, toast } from "@/components/ui";
+import { Button, EmptyState, Field, Icon, Notice, SectionHeader, Toaster, Toggle, toast } from "@/components/ui";
+import { AppHeader } from "@/components/inbox";
 import { Moji } from "@/components/tallymoji";
 import { BottleSizeSheet } from "@/components/bottle-size";
 import { browserSupabase } from "@/lib/supabase-browser";
@@ -221,7 +222,7 @@ export default function PairChipPage() {
     <main className="min-h-dvh text-ink">
       <Toaster />
       <div className="mx-auto w-full max-w-[480px] px-5 pb-16">
-        <PageHeader title="Fathom tag" subtitle="NFC tags"
+        <AppHeader title="Fathom tag" subtitle="NFC tags"
           left={<Link href="/profile" aria-label="Back" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></Link>} />
 
         <div className="mt-4 flex gap-3 rounded-[20px] border border-line bg-surface p-4">

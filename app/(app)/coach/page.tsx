@@ -1,6 +1,6 @@
 "use client";
 import { useCachedState } from "@/lib/view-cache";
-import { NotificationBell } from "@/components/inbox";
+import { AppHeader } from "@/components/inbox";
 
 import Link from "next/link";
 import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
@@ -8,7 +8,7 @@ import { askCoach, ChatMessage, clearChat, errorText, fetchChat, fetchOverview, 
 import { fetchAiConsent, setAiConsent } from "@/lib/coach";
 import { Moji, type MojiName } from "@/components/tallymoji";
 import { longPress, ReportSheet } from "@/components/report-sheet";
-import { Button, Card, Icon, Label, Notice, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, Icon, Label, Notice, Skeleton } from "@/components/ui";
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
@@ -104,7 +104,7 @@ export default function CoachChatPage() {
 
   return (
     <div className="flex min-h-[calc(100dvh-110px)] flex-col">
-      <PageHeader left={<NotificationBell />} title="Coach" subtitle="Ask anything"
+      <AppHeader title="Coach" subtitle="Ask anything"
         right={<div className="flex gap-2">
           {!!shown?.length && <button type="button" aria-label="Clear chat" onClick={async () => { if (confirm("Clear this conversation and everything the coach remembers about you?")) { await clearChat().catch(() => {}); setFillAt(0); setMessages([]); } }} className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="trash" size={17} /></button>}
           <Link href="/coach/reminders" aria-label="Reminder settings" className="grid h-10 w-10 place-items-center rounded-full bg-surface-2"><Icon name="clock" size={18} /></Link>
