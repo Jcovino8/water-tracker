@@ -4,9 +4,9 @@ import Link from "next/link";
 import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { askCoach, ChatMessage, clearChat, errorText, fetchChat, fetchOverview, Overview, tidyCoachText } from "@/lib/tally";
 import { fetchAiConsent, setAiConsent } from "@/lib/coach";
-import { Moji } from "@/components/tallymoji";
+import { Moji, type MojiName } from "@/components/tallymoji";
 import { longPress, ReportSheet } from "@/components/report-sheet";
-import { Button, Card, Icon, Notice, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, Icon, Label, Notice, PageHeader, Skeleton } from "@/components/ui";
 
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
@@ -132,6 +132,7 @@ export default function CoachChatPage() {
           </div>
         )}
         {fill && !gated && messages !== null && fillAt >= messages.length && !thinking && <FillPrompt fill={fill} />}
+        {gated && <CoachValueCard />}
         {gated && <AiConsentCard busy={allowing} onAllow={allow} />}
         {error && <Notice>{error}</Notice>}
         <div ref={end} />
@@ -179,6 +180,29 @@ function FillPrompt({ fill }: { fill: "today" | "yesterday" }) {
         Tell me roughly what you drank {fill} and I&apos;ll log it for you. Something like &quot;2 coffees in the morning, my bottle at lunch, a couple glasses with dinner.&quot;
       </p>
     </div>
+  );
+}
+
+/** What the coach is for, shown above the consent ask (0186). Read-only: nothing can be sent before consent. */
+const VALUE_ROWS: { moji: MojiName; text: string }[] = [
+  { moji: "tap", text: "Tells you what to drink next, based on your day" },
+  { moji: "sparkle", text: "Logs drinks from a sentence, like \u201c2 coffees this morning\u201d" },
+  { moji: "hourglass", text: "Sets a reminder when you ask, like \u201cremind me at 3 PM\u201d" },
+];
+function CoachValueCard() {
+  return (
+    <Card className="p-4">
+      <Label>What the coach does</Label>
+      <ul className="mt-2.5 space-y-2.5">
+        {VALUE_ROWS.map((r) => (
+          <li key={r.moji} className="flex items-center gap-3">
+            <Moji name={r.moji} size={24} className="shrink-0" />
+            <span className="text-[0.9375rem] leading-snug">{r.text}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2.5 text-[0.8125rem] text-ink-3">Ask anything about your hydration. Answers use your real logs.</p>
+    </Card>
   );
 }
 
