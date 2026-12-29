@@ -7,7 +7,9 @@ export function GET() {
   return Response.json({
     applinks: { details: [{ appIDs: [appID], components: [{ "/": "/nfc/*" }, { "/": "/pair-chip*" }, { "/": "/groups/*" },
       // Group invites (0109a): only /social with a join code. It opens the Join sheet, which still needs a tap. /quick stays unclaimed (0108).
-      { "/": "/social", "?": { join: "?*" } }] }] },
+      { "/": "/social", "?": { join: "?*" } },
+      // Friend invite links (0156/0175): only /social with an add username. The add sheet still needs a tap to send.
+      { "/": "/social", "?": { add: "?*" } }] }] },
     webcredentials: { apps: [appID] },
   });
 }
