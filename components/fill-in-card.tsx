@@ -46,7 +46,7 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay, show: allo
     <motion.div key={key} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0, transition: { height: { duration: 0.32, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.18 } } }}
       transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
-    <div className="relative mt-3 rounded-[20px] border border-line bg-surface p-4">
+    <div className="relative mt-4 rounded-[20px] border border-line bg-surface p-4">
       <button type="button" aria-label="Dismiss" onClick={dismiss}
         className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
       <div className="flex items-start gap-3 pr-6">

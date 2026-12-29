@@ -496,7 +496,7 @@ export default function TodayPage() {
         {lateStart && <p className="mt-2 max-w-[300px] text-center text-[0.8125rem] text-ink-2">Late start. Log what you can tonight; tomorrow is your first full day.</p>}
       </section>
 
-      <section className="mt-6 grid grid-cols-3 gap-2.5">
+      <section className="mt-4 grid grid-cols-3 gap-2.5">
 {day1Pace ? (
           <StatTile color="var(--hydro)" caption="Today's pace"
             dial={<Dial value={noLogsEver ? 0 : Math.min(1, todayOz / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="sunrise" size={26} /></Dial>}
@@ -527,7 +527,7 @@ export default function TodayPage() {
       </section>
 
       {(bottles?.length ?? 0) > 1 ? (
-        <section data-tour="quick" className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-1">
+        <section data-tour="quick" className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5">
           {[...bottles!].sort((x, y) => Number(y.is_primary) - Number(x.is_primary)).map((bt) => (
             <button key={bt.id} type="button" disabled={busy !== null} onClick={() => quickLog(bt.size_oz, bt.name, bt.id)} aria-label={`+${fmtOz(bt.size_oz)} oz, log from ${bt.name}`}
               className={`flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] px-3 text-left transition active:scale-[0.97] disabled:opacity-60 ${bt.is_primary ? "bg-hydro text-white" : "border border-line bg-surface-2 text-ink"}`}>
@@ -574,6 +574,8 @@ export default function TodayPage() {
         </>
       )}
 
+      <SupplementsRow keys={settings.supplements} done={suppsToday} entries={entries} onAdd={(e, k) => toggleSupplement(e, k, true)} />
+
       {/* 0139: at most two of these at a time, in pickCards order. */}
       <ReminderAsk show={inFeed("reminderAsk")} canAsk={canAskReminders} onEligible={report.reminderAsk} />
       <TomorrowCard show={inFeed("tomorrow")} userId={userId} wake={clock12(tomorrowWake)} firstCheckpoint={tomorrowCp ? clock12(hhmmToMin(tomorrowCp.time)) : ""} goalMet={todayAtGoal} earlyDays={daysIn < 2} />
@@ -599,7 +601,7 @@ export default function TodayPage() {
       <div data-tour="goal"><SmartGoal base={settings.daily_goal_oz} adjustments={overview.today_adjustments ?? []} today={overview.today} onChange={load} /></div>
 
       <SectionHeader title="Today's plan" />
-      <Card className="p-5">
+      <Card className="p-4">
         {noLogsEver ? (<>
           <p className="text-[0.9375rem] font-semibold">Your first day</p>
           <p className="mt-1 text-[0.875rem] text-ink-2">Tap your bottle or the +{fmtOz(quickOz)} oz button. Your plan and pace start with your first drink.</p>
@@ -661,8 +663,6 @@ export default function TodayPage() {
         </div>
         {firstWeek && weekElapsed > 0 && <p className="mt-3 text-[0.75rem] text-ink-3">Day {dayOfFirstWeek} of your first week</p>}
       </Link>
-
-      <SupplementsRow keys={settings.supplements} done={suppsToday} entries={entries} onAdd={(e, k) => toggleSupplement(e, k, true)} />
 
       <SectionHeader title="Activity" action={<span className="caps text-[0.6875rem] text-ink-3">{entries.length} {entries.length === 1 ? "log" : "logs"}</span>} />
       {entries.length === 0 ? (
@@ -770,7 +770,7 @@ function pickCards(c: { risk: boolean; fillIn: boolean; emptyDay: boolean; first
 /** Creatine: asked once (from day 4, in the Home feed), then a single compact row. */
 function CreatineAsk({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
   return (
-      <div className="mt-4 flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3">
+      <div className="mt-4 flex items-center gap-3 rounded-[20px] border border-line bg-surface p-4">
         <Moji name="scoop" size={28} />
         <p className="min-w-0 flex-1 text-[0.875rem] leading-snug text-ink-2">Take creatine, greens or other supplements? Add them to your water.</p>
         <button type="button" onClick={() => onAnswer(false)} className="h-8 shrink-0 rounded-full px-3 text-[0.8125rem] font-semibold text-ink-3">No</button>
@@ -785,7 +785,7 @@ function SupplementsRow({ keys, done, entries, onAdd }: { keys: string[]; done: 
   const target = entries.find((e) => !e.pending && drinkInfo(e.drink_type).group === "water") ?? entries.find((e) => !e.pending);
   const has = (k: string) => done.includes(k) || entries.some((e) => entrySupplements(e).includes(k));
   return (
-    <div className="mt-6 rounded-[20px] border border-line bg-surface px-4 py-3">
+    <div className="mt-4 rounded-[20px] border border-line bg-surface p-4">
       <div className="flex items-baseline justify-between">
         <p className="text-[0.875rem] font-medium">Supplements</p>
         <p className="text-[0.75rem] text-ink-3">{target ? "Tap to add to your last water" : "Log a drink first"}</p>
