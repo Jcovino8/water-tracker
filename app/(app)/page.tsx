@@ -20,7 +20,6 @@ import {
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, type HabitProfile, Insight } from "@/lib/habits";
-import { ReminderAsk } from "@/components/reminder-ask";
 import { InstallPrompt } from "@/components/install-prompt";
 import { FirstSipCard } from "@/components/first-sip-card";
 import { useTourOpen } from "@/components/app-tour";
@@ -376,11 +375,8 @@ export default function TodayPage() {
     try { await saveSettings({ takes_creatine: yes }); } catch (e) { setError(errorText(e)); }
     if (yes) { fetchCreatineStatus().then(setCreatine).catch(() => {}); toast("Creatine tracking on"); }
   }
-  const canAskReminders = !tourOn && !offlineSince && (!!overview.first_day || entries.length > 0) && daysIn <= 14;
   const cards = pickCards({
     risk: riskBanner, fillIn: !offlineSince && !!elig.fillIn, emptyDay: todayOz === 0, firstSip: !!elig.firstSip,
-    // 0170: the reminder ask leads the feed right after the first win; it isn't a promo.
-    reminderAsk: !!elig.reminderAsk && canAskReminders,
     firstWeek: !!elig.firstWeek, recap: !!elig.recap,
     // The generic coach card stays on screen while the tour points at it.
     coach: (habits?.status === "ready" && !!tip) || tourOn,
@@ -503,7 +499,6 @@ export default function TodayPage() {
       )}
 
       {/* 0139: at most two of these at a time, in pickCards order. */}
-      <ReminderAsk show={inFeed("reminderAsk")} canAsk={canAskReminders} onEligible={report.reminderAsk} />
       <FirstWeek overview={overview} userId={userId} show={inFeed("firstWeek")} onEligible={report.firstWeek} onLogFirst={() => document.querySelector("[data-tour=quick]")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
       <WeeklyRecap today={overview.today} name={profile.display_name} show={inFeed("recap")} onEligible={report.recap} />
       {inFeed("coach") && (
@@ -688,16 +683,16 @@ function ScheduleNote({ schedule }: { schedule: Schedule }) {
 }
 
 // ---------------------------------------------------------------- Home card budget (0139)
-const CARD_KEYS = ["fillIn", "firstSip", "reminderAsk", "firstWeek", "recap", "install", "creatine"] as const;
+const CARD_KEYS = ["fillIn", "firstSip", "firstWeek", "recap", "install", "creatine"] as const;
 type CardKey = (typeof CARD_KEYS)[number] | "risk" | "coach";
-type FeedKey = "reminderAsk" | "firstWeek" | "recap" | "coach" | "install" | "creatine";
+type FeedKey = "firstWeek" | "recap" | "coach" | "install" | "creatine";
 const PROMOS: FeedKey[] = ["install", "creatine"];
 /** One card above the dial and at most two under the quick buttons, by fixed priority; never two promos in a row. */
 function pickCards(c: { risk: boolean; fillIn: boolean; emptyDay: boolean; firstSip: boolean } & Record<FeedKey, boolean>): { top?: "risk" | "fillIn" | "firstSip"; feed: FeedKey[] } {
   // The fill-in card owns an empty day (it can log the missed drinks); otherwise a streak at risk comes first.
   const top = c.risk && !(c.emptyDay && c.fillIn) ? "risk" : c.fillIn ? "fillIn" : c.firstSip ? "firstSip" : undefined;
   const feed: FeedKey[] = [];
-  for (const k of ["reminderAsk", "firstWeek", "recap", "coach", "install", "creatine"] as FeedKey[]) {
+  for (const k of ["firstWeek", "recap", "coach", "install", "creatine"] as FeedKey[]) {
     if (feed.length === 2) break;
     if (!c[k]) continue;
     if (PROMOS.includes(k) && feed.length && PROMOS.includes(feed[feed.length - 1])) continue;
@@ -787,8 +782,7 @@ function StatTile({ color, caption, dial, value, spoken, sub, onClick, label }: 
     <Tag {...(onClick ? { type: "button" as const, onClick, "aria-label": label ?? `${caption}: ${spoken}, ${sub}` } : { role: "group", "aria-label": `${caption}: ${spoken}, ${sub}` })}
       className={`flex flex-col items-center rounded-[20px] ${onClick ? "transition active:scale-[0.98]" : ""} border px-2 pb-3.5 pt-3 text-center shadow-[0_6px_20px_rgba(35,38,58,0.08)] backdrop-blur-xl`}
       style={{ borderColor: `color-mix(in srgb, ${color} 30%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${color} 16%, rgba(255,255,255,0.85)), rgba(255,255,255,0.72))` }}>
-      {/* 0162 follow-up: 10px captions use the darker -ink shade of the accent; the tint and ring keep the bright one. */}
-      <p aria-hidden className="caps text-[0.625rem] font-semibold" style={{ color: color.replace(/^var\(--(hydro|good|warn|bad)\)$/, "var(--$1-ink)") }}>{caption}</p>
+      <p aria-hidden className="caps text-[0.625rem] font-semibold" style={{ color }}>{caption}</p>
       <div aria-hidden className="mt-2">{dial}</div>
       <p aria-hidden className="num mt-2 text-[24px] font-bold leading-none text-ink [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-ink-2">{value}</p>
       <p aria-hidden className="mt-1.5 text-[0.6875rem] font-medium leading-tight text-ink-2">{sub}</p>
