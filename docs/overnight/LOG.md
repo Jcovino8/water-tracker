@@ -4,3 +4,4 @@
 - 2026-12-29 00:20 #0003 patcher: replace recursive social_group_members select policy (42P17), migration 20270208000100
 - 2026-12-29 00:45 #0004 patcher: group message/join pushes skip blocked pairs (App Store 1.2), migration 20270208000200
 - 2026-12-29 01:00 #0030 patcher: allow apns: endpoints in push_subscriptions checks (native iOS push was never registering), migration 20270208000300
+- 2026-12-29 01:05 #0005 patcher: revoke unused get_friends_leaderboard (privacy leak), migration 20270208000400
