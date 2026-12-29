@@ -12,7 +12,7 @@ export function PrivacyContent() {
       <ul>
         <li>Account details: email address, name, username and an optional profile photo. Profile photos are stored at a public link so friends can see them.</li>
         <li>Birthday and body details: your birthday, gender, height and weight, used to recommend your daily goal. Your birthday also confirms you are 13 or older. You enter them at sign-up, where gender can be left as Prefer not to say and height and weight are prefilled with typical values you can change, and you can edit them any time in Profile.</li>
-        <li>Hydration data: drinks you log, bottle sizes, tag taps, goals, goal adjustments, streaks and settings.</li>
+        <li>Hydration data: drinks you log (including the nutrition of drinks you look up, like sugar, caffeine and sodium), drinks you save for next time, bottle sizes, tag taps, goals, goal adjustments, streaks and settings.</li>
         <li>Health data you choose to connect: exercise minutes, active energy and sleep from Apple Health, and workouts (with strain and heart rate), recovery, resting heart rate and sleep from WHOOP, used to adjust your daily goal.</li>
         <li>Approximate location, only if you turn on Adjust for heat: your device rounds it to about 10 km to look up the day&apos;s forecast high. Fathom keeps the rounded location on your device to refresh the forecast once a day, and does not store it on our servers.</li>
         <li>Social content: friends, groups, group chat messages, nudges and challenges.</li>
@@ -39,8 +39,9 @@ export function PrivacyContent() {
       <ul>
         <li>Supabase: database, sign-in and file storage.</li>
         <li>Vercel: website and app hosting.</li>
-        <li>Groq: AI replies for the coach, only after you allow it.</li>
+        <li>Groq: AI replies from Fathom, the in-app coach, only after you allow it.</li>
         <li>PostHog: product analytics, unless you turn it off.</li>
+        <li>Open Food Facts: receives the words you type when you look up a drink, to return its nutrition. Nothing else is sent, and it isn&apos;t tied to your account.</li>
         <li>Open-Meteo: receives your rounded location to return the forecast high, only if you turn on Adjust for heat.</li>
         <li>Apple: Sign in with Apple if you use it, Apple Push Notification service to deliver reminders on iPhone, and Apple Health on your device if you connect it.</li>
         <li>Your browser&apos;s push service (for example Apple, Google or Mozilla) to deliver reminders on the web.</li>
