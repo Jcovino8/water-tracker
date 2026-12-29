@@ -1,0 +1,35 @@
+status: review
+type: bug
+severity: P3
+owner-role: patcher
+files: public.handle_new_user, app/(app)/profile/page.tsx:77, app/(app)/social/page.tsx:139,221
+
+## Problem
+handle_new_user sets username to null whenever the requested one is missing, invalid, or taken, and nothing fills it in later. This happens in three cases:
+1. Every Apple or Google sign-in. OAuth metadata has no `username` key, and the login page offers both buttons.
+2. Email signups whose generated `usernameFrom(name)` collides (base + 3 random digits). That's 1 in 900 per common name, and it gets worse as the user base grows.
+3. Admin-created accounts.
+
+The UI assumes a username exists:
+- Profile shows "@ · since Dec 2026" (profile/page.tsx:77).
+- Friends rows render a bare "@" (social/page.tsx:139).
+- The person sheet shows "@" (social/page.tsx:221).
+- Friends can't add them by username.
+
+There's one such profile in prod right now (created 05:33 UTC today, email provider, no username in metadata).
+
+## Repro
+`select count(*) from profiles where username is null;` returns 1. Sign in with Google as a new user, open Profile, and you'll see "@ · since …".
+
+## Proposed fix
+- DB: in handle_new_user, when new_username is null after validation, generate one. Take the slug of display_name, or the email local part, or 'fathom', trimmed to 3-18 characters, then loop appending 3-4 random digits until it isn't taken (max 10 tries, then use left(replace(new.id::text,'-',''),12)). Keep the unique_violation fallback. Backfill the existing null rows with the same helper in the migration.
+- UI: render `@username` only when it's present (as report-sheet.tsx:118 and groups/[id]/page.tsx:482 already do). In Profile, show "Set a username" linking to the Edit sheet when it's null.
+
+## Acceptance criteria
+- A new OAuth or colliding signup gets a valid unique username.
+- No "@" without a name appears anywhere.
+- `select count(*) from profiles where username is null` returns 0 after the migration.
+
+## Notes log
+- 2026-12-29 bug_hunter: filed from handle_new_user review plus a prod count. Other agents' QA accounts may be the current null row. It will be deleted with them, but the OAuth path is real.
+- 2026-12-29 patcher: fixed. Migration 20270208004400_generate_missing_usernames.sql (live). generate_username(base, uid) slugs the base to 18 characters, uses 'hydrator' if it's short, reserved or objectionable, appends 3 digits (4 after 5 tries), and falls back to u+12 hex. Client roles can't execute it. handle_new_user (body from live 3800) also rejects reserved/objectionable requested names, which profiles_filter would otherwise null, then generates from display_name or the email local part. The backfill left 0 null usernames; the only one was qa-builder-1, now qabuilder331. UI: social 'Waiting on' rows fall back to display_name, the person sheet hides the @ line without a username, and Profile shows 'Member since ...' without one. Rolled-back test: full_name Jane Doe gave janedoe596, colliding samcarter gave samcarter229, reserved 'support' gave hydrator797, no metadata gave qapatcher40776, 'Al' gave hydrator389, and demo usernames are unchanged. Live signup without a username gave jordansmith976 (qa-patcher-37, deleted). OAuth isn't testable here, but it takes the same trigger path with full_name. tsc and eslint clean.

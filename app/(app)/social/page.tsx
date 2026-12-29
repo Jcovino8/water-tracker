@@ -136,7 +136,7 @@ export default function CrewPage() {
                 {crew.outgoing.map((f) => (
                   <div key={f.friendship_id} className="flex items-center gap-3 px-4 py-3">
                     <Avatar name={f.display_name} url={f.avatar_url} size={36} />
-                    <span className="min-w-0 flex-1 truncate text-[15px]">@{f.username}</span>
+                    <span className="min-w-0 flex-1 truncate text-[15px]">{f.username ? `@${f.username}` : f.display_name}</span>
                     <button type="button" className="text-[13px] text-ink-3" onClick={() => act(removeFriendship(f.friendship_id), "Request canceled")}>Cancel</button>
                   </div>
                 ))}
@@ -218,7 +218,7 @@ export default function CrewPage() {
           return (
             <div className="flex flex-col items-center pb-2 text-center">
               <Avatar name={person.display_name} url={person.avatar_url} size={88} />
-              <p className="mt-3 text-[14px] text-ink-3">@{person.username}</p>
+              {person.username && <p className="mt-3 text-[14px] text-ink-3">@{person.username}</p>}
               {person.pct != null ? (
                 <p className="mt-3 text-[16px]"><span className="num text-[28px] font-bold">{person.pct}%</span> <span className="text-ink-2">of goal · {fmtOz(person.oz ?? 0)} oz {period === "1" ? "today" : `in ${period} days`}</span></p>
               ) : <p className="mt-3 text-[15px] text-ink-2">Keeps their totals private.</p>}

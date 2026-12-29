@@ -85,7 +85,7 @@ export default function ProfilePage() {
           }} />
         <div className="min-w-0">
           <p className="truncate text-[22px] font-bold">{profile.display_name}</p>
-          <p className="truncate text-[14px] text-ink-2">@{profile.username} · since {since}</p>
+          <p className="truncate text-[14px] text-ink-2">{profile.username ? `@${profile.username} · since ${since}` : `Member since ${since}`}</p>
         </div>
       </section>
       {profile.bio && <p className="mt-4 text-[15px] text-ink-2">{profile.bio}</p>}
