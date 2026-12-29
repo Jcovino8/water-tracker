@@ -15,7 +15,7 @@ export function AvatarPicker({ name, url, size = 96, onPick, onError, busy }: {
   return (
     <button type="button" onClick={() => { if (!loading) input.current?.click(); }} aria-busy={loading || undefined} aria-label={url ? "Change profile photo" : "Add profile photo"}
       className="relative shrink-0 rounded-full transition active:scale-95" style={{ width: size, height: size }}>
-      {url ? <Avatar name={name || "?"} url={url} size={size} ring /> : (
+      {url ? <Avatar name={name || "?"} url={url} size={size} ring /> : name.trim() ? <Avatar name={name} size={size} /> : (
         <span className="grid h-full w-full place-items-center rounded-full border-2 border-dashed border-ink/25 bg-surface-2 text-ink-2">
           <Icon name="user" size={size * 0.36} />
         </span>

@@ -16,7 +16,6 @@ import { computeLevel } from "@/lib/levels";
 import { AchievementShowcase } from "@/components/achievement-badge";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
-import { Moji } from "@/components/tallymoji";
 import { BlockedSheet, ReportSheet } from "@/components/report-sheet";
 import { AnalyticsToggle } from "@/components/analytics-toggle";
 import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, PageHeader, SectionHeader, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
@@ -112,7 +111,7 @@ export default function ProfilePage() {
         <ListRow icon="bottle" title="Bottles" detail={primaryB ? `Primary: ${primaryB.name}` : "Logged each time you tap your tag"} value={bottles ? `${bottles.length} saved` : ""} onClick={() => setSheet("bottle")} />
         <ListRow icon="tag" title="Fathom tag" detail="Pair or manage your NFC tag" href="/pair-chip" />
         <ListRow icon="drop" title="Coach" detail="Chat, reminders and quiet hours" href="/coach" />
-        <ListRow icon="trends" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
+        <ListRow icon="heart-pulse" title="Health sync" detail="WHOOP, Apple Health and more" href="/health" />
         <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} href="/level" />
       </ListGroup>
       </div>
@@ -131,7 +130,7 @@ export default function ProfilePage() {
         <AnalyticsToggle />
         {settings && (
           <div className="flex items-center gap-3 px-4 py-3.5">
-            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Moji name="scoop" size={22} /></span>
+            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Icon name="pill" size={18} /></span>
             <span className="min-w-0 flex-1"><span className="block text-[0.9375rem] font-medium">I take creatine</span><span className="block text-[0.8125rem] text-ink-3">Log it with a bottle, plus an evening reminder</span></span>
             <Toggle label="I take creatine" checked={!!settings.takes_creatine} onChange={async (v) => {
               setSettings({ ...settings, takes_creatine: v });
@@ -140,17 +139,17 @@ export default function ProfilePage() {
           </div>
         )}
         <ListRow icon="mail" title="Email" value={<span className="block max-w-[180px] truncate">{email}</span>} />
-        <ListRow icon="star" title="Take the app tour" onClick={startTour} />
-        <ListRow icon="shield" title="Blocked people" onClick={() => setSheet("blocked")} />
+        <ListRow icon="compass" title="Take the app tour" onClick={startTour} />
+        <ListRow icon="user-x" title="Blocked people" onClick={() => setSheet("blocked")} />
         <ListRow icon="flag" title="Report a problem" detail="Bugs, wrong numbers or ideas" onClick={() => setSheet("report")} />
-        {isMod && <ListRow icon="shield" title="Moderation" detail="Review reports from the community" href="/moderation" />}
+        {isMod && <ListRow icon="lock" title="Moderation" detail="Review reports from the community" href="/moderation" />}
       </ListGroup>
 
       <SectionHeader title="About" />
       <ListGroup>
-        <ListRow icon="mail" title="Support" href="/support" />
+        <ListRow icon="wave" title="Support" href="/support" />
         <ListRow icon="shield" title="Privacy Policy" href="/privacy" />
-        <ListRow icon="edit" title="Terms of Use" href="/terms" />
+        <ListRow icon="doc" title="Terms of Use" href="/terms" />
       </ListGroup>
 
       <div className="mt-6">
