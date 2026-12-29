@@ -554,10 +554,10 @@ export default function TodayPage() {
 
       <SectionHeader title="This week" action={<Link href="/trends" className="caps text-[0.6875rem] text-hydro">Trends</Link>} />
       <Link href="/trends" className="block rounded-[20px] border border-line bg-surface px-4 pb-4 pt-4 active:scale-[0.99]"
-        aria-label={weekElapsed > 0 ? `This week, ${weekGoalDays} of ${weekElapsed} ${weekElapsed === 1 ? "day" : "days"} on goal. Open Trends` : "This week. Open Trends"}>
+        aria-label={weekElapsed > 0 ? `Last 7 days, ${weekGoalDays} of ${weekElapsed} ${weekElapsed === 1 ? "day" : "days"} on goal. Open Trends` : "This week. Open Trends"}>
         <div className="mb-4 flex items-baseline justify-between gap-3" aria-hidden>
           {weekElapsed > 0 ? (
-            <p className="min-w-0"><span className="num text-[20px] font-bold">{weekGoalDays} of {weekElapsed}</span> <span className="text-[0.8125rem] text-ink-3">on goal this week</span></p>
+            <p className="min-w-0"><span className="num text-[20px] font-bold">{weekGoalDays} of {weekElapsed}</span> <span className="text-[0.8125rem] text-ink-3">on goal · last 7 days</span></p>
           ) : (
             <p className="num text-[20px] font-bold">{firstWeek ? `Day ${dayOfFirstWeek} of your first week` : "New week"}</p>
           )}
