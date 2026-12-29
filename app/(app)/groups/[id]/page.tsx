@@ -19,7 +19,7 @@ import { pickFacts, type FactKind } from "@/lib/fun-facts";
 import { tieRanks } from "@/components/challenges";
 import { nativeShare } from "@/lib/native";
 import {
-  cheerGroupGoal, fetchCheers, fetchGroup, fetchMessages, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
+  cheerGroupGoal, fetchCheers, fetchGroup, fetchMessages, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, removeGroupPhotos, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
   type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod,
 } from "@/lib/groups";
 
@@ -146,6 +146,7 @@ export default function GroupPage() {
             if (!confirm(g.is_owner ? "Delete this group for everyone?" : "Leave this group?")) return;
             const r = await leaveGroup(g.id);
             if (!r.ok) { toast(r.error || "Something went wrong."); return; }
+            if (g.is_owner) await removeGroupPhotos(g.id);
             toast(g.is_owner ? "Group deleted" : "Left group");
             router.replace("/social?tab=groups");
           }} />
@@ -620,7 +621,7 @@ function EditSheet({ open, onClose, detail, onSaved }: { open: boolean; onClose:
           {photo && (
             <button type="button" className="mt-1 text-[0.8125rem] font-semibold text-danger" onClick={async () => {
               setBusy(true);
-              try { const r = await updateGroup(g.id, { clear_photo: true }); if (!r.ok) throw new Error(r.error); setPhoto(null); onSaved(); }
+              try { const r = await updateGroup(g.id, { clear_photo: true }); if (!r.ok) throw new Error(r.error); void removeGroupPhotos(g.id); setPhoto(null); onSaved(); }
               catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
             }}>Remove photo</button>
           )}

@@ -76,10 +76,21 @@ export async function uploadGroupPhoto(groupId: string, blob: Blob): Promise<str
   const url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
   const r = await updateGroup(groupId, { photo_url: url });
   if (!r.ok) throw new Error(r.error || "Couldn't save the photo.");
-  const { data } = await sb.storage.from("avatars").list(uid, { limit: 100, search: prefix });
-  const stale = (data ?? []).map((f) => `${uid}/${f.name}`).filter((p) => p !== path && p.includes(prefix));
-  if (stale.length) await sb.storage.from("avatars").remove(stale);
+  await removeGroupPhotos(groupId, path);
   return url;
+}
+
+/** Best-effort removal of this user's stored photos for a group (photo removed, or the group deleted), except `keep` (0172). */
+export async function removeGroupPhotos(groupId: string, keep?: string): Promise<void> {
+  try {
+    const { data: s } = await sb.auth.getSession();
+    const uid = s.session?.user.id;
+    if (!uid) return;
+    const prefix = `group-${groupId}-`;
+    const { data } = await sb.storage.from("avatars").list(uid, { limit: 100, search: prefix });
+    const stale = (data ?? []).map((f) => `${uid}/${f.name}`).filter((p) => p !== keep && p.startsWith(`${uid}/${prefix}`));
+    if (stale.length) await sb.storage.from("avatars").remove(stale);
+  } catch { /* storage cleanup never blocks the action */ }
 }
 
 /** Live new/deleted messages for a group. Returns an unsubscribe function. */

@@ -75,5 +75,11 @@ Deno.serve(async (req) => {
   }
   const { error } = await admin.auth.admin.deleteUser(uid);
   if (error) return json({ error: error.message }, 500);
+  // Groups handed off to another member (0077) can still point at a photo in this user's folder, which was
+  // just removed. Clear it instead of copying the photo (0172). Best-effort.
+  try {
+    const { error: pe } = await admin.from("social_groups").update({ photo_url: null }).like("photo_url", `%/avatars/${uid}/%`);
+    if (pe) console.log("delete-account: clear group photos failed", pe.message);
+  } catch (e) { console.log("delete-account: clear group photos failed", String(e)); }
   return json({ ok: true });
 });
