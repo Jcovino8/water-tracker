@@ -1,0 +1,21 @@
+status: open
+type: design
+severity: P3
+owner-role: builder
+files: app/nfc/[token]/page.tsx:201, components/weekly-reset.tsx:69,77, app/(app)/page.tsx:626
+
+## Problem
+Some leftover dark-theme amber classes render light amber on the light glass UI, at roughly 1.4:1 to 1.8:1 contrast:
+- app/nfc/[token]/page.tsx:201: `text-amber-200` on the active electrolytes chip. 0178 covers this one. If 0178 ships first, skip it here.
+- components/weekly-reset.tsx:69: `text-amber-300` on "{time} left" in the final stretch.
+- components/weekly-reset.tsx:77: `text-amber-300` on the #1 rank.
+- app/(app)/page.tsx:626: the Activity row's electrolytes toggle uses `text-amber-300` when on.
+Leave components/onboarding/app-preview.tsx alone (off limits).
+
+## Spec
+Replace those text colors with `text-warn-ink` and their fills with `bg-warn/12 border-warn/40`. Gradient medal fills in groups/[id] stay, since they aren't text. Then grep for `text-amber-` and `text-yellow-` in app/ and components/ (excluding onboarding) and apply the same swap to anything else that turns up.
+
+## Acceptance criteria
+1. `rg "text-amber-|text-yellow-" app components -g '!components/onboarding/**'` returns nothing.
+2. Weekly reset card shot in its final stretch: the "left" text measures 4.5:1 or better.
+3. An Activity row with electrolytes on shows a visible amber-ink icon.
