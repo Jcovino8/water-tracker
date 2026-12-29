@@ -390,7 +390,7 @@ export async function logWater(amountOz: number, opts: { bottleName?: string; el
   const uid = await getUserId();
   if (!uid) throw new Error("You're signed out.");
   const amount = Math.round(amountOz * 10) / 10;
-  if (!(amount > 0 && amount <= 128)) throw new Error("Amount must be between 0.1 and 128 oz."); // same limit everywhere (0054)
+  if (!(amount > 0 && amount <= 128)) throw new Error("Enter an amount between 0.1 and 128 oz."); // same limit everywhere (0054)
   // Backdated logs: never in the future, never older than the server's 72 h window (with margin).
   const now = Date.now();
   const at = opts.at ? Math.min(now, Math.max(now - MAX_BACKDATE_MS, opts.at.getTime())) : now;
