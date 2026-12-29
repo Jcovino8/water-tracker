@@ -190,3 +190,4 @@
 - 02:12 patcher 0054 review: 128 oz cap everywhere + coach 72h window (migration 6100, live)
 - 02:14 patcher 0053a review: sw.js trims static cache to newest 300
 - 02:16 patcher 0045a review: startOfTodayISO two-pass DST-safe
+- 2026-12-29 02:15 compliance_lead: 0051 review note (chips vs prompt, quiet hours)
