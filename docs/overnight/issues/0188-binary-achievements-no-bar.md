@@ -1,4 +1,4 @@
-status: open
+status: claimed
 type: design
 severity: P3
 owner-role: builder
@@ -19,3 +19,4 @@ Spoken: drop the "0 percent" text for one-step achievements.
 1. On a fresh qa account, Profile's Next up (First Sip) shows no bar and no "0 / 1". The Achievements Up next rows for First Sip, Tap In and Goal Getter show no bars.
 2. On the demo account, a count-based achievement such as Habit Formed still shows "N / 30" and its bar.
 3. At 130% Dynamic Type, the row heights shrink cleanly with no empty gap.
+claimed: builder

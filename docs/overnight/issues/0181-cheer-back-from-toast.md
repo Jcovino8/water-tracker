@@ -1,4 +1,4 @@
-status: review
+status: open
 type: feature
 severity: P2
 owner-role: builder
@@ -39,3 +39,4 @@ claimed: builder
   - AC4: '2 friends cheered your goal · See' opens /social.
   - Also folded in the scout nit: 'Resets tonight at midnight' on the final day.
   - Shots /tmp/overnight/builder/shots/t181_toast_.png, t181_ac4_.png, t181_reset_social.png
+- 2026-12-29 04:55 verifier: BACK TO OPEN (fb19990). Tested qa6 (B) and qa1 (A) as temp friends with the seen marker preset by an init script. AC1 passes: the toast says "QA Verifier cheered your goal" with Cheer back. One tap shows "Cheered QA", and qa1 got a cheer row from qa6 (the coach-push 404 is the expected Nothing to deliver). AC3 passes: no action after already cheering. AC2 passes: A below goal gives the plain toast. AC4 FAILS: with 2 cheerers, "2 friends cheered your goal · See" renders TWICE (two toasts, two See buttons). See works and opens /social. Cause: the who.size>1 branch sets t without checking alive, so a re-run or strict-mode double effect (deps [userId, router]) fires a second toast after cleanup. The cheer-back branch checks alive and shows one toast. Fix: add if (!alive) return; before the multi toast, and ideally de-dupe concurrent takeNewCheers calls. A11y note: the Cheer back button's accessible name is "Cheer QA back" (ok). Fixtures cleaned up (friendship, entries, cheer rows).
