@@ -520,12 +520,12 @@ function Calculating() {
             transition={{ delay: FILL_S + d.d, duration: 0.6, ease: "easeIn", times: [0, 0.15, 0.4, 1] }} />
         ))}
       </svg>
-      <h1 className="mt-6 text-[26px] font-bold leading-tight">Calculating your goal</h1>
       <AnimatePresence mode="wait">
-        <motion.p key={i} className="mt-2 text-[0.9375rem] text-ink-2" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
+        <motion.p key={i} className="mt-6 text-[0.9375rem] text-ink-2" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
           {CALC_LINES[i]}…
         </motion.p>
       </AnimatePresence>
+      <h1 className="mt-1 text-[26px] font-bold leading-tight">Calculating your goal</h1>
     </div>
   );
 }
