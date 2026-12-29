@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { AuthFrame } from "@/components/auth-frame";
 import { Button, Field, Notice } from "@/components/ui";
+import { authErrorText } from "@/lib/errors";
 
 /** Shared App Review demo logins: their password is locked server-side too (demo_credentials_lock). */
 const DEMO_EMAILS = ["appreview@fathom.app", "sam.demo@fathom.app", "priya.demo@fathom.app", "marcus.demo@fathom.app"];
@@ -82,7 +83,8 @@ export default function ResetPasswordPage() {
     });
 
     if (error) {
-      setErrorMessage(error.message);
+      // The server only accepts a change soon after a reset email (0098), so a stale link fails as a storage error.
+      setErrorMessage(/password storage/i.test(error.message) ? "This reset link has expired. Request a new one from the login page." : authErrorText(error));
       setIsSubmitting(false);
       return;
     }

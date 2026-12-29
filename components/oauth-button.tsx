@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { isNative, nativeAppleSignIn, nativeOAuth } from "@/lib/native";
 import { browserSupabase, supabaseUrl, supabasePublishableKey } from "@/lib/supabase-browser";
+import { authErrorText } from "@/lib/errors";
 
 // Which social providers are switched on in Supabase. Buttons stay hidden until enabled (no "coming soon"),
 // and Google only shows when Apple does too (App Store guideline 4.8).
@@ -48,7 +49,7 @@ export function OAuthButton({ provider, nextPath, onError, onStart }: { provider
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}` },
     });
-    if (error) { setBusy(false); onError(error.message); }
+    if (error) { setBusy(false); onError(authErrorText(error)); }
   }
   if (!on) return null;
   const apple = provider === "apple";

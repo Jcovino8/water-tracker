@@ -14,6 +14,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { OAuthButton } from "@/components/oauth-button";
 import { markOnboardingSeen } from "@/lib/onboarding";
 import { safePath } from "@/lib/safe-path";
+import { authErrorText } from "@/lib/errors";
 
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const params = use(searchParams);
@@ -54,7 +55,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
   }
   const reset = () => { setMessage(""); setError(""); };
   const mailError = (err: { status?: number; code?: string; message: string }) =>
-    err.status === 429 || /rate_limit/.test(err.code ?? "") || /security purposes/i.test(err.message) ? "We just sent you an email. Wait a minute before asking for another." : err.message;
+    err.status === 429 || /rate_limit/.test(err.code ?? "") || /security purposes/i.test(err.message) ? "We just sent you an email. Wait a minute before asking for another." : authErrorText(err);
 
   async function login(e: FormEvent) {
     e.preventDefault();
@@ -64,23 +65,30 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
       setBusy(false);
       if (err.code === "email_not_confirmed") { setUnconfirmed(email.trim()); setError("Confirm your email first. Check your inbox for the link."); }
       else if (err.code === "invalid_credentials" || /invalid login/i.test(err.message)) setError("That email and password don't match.");
-      else setError(err.message);
+      else setError(authErrorText(err));
       return;
     }
     track("logged_in");
     window.location.replace(nextPath);
   }
 
+  const [mailing, setMailing] = useState(false);
   async function forgot() {
+    if (mailing) return;
     reset();
     if (!email.trim()) { setError("Enter your email, then tap Forgot password."); return; }
+    setMailing(true);
     const { error: err } = await browserSupabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/callback?next=/reset-password` });
+    setMailing(false);
     if (err) setError(mailError(err)); else setMessage(`Reset link sent to ${email.trim()}.`);
   }
 
   async function resend() {
+    if (mailing) return;
     reset();
+    setMailing(true);
     const { error: err } = await browserSupabase.auth.resend({ type: "signup", email: unconfirmed, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+    setMailing(false);
     if (err) setError(mailError(err)); else setMessage(`Confirmation link re-sent to ${unconfirmed}.`);
   }
 
@@ -130,9 +138,9 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ [k
                 )}
                 {error && <Notice>{error}</Notice>}
                 {message && <Notice tone="good">{message}</Notice>}
-                {unconfirmed && <button type="button" onClick={resend} className="text-[14px] font-medium text-hydro">Resend confirmation link</button>}
+                {unconfirmed && <button type="button" onClick={resend} disabled={mailing} aria-busy={mailing || undefined} className="text-[14px] font-medium text-hydro disabled:opacity-60">{mailing ? "Sending…" : "Resend confirmation link"}</button>}
                 <Button type="submit" size="lg" className="w-full" loading={busy}>{stage === "email" ? "Continue" : "Log in"}</Button>
-                {stage === "password" && <button type="button" onClick={forgot} className="w-full py-1 text-center text-[14px] font-medium text-ink-2">Forgot password?</button>}
+                {stage === "password" && <button type="button" onClick={forgot} disabled={mailing} aria-busy={mailing || undefined} className="w-full py-1 text-center text-[14px] font-medium text-ink-2 disabled:opacity-60">{mailing ? "Sending…" : "Forgot password?"}</button>}
               </motion.form>
             )}
           </AnimatePresence>

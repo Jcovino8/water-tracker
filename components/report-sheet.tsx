@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { blockUser, unblockUser } from "@/lib/blocks";
+import { errorText } from "@/lib/errors";
 import { Button, Field, Notice, Sheet, toast } from "@/components/ui";
 
 export type ReportKind = "user" | "message" | "coach" | "bug" | "other";
@@ -38,7 +39,7 @@ export function ReportSheet({ open, onClose, kind, targetUserId, targetMessageId
     });
     if (!err && alsoBlock && targetUserId && (kind === "user" || kind === "message")) await blockUser(targetUserId).catch(() => {});
     setBusy(false);
-    if (err) return setError(err.message);
+    if (err) return setError(errorText(err));
     toast(alsoBlock && targetUserId && (kind === "user" || kind === "message") ? "Reported and blocked." : kind === "bug" ? "Thanks. We'll look into it." : "Report sent. Thanks for flagging it.");
     close();
   }

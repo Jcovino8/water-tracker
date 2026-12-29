@@ -26,3 +26,20 @@ export function errorText(e: unknown) {
   }
   return m || GENERIC_ERROR;
 }
+
+/**
+ * Supabase Auth (GoTrue) errors as safe copy (0068). auth-js returns network failures as AuthRetryableFetchError
+ * (status 0, "Failed to fetch"), and 5xx bodies or database errors arrive as raw text.
+ * Validation messages written for people (weak password, invalid email) still pass through.
+ */
+export function authErrorText(e: unknown) {
+  if (!e || typeof e !== "object") return GENERIC_ERROR;
+  const err = e as { status?: number; code?: string; message?: string; name?: string };
+  const m = String(err.message ?? "");
+  const code = String(err.code ?? "");
+  if (err.status === 0 || /failed to fetch|load failed|networkerror|network request failed/i.test(m)) return OFFLINE_ERROR;
+  if (err.status === 429 || /rate_limit/.test(code) || /rate limit|security purposes/i.test(m)) return "Too many tries. Wait a minute and try again.";
+  if (code === "user_already_exists" || code === "email_exists" || /already registered/i.test(m)) return "That email already has an account. Log in instead.";
+  if (code === "unexpected_failure" || (err.status ?? 0) >= 500 || /database error|internal server error|^HTTP \d+/i.test(m)) return "Something went wrong on our side. Try again.";
+  return errorText(e);
+}

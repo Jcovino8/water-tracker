@@ -20,6 +20,7 @@ import { errorText } from "@/lib/tally";
 import { isNative } from "@/lib/native";
 import { BOTTLE_PRESETS, validBottle } from "@/components/bottle-size";
 import { OAuthButton, useSocialSignIn } from "@/components/oauth-button";
+import { authErrorText } from "@/lib/errors";
 
 const GENDERS = [
   { value: "male", label: "Male" },
@@ -111,7 +112,7 @@ export default function GetStartedPage() {
       },
     });
     setBusy(false);
-    if (err) return setError(err.message);
+    if (err) return setError(authErrorText(err));
     if (data.user && data.user.identities?.length === 0) return setError("That email already has an account. Tap Log in above.");
     track("signed_up", { bottle_oz: Math.round(Number(p.bottleSize)), confirmed: !!data.session });
     if (data.session) { window.location.replace("/"); return; }
