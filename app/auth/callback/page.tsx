@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { AuthFrame } from "@/components/auth-frame";
 import { Button } from "@/components/ui";
+import { safePath } from "@/lib/safe-path";
 
 // Shown instead of raw provider errors. The usual cause is opening an email link in a different browser
 // than the one that asked for it; the email is still confirmed in that case, so point people to log in.
@@ -13,7 +14,7 @@ const LINK_FAILED = "We couldn't finish signing you in with this link. If you ju
 
 /** Same-site relative paths only, to avoid open redirects. */
 function safeNext(n: string | null) {
-  return n && n.startsWith("/") && !n.startsWith("//") && !n.includes("\\") ? n : "/";
+  return safePath(n, "/");
 }
 
 export default function AuthCallbackPage() {

@@ -13,12 +13,13 @@ import { Button, Field, Icon, Notice } from "@/components/ui";
 import { AnimatePresence, motion } from "motion/react";
 import { OAuthButton } from "@/components/oauth-button";
 import { markOnboardingSeen } from "@/lib/onboarding";
+import { safePath } from "@/lib/safe-path";
 
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const params = use(searchParams);
   const nextParam = params.next;
   // Only same-site relative paths, to avoid open redirects.
-  const nextPath = typeof nextParam === "string" && nextParam.startsWith("/") && !nextParam.startsWith("//") && !nextParam.includes("\\") ? nextParam : "/";
+  const nextPath = safePath(typeof nextParam === "string" ? nextParam : null, "/");
   const router = useRouter();
 
   const [email, setEmail] = useState("");
