@@ -68,7 +68,7 @@ Terms of Use: https://water-tracker-blush.vercel.app/terms
 Privacy Policy: https://water-tracker-blush.vercel.app/privacy
 ```
 
-Wording that has to stay true in the build: "asks for your permission before you start" depends on issue 0014 (coach AI consent). If 0014 hasn't shipped, delete that sentence. "Apple Health" sync is native in the iOS build. Sauna, caffeine and alcohol adjustments exist (Health sync → How your goal adapts).
+Wording that has to stay true in the build: "asks for your permission before you start" is true as of 0014 (056fa1f, consent card on first coach open). "Apple Health" sync is native in the iOS build. Sauna, caffeine and alcohol adjustments exist (Health sync → How your goal adapts).
 
 ## What's New (version 1.0)
 
@@ -106,7 +106,7 @@ Data collected. Every item below is linked to the user's identity and none is us
 | Diagnostics | No | | PostHog exception capture and session recording are off |
 | Financial Info, Contacts, Browsing History, Search History, Sensitive Info, Purchases, Precise Location, Audio, Gameplay, Emails or Text Messages, Advertising Data | No | | |
 
-Third-party AI: coach messages and hydration context go to Groq. In App Privacy this counts as part of App Functionality. Guideline 5.1.2(i) also requires disclosure and explicit permission inside the app (issue 0014).
+Third-party AI: coach messages and hydration context go to Groq. In App Privacy this counts as part of App Functionality. Guideline 5.1.2(i) also requires disclosure and explicit permission inside the app. Done in 0014: a consent card, coach_settings.ai_consent_at, and a withdraw toggle.
 
 The ios/App/App/PrivacyInfo.xcprivacy file must list the same types (issue 0019).
 

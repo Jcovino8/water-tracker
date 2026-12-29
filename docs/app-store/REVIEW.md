@@ -18,7 +18,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 9 | Report button | Report users (Crew), messages and coach replies (press and hold), and problems (Profile). Plus block, a profanity filter, and zero-tolerance Terms (guideline 1.2). |
 | 10 | Restore purchases | Not applicable. No in-app purchases. |
 | 11 | Paid features in screenshots | Not applicable. Everything is free. |
-| 12 | Personal data sent to third-party AI without permission (5.1.2(i)) | Open: issue 0014. The coach sends hydration data to Groq with no in-app consent. Must ship before submitting. |
+| 12 | Personal data sent to third-party AI without permission (5.1.2(i)) | Done (0014, 056fa1f): the first coach open shows a "Coach uses AI" card that names Groq and lists the data. Nothing is sent until the user taps Allow. It can be turned off in Coach › Reminders, with an option to delete coach history. Server-side enforcement in coach-chat is deferred until the client ships to main. |
 | 13 | HealthKit permission not used (5.1.1(iii)) | Done (0016, b038810): logged plain water is saved to Health as dietaryWater. Coffee, alcohol and other drinks are not written. |
 | 14 | Privacy policy doesn't match data flows (5.1.1(i)) | Open: issue 0017 (native HealthKit, Open-Meteo, APNs, what Groq and PostHog receive, equal-protection clause). |
 | 15 | Privacy manifest vs. nutrition label | Open: issue 0019. `NSPrivacyCollectedDataTypes` is empty. The label answers are in METADATA.md. |
@@ -58,6 +58,6 @@ Before pasting, delete any sentence marked [pending NNNN] if that issue isn't do
 >
 > User-generated content: users can report people (Crew → tap a person → Report), report messages and AI coach replies (press and hold), and block users. Objectionable words are filtered automatically. Terms of Use include a zero-tolerance policy and reports are reviewed within 24 hours.
 >
-> AI coach: the coach sends the user's messages and hydration data to an AI provider (Groq) only after the user allows it on first use. [pending 0014]
+> AI coach: the coach sends the user's messages and hydration data to an AI provider (Groq) only after the user allows it. The first time you open Coach you'll see a "Coach uses AI" card that names the provider and the data shared. Tap Allow to continue. You can turn it off any time in Coach › Reminders (clock icon), and Fathom can delete the coach history when you do.
 >
 > Account deletion: Profile → Delete account.
