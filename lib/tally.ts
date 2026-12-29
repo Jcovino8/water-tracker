@@ -108,6 +108,10 @@ export function todayLabel() {
 export function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join("") || "?";
 }
+/** Today's date (YYYY-MM-DD) in the device time zone; matches water_entries.local_day after syncTimezone. */
+export function todayYMD() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
 /** Start of "today" in America/New_York as an ISO instant. */
 export function startOfTodayISO() {
   const now = new Date();
@@ -185,7 +189,7 @@ export async function fetchTodayEntries(): Promise<Entry[]> {
   const { data, error } = await sb
     .from("water_entries")
     .select("id, amount_oz, source, bottle_name, drink_type, volume_oz, created_at, additions:water_entry_additions(id, addition_name)")
-    .gte("created_at", startOfTodayISO())
+    .eq("local_day", todayYMD())
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data ?? []) as Entry[];
