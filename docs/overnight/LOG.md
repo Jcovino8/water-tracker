@@ -167,3 +167,4 @@
 - 01:59 builder 0110 aa68446 partial-day freeze copy (review)
 - 02:00 builder 0041 98b89e3 actionable push, coach-push v16 deployed (review; long-press needs manual sim check)
 - 2026-12-29 02:00 compliance_lead: REVIEW row 4 notes actionable notifications (0041)
+- 02:12 patcher 0118 review: nudge_friend uniform ok; quiet/no-sub held as delivered=1 (migration 5400, live)
