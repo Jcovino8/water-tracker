@@ -13,7 +13,7 @@ import { FathomMark } from "@/components/fathom-logo";
 
 import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
-import { readRecents, type Recent } from "@/lib/recents";
+import { addSuppToRecent, readRecents, type Recent } from "@/lib/recents";
 import { nutritionFor, readSavedDrinks, type Nutrition } from "@/lib/drink-db";
 import { dropViews, HOME_READY, putView, readView, useCachedState } from "@/lib/view-cache";
 
@@ -258,10 +258,10 @@ export default function TodayPage() {
     setTimeout(() => setBurstOn(false), 1300);
   }, [data, todayOz]);
 
-  async function quickLog(oz: number, name?: string, id?: string, drinkType?: Shortcut["drink"], recent = true, nutrition?: Nutrition) {
+  async function quickLog(oz: number, name?: string, id?: string, drinkType?: Shortcut["drink"], recent = true, nutrition?: Nutrition, supplements?: string[]) {
     setBusy(oz); setBusyId(id ?? null);
     try {
-      const r = await logWater(oz, { bottleName: name, drinkType, recent, nutrition });
+      const r = await logWater(oz, { bottleName: name, drinkType, recent, nutrition, supplements });
       setRecents(readRecents());
       announceLogged(); // 0192: the tour's log step listens; an offline (queued) log counts too
       // The log that crosses the goal gets the goal-hit toast and haptic instead (fired once the reload lands, 0025).
@@ -311,7 +311,7 @@ export default function TodayPage() {
     const info = supplementInfo(key);
     if (!info) return;
     await toggleAddition(entry, info.label, on, () => setEntrySupplement(entry.id, key, on), key);
-    if (on) toast(`${info.label} logged. Nice work.`);
+    if (on) { toast(`${info.label} logged. Nice work.`); addSuppToRecent(Number(entry.volume_oz ?? entry.amount_oz), entry.drink_type ?? "water", key); }
     fetchSupplementsToday().then(setSuppsToday).catch(() => {});
   }
 
@@ -562,10 +562,11 @@ export default function TodayPage() {
             {bottles!.length > 1 && <Icon name="chevron" size={12} className={`shrink-0 transition ${bottlePick ? "-rotate-90" : "rotate-90"}`} />}
           </button>
           {recents.map((r, i) => {
-            const label = r.name ? `+${fmtOz(r.oz)} ${r.name}` : r.drink === "water" ? `+${fmtOz(r.oz)} oz` : `+${fmtOz(r.oz)} ${drinkInfo(r.drink).label}`;
+            const base = r.name ? `+${fmtOz(r.oz)} ${r.name}` : r.drink === "water" ? `+${fmtOz(r.oz)} oz` : `+${fmtOz(r.oz)} ${drinkInfo(r.drink).label}`;
+            const label = r.supps?.length ? `${base} + ${r.supps.map((k) => supplementInfo(k)?.label ?? k).join(" + ")}` : base;
             const moji = drinkInfo(r.drink).moji;
             return (
-              <button key={`${r.drink}${r.oz}`} type="button" disabled={busy !== null} onClick={() => { const db = r.code ? readSavedDrinks().find((d) => d.code === r.code) : undefined; quickLog(r.oz, r.name ?? (r.drink === "water" ? undefined : drinkInfo(r.drink).label), `rc${i}`, r.drink, true, db ? nutritionFor(db, r.oz) : undefined); }}
+              <button key={`${r.drink}${r.oz}${r.code ?? ""}${(r.supps ?? []).join(",")}`} type="button" disabled={busy !== null} onClick={() => { const db = r.code ? readSavedDrinks().find((d) => d.code === r.code) : undefined; quickLog(r.oz, r.name ?? (r.drink === "water" ? undefined : drinkInfo(r.drink).label), `rc${i}`, r.drink, true, db ? nutritionFor(db, r.oz) : undefined, r.supps); }}
                 aria-label={`${label}, log again`}
                 className="flex h-9 max-w-[200px] shrink-0 snap-start items-center self-center truncate rounded-full bg-surface-3 px-3 text-[0.8125rem] font-semibold text-ink-2 transition active:scale-95 disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : <><Moji name={moji} size={16} className="mr-1.5" />{label}</>}</button>
             );

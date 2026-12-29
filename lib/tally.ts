@@ -389,7 +389,7 @@ export async function logWater(amountOz: number, opts: { bottleName?: string; su
   const p: Pending = { id: crypto.randomUUID(), user_id: uid, amount_oz: amount, bottle_name: opts.bottleName?.slice(0, 80) || "Water",
     supplements: opts.supplements ?? [], created_at: new Date(at).toISOString(), drink_type: opts.drinkType ?? "water", nutrition: opts.nutrition };
   track("water_logged", { via: opts.via ?? "quick", oz: amount, backdated: at < now - 60_000, drink: p.drink_type ?? "water", supplements: p.supplements?.length ?? 0, offline: typeof navigator !== "undefined" && !navigator.onLine });
-  if (opts.recent !== false) pushRecent(amount, p.drink_type ?? "water", opts.nutrition?.product_code ? opts.bottleName : undefined, opts.nutrition?.product_code);
+  if (opts.recent !== false) pushRecent(amount, p.drink_type ?? "water", opts.nutrition?.product_code ? opts.bottleName : undefined, opts.nutrition?.product_code, p.supplements);
   // Mirror plain water to Apple Health once Fathom has saved the log; queued logs are mirrored by flushOutbox (0039).
   const toHealth = () => { if (p.drink_type === "water") mirrorToHealthLater(p.amount_oz, p.created_at, p.id); };
   if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); return { id: p.id, queued: true }; }
