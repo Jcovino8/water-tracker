@@ -54,3 +54,4 @@
 - 2026-12-29 00:36 compliance: METADATA keywords revised (no WHOOP trademark, no name duplicates)
 - 22440c8 0058a coach_claim_notifications late-bedtime normalization (migration 20270208001500) (patcher)
 - e814cff 0062 app tour defers auto-open to / (patcher)
+- 2026-12-29 00:38 compliance: filed 0078 leaderboard/push overdrinking incentive (patcher, P1)
