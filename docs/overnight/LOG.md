@@ -85,3 +85,4 @@
 - e75970d 0086 is_valid_tz + set_my_timezone early return, 520ms to <1ms (patcher, live, not pushed)
 - 6b37d2b 0088 water_entries.local_day + 6 functions bucket on it (patcher, live, not pushed)
 - 2026-12-29 01:03 compliance_lead: 0088 compliance review note (caps intact)
+- 9d5e7f2 0090 water cap enforced on updates + definer RPC paths (patcher, live, not pushed)
