@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P2
 owner-role: builder
@@ -36,3 +36,12 @@ Fathom asks for nothing about age today. Terms say "You must be at least 13", bu
 
 ## Notes log
 - 2026-12-29 00:20 compliance_lead: filed. Not a review blocker, so it's P2. Builder can sequence it after 0016 and 0033.
+- 2026-12-29 builder: implemented.
+  - Entitlement `com.apple.developer.declared-age-range` added to App.entitlements; present in the built .xcent.
+  - New local plugin ios/App/App/AgeRangePlugin.swift (`AgeRange.request()`), registered by a `FathomBridgeViewController` subclass (`capacitorDidLoad` → `registerPluginInstance`), and CapacitorView now uses that subclass. Added to project.pbxproj (fileRef + Sources). Deployment target stays 16.0: the code uses `#if canImport(DeclaredAgeRange)` and `#available(iOS 26.2)`. It asks Apple only when `isEligibleForAgeFeatures` is true, so people outside covered regions never see a sheet. Gates are 13/16/18. Returns `{status: shared|declined|unavailable, lowerBound?, upperBound?, parentalControls?}`, and any error resolves `unavailable` (it never rejects). Includes `@unknown default`.
+  - lib/age-range.ts: `bandFrom()` maps the response to `under13|teen|adult|unknown`. Only `{band, at}` is kept, in localStorage `fathom:age-band`. Nothing goes to Supabase, PostHog or the coach. `checkAgeBand()` runs on native only, re-checks every 30 days, and always re-checks while the band is under13, so a corrected age unblocks the app. It runs in the background and never blocks launch.
+  - components/age-gate.tsx, mounted in AppShell once signed in: shows a full-screen glass card for under13 ("Fathom is for ages 13 and up", Sign out, Delete account with a confirm step that calls the delete-account fn and keeps the band on the device). Teen, adult and unknown get no change.
+  - Verified: xcodebuild simulator BUILD SUCCEEDED (no warnings in the plugin). Installed on the iPhone 18 Pro sim with a localhost config (in-tree config restored afterward). `Capacitor.Plugins.AgeRange.request()` → `{"status":"unavailable"}`, launch is not delayed, and the band was stored as unknown automatically. The under13 gate was checked in Chrome with a mocked stored band: shots age0037_.png and age0037confirm_.png. The teen band is unchanged (age0037teen_.png). bandFrom cases: ≤12 → under13, 13-15/16-17 → teen, 18+ → adult, declined/unavailable/no bounds → unknown.
+  - Deferred (TODO in code): PermissionKit significant-change / `requiredRegulatoryFeatures` (iOS 26.4+), and RESCIND_CONSENT server notifications (already listed in STATUS.md Needs Jack).
+  - Needs Jack: enable the Declared Age Range capability on the App ID (Xcode automatic signing does this when he next builds to a device). Until then, a device build with this entitlement fails provisioning.
+  - The privacy policy sentence was added by patcher in 0017.

@@ -1,5 +1,6 @@
 "use client";
 
+import { AgeGate } from "@/components/age-gate";
 import { identify } from "@/lib/analytics";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -83,6 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <AnimatePresence>{launching && <LaunchScreen key="launch" />}</AnimatePresence>
       <Toaster />
       {session && <AppTour userId={session.userId} />}
+      {session && <AgeGate />}
       <div className="mx-auto min-h-dvh w-full max-w-[480px] px-5 pb-[calc(96px+env(safe-area-inset-bottom))]">
         {session ? children : <div className="min-h-[70dvh]" />}
       </div>
