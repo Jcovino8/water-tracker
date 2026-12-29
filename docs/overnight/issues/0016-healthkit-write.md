@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P1
 owner-role: builder
@@ -24,3 +24,4 @@ Also on the Health sync screen: the Apple Health card says it reads "Exercise mi
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed.
+- 2026-12-29 builder: implemented writing (kept the write request + usage string, now accurate). lib/native.ts `saveWaterToHealth(oz, at, entryId)` saves a dietaryWater sample in liters at the log's timestamp with HKExternalUUID=entry id; native + connected only, never throws. Called from `logWater` (quick buttons, Log screen incl. backdated, Shortcut route) for drink_type water only, and from the tag-tap page (/nfc/[token]) after a successful tap. Coach-logged drinks: not written (server-side, no device context) — documented. @capgo/capacitor-health has no delete API, so edits/deletes in Fathom are not mirrored (documented in code). Health card: new Tallymoji "heart" icon; native copy "Reads workouts, exercise minutes, active energy and sleep to adjust your goal. Saves the water you log to Apple Health."; web copy mentions only the Shortcut read path; Disconnect confirm (native) adds the Settings › Health › Data Access & Devices › Fathom line. Verified in simulator: plugin present, requestAuthorization shows the Health sheet with 5 topics (4 read + Water write); couldn't tap Allow on the headless sim, so the actual Water sample needs an on-device check. Shots: /tmp/overnight/builder/shots/b0016_health.png (web), sim_b0016_health.png (native), sim_hk_auth.png.

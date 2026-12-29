@@ -13,7 +13,7 @@ const INGEST_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlxxncpqc
 
 const PROVIDERS: { id: HealthProvider; name: string; moji: MojiName; blurb: string; soon?: string }[] = [
   { id: "whoop", name: "WHOOP", moji: "bolt", blurb: "Workouts, strain, recovery and sleep. Syncs every hour." },
-  { id: "apple", name: "Apple Health", moji: "shield", blurb: "Exercise minutes, active energy and sleep from your iPhone and Apple Watch." },
+  { id: "apple", name: "Apple Health", moji: "heart", blurb: "Reads workouts, exercise minutes, active energy and sleep to adjust your goal. Saves the water you log to Apple Health." },
 ];
 
 function ago(iso: string | null) {
@@ -71,7 +71,7 @@ export default function HealthPage() {
                     {c && <span className="rounded-full bg-good/15 px-2 py-0.5 text-[11px] font-semibold text-good">Connected</span>}
                     {p.soon && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-ink-3">{p.soon}</span>}
                   </div>
-                  <p className="mt-0.5 text-[13px] text-ink-3">{c ? (c.last_error ? c.last_error : ago(c.last_sync_at)) : p.blurb}</p>
+                  <p className="mt-0.5 text-[13px] text-ink-3">{c ? (c.last_error ? c.last_error : ago(c.last_sync_at)) : p.id === "apple" && !native ? "Workouts, exercise minutes, active energy and sleep from your iPhone, sent by a Shortcut to adjust your goal." : p.blurb}</p>
                 </div>
               </div>
               {!p.soon && (
@@ -82,7 +82,7 @@ export default function HealthPage() {
                   {p.id === "apple" && !native && <Button size="sm" variant={c ? "secondary" : "primary"} onClick={() => setAppleOpen(true)}>{c ? "Setup guide" : "Set up"}</Button>}
                   {c && (
                     <button type="button" className="ml-auto text-[13px] text-ink-3 hover:text-bad"
-                      onClick={() => confirm(`Disconnect ${p.name}? Synced workouts are removed from today's goal.`) && run(`d-${p.id}`, () => { if (p.id === "apple") disconnectHealthKit(); return disconnectHealth(p.id); }, `${p.name} disconnected`)}>
+                      onClick={() => confirm(`Disconnect ${p.name}? Synced workouts are removed from today's goal.${p.id === "apple" && native ? " Fathom stops saving water to Apple Health. To remove Fathom's access fully, go to Settings › Health › Data Access & Devices › Fathom." : ""}`) && run(`d-${p.id}`, () => { if (p.id === "apple") disconnectHealthKit(); return disconnectHealth(p.id); }, `${p.name} disconnected`)}>
                       Disconnect
                     </button>
                   )}

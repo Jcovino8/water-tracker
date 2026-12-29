@@ -1,5 +1,6 @@
 import { track } from "@/lib/analytics";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
+import { saveWaterToHealth } from "@/lib/native";
 import type { MojiName } from "@/components/tallymoji";
 
 /** The device's own time zone (falls back to Eastern if unavailable). */
@@ -311,13 +312,17 @@ export async function logWater(amountOz: number, opts: { bottleName?: string; el
   const p: Pending = { id: crypto.randomUUID(), user_id: uid, amount_oz: amount, bottle_name: opts.bottleName?.slice(0, 80) || "Water",
     electrolytes: !!opts.electrolytes, created_at: new Date(at).toISOString(), drink_type: opts.drinkType ?? "water" };
   track("water_logged", { via: opts.via ?? "quick", oz: amount, backdated: at < now - 60_000, drink: p.drink_type ?? "water", electrolytes: p.electrolytes, offline: typeof navigator !== "undefined" && !navigator.onLine });
-  if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); return { id: p.id, queued: true }; }
+  // Mirror plain water to Apple Health once Fathom has accepted the log (online or queued).
+  const toHealth = () => { if (p.drink_type === "water") void saveWaterToHealth(p.amount_oz, p.created_at, p.id); };
+  if (typeof navigator !== "undefined" && !navigator.onLine) { writeOutbox([...readOutbox(), p]); toHealth(); return { id: p.id, queued: true }; }
   try {
     await pushEntry(p);
+    toHealth();
     return { id: p.id, queued: false };
   } catch (e) {
     if (!isNetworkError(e)) throw e;
     writeOutbox([...readOutbox(), p]);
+    toHealth();
     return { id: p.id, queued: true };
   }
 }

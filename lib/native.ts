@@ -206,6 +206,24 @@ export async function connectHealthKit(): Promise<{ ok: boolean; error?: string 
 }
 export function disconnectHealthKit() { try { localStorage.removeItem(HK_KEY); } catch { /* ignore */ } }
 
+const OZ_TO_L = 0.0295735;
+/**
+ * Save a plain-water log to Apple Health as a Water (dietaryWater) sample. Native + connected only; never throws.
+ * Only plain water is written so Health never gets inaccurate data (no coffee, alcohol or other drinks).
+ * The plugin has no delete API, so later edits or deletes in Fathom are not mirrored to Health.
+ */
+export async function saveWaterToHealth(oz: number, at?: string, entryId?: string | null): Promise<void> {
+  if (!isNative() || !healthKitConnected() || !(oz > 0)) return;
+  try {
+    const { Health } = await import("@capgo/capacitor-health");
+    const when = at ?? new Date().toISOString();
+    await Health.saveSample({
+      dataType: "dietaryWater", value: Math.round(oz * OZ_TO_L * 10000) / 10000, startDate: when, endDate: when,
+      metadata: entryId ? { HKExternalUUID: entryId } : undefined,
+    });
+  } catch { /* permission denied or Health unavailable: Fathom's own log is unaffected */ }
+}
+
 /** Read today's exercise, active energy and last night's sleep, and send them to Fathom. */
 export async function syncHealthKit(): Promise<{ ok: boolean; error?: string }> {
   if (!isNative() || !healthKitConnected()) return { ok: false };

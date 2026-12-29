@@ -9,6 +9,7 @@ import { fetchCreatineStatus, fetchOverview, fetchSettings, fmtOz, setEntryCreat
 import { haptic } from "@/lib/feedback";
 import { Dial } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
+import { saveWaterToHealth } from "@/lib/native";
 
 type TapState =
   | { kind: "working" }
@@ -108,6 +109,7 @@ export default function NfcTapPage({
 
         if (data.status === "logged") {
           track("water_logged", { via: "tap", oz: Number(data.entry?.amount_oz ?? 0), drink: "water" });
+          void saveWaterToHealth(Number(data.entry?.amount_oz ?? 0), undefined, data.entry?.id ?? null);
           navigator.vibrate?.([20, 40, 20]);
           setState({
             kind: "logged",

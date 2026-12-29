@@ -12,7 +12,7 @@ export type MojiName =
   | "drop" | "flame" | "trophy" | "star" | "tap" | "calendar" | "bolt" | "wave"
   | "check" | "up" | "down" | "lock" | "crew" | "crown" | "party" | "rocket"
   | "hourglass" | "sunrise" | "moon" | "shield" | "target" | "bottle" | "hundred" | "sparkle" | "scoop"
-  | "bed" | "dumbbell" | "shoe" | "wine" | "sun" | "coffee" | "steam";
+  | "bed" | "dumbbell" | "shoe" | "wine" | "sun" | "coffee" | "steam" | "heart";
 
 type G = (id: (k: string) => string) => React.ReactNode;
 
@@ -154,6 +154,12 @@ const glyphs: Record<MojiName, G> = {
     <path d="M16 3 5.5 6.8v7.7c0 6.7 4.5 11.5 10.5 14 6-2.5 10.5-7.3 10.5-14V6.8z" fill={`url(#${id("a")})`} />
     <path d="m11 15.8 3.5 3.5 6.8-7" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     <path d="M9 9.5v3.2" stroke={HL} strokeWidth="2" strokeLinecap="round" />
+  </>),
+  heart: (id) => (<>
+    <defs>{lg(id("a"), "#FF9FB2", "#F0365A")}</defs>
+    <path d="M16 27.5C9.5 23 4 18.2 4 12.2 4 8.3 7 5.5 10.6 5.5c2.3 0 4.2 1.2 5.4 3 1.2-1.8 3.1-3 5.4-3C25 5.5 28 8.3 28 12.2c0 6-5.5 10.8-12 15.3z" fill={`url(#${id("a")})`} />
+    <path d="M9 11.2c.3-1.6 1.4-2.6 2.8-2.9" stroke={HL} strokeWidth="2.2" strokeLinecap="round" fill="none" />
+    <path d="M9.5 16.5h3.2l1.6-3 2.6 6 1.6-3h4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </>),
   target: () => (<>
     <circle cx="15" cy="17" r="12" fill="#FF5A5F" /><circle cx="15" cy="17" r="8.4" fill="#FFFFFF" /><circle cx="15" cy="17" r="4.8" fill="#FF5A5F" />
