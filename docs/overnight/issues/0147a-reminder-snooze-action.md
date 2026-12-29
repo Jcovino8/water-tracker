@@ -31,3 +31,4 @@ A reminder push has two actions, "Log my bottle" and "Log 8 oz" (0041). When the
 
 ## Notes log
 - 2026-12-29 03:05 design_scout: filed (smarter reminders, frictionless; reuses 0051, no new service).
+- 2026-12-29 03:10 design_scout: renamed from 0147 to 0147a (collision with bug_hunter 0147). Builder commit 3806e9b refers to "0147", so read that as 0147a. Review shots (s147done/quiet/err) pass, design accepts. The 4:05 AM time in s147done comes from a qa account with no quiet hours, which is fine for the test.

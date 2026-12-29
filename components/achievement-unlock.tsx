@@ -8,6 +8,7 @@ import { Badge } from "@/components/achievement-badge";
 import { Burst } from "@/components/onboarding/fx";
 import { Button, Sheet } from "@/components/ui";
 import { celebrateAchievement } from "@/lib/celebrate";
+import { holdTour } from "@/components/app-tour";
 
 const REDEFINED = ["above@0105"];
 const key = (userId: string) => `fathom_ach_seen_${userId}`;
@@ -41,13 +42,20 @@ export function AchievementUnlock({ userId, list, level }: { userId: string; lis
     }
     const fresh = list.filter((a) => a.unlocked && !seen.has(a.key)).sort((x, y) => y.points - x.points);
     if (!fresh.length) return;
+    // The automatic tour waits for this moment (0138): a first log unlocks First Sip, and the tour comes after it.
+    holdTour(true, "achievement");
     // The celebration queue (0111) holds the sheet until a goal burst from the same log has played.
     // Mark seen only when the sheet opens; an unmount before then cancels, and the next Today visit shows it (0124).
-    return celebrateAchievement(() => {
+    let opened = false;
+    const cancel = celebrateAchievement(() => {
+      opened = true;
       writeSeen(userId, [...new Set([...(readSeen(userId) ?? seen), ...unlocked])]);
       setShown({ a: fresh[0], more: fresh.length - 1 });
     });
+    return () => { cancel(); if (!opened) holdTour(false, "achievement"); };
   }, [list, userId]);
+  useEffect(() => { if (!shown) holdTour(false, "achievement"); }, [shown]);
+  useEffect(() => () => holdTour(false, "achievement"), []);
 
   const a = shown?.a;
   return (

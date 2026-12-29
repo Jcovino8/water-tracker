@@ -18,6 +18,7 @@ export function FirstSipCard({ eligible, wakeMinute, bottleOz, onLogged, onVisib
   const [busy, setBusy] = useState<number | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [refreshed, setRefreshed] = useState(false);
 
   useEffect(() => {
     let d = false;
@@ -34,10 +35,11 @@ export function FirstSipCard({ eligible, wakeMinute, bottleOz, onLogged, onVisib
     return () => holdTour(false);
   }, [shown]);
   useEffect(() => {
-    if (done == null) return;
+    // Hide (and release the tour) only once Today has reloaded, so a First Sip achievement can claim the tour hold first.
+    if (done == null || !refreshed) return;
     const t = setTimeout(() => setDismissed(true), 2000);
     return () => clearTimeout(t);
-  }, [done]);
+  }, [done, refreshed]);
 
   if (!shown) return null;
 
@@ -54,7 +56,8 @@ export function FirstSipCard({ eligible, wakeMinute, bottleOz, onLogged, onVisib
       haptic(12);
       track("first_sip_prompt", { choice, oz });
       setDone(r.queued ? "Added. Your plan's updated · saved offline" : "Added. Your plan's updated.");
-      await onLogged();
+      await Promise.resolve(onLogged()).catch(() => {});
+      setRefreshed(true);
     } catch {
       setError(true);
     } finally {
