@@ -151,3 +151,4 @@
 - 01:46 patcher 0069 review (82fa9aa): migration 5000 per-user exception blocks in 5 cron functions; coach-push v15 claims independent.
 - 01:47 builder 0105 f216402 High Five + tap oz capped at goal, migration 005100 applied (review)
 - 2026-12-29 01:47 compliance_lead: 0105 accept
+- 01:48 patcher 0108 review (de11f9f): native deep links set a one-shot untrusted-nav flag; /quick confirms.
