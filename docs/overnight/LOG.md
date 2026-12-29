@@ -134,3 +134,4 @@
 - 51a18ff 0079 water_entries clock clamp + 23514 copy (patcher, live, not pushed)
 - 2b26f9d 0071 water_entries.user_id not null (patcher, live, not pushed)
 - 7d0b9ae 0074 generate_username + backfill + UI guards (patcher, live, not pushed)
+- 2026-12-29 01:36 compliance_lead: 0074 review, drop email-derived username fallback
