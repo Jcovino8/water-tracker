@@ -314,7 +314,7 @@ export default function GetStartedPage() {
               )}
 
               {step === 4 && (
-              <AnimatePresence mode="wait" initial={false}>
+              <AnimatePresence mode="wait">
               {calculating ? (
                 <motion.div key="calc" exit={{ opacity: 0, scale: 0.96, filter: "blur(4px)" }} transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}>
                   <Calculating />
@@ -521,7 +521,7 @@ const MARK = (<>
 const DROPS = [{ x: 26, dx: -14, d: 0 }, { x: 40, dx: -6, d: 0.08 }, { x: 94, dx: 12, d: 0.04 }, { x: 82, dx: 6, d: 0.14 }, { x: 60, dx: 0, d: 0.1 }];
 function Calculating() {
   const [i, setI] = useState(0);
-  const id = useId().replace(/:/g, "");
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   useEffect(() => { const t = setInterval(() => setI((n) => Math.min(n + 1, CALC_LINES.length - 1)), 1100); return () => clearInterval(t); }, []);
   const wave = "M-120 0 q15 -6 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V140 H-120 Z";
   return (
