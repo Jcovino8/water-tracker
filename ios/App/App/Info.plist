@@ -40,7 +40,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Fathom uses the camera so you can take a profile photo.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Fathom reads workouts, exercise minutes, active energy and sleep to adjust your daily water goal.</string>
+	<string>Fathom reads exercise minutes, active energy and sleep to adjust your daily water goal.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Fathom can save the water you log to Apple Health.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

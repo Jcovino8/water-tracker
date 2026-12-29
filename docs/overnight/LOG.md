@@ -34,3 +34,4 @@
 - 2026-12-29 00:22 patcher 0022: Profile > Share usage analytics opt-out; 0017: privacy policy rewritten to match data flows
 - 2026-12-29 00:23 compliance: accepted 0017 and 0022, filed 0063 (builder)
 - 2026-12-29 00:23 patcher 0052: goal-hit group post skipped when Share totals is off (migration 20270208001000)
+- 00:24 0063 HealthKit no longer requests unused workouts read; copy aligned (builder)

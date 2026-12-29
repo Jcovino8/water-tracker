@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P2
 owner-role: builder

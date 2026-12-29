@@ -242,7 +242,7 @@ export async function connectHealthKit(): Promise<{ ok: boolean; error?: string 
   const avail = await Health.isAvailable().catch(() => ({ available: false }));
   if (!(avail as { available?: boolean }).available) return { ok: false, error: "Apple Health isn't available on this device." };
   try {
-    await Health.requestAuthorization({ read: ["exerciseTime", "calories", "sleep", "workouts"], write: ["dietaryWater"] });
+    await Health.requestAuthorization({ read: ["exerciseTime", "calories", "sleep"], write: ["dietaryWater"] });
   } catch {
     return { ok: false, error: "Couldn't open Apple Health permissions. Try again, or allow Fathom in the Health app › Sharing › Apps." };
   }
