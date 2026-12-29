@@ -160,3 +160,4 @@
 - 01:52 patcher 0114 review (16e15dd): migration 5200 push endpoint host allowlist.
 - 01:52 patcher 0115 review (6379319): migration 5300 revokes writes on 5 unused tables.
 - 02:00 patcher 0113 review: deleteEntry discards pending outbox copy first; verified in headless Chrome (no resurrection after flush)
+- 02:05 patcher 0106 review: tap screen uses today_goal_oz
