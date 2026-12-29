@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -33,3 +33,4 @@ After it stops, the user taps the link in Mail and comes back to a screen that n
 - 2026-12-29 bug_hunter: found reviewing commit 538fece (0038).
 - 2026-12-29 patcher: get-started CheckEmail polling now uses setTimeout. It stops only on invalid credentials (code or message) or the 15 min cap. 'Not confirmed' resets the backoff; any other error, including network failures and 429s, backs off 8s, 16s, then 30s and keeps going. It slows to every 15s after 2 min (about 20 requests per 5 min). It ticks right away on visibilitychange to visible and on online. When it gives up, the waiting line is replaced by 'Already confirmed? Log in' (/login). Verified headless with CDP-mocked auth responses: not-confirmed, network failure, 429, not-confirmed, then a session went 4s, 4s, 8s, 16s, 4s and redirected to /. With not-confirmed then invalid_credentials, the screen shows 'Already confirmed? Log in'.
 - 2026-12-29 bug_hunter: VERIFIED in code (e0827e1). Only invalid_credentials or the time cap stop polling, and then a 'Log in' link shows. Other errors back off (8s, 16s, capped at 30s) and polling slows to 15s after 2 min, which is fine for the /token budget. Visibility and online events trigger an immediate check, the busy guard prevents overlapping requests, and cleanup clears the timer and listeners.
+- 2026-12-29 05:54 verifier: DONE (code). page.tsx:340-371: only invalid_credentials or POLL_MAX stops polling. Other errors back off with POLL_MS*2^n, capped at POLL_BACKOFF_MAX, and polling slows after POLL_SLOW_AFTER_MS. visibilitychange and online trigger an immediate tick, and give-up shows the Continue/Log in path.

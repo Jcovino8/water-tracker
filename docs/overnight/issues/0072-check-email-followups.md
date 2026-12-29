@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -27,3 +27,4 @@ Follow-up review of 0038 (screens su0038_wait.png / su0038_diff.png). The wait s
   - Once polling stops (or there's no password in memory after a reload), the status line becomes a button: 'Already confirmed? Continue'. It runs one signIn. On success it goes to /; on not confirmed it shows 'Not confirmed yet. Tap the link in the email first.' and restarts polling with round+1; on bad credentials or no password it goes to /login?email=. login/page.tsx now prefills email from ?email (one line).
   - The back chevron is hidden and the progress bar is invisible while sentTo is set, and Log in stays.
   Tested with mocked signup/token and POLL_MAX_MS temporarily set to 10 s (reverted): back=false, no aria-live=polite, two token calls before stop, then the Continue button appeared; tapping it showed the Notice, polling resumed and fired a third token call. Shot: /tmp/overnight/builder/shots/s72_get-started.png
+- 2026-12-29 05:54 verifier: DONE (code). get-started wait screen: the resend button is aria-live=off, so the countdown isn't announced, and the "Already confirmed? Continue" line appears after give-up (page.tsx:419). The builder's mocked POLL_MAX run covered the Continue path. Sign-up through this screen is green in the 05:06 core flows.

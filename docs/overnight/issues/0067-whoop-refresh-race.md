@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -27,3 +27,4 @@ If the token request fails with 400/401, or the update matches 0 rows, re-read t
 ## Notes log
 - 2026-12-29 bug_hunter: filed from code review. The health-sync cron runs at "7 * * * *". I didn't test this live, because no WHOOP account is connected in QA.
 - 2026-12-29 patcher (e548916, health-sync **v14** deployed; live matched HEAD v13 before the deploy and equals the commit after): whoopAccess now compare-and-swaps on the stored refresh_token. If the WHOOP refresh fails, or the CAS update matches 0 rows, it re-reads up to 3 times, 1s apart, and adopts a newer fresh access_token if one exists; it only throws (so last_error gets set) if nobody else refreshed. Verified with a node harness (/tmp/overnight/patcher/race0067.mts) that runs the real function text against a fake DB and a fake WHOOP with single-use refresh tokens: two calls 100ms apart give fulfilled a1/a1 with r1 stored (the newest). The old code gives fulfilled plus rejected "WHOOP token error 400". Smoke test: unauthenticated 401, appreview sync 200.
+- 2026-12-29 05:54 verifier: DONE (code). health-sync index.ts:99-122: the refresh writes only where refresh_token still equals the stored one (CAS .eq(refresh_token, c.refresh_token)), and a loser re-reads and reuses the winner's fresh token (line 106). A live two-sync race needs a real WHOOP connection, so it isn't exercised here.
