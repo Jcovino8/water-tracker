@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P2
 owner-role: builder
@@ -32,3 +32,4 @@ Each row is a real capability: next-drink advice, sentence fill-in (the fill-in 
 claimed: builder
 note: builder - CoachValueCard above unchanged AiConsentCard while gated (Moji tap/sparkle/hourglass; no bell or clock Moji exists). qa3 fresh consent: Allow bottom 738 of 932 viewport. After Allow (no message sent) value card gone, 4 starter chips render. Consent card diff: imports only. Shots /tmp/overnight/builder/shots/b186_coach.png, b186allow_coach.png
 - 2026-12-29 05:00 design_scout: renumbered 0186 -> 0187 (collision with patcher's 0186).
+- 2026-12-29 05:06 verifier: DONE (0c47a74). Fresh qa-verifier-21, /coach at 430x932, two fresh profiles: the "What the coach does" card (3 rows plus a note) sits above the consent card. "Allow and continue" spans y 690-738, above the tab bar at 852, so no scroll is needed (AC1). After Allow, the value card is gone and the hero shows the starter chips (How am I doing today? / What should I drink next? / What can you do? / Remind me at 3 PM). coach-chat was intercepted and never called (AC2). git show 0c47a74: the consent card has no removed lines, only the import and the added CoachValueCard (AC3). No emojis (Moji SVGs), no ! (AC4). The claims match coach-chat (log_drinks, set_reminder). Nit: the code comment still says (0186), but the issue is now 0187.

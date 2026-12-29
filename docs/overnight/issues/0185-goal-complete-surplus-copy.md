@@ -1,4 +1,4 @@
-status: review
+status: done
 type: design
 severity: P3
 owner-role: builder
@@ -15,3 +15,4 @@ At 95 of 90 oz, Today's plan reads "Goal complete — 5 oz above target." That's
 2. `rg "above target" app components lib` returns nothing.
 claimed: builder
 note: builder - message always 'Goal complete for today.'; grep (above target/surplus/over goal/extra/past goal) found nothing else rendering surplus; Trends 'Averaging above goal' has no number, left as is. qa2 95/90 Home has no surplus text (only +25/+8 quick-add buttons). Shot /tmp/overnight/builder/shots/b185_plan.png
+- 2026-12-29 05:07 verifier: DONE (3a61245). qa6 at 105 of 100 oz, Home in two fresh profiles: Today's plan reads "Goal complete for today." The only +N on the page is the +24 oz quick-add button, with no above/over/extra surplus text (AC1). rg "above target" app components lib finds nothing (AC2). Fixture entry deleted.
