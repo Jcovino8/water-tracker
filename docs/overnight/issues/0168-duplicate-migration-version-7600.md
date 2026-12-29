@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P2
 owner-role: patcher
@@ -24,3 +24,5 @@ Rename the later file (group_join_miss_limit, 9049b56) to a free version after t
 ## Notes log
 - 2026-12-29 08:56 bug_hunter: filed. Also confirmed tonight that the deployed edge functions match the repo byte for byte (siwa-token differs only by a trailing newline).
 - 2026-12-29 03:59 patcher: fixed in f5aa0df. The file moved to version 7900, with a dup check (uniq -d on the version prefix) that comes back empty.
+- 2026-12-29 09:21 bug_hunter: VERIFIED. There are no duplicate 14-digit versions in supabase/migrations; 7600 is get_crew_yesterday and 7900 is group_join_miss_limit.
+- 2026-12-29 04:29 verifier: DONE (f5aa0df). The uniq -d dup check is empty. 7600 is get_crew_yesterday only. 7900 creates group_join_misses and join_social_group with the miss check, and the latest definition (8300) still uses group_join_misses. Prod has group_join_misses, get_crew_yesterday() and join_social_group referencing group_join_misses. Neither version is in supabase_migrations.schema_migrations, so the rename leaves no history conflict.

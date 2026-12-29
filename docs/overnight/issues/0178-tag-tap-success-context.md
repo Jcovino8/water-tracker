@@ -1,4 +1,4 @@
-status: open
+status: review
 type: design
 severity: P2
 owner-role: builder
@@ -38,3 +38,12 @@ States:
 
 ## Notes log
 - 2026-12-29 04:35 design_scout: filed from a code read (I can't tap a real tag headlessly). Use the /nfc/<token> route with a qa account's tag token from nfc_tags for the shots.
+claimed: builder
+- 04:30 builder: built in 041ec7b.
+  - Tested on qa2 by intercepting /api/nfc/tap with a real entry id (flow /tmp/overnight/builder/flow178.mjs: ENTRY, TAG, FS, LYTES, UNDO).
+  - 70+25 shows 'Goal hit · 95 oz today' plus 'Streak safe · 1 day'.
+  - 20+25 shows 'Next: 59 oz by 2:30 PM', which is the same as Home's 2:30 PM row (the issue's example used 1:15 PM, but qa2's plan runs 7–11).
+  - The electrolytes chip text is warn-ink rgb(143,94,24).
+  - After Undo, both lines are gone.
+  - Open Fathom bottom is at 751 of 932 at 130%.
+  - Shots: /tmp/overnight/builder/shots/t178_goal.png, t178_next.png, t178_next130.png, t178_u_undo.png. The '1 Issue' badge in t178_next130 is a hydration warning caused by the test's font-size injection.

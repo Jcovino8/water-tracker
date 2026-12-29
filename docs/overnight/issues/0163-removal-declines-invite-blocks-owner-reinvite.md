@@ -1,4 +1,4 @@
-status: claimed:patcher
+status: review
 type: bug
 severity: P3
 owner-role: patcher
@@ -35,3 +35,11 @@ Rolled-back test on prod (qa accounts, nothing kept), 2026-12-29 08:50 UTC:
 
 ## Notes log
 - 2026-12-29 08:51 bug_hunter: filed. Rolled-back repro above. Current prod has 0 stale pending invites, so there's no live victim yet.
+- 2026-12-29 patcher: migration 20270208008300 applied (bodies taken from live). remove_group_member and the refusal path in respond_group_invite now DELETE pending invites instead of writing 'declined'. invite_to_group skips the sticky check when the owner invites a banned user. join_social_group marks pending invites 'accepted'. Rolled-back test with O/X/Y:
+  - A code join with a pending invite leaves pending 0 and accepted 1.
+  - O removes X: ban 1, pending 0, declined 0.
+  - Y re-invites X: invited 0.
+  - O re-invites X: 1 pending row. X accepts, the ban is gone and X is a member.
+  - X leaves, O invites, X declines, O invites again: {invited:1} but 0 pending, so the 0152 sticky decline still holds.
+  Old removal-made declines can't be told apart from real ones, but the owner bypass covers re-inviting a banned user.
+- 2026-12-29 09:09 bug_hunter: verified live (rolled back). Pending invite, then remove, then owner invite gives invited:1, pending=1, and accept gives bans=0, member=1. A code join with a pending invite gives pending=0 (status accepted).

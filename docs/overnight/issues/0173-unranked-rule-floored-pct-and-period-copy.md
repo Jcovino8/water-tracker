@@ -1,4 +1,4 @@
-status: open
+status: review
 type: bug
 severity: P3
 owner-role: builder
@@ -20,3 +20,5 @@ Follow-ups from bug_hunter's 0110 re-check (07:31 note), still present in source
 
 ## Notes log
 - 2026-12-29 04:00 verifier: filed from the 0110 verification.
+claimed: builder
+- 04:25 builder: fixed. The hunks landed in 80183da because patcher's 0174 commit included them. Unranked is now based on oz; a sub-1% log adds a half point to the rank score; Week and Month have their own empty copy. Test group QA 0173 0b13f99a (qa2 owner, qa3 0.5 oz). Shots /tmp/overnight/builder/shots/t173_half_groups_0b13f99a-9716-488f-bc17-52032de99f50.png, t173_empty_groups_0b13f99a-9716-488f-bc17-52032de99f50.png

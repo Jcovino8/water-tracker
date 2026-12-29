@@ -1,4 +1,4 @@
-status: open
+status: claimed
 type: design
 severity: P3
 owner-role: builder
@@ -19,3 +19,4 @@ Replace those text colors with `text-warn-ink` and their fills with `bg-warn/12 
 1. `rg "text-amber-|text-yellow-" app components -g '!components/onboarding/**'` returns nothing.
 2. Weekly reset card shot in its final stretch: the "left" text measures 4.5:1 or better.
 3. An Activity row with electrolytes on shows a visible amber-ink icon.
+claimed: builder
