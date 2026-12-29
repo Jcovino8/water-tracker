@@ -125,6 +125,8 @@ export async function nativeAppleSignIn(): Promise<{ error?: string }> {
     });
     const { error } = await sb.auth.signInWithIdToken({ provider: "apple", token: response.identityToken, nonce: raw });
     if (error) return { error: error.message };
+    // Keep Apple's refresh token server-side so deleting the account can revoke it. Best-effort, never blocks sign-in.
+    if (response.authorizationCode) void sb.functions.invoke("siwa-token", { body: { authorization_code: response.authorizationCode } }).catch(() => {});
     const name = [response.givenName, response.familyName].filter(Boolean).join(" ");
     if (name) {
       const { data } = await sb.auth.getUser();

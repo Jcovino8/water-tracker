@@ -19,3 +19,4 @@
 - 2026-12-29 00:55 compliance: accepted 0033, REVIEW.md row 4
 - 2026-12-29 00:09 patcher 0014: coach AI consent gate + withdraw toggle, coach_settings.ai_consent_at (migration 20270208000600)
 - 2026-12-29 01:05 compliance: accepted 0014 client side, REVIEW/METADATA updated
+- 00:10 0018 Account deletion revokes Sign in with Apple (when key configured) and WHOOP grants; siwa-token fn + apple_siwa_tokens table (builder)

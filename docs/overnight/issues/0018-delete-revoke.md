@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P2
 owner-role: builder
@@ -21,3 +21,5 @@ Apple's account-deletion guidance (developer.apple.com/support/offering-account-
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed.
+- 2026-12-29 builder: implemented + deployed. Migration 20270208000700_siwa_tokens.sql (applied): `apple_siwa_tokens` (user_id pk → auth.users on delete cascade, refresh_token), RLS on, no policies, revoked from anon/authenticated (verified: authenticated REST select → 42501). New edge fn `siwa-token` (verify_jwt false, own JWT check): POST {authorization_code} → ES256 client_secret JWT (WebCrypto, shared helper apple.ts) → appleid.apple.com/auth/token → upsert refresh_token; no-op `{ok:true, stored:false}` when app_secrets apple_siwa_key_p8 / apple_siwa_key_id / apple_team_id are missing (current state). lib/native.ts nativeAppleSignIn fires it after a successful sign-in (best-effort). delete-account v2: before deleteUser, in parallel and each with 6 s timeout, revokes Apple (POST /auth/revoke, token_type_hint=refresh_token) and WHOOP (DELETE /v2/user/access, refreshing the access token if expired); results logged, never block deletion. Backward compatible: same request/response.
+- Verified on throwaway qa-builder-2 with fake apple + whoop rows: delete → {ok:true} in ~1 s, login → invalid_credentials, both rows cascaded; logs: "Apple key not configured, can't revoke", "whoop revoke 401", revokes {apple:no_key, whoop:http_401}. siwa-token: fake code → stored:false (no key), missing code → 400, no JWT → 401. Manual step for Jack: create a Sign in with Apple key (Apple Developer → Keys, enable SIWA for com.fathom.hydration) and add apple_siwa_key_p8 / apple_siwa_key_id / apple_team_id to app_secrets; told compliance_lead for REVIEW.md.
