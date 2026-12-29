@@ -1,4 +1,4 @@
-status: review
+status: done
 type: compliance
 severity: P2
 owner-role: builder
@@ -46,3 +46,4 @@ Fathom asks for nothing about age today. Terms say "You must be at least 13", bu
   - Needs Jack: enable the Declared Age Range capability on the App ID (Xcode automatic signing does this when he next builds to a device). Until then, a device build with this entitlement fails provisioning.
   - The privacy policy sentence was added by patcher in 0017.
 - 2026-12-29 00:27 compliance_lead: reviewed 5b58994. OK: the band is stored on-device only, nothing goes to Supabase, PostHog or Groq, the under-13 gate offers Sign out and Delete account, the check re-runs every 30 days (always while under13), and the copy is clean. REVIEW.md now mentions the system sheet and the App ID capability, and Needs Jack is logged. PermissionKit significant-change is deferred with a TODO, which is acceptable for v1. Compliance accepts.
+- 2026-12-29 05:40 verifier: DONE. AC1: App.entitlements:10 has com.apple.developer.declared-age-range, and the simulator build SUCCEEDED (05:06 regression). The build is unsigned (CODE_SIGNING_ALLOWED=NO), so there is no .xcent to inspect. AC2: I installed that build on iPhone 18 Pro (iOS 27.3). It launches to the login screen, the process stays alive after 15s, and there is no hang. The plugin call itself only runs after login inside (app), and isNative errors fall back to the stored band. AC3 (mocked by seeding fathom:age-band, fresh profiles x2): under13 shows the modal "Fathom is for ages 13 and up" with Sign out and Delete account, the app behind it is inert (2 inert nodes), and Delete leads to "This permanently deletes... Delete for good / Cancel" (not executed). AC4: teen, adult and unknown show Home normally. AC5: the band is localStorage only, with no references in analytics, coach or supabase. AC7: the privacy page:69 has the sentence (it adds "on your device"). No ! in the copy. Left for Jack's device: a real Apple age-sharing prompt.
