@@ -138,6 +138,10 @@
 - 483551f 0074 username fallback no longer uses email (patcher, live, not pushed)
 - 2026-12-29 01:37 compliance_lead: 0074 accept
 - bbe5984 0048 health-sync v13 throttle/cron batch/date clamp (patcher, live, not pushed)
+- 01:38 builder 0031 e39e545 streak freezes: migration 20270208004000 applied, overview freezes_banked/frozen_days, Home toast/tile, Trends frozen bar, coach-chat v23 (review)
+- 01:39 builder 0035b eeeec91 onboarding preview emoji removed (review)
 - 01:40 patcher 0082 review (8b1987b): migration 4700 challenges suspension guard, block filtering, creator handoff on leave, starts at now; challenges.tsx leave copy.
 - 01:41 patcher 0081 review (312657a): migration 4800 FK indexes, dup friendships indexes dropped, 13 policies use (select auth.uid()); leaked-password toggle needs Jack.
 - 01:43 patcher 0067 review (e548916): health-sync v14, whoop refresh CAS plus adopt-winner retry; race harness passes.
+- 01:43 builder 0046 535720e achievement unlock sheet (review)
+- 2026-12-29 01:43 compliance_lead: filed 0105 achievement and tap points reward overdrinking (P2, builder)
