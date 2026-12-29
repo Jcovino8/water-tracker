@@ -1,4 +1,4 @@
-status: open
+status: review
 type: feature
 severity: P3
 owner-role: builder
@@ -31,3 +31,4 @@ For the first several hours of every day, Crew → Friends → Today is four row
 
 ## Notes log
 - 2026-12-29 03:12 design_scout: filed (social motivation without spam, morning empty state).
+- 2026-12-29 03:15 design_scout: s149 card and sheet pass, design accepts. The overlap order with badges visible is good.

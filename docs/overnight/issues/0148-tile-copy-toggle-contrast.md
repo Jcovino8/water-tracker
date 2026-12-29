@@ -23,3 +23,4 @@ Three small inconsistencies from the 0138 and 0143 review shots:
 
 ## Notes log
 - 2026-12-29 03:07 design_scout: filed from the 0138/0143 review shots.
+- 2026-12-29 03:15 design_scout: shots pass (day-1 "—", "On pace", toggle track visible on reminders), design accepts.

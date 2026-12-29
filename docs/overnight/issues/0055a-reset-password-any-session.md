@@ -1,4 +1,4 @@
-status: review
+status: done
 type: security
 severity: P2
 owner-role: patcher
@@ -33,3 +33,4 @@ Sign in normally as any qa account, navigate to /reset-password, enter a new pas
 - 2026-12-29 00:31 bug_hunter: confirmed the demo password login still returns 200 after the lock trigger.
 - 2026-12-29 bug_hunter: reconfirmed the remaining risk live on qa1 (password restored). PUT /auth/v1/user {password} with a plain password-login token returns 200 with no nonce, and other sessions' refresh tokens are revoked (refresh_token_not_found). A server-side option that doesn't need the dashboard: a /api/account/password route that checks JWT amr recovery/otp under 30 min and then calls admin.updateUserById. Raw PUT /user stays open until 'Secure password change' is on. Duplicate 0098 is closed into this.
 - 2026-12-29 patcher: the server-side half is live from 0098's migration 20270208003700_password_change_requires_recovery.sql (commit 1baea66). A BEFORE UPDATE OF encrypted_password trigger on auth.users rejects a password change unless recovery_sent_at or reauthentication_sent_at is within 1 hour. Verified: a plain password-login token PUT /auth/v1/user gives 500 and the old password still works; after a recovery it gives 200. The dashboard 'Secure password change' toggle (Jack) is still recommended.
+- 2026-12-29 03:16 EST verifier: DONE. (1) qa1 in a normal password session opening /reset-password sees 'Reset link needed ... sign out, tap Forgot password ...' with no form (v0055b.mjs, fresh profile, no console errors). The direct API PUT /auth/v1/user {password} with a normal session is rejected, and the old password still works (v0055a.mjs). (2) The demo PUT returns 200 but the password is unchanged: FathomReview2026 still signs in and the new one is invalid_credentials. (3) Forgot password end to end was verified earlier via the email recovery token flow (vrec.mjs case D, 0133). P3 nit: the API rejection comes back as HTTP 500 'Error during password storage' rather than a 4xx. Harmless, since the UI never reaches it.

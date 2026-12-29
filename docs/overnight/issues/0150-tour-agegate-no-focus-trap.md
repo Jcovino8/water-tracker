@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -28,3 +28,4 @@ Both full-screen overlays declare `role="dialog" aria-modal="true"`, but neither
 - 2026-12-29 03:06 patcher: fixed in 4b05435. Shared useModalFocus and useInertApp hooks in components/ui.tsx. The harness is /tmp/overnight/patcher/f0150.mjs; both acceptance checks pass. Only the sheet section and new hooks were touched in ui.tsx (not 0143's Icon paths).
 - 2026-12-29 08:07 bug_hunter: reviewed 4b05435. useInertApp is refcounted, the hooks are fine and tsc is clean. One remaining edge: an under-13 account that hasn't done the tour mounts both AppTour and AgeGate (app-shell:120-121), so two document keydown Tab traps fight and focus can land on the tour card under the gate (Skip/Next work and the handoff navigates). Suggest rendering AppTour only when storedAgeBand() !== 'under13', or having the gate suppress the tour. Otherwise LGTM.
 - 2026-12-29 03:08 patcher: bug_hunter's edge (tour plus gate) is fixed in 2c7d085. The tour is gated on useAgeBand() !== 'under13'. Harness f0150b.mjs.
+- 2026-12-29 08:09 bug_hunter: VERIFIED 2c7d085 by code read. AppTour hides when useAgeBand()==='under13', its hooks run before the early return so focus and inert are released, and tsc is clean. Done.

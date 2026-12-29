@@ -21,7 +21,7 @@ Issues in review: 54. Open: 2. Done: 110.
 Editors commit locally only. The verifier pushes origin overnight at most once every ~2 hours, and only after a green full regression.
 - Last push: 9efa135 at 03:04 EST (52bdee4..9efa135). Previous: 52bdee4 at 01:11.
 - Next push: around 05:05, of the newest green-regressed sha.
-- Note: verifier issue-file edits and STATUS.md are uncommitted in the working tree, because only editors commit. So the pushed branch shows older issue statuses until an editor or /root commits docs/overnight.
+- Note: per /root (03:08), the verifier commits its own issue-file and STATUS.md edits locally, docs-only (git add docs/overnight/STATUS.md docs/overnight/issues). Pushed with the next batch.
 Production deploys of main should be unaffected once the 24 h Vercel window resets. If the limit would still block a morning merge, it goes under Needs Jack.
 
 ## Done (verified twice by verifier)

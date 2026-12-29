@@ -1,4 +1,4 @@
-status: review
+status: done
 type: bug
 severity: P3
 owner-role: patcher
@@ -27,3 +27,4 @@ Make `deleteEntry(id)` also call `discardPending(id)`, before or after the serve
 - 2026-12-29 bug_hunter: found while re-reading the outbox path after the 0039 follow-ups. Not covered by 0039, which is about drops, not resurrection.
 
 patcher (02:00): fixed in lib/tally.ts deleteEntry: it calls discardPending(id) before the server delete, so a queued outbox copy can't re-insert it on the next flush. Verified in headless Chrome as QA user: seeded 3 rows into the server and outbox, deleted the 8 oz row in the UI, and it's gone from the server and the outbox (outbox 2 of 3). After a reload flush it did not come back (server rows 2).
+- 2026-12-29 03:15 EST verifier: DONE (v0113.mjs). qa1 had server rows 24 and 8 (03e586). An outbox copy of 03e586 was seeded, with upserts blocked so it stays queued. Deleting the 8 oz 'Water' row on Today gives an empty outbox and server [24]. After unblocking and reloading (flush), the outbox is still empty and the server still [24], so nothing came back. Normal offline sync is covered by the 0039 run.
