@@ -31,6 +31,17 @@ async function permissionState(): Promise<"ask" | "decided" | "unavailable"> {
   return Notification.permission === "default" ? "ask" : "decided";
 }
 
+/** Only an actual denial closes the card for good; a granted permission with a failed save or subscribe shows the error. */
+async function permissionDenied(): Promise<boolean> {
+  try {
+    if (isNative()) {
+      const { PushNotifications } = await import("@capacitor/push-notifications");
+      return (await PushNotifications.checkPermissions()).receive === "denied";
+    }
+    return typeof Notification !== "undefined" && Notification.permission === "denied";
+  } catch { return false; }
+}
+
 function snoozed() {
   try {
     if (localStorage.getItem(NEVER_KEY)) return true;
@@ -102,8 +113,7 @@ export function ReminderAsk({ show, canAsk, onEligible }: { show: boolean; canAs
       toast("Reminders on");
       window.dispatchEvent(new Event(REMINDERS_CHANGED));
     } catch (e) {
-      const after = await permissionState();
-      if (after === "decided") {
+      if (await permissionDenied()) {
         // Denied: close quietly and never ask again here.
         try { localStorage.setItem(NEVER_KEY, "1"); } catch { /* storage disabled */ }
         track("reminder_ask", { choice: "denied" });
