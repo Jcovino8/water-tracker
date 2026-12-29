@@ -53,6 +53,48 @@ export function scrubEvent<T extends { properties?: Record<string, unknown>; $se
 
 const ready = () => typeof window !== "undefined" && posthog.__loaded;
 
+// Project API key is public by design (it only allows sending events).
+const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY || "phc_BXDYSGxQLbzQ94hgSUFhTDHiN8GPAGtszxudAqksBFc7";
+/** Set when the user turns off "Share usage analytics" (App Store 5.1.1(ii) withdrawal of consent). */
+const OFF_KEY = "fathom_analytics_off";
+
+export function analyticsEnabled() {
+  try { return window.localStorage.getItem(OFF_KEY) !== "1"; } catch { return true; }
+}
+
+/** Start PostHog unless the user opted out. Safe to call more than once. */
+export function initAnalytics() {
+  if (typeof window === "undefined" || !POSTHOG_KEY || !analyticsEnabled() || posthog.__loaded) return;
+  try {
+    posthog.init(POSTHOG_KEY, {
+      api_host: "/ingest",
+      ui_host: "https://us.posthog.com",
+      defaults: "2025-05-24",          // pageviews on route changes, page leave
+      person_profiles: "identified_only",
+      autocapture: false,              // explicit events only
+      disable_session_recording: true,
+      disable_surveys: true,
+      capture_dead_clicks: false,
+      capture_performance: false,
+      capture_heatmaps: false,
+      mask_all_text: true,
+      respect_dnt: true,
+      before_send: scrubEvent,         // no tokens, auth codes or ids in URLs
+      advanced_disable_flags: true,    // no feature flags; /flags would send raw $initial_* URLs that before_send never sees
+    });
+  } catch { /* ignore */ }
+}
+
+export function setAnalyticsEnabled(on: boolean) {
+  try {
+    if (on) window.localStorage.removeItem(OFF_KEY); else window.localStorage.setItem(OFF_KEY, "1");
+  } catch { /* storage disabled */ }
+  try {
+    if (!on) { if (posthog.__loaded) { posthog.opt_out_capturing(); posthog.reset(); } return; }
+    if (posthog.__loaded) posthog.opt_in_capturing(); else initAnalytics();
+  } catch { /* ignore */ }
+}
+
 export function track(event: AnalyticsEvent, props?: Record<string, string | number | boolean | null | undefined>) {
   try { if (ready()) posthog.capture(event, props); } catch { /* never break the app for analytics */ }
 }
