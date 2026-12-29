@@ -63,3 +63,4 @@
 - c6fd902 0066 coach-chat no '!' (prompt rule + tidy strip), deployed v22 (patcher, not pushed per 0075)
 - 2026-12-29 00:42 builder: 0024 day-1 Home start line (local commit)
 - 0680984 0080a recovered 15 prod-only migrations + 20270208001900_live_function_sync (patcher, not pushed per 0075)
+- 57eb7b2 0020 reopen: /health footnotes moved into the 'How your goal adapts' card (patcher, local)
