@@ -1,4 +1,6 @@
 "use client";
+import { NotificationBell } from "@/components/inbox";
+import { ShortcutSheet, shortcutLabel, useLongPress, useShortcuts, type Shortcut } from "@/components/shortcuts";
 
 import { scanTag, updateWidget, useIsNative } from "@/lib/native";
 import type { ReactNode } from "react";
@@ -57,6 +59,11 @@ export default function TodayPage() {
   const bottles = useBottles();
   const primary = bottles ? primaryOf(bottles) : null;
   const [bottleSheet, setBottleSheet] = useState(false);
+  const [shortcuts, saveShortcuts] = useShortcuts();
+  const [shortcutSheet, setShortcutSheet] = useState(false);
+  const [shortcutsTouched, setShortcutsTouched] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setShortcutsTouched(!!localStorage.getItem("fathom.shortcuts.customized")), 0); return () => clearTimeout(t); }, []);
+  const hold = useLongPress(() => { haptic(); setShortcutSheet(true); });
   const [streakSheet, setStreakSheet] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Entry | null>(null);
@@ -224,10 +231,10 @@ export default function TodayPage() {
     setTimeout(() => setBurstOn(false), 1300);
   }, [data, todayOz]);
 
-  async function quickLog(oz: number, name?: string, id?: string) {
+  async function quickLog(oz: number, name?: string, id?: string, drinkType?: Shortcut["drink"]) {
     setBusy(oz); setBusyId(id ?? null);
     try {
-      const r = await logWater(oz, { bottleName: name });
+      const r = await logWater(oz, { bottleName: name, drinkType });
       announceLogged(); // 0192: the tour's log step listens; an offline (queued) log counts too
       // The log that crosses the goal gets the goal-hit toast and haptic instead (fired once the reload lands, 0025).
       const goalOz = data ? data.overview.today_goal_oz ?? data.settings.daily_goal_oz : Infinity;
@@ -436,7 +443,7 @@ export default function TodayPage() {
     <div>
       <h1 className="sr-only">Today</h1>
       <header className="flex items-center justify-between pb-3 pt-[calc(env(safe-area-inset-top)+20px)]">
-        <Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link>
+        <div className="flex items-center gap-2"><Link href="/profile" aria-label={level ? `Profile, level ${level.level}` : "Profile"}><AvatarLevel name={profile.display_name} url={profile.avatar_url} info={level} /></Link><NotificationBell /></div>
         <div className="flex flex-col items-center">
           <p className="flex items-center gap-1.5" aria-label="Fathom">
             <FathomMark size={18} />
@@ -521,6 +528,11 @@ export default function TodayPage() {
               </span>
             </button>
           ))}
+          {shortcuts.map((sc, i) => (
+            <button key={`sc${i}`} type="button" {...hold.handlers} disabled={busy !== null} onClick={() => { if (hold.fired.current) return; quickLog(sc.oz, sc.drink === "water" ? undefined : drinkInfo(sc.drink).label, `sc${i}`, sc.drink); }}
+              aria-label={`${shortcutLabel(sc)}, log. Press and hold to customize`}
+              className="flex h-[68px] shrink-0 snap-start items-center rounded-[18px] border border-line bg-surface-2 px-4 text-[0.9375rem] font-semibold text-ink transition active:scale-[0.97] disabled:opacity-60">{busyId === `sc${i}` ? "Logging…" : shortcutLabel(sc)}</button>
+          ))}
           <button type="button" onClick={() => setBottleSheet(true)} aria-label="Manage bottles"
             className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] border border-dashed border-line text-ink-2"><Icon name="edit" size={18} /></button>
           <Link href="/manual-log" aria-label="Custom amount" className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] bg-surface-3 text-[0.75rem] font-semibold text-ink-2">Custom</Link>
@@ -532,17 +544,23 @@ export default function TodayPage() {
             <span className="min-w-0 flex-1 truncate"><span className="font-semibold text-ink">{primary?.name ?? "My bottle"}</span> · {fmtOz(quickOz)} oz</span>
             <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro"><span className="dt-lg-hide">Add bottle</span><span className="hidden dt-lg-show h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-ink"><Icon name="plus" size={18} /><span className="sr-only">Add bottle</span></span><Icon name="chevron" size={14} className="dt-lg-hide" /></span>
           </button>
-          <section data-tour="quick" className={`mt-2 grid gap-3 ${native ? "grid-cols-[1fr_1fr_auto_auto]" : "grid-cols-[1fr_1fr_auto]"}`}>
-            <Button variant="hydro" size="lg" className="whitespace-nowrap" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)} aria-label={`+${fmtOz(quickOz)} oz, log${primary?.name ? ` from ${primary.name}` : ""}`}>
+          <section data-tour="quick" className="mt-2 flex gap-3">
+            <Button variant="hydro" size="lg" className="flex-1 whitespace-nowrap" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)} aria-label={`+${fmtOz(quickOz)} oz, log${primary?.name ? ` from ${primary.name}` : ""}`}>
               <Icon name="bottle" size={18} /> +{fmtOz(quickOz)} oz
             </Button>
-            <Button variant="secondary" size="lg" className="whitespace-nowrap" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
+            {shortcuts.map((sc, i) => (
+              <Button key={i} variant="secondary" size="lg" className="min-w-0 flex-1 whitespace-nowrap px-3" {...hold.handlers}
+                loading={busyId === `sc${i}`} disabled={busy !== null}
+                onClick={() => { if (hold.fired.current) return; quickLog(sc.oz, sc.drink === "water" ? undefined : drinkInfo(sc.drink).label, `sc${i}`, sc.drink); }}
+                aria-label={`${shortcutLabel(sc)}, log. Press and hold to customize`}><span className="truncate">{shortcutLabel(sc)}</span></Button>
+            ))}
             <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
             {native && (
               <button type="button" aria-label="Scan your Fathom tag" onClick={async () => { const path = await scanTag(); if (path) window.location.href = path; }}
                 className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="tag" size={18} /></button>
             )}
           </section>
+          {!shortcutsTouched && <p className="mt-2 text-center text-[0.75rem] text-ink-3">Hold a quick button to change the drink or size</p>}
         </>
       )}
 
@@ -711,6 +729,7 @@ export default function TodayPage() {
         )}
       </Sheet>
       <BottlesSheet open={bottleSheet} onClose={() => setBottleSheet(false)} bottles={bottles} />
+      <ShortcutSheet open={shortcutSheet} onClose={() => setShortcutSheet(false)} list={shortcuts} onSave={(l) => { saveShortcuts(l); setShortcutsTouched(true); try { localStorage.setItem("fathom.shortcuts.customized", "1"); } catch {} }} />
       <StreakSheet open={streakSheet} onClose={() => setStreakSheet(false)} overview={overview} />
     </div>
   );

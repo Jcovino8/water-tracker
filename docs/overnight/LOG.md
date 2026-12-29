@@ -271,22 +271,50 @@
 - 2026-12-29 03:52 compliance_lead: filed 0164 creatine neutral tracking (P3, patcher)
 - 2026-12-29 03:52 compliance_lead: 0131 accepted
 - 03:59 patcher 0168 f5aa0df: renamed 20270208007600_group_join_miss_limit.sql to 20270208007900 (git mv, content unchanged). No duplicate versions remain under supabase/migrations. Prod is unaffected (apply_migration records its own version).
+- 04:00 builder 0162 616925a prefers-reduced-transparency (solid surfaces, no blur, hard-coded bg-white/40+ and bg-surface*/ solid, photo at 25%) + prefers-contrast: more (text-2/3, line, accent inks, opaque surfaces, toggle ring) CSS-only, default untouched shots /tmp/overnight/builder/shots/c162rt_.png c162rt_coach.png c162rt_social.png c162rtsheet_profile.png c162rttoast_.png c162hc_.png c162def_.png
 - 04:02 patcher 0171 review: migration 8000 (redact_reports_for_user via BEFORE DELETE trigger on auth.users, daily redact_closed_reports cron 08:25 UTC), privacy sentence; rolled-back test green
 - 04:04 patcher 0172 review: removeGroupPhotos on owner delete and Remove photo; delete-account v3 (live==HEAD) nulls photo_url of handed-off groups; e2e with qa-patcher-41 green (qa-41 deleted via delete-account)
 - 04:05 patcher 0169 review: migration 8100 user_tz SECURITY INVOKER (applied); stranger uuid gets default zone, self and definer callers unchanged; logging local_day verified for Pago_Pago
+- 04:06 builder 0170 8110c12 Home feed reminderAsk card (first in feed, permission default only, 3-day snooze, 2 dismissals = never, denied = never, waits for celebrations), tested Not now/snooze/2nd dismissal/granted (push_subscriptions row created then deleted, toast Reminders on), demo none; + 0162 follow-up stat captions -ink, contrast --hydro/--warn shots /tmp/overnight/builder/shots/c170a_.png c170dt_crop.png c170_after_on.png c170demo_.png
 - 04:06 patcher 0164 review: migration 8200 neutral creatine push (applied), Home creatine row/sheet drop streak and grams (committed HEAD-based blob so builder's 0170 hunks in page.tsx stay uncommitted)
+- 04:06 builder 0170 cb774a0 re-commit page.tsx hunks (ReminderAsk wiring + StatTile caption inks) that d4c1124 reverted by building from an older blob
 - 04:07 patcher 0163 review: migration 8300 (remove_group_member/respond refusal delete pending invites, owner re-invite of banned user bypasses 30-day sticky, join_social_group accepts pending invites); rolled-back e2e green
 - 04:08 patcher 0165 review: validCm 91-250, validKg 27-317, validMl 110-2000 (node sweep: every accepted value converts inside 36-107 in / 60-700 lb / 4-128 oz); get-started ml path checks validBottle; applySignupProfile clamps bottle, saves profile/settings independently, clears after one attempt
 - 04:08 patcher 0166 review: freezeEarnedSinceLastSeen(banked, userId) uses fathom:freezes:seen:<uid>; legacy key cleared on sign-out; node check: account switches silent, earns fire once
+- 04:13 builder 0170-followup c5fc0c1 hide reminderAsk when coach_settings.enabled; FirstWeek refetch on fathom:reminders-changed (1 of 5 -> 2 of 5 no reload) shots /tmp/overnight/builder/shots/t15_.png
+- 04:20 builder 0171a f27c2be Tomorrow card (goal-met + Fresh start variants, firstCp matches plan row) shots /tmp/overnight/builder/shots/t171a_goal100_crop.png t171a_goal130_crop.png t171a_eve130_.png
 - 04:21 patcher 0167 review: fetchCheers(groupId, messageIds) with .in(); Chat fetches for newly loaded goal rows; CDP as qa-39 shows '1 cheered' and request is message_id=in.(...)
 - 04:21 patcher 0176 review: migration 8400 drops daily_goal_oz default 90, trigger fills only null; rolled-back: upsert 90->90, 91->91, partial upsert keeps 90, new user no body 90, insert omitting goal with body 115
 - 04:22 patcher 0175 review: AASA adds {/:/social, ?:{add:?*}}; curl shows 5 components, nothing broader
+- 04:22 builder scout-nit(lifetime units) 1f0f068 Profile lifetime: L for metric, oz under 1 gal, '1 day' singular shots /tmp/overnight/builder/shots/t_life_metric_profile.png t_life_imperial_crop.png
 - 04:24 patcher 0174 review: Segmented requires label, kind choice (radiogroup/radio aria-checked) default or tabs (tablist/tab); roving tabindex + arrows/Home/End; 16 call sites labeled; CDP on /social: names/roles/tabindex right, ArrowLeft wraps to Challenges with focus
 - 04:24 patcher 0177 review: tomorrowWake = usual_wake_minute when woke_today, checkpoint from a plan on that wake; today's tile unchanged; node check 10:40 today/7:00 usual -> 7:00 AM, cp 10:45
+- 04:25 builder 0173 80183da (in patcher's 0174 commit) unranked on oz + week/month copy shots /tmp/overnight/builder/shots/t173_half_groups_0b13f99a-9716-488f-bc17-52032de99f50.png
 - 04:26 patcher 0180 filed+review: migration 8500 block_suspended_writes covers coach_notifications kind cheer and group_message_cheers inserts; rolled-back: suspended before=ok, after=42501 both; unsuspended ok
+- 04:26 builder 0170 8e1beef denial-only close; error path keeps card shots /tmp/overnight/builder/shots/c170_fail500.png
+- 04:27 builder 0171a-nit 321c8e3 text-pretty shots /tmp/overnight/builder/shots/t171a_pretty130_crop.png; issues 0178/0179 committed 79f3409
+- 04:30 builder 0178 041ec7b tap success context shots /tmp/overnight/builder/shots/t178_goal.png t178_next.png t178_next130.png t178_u_undo.png
 - 04:31 patcher 0081 follow-up: migration 8600 applied; advisors: no initplan, no duplicate_index, cheers FK covered
+- 04:32 builder 0179 766bc84 amber->warn-ink shots /tmp/overnight/builder/shots/t179_reset_social.png t179_act_.png
 - 04:37 patcher 0182 review: migration 8700 applied; trigger still fills group_id (rolled-back insert), direct call denied, advisor cleared
+- 04:39 builder 0181 fb19990 cheer back + reset copy shots /tmp/overnight/builder/shots/t181_toast_.png t181_ac4_.png t181_reset_social.png
+- 04:43 builder 0184 d646e2a first-week recap mode (days 7-9, once) shots /tmp/overnight/builder/shots/b184_.png b184_top.png b184demo_.png
+- 04:46 builder 0183 5aa703e Pace Done + reset rows standing shots /tmp/overnight/builder/shots/b183_pace.png b183g2_social.png b183big_social.png
 - 04:49 patcher 0186 review: migration 8800 applied; rolled-back test: own update ok, rename to evil.png and suspended overwrite denied (rename was allowed before)
+- 04:50 builder 0185 3a61245 goal complete copy shots /tmp/overnight/builder/shots/b185_plan.png
+- 04:51 builder 0187 0c47a74 coach value card shots /tmp/overnight/builder/shots/b186_coach.png b186allow_coach.png
+- 04:56 builder 0181 195387d dedupe multi-cheer toast shots /tmp/overnight/builder/shots/t181ac4_.png
+- 04:58 builder 0188 3aeb3fd one-step achievements shots /tmp/overnight/builder/shots/b188_profile.png b188_achievements.png b188big_achievements.png b188sheet_achievements.png b188demo_achievements.png
 - 05:00 patcher 0190 review: migration 8900 applied; rolled-back: text insert with 50KB meta stored as {} (was 50017 bytes), system goal meta kept
+- 05:07 builder 0189 147cc03 faster ways to log sheet + native card shots /tmp/overnight/builder/shots/b189card_.png b189sheet_profile.png b189big_profile.png
+- 05:09 builder 0191 d2b23fd ahead of pace copy shots /tmp/overnight/builder/shots/b191_pace.png b191_.png b191behind_.png
+- 05:11 builder freeze-copy 89d651f 'A freeze covered yesterday' when streak<1 shots /tmp/overnight/builder/shots/b192_card.png
+- 05:17 builder 0192 0c8e4c5 interactive tour log step; shots /tmp/overnight/builder/shots/t192f_profile.png t192a_profile.png t192d_profile.png
+- 05:18 builder 0191 d0ae60a pace aria 'Ahead' (no repeat), coach comment 0187; no shots (aria string)
+- 05:19 builder 0192 505fe7d solid tour card; shots /tmp/overnight/builder/shots/t192g_crop.png
+- 05:23 builder 0193 ebff1eb challenge result line, Rematch, Home result card; shots /tmp/overnight/builder/shots/t193h1_.png t193s1_.png t193s2_social_tab_challenges.png t193s3_social_tab_challenges.png
+- 05:25 builder 0080 4c03a39 7-day avg 'At your daily goal' at/above 100%, retook 01-today + framed/02-today; shots docs/app-store/screenshots/01-today.png
 - 05:42 patcher 0021 review: profile row reads 'WHOOP and Apple Health'; soon field, badge and gate removed from health PROVIDERS; tsc+eslint green
 - 05:49 patcher 0093 review: Accept (friend-search) and Cheer pill fills -> var(--good-ink) (#2d7356, white 5.68:1); bg-hydro primary button left as brand call (Needs Jack)
+- 09:14 builder 0193/0183 771c53b nits: Rematch hides after sent; goal-hit Pace aria 'Done'; no shots
+- 09:14 patcher wind-down: qa-patcher-39/40 and QA group e96bd529 deleted; no headless Chrome running; tree clean except shared LOG.md appends

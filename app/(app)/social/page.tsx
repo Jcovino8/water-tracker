@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/inbox";
 
 import { ReportSheet } from "@/components/report-sheet";
 import { useBlocked } from "@/lib/blocks";
@@ -109,7 +110,7 @@ export default function CrewPage() {
 
   return (
     <div>
-      <PageHeader title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton />
+      <PageHeader left={<NotificationBell />} title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton />
         {tab === "groups" ? <IconButton name="plus" label="New group" onClick={() => setSheet("create")} /> : <IconButton name="plus" label="Add friend" onClick={() => setSheet("add")} />}</div>} />
       <Segmented kind="tabs" label="Social sections" className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
       <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-3">
@@ -271,6 +272,7 @@ export default function CrewPage() {
             <div className="flex flex-col items-center pb-2 text-center">
               <Avatar name={person.display_name} url={person.avatar_url} size={88} />
               {person.username && <p className="mt-3 text-[0.875rem] text-ink-3">@{person.username}</p>}
+              {!person.is_me && <Link href={`/friends/${person.id}`} className="mt-2 text-[0.875rem] font-semibold text-hydro">View profile</Link>}
               {person.pct != null && period === "1" && !person.is_me && !person.oz ? (
                 <p className="mt-3 text-[0.9375rem] text-ink-2">Nothing logged yet today</p>
               ) : person.pct != null ? (

@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/inbox";
 
 import { resetAnalytics, track } from "@/lib/analytics";
 import { useIsNative } from "@/lib/native";
@@ -81,7 +82,7 @@ export default function ProfilePage() {
 
   return (
     <div>
-      <PageHeader title="Profile" />
+      <PageHeader left={<NotificationBell />} title="Profile" />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 
       <section className="mt-4 flex items-center gap-4">

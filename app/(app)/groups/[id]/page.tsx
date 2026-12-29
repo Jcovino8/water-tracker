@@ -229,7 +229,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
               : <span className={`num w-[26px] text-center font-bold text-ink-3 ${ranks[i].startsWith("T") ? "text-[0.8125rem]" : "text-[20px]"}`}>{ranks[i]}</span>}
             <Avatar name={m.display_name} url={m.avatar_url} size={40} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.9375rem] font-semibold">{m.display_name}{m.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
+              <Link href={`/friends/${m.id}`} className="block truncate text-[0.9375rem] font-semibold">{m.display_name}{m.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</Link>
               <span className="block truncate text-[0.8125rem] text-ink-3">
                 {fmtOz(m.oz ?? 0)} oz{period !== "today" && <> · {m.goal_days}/{detail.days} goal {detail.days === 1 ? "day" : "days"}</>}
               </span>
@@ -242,7 +242,7 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
         {hidden.map((m) => (
           <li key={m.id} className="flex items-center gap-3 rounded-[20px] border border-line bg-surface px-4 py-3 opacity-60">
             <span className="w-[26px]" /><Avatar name={m.display_name} url={m.avatar_url} size={40} />
-            <span className="min-w-0 flex-1"><span className="block truncate text-[0.9375rem] font-semibold">{m.display_name}</span><span className="block text-[0.8125rem] text-ink-3">Keeps totals private</span></span>
+            <span className="min-w-0 flex-1"><Link href={`/friends/${m.id}`} className="block truncate text-[0.9375rem] font-semibold">{m.display_name}</Link><span className="block text-[0.8125rem] text-ink-3">Keeps totals private</span></span>
             <Icon name="lock" size={16} className="text-ink-3" />
           </li>
         ))}
@@ -530,7 +530,7 @@ function Members({ detail, userId, onRemove, onLeave, onReport }: { detail: Grou
           <div key={m.id} className="flex items-center gap-3 border-b border-line bg-surface px-4 py-3 last:border-0">
             <Avatar name={m.display_name} url={m.avatar_url} size={40} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.9375rem] font-semibold">{m.display_name}{m.id === userId && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
+              <Link href={`/friends/${m.id}`} className="block truncate text-[0.9375rem] font-semibold">{m.display_name}{m.id === userId && <span className="ml-1.5 text-ink-3">(you)</span>}</Link>
               <span className="block truncate text-[0.8125rem] text-ink-3">{m.username ? `@${m.username}` : ""}{m.role === "owner" ? " · Owner" : ""}</span>
             </span>
             {m.visible && m.today_pct !== null && <span className="num text-[13px] text-ink-3">{m.today_pct}% today</span>}

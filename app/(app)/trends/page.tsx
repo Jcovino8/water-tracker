@@ -1,4 +1,5 @@
 "use client";
+import { NotificationBell } from "@/components/inbox";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -67,7 +68,7 @@ export default function TrendsPage() {
 
   return (
     <div>
-      <PageHeader title="Trends" subtitle="Hydration history" />
+      <PageHeader left={<NotificationBell />} title="Trends" subtitle="Hydration history" />
       {(!o || o.first_day) && <Segmented label="Trend range" className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "1 week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
