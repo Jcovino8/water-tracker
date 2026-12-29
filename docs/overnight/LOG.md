@@ -279,3 +279,4 @@
 - 04:08 patcher 0165 review: validCm 91-250, validKg 27-317, validMl 110-2000 (node sweep: every accepted value converts inside 36-107 in / 60-700 lb / 4-128 oz); get-started ml path checks validBottle; applySignupProfile clamps bottle, saves profile/settings independently, clears after one attempt
 - 04:08 patcher 0166 review: freezeEarnedSinceLastSeen(banked, userId) uses fathom:freezes:seen:<uid>; legacy key cleared on sign-out; node check: account switches silent, earns fire once
 - 04:21 patcher 0167 review: fetchCheers(groupId, messageIds) with .in(); Chat fetches for newly loaded goal rows; CDP as qa-39 shows '1 cheered' and request is message_id=in.(...)
+- 04:21 patcher 0176 review: migration 8400 drops daily_goal_oz default 90, trigger fills only null; rolled-back: upsert 90->90, 91->91, partial upsert keeps 90, new user no body 90, insert omitting goal with body 115
