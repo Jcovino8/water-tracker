@@ -25,6 +25,7 @@ export default function ProfilePage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [tapOz, setTapOz] = useState<number | null>(null);
+  const [isMod, setIsMod] = useState(false);
   const [error, setError] = useState("");
   const bottles = useBottles();
   const primaryB = bottles ? primaryOf(bottles) : null;
@@ -43,6 +44,7 @@ export default function ProfilePage() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
     load();
+    browserSupabase.rpc("am_i_moderator").then(({ data }) => setIsMod(data === true));
     window.addEventListener("tally:avatar", load);
     return () => window.removeEventListener("tally:avatar", load);
   }, [load]);
@@ -127,6 +129,7 @@ export default function ProfilePage() {
         <ListRow icon="star" title="Take the app tour" onClick={startTour} />
         <ListRow icon="shield" title="Blocked people" onClick={() => setSheet("blocked")} />
         <ListRow icon="flag" title="Report a problem" detail="Bugs, wrong numbers or ideas" onClick={() => setSheet("report")} />
+        {isMod && <ListRow icon="shield" title="Moderation" detail="Review reports from the community" href="/moderation" />}
       </ListGroup>
 
       <SectionHeader title="About" />

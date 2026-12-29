@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const scene = pathname.startsWith("/trends") ? "trends"
       : pathname.startsWith("/manual-log") ? "log"
       : pathname.startsWith("/social") || pathname.startsWith("/groups") ? "crew"
-      : pathname.startsWith("/profile") || pathname.startsWith("/achievements") || pathname.startsWith("/level") ? "profile"
+      : pathname.startsWith("/profile") || pathname.startsWith("/achievements") || pathname.startsWith("/level") || pathname.startsWith("/moderation") ? "profile"
       : "";
     if (scene) document.body.dataset.scene = scene; else delete document.body.dataset.scene;
   }, [pathname]);

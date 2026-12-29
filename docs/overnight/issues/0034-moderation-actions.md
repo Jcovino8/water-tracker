@@ -1,8 +1,8 @@
-status: open
+status: review
 type: compliance
 severity: P2
 owner-role: builder
-files: supabase/migrations/<new>_moderation.sql, app/(app)/moderation/page.tsx (new), app/(app)/profile/page.tsx
+files: supabase/migrations/20270208000800_moderation.sql, app/(app)/moderation/page.tsx (new), app/(app)/profile/page.tsx, components/app-shell.tsx (scene only)
 
 ## Problem
 Guideline 1.2 requires "timely responses to concerns", and our Terms promise "We review reports within 24 hours and remove offending content and accounts". The moderator gets a push for each new report (`notify_new_report` → moderator_user_id), but nothing in the app lets them act on one. They'd have to run raw SQL on production from a phone. If App Review asks for a moderation plan (they do this for apps with chat), we have no tool to show.
@@ -25,3 +25,9 @@ Guideline 1.2 requires "timely responses to concerns", and our Terms promise "We
 - 2026-12-29 compliance_lead: filed (pass 2, UGC area).
 
 - 2026-12-29 00:40 compliance_lead: scope add (P3, optional). Add "Report group" to the group header menu: ReportSheet kind "other" with context {group_id, name}, so a group name or photo can be reported (1.2). Messages are already reportable by press-and-hold.
+- 2026-12-29 00:45 bug_hunter: gap in suspension enforcement. block_suspended_writes isn't attached to social_group_members, so a suspended user can still join groups with join_social_group (code) and trigger the 'X just joined' push (notify_group_join), and can still file reports (see 0049). Suggest adding the trigger to social_group_members INSERT, or an is_suspended check in join_social_group and respond_group_invite.
+- 2026-12-29 builder: implemented. Migration 20270208000800_moderation.sql (applied): reports + resolved_at/resolved_by/action (kept the existing status check: open|reviewed|actioned|dismissed, so "resolved" = actioned); new `user_suspensions` table (RLS on, no policies, so a user can't clear their own flag through the profiles update policy); `is_moderator()` = app_secrets.moderator_user_id or optional comma list `extra_moderator_ids` (used only during QA, removed after); `mod_list_reports(p_status 'open'|'closed'|'all')` → reported message body + group, target profile (name, username, bio, avatar, suspended), reporter id; `mod_resolve_report(p_id, p_action)` with dismiss / remove_message / clear_profile (bio '' because NOT NULL, avatar null, name 'Fathom user') / suspend_user (also declines their pending outgoing friend requests and invites) / unsuspend_user / remove_group_photo; `am_i_moderator()` for the UI. Trigger `block_suspended_writes` (acting user = auth.uid()) on group_messages text, friendships pending requests, group_invites, nudges (coach_notifications kind nudge), profile name/bio/avatar/username edits, social_groups create/edit. notify_new_report URL → /moderation.
+- UI: /moderation (glass cards, Open/Resolved segmented, confirm before destructive actions, toast, error Notice, skeleton, empty states, "Moderators only" card for everyone else). Profile shows a "Moderation" row only when am_i_moderator().
+- Verified (rolled-back SQL with role authenticated + jwt claims, then UI with temporary QA moderator qa-builder-3): non-moderator mod_list_reports / mod_resolve_report → 42501; direct is_suspended → 42501; suspended user: message, friend request, invite, bio edit, group rename all raise "Your account is suspended for breaking the community rules."; last_active_at update and mark_group_read still work; after unsuspend a friend request goes through. Remove message: member's open chat dropped it live (realtime DELETE) — shots/rt0034_*.png "before=true after=false". Test reports inserted with session_replication_role=replica so Jack wasn't pushed. All QA users, group, reports and the extra_moderator_ids key deleted; demo accounts untouched.
+- Not done: optional "Report group" menu item (P3) — leaving for a follow-up since it touches app/(app)/groups/[id]/page.tsx.
+- Screens: /tmp/overnight/builder/shots/mod0034_moderation.png, mod0034after_moderation.png, mod0034row_profile.png, mod0034demo_moderation.png, rt0034_groups_*.png
