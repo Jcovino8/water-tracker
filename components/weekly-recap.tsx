@@ -29,6 +29,8 @@ export function buildRecap(o: Overview): Recap | null {
   });
   const lastMon = today - (dow + 7) * DAY;
   const days = span(lastMon), prior = span(lastMon - 7 * DAY);
+  // A partial first week would count pre-signup days as missed and dilute the average (0117a): wait for a full week.
+  if (o.first_day > days[0].date) return null;
   const logged = (w: DayTotal[]) => w.filter((d) => d.oz > 0).length;
   const hitsOf = (w: DayTotal[]) => w.filter((d) => d.goal > 0 && d.oz >= d.goal).length;
   if (logged(days) === 0) return null;
