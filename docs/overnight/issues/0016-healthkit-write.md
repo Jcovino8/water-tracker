@@ -1,0 +1,26 @@
+status: open
+type: compliance
+severity: P1
+owner-role: builder
+files: lib/native.ts, lib/tally.ts, app/(app)/health/page.tsx, app/nfc/[token]/page.tsx, ios/App/App/Info.plist
+
+## Problem
+`connectHealthKit()` requests HealthKit WRITE access to `dietaryWater` and Info.plist has `NSHealthUpdateUsageDescription` "Fathom can save the water you log to Apple Health", but nothing ever writes a sample. Requesting a permission the app doesn't use violates 5.1.1(iii) (data minimization) and makes the purpose string inaccurate (5.1.1(ii)); reviewers do check this. Conversely, actually writing water is the strongest "integrates with the Health app" signal for 2.5.1 and helps 4.2.
+
+Also on the Health sync screen: the Apple Health card says it reads "Exercise minutes, active energy and sleep" but we also request `workouts`; Disconnect only clears localStorage and doesn't tell the user that HealthKit permission itself is revoked in Settings > Health > Data Access & Devices > Fathom. The HealthKit HIG asks apps to clearly show Apple Health use; the card uses a generic shield icon.
+
+## Spec (preferred: implement writing)
+- When Apple Health is connected (native only), every water log (quick buttons, manual log, tag tap, coach-logged drinks if feasible on next sync) saves a `dietaryWater` sample (fl oz, converted as needed) with the drink's timestamp. Only water-equivalent volume of plain water... decision: write the logged volume for drink_type water only (not coffee/alcohol), so we never write inaccurate data (5.1.3(ii): "must not write false or inaccurate data into HealthKit").
+- Edits/deletes of an entry: delete or update the matching HealthKit sample if the plugin supports it (store the sample UUID on the entry locally); if not supported, only write for new logs and document it.
+- Check `@capgo/capacitor-health` supports saveSample/writeSamples for dietaryWater (read node_modules/@capgo/capacitor-health). If it does not, fall back: drop `write: ["dietaryWater"]` from requestAuthorization and remove NSHealthUpdateUsageDescription from Info.plist, and tell compliance_lead so docs are updated.
+- Health card copy: "Reads workouts, exercise minutes, active energy and sleep to adjust your goal. Saves the water you log to Apple Health." Disconnect confirm adds: "To remove Fathom's access fully, go to Settings › Health › Data Access & Devices › Fathom."
+- Use the Apple Health name exactly ("Apple Health"), no Apple logo misuse.
+
+## Acceptance criteria
+- On device/simulator with Health: connect, log +8 oz water → appears in Health app under Water with Fathom as source. Logging coffee writes nothing.
+- No HealthKit write permission is requested if writing is not implemented.
+- Health sync copy matches exactly what is read/written.
+- Web build unaffected (no-op). tsc + eslint clean.
+
+## Notes log
+- 2026-12-29 compliance_lead: filed.

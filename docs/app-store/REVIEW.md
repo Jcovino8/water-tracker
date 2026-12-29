@@ -18,6 +18,17 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 9 | Report button | Report users (Crew), messages and coach replies (press and hold), and problems (Profile). Plus block, a profanity filter, and zero-tolerance Terms (guideline 1.2). |
 | 10 | Restore purchases | Not applicable. No in-app purchases. |
 | 11 | Paid features in screenshots | Not applicable. Everything is free. |
+| 12 | Personal data sent to third-party AI without permission (5.1.2(i)) | Open: issue 0014. The coach sends hydration data to Groq with no in-app consent. Must ship before submitting. |
+| 13 | HealthKit permission not used (5.1.1(iii)) | Open: issue 0016. Write access to dietaryWater is requested but never used. Either write water samples or drop the request. |
+| 14 | Privacy policy doesn't match data flows (5.1.1(i)) | Open: issue 0017 (native HealthKit, Open-Meteo, APNs, what Groq and PostHog receive, equal-protection clause). |
+| 15 | Privacy manifest vs. nutrition label | Open: issue 0019. `NSPrivacyCollectedDataTypes` is empty. The label answers are in METADATA.md. |
+| 16 | Doctor reminder (1.4.1) | Open: issue 0020. Only Terms and the coach footer have it. It needs to be on the goal screens too. |
+| 17 | Usage analytics consent and withdrawal (5.1.1(ii)) | Open: issue 0022. PostHog has no opt-out. Issue 0015 strips secrets from analytics URLs. |
+| 18 | Sign in with Apple token revocation on deletion | Open: issue 0018. Needs an Apple Sign in key (manual step 10). |
+| 19 | Reviewer deletes the demo account | Open: issue 0006. Plan: real deletion, then the demo account is recreated automatically. |
+| 20 | Unused background mode (2.5.4) | Open: issue 0021. `UIBackgroundModes` remote-notification isn't needed for alert-only pushes. |
+| 21 | Dead support contact (1.2, 1.5) | Blocked on the owner. support@fathomhydration.com doesn't resolve (no DNS or MX records as of Dec 29, 2026). Set `NEXT_PUBLIC_SUPPORT_EMAIL` (manual step 2). |
+| 22 | App name taken | Blocked on the owner. A bare "Fathom" exists several times on the US store. See METADATA.md. |
 
 ## Manual steps before submitting
 
@@ -30,15 +41,22 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 7. App Store Connect: privacy nutrition labels (see Privacy Policy: contact info, health & fitness, user content, identifiers, usage data; none used for tracking), age rating, Privacy Policy URL `/privacy`, Support URL `/support`.
 8. Xcode: set the Development Team on the App target (none is set in the project). The app ships `App/PrivacyInfo.xcprivacy` (declares UserDefaults, reason CA92.1, used by the Sign in with Apple plugin); update it if you add SDKs that use required-reason APIs.
 9. Check after deploying: `https://water-tracker-blush.vercel.app/.well-known/apple-app-site-association` must show your real Team ID, not `TEAMID` (it showed `TEAMID` on Dec 28, 2026, so Universal Links and password AutoFill won't work yet).
+10. Sign in with Apple token revocation (issue 0018): in Apple Developer → Keys, create a key with Sign in with Apple enabled for `com.fathom.hydration`. Then insert into `app_secrets`: `apple_siwa_key_p8`, `apple_siwa_key_id`, `apple_team_id`.
+11. App Store Connect → App Information → Age Ratings: answer the questionnaire as listed in METADATA.md (expected result 13+). The Shared Location and Dating and Relationships items must be answered by Jan 12, 2027.
+12. Metadata: name, subtitle, keywords, description, promotional text and privacy label answers are drafted in `docs/app-store/METADATA.md`.
 
 ## Review notes (paste into App Review Information)
 
+Before pasting, delete any sentence marked [pending NNNN] if that issue isn't done yet, and remove the markers.
+
 > Fathom tracks water intake. Users tap an NFC tag on their bottle to log a drink; the app reads the tag with Core NFC (tap the tag icon on the Today screen) or opens via Universal Link when the tag is tapped from the lock screen. A physical tag isn't required to review: the +24 oz and +8 oz buttons log the same way.
 >
-> Demo account: appreview@fathom.app / FathomReview2026 (preloaded with three weeks of history, friends, a group chat and coach history).
+> Demo account: appreview@fathom.app / FathomReview2026 (preloaded with three weeks of history, three friends, a group chat and a short coach conversation; history is topped up daily so the streak is current). [pending 0006] You can test account deletion on it: the demo account is recreated automatically afterwards. You can also create a new account from the sign-up screen.
 >
-> Native features: HealthKit (Profile → Health sync → Connect Apple Health) adjusts the daily goal for workouts and sleep; push notifications for reminders and friend nudges (Profile → Coach → Reminders); Sign in with Apple.
+> Native features: HealthKit (Profile → Health sync → Connect Apple Health) adjusts the daily goal for workouts and sleep; push notifications for reminders and friend nudges (Profile → Coach → clock icon at top right); Sign in with Apple. HealthKit data stays out of iCloud and is never used for advertising or marketing.
 >
 > User-generated content: users can report people (Crew → tap a person → Report), report messages and AI coach replies (press and hold), and block users. Objectionable words are filtered automatically. Terms of Use include a zero-tolerance policy and reports are reviewed within 24 hours.
+>
+> AI coach: the coach sends the user's messages and hydration data to an AI provider (Groq) only after the user allows it on first use. [pending 0014]
 >
 > Account deletion: Profile → Delete account.

@@ -1,0 +1,20 @@
+status: open
+type: compliance
+severity: P2
+owner-role: patcher
+files: instrumentation-client.ts, lib/analytics.ts, app/(app)/profile/page.tsx
+
+## Problem
+Guideline 5.1.1(ii): "Apps that collect user or usage data must secure user consent for the collection ... Apps must also provide the customer with an easily accessible and understandable way to withdraw consent." PostHog starts capturing pageviews and events on first load with no notice or opt-out (respect_dnt only). Not tracking under ATT (no cross-app tracking), so no ATT prompt is needed, but a withdrawal mechanism is.
+
+## Spec
+- Profile → Account section (near Privacy Policy): toggle "Share usage analytics" (default on), detail "Anonymous app events that help us improve Fathom. No health data." Off → `posthog.opt_out_capturing()`, persisted in localStorage `fathom_analytics_off=1`; init checks it and starts opted out (`opt_out_capturing_by_default` when the flag is set). On → `opt_in_capturing()`.
+- The sentence in the privacy policy (see privacy-policy issue) points to this toggle.
+
+## Acceptance criteria
+- Toggle off, reload, log a drink: no request to /ingest.
+- Toggle on: events resume.
+- No exclamation points. tsc + eslint clean.
+
+## Notes log
+- 2026-12-29 compliance_lead: filed.

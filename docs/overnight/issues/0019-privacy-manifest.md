@@ -1,0 +1,32 @@
+status: open
+type: compliance
+severity: P2
+owner-role: patcher
+files: ios/App/App/PrivacyInfo.xcprivacy
+
+## Problem
+`NSPrivacyCollectedDataTypes` is an empty array while the app collects data (account, health/fitness, user content, identifiers, usage). Apple uses the app's privacy manifest to build the privacy report and expects it to match the App Store privacy nutrition label (docs/app-store/METADATA.md "App Privacy" section). An empty list contradicts the label we will submit.
+
+## Spec
+Fill NSPrivacyCollectedDataTypes to match METADATA.md exactly. Each entry: NSPrivacyCollectedDataType, NSPrivacyCollectedDataTypeLinked, NSPrivacyCollectedDataTypeTracking=false, NSPrivacyCollectedDataTypePurposes. Types (all Tracking false):
+- NSPrivacyCollectedDataTypeEmailAddress: linked, AppFunctionality
+- NSPrivacyCollectedDataTypeName: linked, AppFunctionality
+- NSPrivacyCollectedDataTypeHealth: linked, AppFunctionality  (HealthKit sleep, height/weight)
+- NSPrivacyCollectedDataTypeFitness: linked, AppFunctionality  (workouts, exercise minutes, active energy, water intake)
+- NSPrivacyCollectedDataTypePhotosorVideos: linked, AppFunctionality
+- NSPrivacyCollectedDataTypeOtherUserContent: linked, AppFunctionality (chat, coach messages, bio)
+- NSPrivacyCollectedDataTypeCustomerSupport: linked, AppFunctionality (reports)
+- NSPrivacyCollectedDataTypeUserID: linked, AppFunctionality + Analytics
+- NSPrivacyCollectedDataTypeDeviceID: linked, AppFunctionality (APNs token)
+- NSPrivacyCollectedDataTypeProductInteraction: linked, Analytics
+- NSPrivacyCollectedDataTypeCoarseLocation: not linked, AppFunctionality
+- NSPrivacyCollectedDataTypeOtherDataTypes: linked, AppFunctionality (gender)
+Keep NSPrivacyTracking false, tracking domains empty, and the existing UserDefaults CA92.1 entry.
+
+## Acceptance criteria
+- `plutil -lint ios/App/App/PrivacyInfo.xcprivacy` OK.
+- Keys match Apple's documented constants (developer.apple.com/documentation/bundleresources/describing-data-use-in-privacy-manifests).
+- Matches METADATA.md App Privacy table 1:1.
+
+## Notes log
+- 2026-12-29 compliance_lead: filed.
