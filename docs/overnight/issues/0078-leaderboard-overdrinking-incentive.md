@@ -1,0 +1,31 @@
+status: open
+type: compliance
+severity: P1
+owner-role: patcher
+files: supabase/migrations (get_group, crew/friends leaderboard, weekly_reset push, coach push streak branch), components showing group/crew pct
+
+## Problem
+Guideline 1.4.1 (physical harm) and 1.4.3/4 (encouraging excessive consumption) both apply here. Leaderboards and their pushes reward drinking far more than your goal, late at night.
+1. Ranking is uncapped. get_group (latest: 20270208001400_crew_group_member_tz.sql, around lines 139-164) and the crew board (around line 64) rank by `sum(oz) / sum(goal)` over the week, capped at only 999%. A user who drinks 3x their goal today jumps the weekly board. Water-drinking contests are a known cause of hyponatremia deaths, and a reviewer testing Groups can see this.
+2. The weekly reset push (20270117000000_weekly_reset_push.sql) fires on the final night: "...pts behind #N and the leaderboard resets at midnight. A bottle or two could do it." and "Every ounce tonight still counts." Both explicitly push late-night volume to win.
+3. The streak push (latest coach push migration 20270208001500, `k := 'streak'`), within 3 h of bed: "%s oz to go before bed. That's about N bottles." The gap can be 60+ oz, so this asks for several bottles right before sleep. It's the same risk I noted on 0023 for the in-app Home tile.
+
+## Spec
+1. Cap each person's daily contribution at their goal in every ranking and pct: per-day `least(oz, goal)` in the `goals`/`agg` CTEs (agg.oz_capped = sum(least(oz, goal))). Rank and pct use the capped sum. Raw `oz` can still be shown as a total, but it must not affect rank. Do the same for the crew/friends leaderboard and any challenge scoring that sums oz (check challenges_nudges).
+2. Weekly reset copy must not ask for volume tonight. Replace the three bodies with:
+   - #1: "Leaderboards reset at midnight. Nice week."
+   - Top 3: "You're #N in GROUP. The leaderboard resets at midnight."
+   - Else: "Leaderboards reset at midnight. A fresh week starts tomorrow."
+   No "bottle", "ounce" or "lock it in" calls to action. No exclamation points.
+3. Streak push safety cap: send the "oz to go before bed" body only when `r.goal - r.today_oz <= least(r.bottle, 24)`, as in "One more bottle gets you there." Otherwise send the title "Your N-day streak" with the body "Log what you've had today. If you're short, tomorrow's a fresh start." Never mention a multi-bottle amount within 3 h of bed.
+4. Additive migrations only, using create or replace. Keep function signatures.
+
+## Acceptance criteria
+- SQL check on a throwaway group (qa-patcher-n plus a second qa user): user A logs 300% of goal today and user B logs 100% on each of 3 days. B ranks above A on the week, and A's pct shows no more than 100% for today's portion.
+- `rg -n "bottle or two|Every ounce tonight|Lock it in" supabase/migrations/<new file>` returns nothing, and the new weekly_reset function bodies match the spec.
+- The streak branch never emits "about N bottles" with N >= 2. Check by calling the compose function as a throwaway with goal 100, today 20 and bed in 2 h, and confirm the body is the safe text.
+- The demo accounts' boards still render. Check appreview's group screen.
+- Log the deploy in LOG.md.
+
+## Notes log
+- 2026-12-29 00:50 compliance_lead: filed during the pass-2 safety review of push copy and contests. METADATA age rating already answers Contests as frequent. This issue is about not rewarding overconsumption.
