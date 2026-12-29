@@ -5,7 +5,7 @@ import { identify } from "@/lib/analytics";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
-import { normalizeJoinCode, savePendingJoin, takePendingJoin } from "@/lib/pending-join";
+import { normalizeAddUsername, normalizeJoinCode, savePendingAdd, savePendingJoin, takePendingAdd, takePendingJoin } from "@/lib/pending-join";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
 import { applySignupProfile, hasSeenOnboarding } from "@/lib/onboarding";
@@ -66,16 +66,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         // First visit goes straight to onboarding (the intro video is parked until we have real bottle footage);
         // returning users get the login screen.
         // Keep the query (invite codes, notification deep links), and remember an invite code across signup (0085).
-        const join = new URLSearchParams(window.location.search).get("join");
+        const qs = new URLSearchParams(window.location.search);
+        const join = qs.get("join"), add = qs.get("add");
         savePendingJoin(join);
+        savePendingAdd(add); // friend invite link (0156)
         const here = window.location.pathname + window.location.search;
-        window.location.replace(!hasSeenOnboarding() && (window.location.pathname === "/" || normalizeJoinCode(join)) ? "/get-started" : `/login?next=${encodeURIComponent(here)}`);
+        window.location.replace(!hasSeenOnboarding() && (window.location.pathname === "/" || normalizeJoinCode(join) || normalizeAddUsername(add)) ? "/get-started" : `/login?next=${encodeURIComponent(here)}`);
         return;
       }
       // Signed in with an invite opened earlier while signed out: open its join sheet (once).
       const pendingJoin = takePendingJoin();
       const onJoinLink = window.location.pathname === "/social" && new URLSearchParams(window.location.search).has("join");
       if (pendingJoin && !onJoinLink) { window.location.replace(`/social?join=${pendingJoin}`); return; }
+      const pendingAdd = takePendingAdd();
+      const onAddLink = window.location.pathname === "/social" && new URLSearchParams(window.location.search).has("add");
+      if (pendingAdd && !onAddLink) { window.location.replace(`/social?add=${pendingAdd}`); return; }
       // Sync the zone before any page mounts so Today's first load and new logs use the device's day (0102).
       await syncTimezone();
       if (!alive) return;

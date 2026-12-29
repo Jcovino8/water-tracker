@@ -7,7 +7,20 @@ import { useBlocked } from "@/lib/blocks";
 import { nativeShare } from "@/lib/native";
 import { Avatar, Icon, Sheet, Skeleton, haptic, toast } from "@/components/ui";
 
-export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean; onClose: () => void; onChanged: () => void }) {
+/** Shares your friend invite link, /social?add=username (0156). Falls back to the clipboard. */
+export async function shareFriendInvite(username: string | null) {
+  const link = username ? `${window.location.origin}/social?add=${encodeURIComponent(username)}` : window.location.origin;
+  const text = username ? `Race me on Fathom. Tap to add me: ${link}` : `Join me on Fathom: ${link}`;
+  if (await nativeShare({ title: "Fathom", text })) return; // iOS app: native share sheet
+  try {
+    if (navigator.share) await navigator.share({ title: "Fathom", text });
+    else { await navigator.clipboard.writeText(text); toast("Invite link copied"); }
+  } catch (e) { if ((e as Error)?.name !== "AbortError") toast(username ? `Couldn't share. Your username is @${username}` : "Couldn't share right now."); }
+}
+
+type Invited = PersonResult | "missing" | "error" | undefined;
+
+export function FriendSearchSheet({ open, onClose, onChanged, invite: inviteUser = null }: { open: boolean; onClose: () => void; onChanged: () => void; invite?: string | null }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PersonResult[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -31,6 +44,18 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
     return () => clearTimeout(t);
   }, [q, open]);
 
+  // Opened from someone's invite link: look up exactly that username (0156).
+  const [invited, setInvited] = useState<{ u: string; v: Invited } | null>(null);
+  useEffect(() => {
+    if (!open || !inviteUser) return;
+    let live = true;
+    (inviteUser === "!" ? Promise.resolve([] as PersonResult[]) : searchPeople(inviteUser)) // "!" = malformed link
+      .then((r) => { if (live) setInvited({ u: inviteUser, v: r.find((x) => x.username?.toLowerCase() === inviteUser) ?? "missing" }); })
+      .catch(() => { if (live) setInvited({ u: inviteUser, v: "error" }); });
+    return () => { live = false; };
+  }, [open, inviteUser]);
+  const inv: Invited = invited && invited.u === inviteUser ? invited.v : undefined;
+
   function close() { setQ(""); setResults(null); onClose(); }
 
   async function add(p: PersonResult) {
@@ -42,18 +67,11 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
     const accepted = p.relation === "received" || r.status === "accepted";
     toast(accepted ? `You and ${p.display_name.split(" ")[0]} are now friends` : `Request sent to ${p.display_name.split(" ")[0]}`);
     setResults((list) => list?.map((x) => (x.id === p.id ? { ...x, relation: accepted ? "friend" : "sent" } : x)) ?? null);
+    setInvited((w) => (w && typeof w.v === "object" && w.v.id === p.id ? { ...w, v: { ...w.v, relation: accepted ? "friend" : "sent" } } : w));
     onChanged();
   }
 
-  async function invite() {
-    const url = typeof window !== "undefined" ? window.location.origin : "";
-    const text = me ? `Add me on Fathom, I'm @${me}` : "Join me on Fathom";
-    if (await nativeShare({ title: "Fathom", text, url })) return; // iOS app: native share sheet
-    try {
-      if (navigator.share) await navigator.share({ title: "Fathom", text, url });
-      else { await navigator.clipboard.writeText(`${text} ${url}`); toast("Invite copied"); }
-    } catch (e) { if ((e as Error)?.name !== "AbortError") toast(me ? `Couldn't share. Your username is @${me}` : "Couldn't share right now."); }
-  }
+  const invite = () => shareFriendInvite(me);
 
   const term = q.trim();
   const shown = results?.filter((x) => !blocked.has(x.id)) ?? null;
@@ -61,9 +79,18 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
   return (
     <Sheet open={open} onClose={close} title="Add friends">
       <div className="space-y-4">
+        {inviteUser && <InvitedRow v={inv} busy={!!busy} onAdd={(p) => add(p)} />}
+        <button type="button" onClick={invite} className="flex w-full items-center gap-3 rounded-[16px] border border-line bg-surface px-4 py-3.5 text-left active:scale-[0.99]">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-hydro/15 text-hydro"><Icon name="mail" size={18} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] font-semibold">Invite a friend</span>
+            <span className="block truncate text-[0.8125rem] text-ink-3">{me ? `Share a link with your username @${me}` : "Share a link to Fathom"}</span>
+          </span>
+          <Icon name="chevron" size={16} className="text-ink-3" />
+        </button>
         <label className="flex h-12 items-center gap-2.5 rounded-[14px] border border-line bg-surface-2 px-3.5 focus-within:border-hydro/60">
           <Icon name="user" size={18} className="text-ink-3" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value.slice(0, 40))} placeholder="Search by name or username"
+          <input autoFocus={!inviteUser} value={q} onChange={(e) => setQ(e.target.value.slice(0, 40))} placeholder="Search by name or username"
             autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" aria-label="Search people"
             className="min-w-0 flex-1 bg-transparent text-[1rem] outline-none placeholder:text-ink-3" />
           {q && <button type="button" aria-label="Clear" onClick={() => setQ("")} className="text-ink-3"><Icon name="close" size={16} /></button>}
@@ -93,14 +120,6 @@ export function FriendSearchSheet({ open, onClose, onChanged }: { open: boolean;
           </ul>
         )}
 
-        <button type="button" onClick={invite} className="flex w-full items-center gap-3 rounded-[16px] border border-line bg-surface px-4 py-3.5 text-left active:scale-[0.99]">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-hydro/15 text-hydro"><Icon name="mail" size={18} /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[0.9375rem] font-semibold">Invite a friend</span>
-            <span className="block truncate text-[0.8125rem] text-ink-3">{me ? `Share a link with your username @${me}` : "Share a link to Fathom"}</span>
-          </span>
-          <Icon name="chevron" size={16} className="text-ink-3" />
-        </button>
       </div>
     </Sheet>
   );
@@ -114,5 +133,30 @@ function RelationButton({ p, busy, onAdd }: { p: PersonResult; busy: boolean; on
       className={`h-9 shrink-0 rounded-full px-4 text-[0.8125rem] font-bold active:scale-95 disabled:opacity-60 ${p.relation === "received" ? "bg-good text-white" : "bg-hydro text-white"}`}>
       {busy ? "…" : p.relation === "received" ? "Accept" : "Add"}
     </button>
+  );
+}
+
+/** The person behind an invite link, with a one-tap Add (0156). Not found and blocked read the same. */
+function InvitedRow({ v, busy, onAdd }: { v: Invited; busy: boolean; onAdd: (p: PersonResult) => void }) {
+  if (v === undefined) return <Skeleton className="h-[74px]" />;
+  if (v === "missing" || v === "error") return (
+    <p role="status" className="rounded-[16px] border border-dashed border-line px-4 py-5 text-center text-[0.875rem] text-ink-3">
+      {v === "error" ? "Couldn't load that invite. Try the link again." : "We couldn't find that person. Ask them for a new link."}
+    </p>
+  );
+  const first = v.display_name.split(" ")[0];
+  return (
+    <div className="flex items-center gap-3 rounded-[20px] border border-hydro/30 bg-hydro/[0.06] p-3">
+      <Avatar name={v.display_name} url={v.avatar_url} size={48} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[0.9375rem] font-semibold">{v.display_name}</span>
+        <span className="block truncate text-[0.8125rem] text-ink-3">{v.username ? `@${v.username} · invited you` : "Invited you"}</span>
+      </span>
+      {v.relation === "friend" ? <span className="shrink-0 text-[0.8125rem] font-semibold text-ink-3">Already friends</span>
+        : v.relation === "sent" ? <span className="shrink-0 text-[0.8125rem] font-semibold text-ink-3">Request sent</span>
+        : <button type="button" disabled={busy} onClick={() => onAdd(v)} className="h-10 max-w-[48%] shrink-0 truncate rounded-full bg-hydro px-4 text-[0.875rem] font-bold text-white active:scale-95 disabled:opacity-60">
+            {busy ? "…" : v.relation === "received" ? `Accept ${first}` : `Add ${first}`}
+          </button>}
+    </div>
   );
 }

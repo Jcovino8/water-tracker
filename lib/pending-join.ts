@@ -26,3 +26,28 @@ export function takePendingJoin(): string | null {
     return t && Date.now() - t < TTL_MS ? normalizeJoinCode(c) : null;
   } catch { return null; }
 }
+
+// A friend invite link (/social?add=username, 0156) opened while signed out, kept the same way as a group code.
+const ADD_KEY = "fathom:pendingAdd";
+
+export function normalizeAddUsername(v: string | null | undefined): string | null {
+  const u = (v ?? "").trim().replace(/^@/, "").toLowerCase();
+  return /^[a-z0-9_]{3,30}$/.test(u) ? u : null;
+}
+
+export function savePendingAdd(username: string | null | undefined) {
+  const u = normalizeAddUsername(username);
+  if (!u) return;
+  try { window.localStorage.setItem(ADD_KEY, JSON.stringify({ u, t: Date.now() })); } catch { /* storage disabled */ }
+}
+
+/** Returns and clears the pending username (expired ones are dropped). */
+export function takePendingAdd(): string | null {
+  try {
+    const raw = window.localStorage.getItem(ADD_KEY);
+    if (!raw) return null;
+    window.localStorage.removeItem(ADD_KEY);
+    const { u, t } = JSON.parse(raw) as { u?: string; t?: number };
+    return t && Date.now() - t < TTL_MS ? normalizeAddUsername(u) : null;
+  } catch { return null; }
+}

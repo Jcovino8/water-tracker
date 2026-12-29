@@ -5,7 +5,8 @@ import { useBlocked } from "@/lib/blocks";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { WeeklyReset } from "@/components/weekly-reset";
-import { FriendSearchSheet } from "@/components/friend-search";
+import { FriendSearchSheet, shareFriendInvite } from "@/components/friend-search";
+import { normalizeAddUsername } from "@/lib/pending-join";
 import { fetchGroupInvites, fetchMyGroups, respondGroupInvite, type GroupInvite, type GroupSummary } from "@/lib/groups";
 import { useRouter } from "next/navigation";
 import {
@@ -43,6 +44,7 @@ export default function CrewPage() {
     fetchGroupInvites().then(setInvites).catch(() => {});
   }, []);
   const [joinPrefill, setJoinPrefill] = useState("");
+  const [addInvite, setAddInvite] = useState<string | null>(null);
   // Deep links (/social?tab=groups, /social?join=CODE) + groups list.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
@@ -50,6 +52,9 @@ export default function CrewPage() {
     const code = normalizeCode(qs.get("join") ?? "");
     if (qs.get("tab") === "groups" || code) setTab("groups");
     if (code) { setJoinPrefill(code); setSheet("join"); window.history.replaceState(null, "", "/social?tab=groups"); }
+    // Friend invite link (0156): /social?add=username opens the add sheet on that person once Crew knows who you are.
+    const add = qs.has("add") ? normalizeAddUsername(qs.get("add")) ?? "!" /* malformed: not-found copy */ : null;
+    if (add) { setAddInvite(add); window.history.replaceState(null, "", "/social"); }
     loadGroups();
   }, [loadGroups]);
   /* eslint-enable react-hooks/set-state-in-effect */
@@ -86,6 +91,17 @@ export default function CrewPage() {
     if (r.ok || /already cheered/i.test(r.error ?? "")) { setCheered((s) => new Set(s).add(id)); if (r.ok) toast("Cheer sent"); }
     else toast(r.error || `Couldn't cheer ${name.split(" ")[0]}.`);
   }
+
+  const myUsername = crew?.leaderboard.find((x) => x.is_me)?.username ?? null;
+  // Your own link does nothing; anyone else's opens the sheet with them pre-searched.
+  useEffect(() => {
+    if (!addInvite || !crew) return;
+    const t = setTimeout(() => {
+      if (addInvite === myUsername?.toLowerCase()) setAddInvite(null);
+      else { setTab("friends"); setSheet("add"); }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [addInvite, crew, myUsername]);
 
   const incoming = crew?.incoming.length ?? 0;
   const unreadGroups = myGroups?.reduce((n, g) => n + g.unread, 0) ?? 0;
@@ -156,7 +172,11 @@ export default function CrewPage() {
 
           {crew.friends.length === 0 && (
             <Card className="mt-4">
-              <EmptyState moji="crew" title="Hydration is better with friends" body="Search for friends by name to race them every day. Want a team with its own chat? Start a group instead." action={<Button onClick={() => setSheet("add")}>Add a friend</Button>} />
+              <EmptyState moji="crew" title="Hydration is better with friends" body="Send a link to race a friend every day. Already on Fathom? Search by name."
+                action={<div className="flex flex-col items-center gap-1">
+                  <Button onClick={() => shareFriendInvite(myUsername)}><Icon name="mail" size={18} /> Invite a friend</Button>
+                  <button type="button" className="h-11 px-4 text-[0.875rem] font-semibold text-ink-2" onClick={() => setSheet("add")}>Search by name</button>
+                </div>} />
             </Card>
           )}
 
@@ -280,7 +300,7 @@ export default function CrewPage() {
       </Sheet>
       <ReportSheet open={!!reportUser} onClose={() => { setReportUser(null); setPerson(null); }} kind="user" targetUserId={reportUser ?? undefined} />
 
-      <FriendSearchSheet open={sheet === "add"} onClose={() => setSheet(null)} onChanged={() => { void load(); }} />
+      <FriendSearchSheet open={sheet === "add"} invite={addInvite} onClose={() => { setSheet(null); setAddInvite(null); }} onChanged={() => { void load(); }} />
 
       <FormSheet open={sheet === "create"} onClose={() => setSheet(null)} title="New group" label="Group name" placeholder="e.g. Office Hydration League" cta="Create group" maxLength={40}
         onSubmit={async (v) => { const r = await createGroup(v); if (!r.ok) return r.error || "Couldn't create group."; toast(`Created · code ${r.join_code}`); await load(); loadGroups(); setTab("groups"); return null; }} />
