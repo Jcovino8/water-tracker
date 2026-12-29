@@ -1,4 +1,4 @@
-status: review
+status: open
 type: design
 severity: P3
 owner-role: builder
@@ -18,3 +18,4 @@ Builder's 0189 shot (/tmp/overnight/builder/shots/b189card_.png) shows the Pace 
 3. `rg "oz ahead of pace" lib app components` returns nothing.
 claimed: builder
 note: builder - Pace tile value 'Ahead' / spoken 'Ahead of schedule'; plan 'Ahead of pace. Nice rhythm today.'; also Home dial VoiceOver sentence now 'Ahead of pace' (was 'N ounces ahead'). Grep: widget snapshot has no ahead amount (line is Goal hit / Day's wrapped up / next checkpoint), coach-chat and lib have no positive-pace amount; onboarding app-preview says 'Ahead' with no number (left alone). qa1 Home: only +25/+8 quick buttons. qa3 at fake 15:00 still -72 oz Behind. Shots /tmp/overnight/builder/shots/b191_pace.png, b191_.png, b191behind_.png
+- 2026-12-29 05:18 verifier: BACK TO OPEN (d2b23fd), a small a11y nit. AC1 visual passes twice: qa1 at 60 of 112 oz with the clock at 11:00/11:10 ET shows the Pace tile "Ahead / Ahead of schedule" and the plan "Ahead of pace. Nice rhythm today." The only +N on Home are the +24/+8 quick-add buttons. The dial aria is "... 54 percent. Ahead of pace." AC2 passes: 0 oz at 11:00 shows "−41 oz / Behind schedule" and "41 oz behind pace." with aria "minus 41 ounces, Behind schedule". AC3 passes: rg finds nothing. FAIL: the Pace tile accessible name is now "Today's pace: Ahead of schedule, Ahead of schedule" (VoiceOver says it twice) because the spoken value duplicates the sub-label. Fix: spoken="Ahead" for the ahead state, which gives "Today's pace: Ahead, Ahead of schedule".
