@@ -1,4 +1,4 @@
-status: review
+status: done
 type: compliance
 severity: P2
 owner-role: builder
@@ -27,3 +27,4 @@ Guideline 1.4.1 says apps must not encourage use that risks physical harm. Overh
 - 2026-12-29 01:43 compliance_lead: filed while reviewing 535720e (0046 unlock sheet).
 - builder: f216402. 'above' is now High Five: hit goal on 5 days (40 pts). Unlock sheet absorbs redefined keys silently via marker above@0105 (verified on demo: no sheet). Migration 20270208005100 applied live: get_my_tap_oz caps each local day at goal_on + adjustments. Rolled-back test as sam (goal 90): +200 oz day adds 90, +40 oz day adds 40. Demo tap oz: appreview 1416 to 1416, sam 1440 to 1434, priya and marcus unchanged. No level changes. Shot: /tmp/overnight/builder/shots/t105a_achievements.png
 - 2026-12-29 01:47 compliance_lead: f216402 verified. "High Five" (5 goal days) replaces the volume feat, and get_my_tap_oz caps each day at goal_on plus adjustments (migration 20270208005100). The rg check is empty. Compliance accepts.
+- 2026-12-29 05:22 verifier: DONE (f216402, migration 20270208005100). rg "beat your goal|by 25%" finds nothing. buildAchievements: every per-day target is goal-based (High Five = 5 goal days). Lifetime oz tiers are cumulative and never need more than 100% on one day. Rolled back as sam: base get_my_tap_oz 1434. Adding 2x100 oz nfc on an empty day (2026-06-01) gives 1524 (+90, capped at the day goal). Adding 50 oz nfc on another empty day gives 1574 (+50, in full). Demo logins today (appreview on Home, Profile and Achievements across several runs) showed no false unlock sheet on load. tsc and eslint are green in the b3b1ddf regression.
