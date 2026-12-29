@@ -17,7 +17,7 @@ import { resyncPush } from "@/lib/coach";
 import { Icon, IconName, Toaster } from "@/components/ui";
 import { AppTour } from "@/components/app-tour";
 import { FathomMark } from "@/components/fathom-logo";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 
 const SessionContext = createContext<{ userId: string; email: string } | null>(null);
 export function useSession() {
@@ -90,6 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <SessionContext.Provider value={session}>
+      <MotionConfig reducedMotion="user">
       <AnimatePresence>{launching && <LaunchScreen key="launch" />}</AnimatePresence>
       <Toaster />
       {session && <AppTour userId={session.userId} />}
@@ -122,6 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
+      </MotionConfig>
     </SessionContext.Provider>
   );
 }

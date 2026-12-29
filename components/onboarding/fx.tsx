@@ -2,7 +2,7 @@
 
 import { haptic as hapticOnly, sfx } from "@/lib/feedback";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useMemo, type ReactNode } from "react";
 
 export const display = "font-[family-name:var(--font-display)]";
@@ -117,6 +117,9 @@ export function Burst({
       };
     });
   }, [count, colors, spread, seed]);
+  // Reduce Motion: no confetti at all rather than pieces snapping into place (0032).
+  const still = useReducedMotion();
+  if (still) return null;
 
   return (
     <div className="pointer-events-none absolute left-1/2 top-1/2 z-20">

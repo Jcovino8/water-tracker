@@ -2,7 +2,7 @@
 
 import { haptic as hapticImpl } from "@/lib/feedback";
 import { isNative, nativeHaptic } from "@/lib/native";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, useEffect, useId, useState } from "react";
 import { initials } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -55,17 +55,22 @@ export function Icon({ name, size = 20, className = "", stroke = 2 }: { name: Ic
 /** WHOOP-style ring. `value` 0..1 (can exceed 1). `marker` 0..1 draws a pace tick. */
 /** Ring gauge. Pass `segments` to fill it with stacked colored arcs (e.g. water, then coffee). */
 export function Dial({
-  value, size = 240, stroke = 14, color = "var(--hydro)", marker, children, track = "rgba(35,38,58,0.08)", segments,
-}: { value: number; size?: number; stroke?: number; color?: string; marker?: number; children?: ReactNode; track?: string; segments?: { value: number; color: string }[] }) {
+  value, size = 240, stroke = 14, color = "var(--hydro)", marker, children, track = "rgba(35,38,58,0.08)", segments, label,
+}: { value: number; size?: number; stroke?: number; color?: string; marker?: number; children?: ReactNode; track?: string; segments?: { value: number; color: string }[];
+  /** When set, the dial is one image node for VoiceOver with this sentence, and its parts are hidden (0032). */
+  label?: string }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(value, 1));
   const id = useId().replace(/:/g, "");
   const m = marker != null ? Math.max(0, Math.min(marker, 1)) : null;
   const mAngle = m != null ? m * 2 * Math.PI - Math.PI / 2 : 0;
+  // MotionConfig reducedMotion="user" only stops transforms; the stroke sweep needs its own switch (0032).
+  const still = useReducedMotion();
+  const sweep = { duration: still ? 0 : 1.1, ease: [0.22, 1, 0.36, 1] as const };
   return (
-    <div className="relative grid place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="absolute inset-0 overflow-visible">
+    <div className="relative grid place-items-center" style={{ width: size, height: size }} role={label ? "img" : undefined} aria-label={label}>
+      <svg width={size} height={size} className="absolute inset-0 overflow-visible" aria-hidden>
         <defs>
           <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity="0.55" />
@@ -85,8 +90,8 @@ export function Dial({
           return [...arcs].reverse().map((a, i) => (
             <motion.circle key={`${a.color}-${i}`}
               cx={size / 2} cy={size / 2} r={r} fill="none" stroke={a.color} strokeWidth={stroke} strokeLinecap="round"
-              initial={{ strokeDasharray: `0 ${c}` }} animate={{ strokeDasharray: `${a.len * c} ${c}` }}
-              transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+              initial={still ? false : { strokeDasharray: `0 ${c}` }} animate={{ strokeDasharray: `${a.len * c} ${c}` }}
+              transition={sweep}
               transform={`rotate(${-90 + a.start * 360} ${size / 2} ${size / 2})`}
               style={{ filter: size > 120 ? `drop-shadow(0 0 8px color-mix(in srgb, ${a.color} 40%, transparent))` : undefined }}
             />
@@ -94,8 +99,8 @@ export function Dial({
         })() : (
           <motion.circle
             cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#g${id})`} strokeWidth={stroke} strokeLinecap="round"
-            strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - v) }}
-            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+            strokeDasharray={c} initial={still ? false : { strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - v) }}
+            transition={sweep}
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
             style={{ filter: size > 120 ? `drop-shadow(0 0 10px color-mix(in srgb, ${color} 45%, transparent))` : undefined }}
           />
@@ -108,7 +113,7 @@ export function Dial({
           />
         )}
       </svg>
-      <div className="relative text-center">{children}</div>
+      <div className="relative text-center" aria-hidden={label ? true : undefined}>{children}</div>
     </div>
   );
 }

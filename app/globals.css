@@ -15,6 +15,16 @@
   --bad: #c85660;
 }
 
+/* Reduce Motion (0032): CSS animations and transitions become instant. Motion components follow MotionConfig in the app shell. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

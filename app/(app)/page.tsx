@@ -249,6 +249,12 @@ export default function TodayPage() {
       // Only a "by {time}" target when it's one normal drink away (<= 24 oz, same cap as 0023/0078); never a catch-up chug.
       : s.state !== "after-window" && nextCp && nextCp.targetOz - todayOz <= 24 ? { text: `${fmtOz(nextCp.targetOz - todayOz)} oz by ${nextCp.label}`, color: noLogsEver ? "var(--hydro)" : toneColor }
       : { text: `${fmtOz(goal - todayOz)} oz to go`, color: "var(--hydro)" };
+  // One VoiceOver sentence for the dial (0032).
+  const paceSentence = todayOz >= goal ? "Goal hit"
+    : s.state === "before-window" || s.state === "after-window" ? dialLine.text
+    : s.deltaOz < -1 ? `${fmtOz(-s.deltaOz)} ounces behind where you should be by now`
+    : s.deltaOz > 1 ? `${fmtOz(s.deltaOz)} ounces ahead` : "On pace";
+  const dialLabel = `Hydration: ${fmtOz(todayOz)} of ${fmtOz(goal)} ounces, ${Math.round(Math.min(1, todayOz / Math.max(1, goal)) * 100)} percent. ${paceSentence}.`;
   const daysIn = overview.first_day ? (Date.parse(overview.today + "T12:00:00Z") - Date.parse(overview.first_day + "T12:00:00Z")) / 864e5 : 0;
   const showLegend = daysIn < 3;
   const day1Pace = noLogsEver || (isFirstDay && s.state === "after-window");
@@ -272,13 +278,12 @@ export default function TodayPage() {
       {!offlineSince && !(riskBanner && todayOz > 0) && <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} />}
 
       <section data-tour="dial" className="mt-4 flex flex-col items-center">
-        <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal}
+        <Dial value={progress} size={264} stroke={16} marker={s.expectedOz / goal} label={dialLabel}
           segments={[{ value: mix.water / goal, color: RING.water }, { value: mix.caffeine / goal, color: RING.caffeine }, { value: mix.other / goal, color: RING.other }]}>
           <Label className="mb-1">Hydration</Label>
           <p className="num text-[76px] font-bold leading-[0.9]">{fmtOz(todayOz)}</p>
           <p className="num mt-1 text-[17px] font-semibold uppercase tracking-wider text-ink-2">of {fmtOz(goal)} oz</p>
           <p className="mt-2 h-[20px] text-[15px] font-semibold leading-[20px]" style={{ color: dialLine.color }}>{dialLine.text}</p>
-          <span className="sr-only">{Math.round(progress * 100)}% of today&apos;s goal</span>
         </Dial>
         {(mix.caffeine > 0 || mix.other > 0) && (
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12px] text-ink-2">
@@ -301,30 +306,31 @@ export default function TodayPage() {
 {day1Pace ? (
           <StatTile color="var(--hydro)" caption="Today's pace"
             dial={<Dial value={noLogsEver ? 0 : Math.min(1, todayOz / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="sunrise" size={26} /></Dial>}
-            value={<>Day 1</>}
+            value={<>Day 1</>} spoken="Day 1"
             sub={noLogsEver ? "Log your first drink" : `Day 1 · ${fmtOz(todayOz)} oz in`} />
         ) : (
                 <StatTile color={toneColor} caption="Today's pace"
             dial={<Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={58} stroke={5} color={toneColor}><Moji name={paceMoji} size={26} /></Dial>}
             value={<>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
+            spoken={`${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
             sub={({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
         )}
         <StatTile color="var(--warn)" caption="Streak"
           dial={<motion.div key={risk.atRisk ? "risk" : "calm"} initial={false} animate={risk.atRisk && !reduceMotion ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ duration: 0.6 }}>
             <Dial value={Math.min(1, streak / 7)} size={58} stroke={5} color="var(--warn)"><Moji name="flame" size={26} gray={!streak} /></Dial>
           </motion.div>}
-          value={<>{streak}<small> {streak === 1 ? "day" : "days"}</small></>}
+          value={<>{streak}<small> {streak === 1 ? "day" : "days"}</small></>} spoken={`${streak} ${streak === 1 ? "day" : "days"}`}
           sub={risk.atRisk ? (risk.safe ? `${fmtOz(risk.left)} oz to keep it` : "Resets at midnight") : streak ? "Goal hit in a row" : "Hit today's goal to start"} />
         <StatTile color="var(--hydro)" caption="7-day average"
           dial={<Dial value={Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
-          value={<>{fmtOz(weekAvg)}<small> oz</small></>}
+          value={<>{fmtOz(weekAvg)}<small> oz</small></>} spoken={`${fmtOz(weekAvg)} ounces`}
           sub={`${Math.round((weekAvg / Math.max(1, goal)) * 100)}% of daily goal`} />
       </section>
 
       {(bottles?.length ?? 0) > 1 ? (
         <section data-tour="quick" className="no-scrollbar -mx-5 mt-4 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-1">
           {[...bottles!].sort((x, y) => Number(y.is_primary) - Number(x.is_primary)).map((bt) => (
-            <button key={bt.id} type="button" disabled={busy !== null} onClick={() => quickLog(bt.size_oz, bt.name, bt.id)}
+            <button key={bt.id} type="button" disabled={busy !== null} onClick={() => quickLog(bt.size_oz, bt.name, bt.id)} aria-label={`Log ${fmtOz(bt.size_oz)} ounces from ${bt.name}`}
               className={`flex h-[68px] w-[136px] shrink-0 snap-start items-center gap-2.5 rounded-[18px] px-3 text-left transition active:scale-[0.97] disabled:opacity-60 ${bt.is_primary ? "bg-hydro text-white" : "border border-line bg-surface-2 text-ink"}`}>
               <Moji name="bottle" size={26} />
               <span className="min-w-0">
@@ -345,10 +351,10 @@ export default function TodayPage() {
             <span className="ml-auto flex shrink-0 items-center gap-1 font-semibold text-hydro">Add bottle<Icon name="chevron" size={14} /></span>
           </button>
           <section data-tour="quick" className={`mt-2 grid gap-3 ${native ? "grid-cols-[1fr_1fr_auto_auto]" : "grid-cols-[1fr_1fr_auto]"}`}>
-            <Button variant="hydro" size="lg" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)}>
+            <Button variant="hydro" size="lg" loading={busy === quickOz} onClick={() => quickLog(quickOz, primary?.name)} aria-label={`Log ${fmtOz(quickOz)} ounces${primary?.name ? ` from ${primary.name}` : ""}`}>
               <Icon name="bottle" size={18} /> +{fmtOz(quickOz)} oz
             </Button>
-            <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)}>+8 oz</Button>
+            <Button variant="secondary" size="lg" loading={busy === 8} onClick={() => quickLog(8)} aria-label="Log 8 ounces">+8 oz</Button>
             <Link href="/manual-log" aria-label="Custom amount" className="grid h-14 w-14 place-items-center rounded-full bg-surface-3"><Icon name="edit" size={18} /></Link>
             {native && (
               <button type="button" aria-label="Scan your Fathom tag" onClick={async () => { const path = await scanTag(); if (path) window.location.href = path; }}
@@ -608,14 +614,14 @@ function AmountEditor({ entry, onSaved }: { entry: Entry; onSaved: (amountOz: nu
 }
 
 /** Tinted, labelled stat tile for the row under the main ring. */
-function StatTile({ color, caption, dial, value, sub }: { color: string; caption: string; dial: ReactNode; value: ReactNode; sub: string }) {
+function StatTile({ color, caption, dial, value, spoken, sub }: { color: string; caption: string; dial: ReactNode; value: ReactNode; spoken: string; sub: string }) {
   return (
-    <div className="flex flex-col items-center rounded-[20px] border px-2 pb-3.5 pt-3 text-center shadow-[0_6px_20px_rgba(35,38,58,0.08)] backdrop-blur-xl"
+    <div role="group" aria-label={`${caption}: ${spoken}, ${sub}`} className="flex flex-col items-center rounded-[20px] border px-2 pb-3.5 pt-3 text-center shadow-[0_6px_20px_rgba(35,38,58,0.08)] backdrop-blur-xl"
       style={{ borderColor: `color-mix(in srgb, ${color} 30%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${color} 16%, rgba(255,255,255,0.85)), rgba(255,255,255,0.72))` }}>
-      <p className="caps text-[10px] font-semibold" style={{ color }}>{caption}</p>
-      <div className="mt-2">{dial}</div>
-      <p className="num mt-2 text-[24px] font-bold leading-none text-ink [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-ink-2">{value}</p>
-      <p className="mt-1.5 text-[11px] font-medium leading-tight text-ink-2">{sub}</p>
+      <p aria-hidden className="caps text-[10px] font-semibold" style={{ color }}>{caption}</p>
+      <div aria-hidden className="mt-2">{dial}</div>
+      <p aria-hidden className="num mt-2 text-[24px] font-bold leading-none text-ink [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-ink-2">{value}</p>
+      <p aria-hidden className="mt-1.5 text-[11px] font-medium leading-tight text-ink-2">{sub}</p>
     </div>
   );
 }
