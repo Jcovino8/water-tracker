@@ -134,14 +134,19 @@ export function initials(name: string) {
 export function todayYMD() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: deviceTZ(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
-/** Start of "today" in America/New_York as an ISO instant. */
-export function startOfTodayISO() {
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: deviceTZ(), year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
-    .formatToParts(now)
-    .reduce<Record<string, string>>((a, p) => ((a[p.type] = p.value), a), {});
-  const elapsed = (Number(parts.hour) * 3600 + Number(parts.minute) * 60 + Number(parts.second)) * 1000;
-  return new Date(Math.floor((now.getTime() - elapsed) / 1000) * 1000).toISOString();
+/** Start of "today" (local midnight in the device time zone) as an ISO instant. DST-safe (0045a). */
+export function startOfTodayISO(now = new Date()) {
+  const tz = deviceTZ();
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  const fields = (d: Date) => fmt.formatToParts(d).reduce<Record<string, number>>((a, p) => (p.type !== "literal" && (a[p.type] = Number(p.value)), a), {});
+  // Offset (wall clock minus UTC) at an instant.
+  const offset = (d: Date) => { const f = fields(d); return Date.UTC(f.year, f.month - 1, f.day, f.hour, f.minute, f.second) - Math.floor(d.getTime() / 1000) * 1000; };
+  const t = fields(now);
+  const wallMidnight = Date.UTC(t.year, t.month - 1, t.day);
+  // Two passes: guess with the offset now, then correct with the offset at the guess (handles a DST change since midnight).
+  let guess = wallMidnight - offset(now);
+  guess = wallMidnight - offset(new Date(guess));
+  return new Date(guess).toISOString();
 }
 /** Current wall-clock time in New York as a Date whose local fields match. */
 export function nowInTZ() {
