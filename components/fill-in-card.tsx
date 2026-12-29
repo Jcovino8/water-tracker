@@ -51,7 +51,7 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay }: { overvi
         {frozen ? (
           <div>
             <p className="text-[15px] font-semibold">A freeze saved your {overview.current_streak}-day streak</p>
-            <p className="mt-0.5 text-[14px] text-ink-2">Nothing was logged yesterday, so one of your saved freezes covered it. {banked ? `${banked} left.` : "That was your last one."}</p>
+            <p className="mt-0.5 text-[14px] text-ink-2">{y && y.oz > 0 ? `Yesterday ended at ${Math.round(y.oz)} of ${Math.round(y.goal)} oz` : "Nothing was logged yesterday"}, so one of your saved freezes covered it. {banked ? `${banked} left.` : "That was your last one."}</p>
           </div>
         ) : (
           <div>
