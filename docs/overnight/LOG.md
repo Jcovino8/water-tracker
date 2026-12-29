@@ -281,3 +281,4 @@
 - 04:21 patcher 0167 review: fetchCheers(groupId, messageIds) with .in(); Chat fetches for newly loaded goal rows; CDP as qa-39 shows '1 cheered' and request is message_id=in.(...)
 - 04:21 patcher 0176 review: migration 8400 drops daily_goal_oz default 90, trigger fills only null; rolled-back: upsert 90->90, 91->91, partial upsert keeps 90, new user no body 90, insert omitting goal with body 115
 - 04:22 patcher 0175 review: AASA adds {/:/social, ?:{add:?*}}; curl shows 5 components, nothing broader
+- 04:24 patcher 0174 review: Segmented requires label, kind choice (radiogroup/radio aria-checked) default or tabs (tablist/tab); roving tabindex + arrows/Home/End; 16 call sites labeled; CDP on /social: names/roles/tabindex right, ArrowLeft wraps to Challenges with focus
