@@ -46,11 +46,12 @@ export async function initNative() {
           const { error } = await sb.auth.exchangeCodeForSession(code);
           if (error) { window.location.replace(`/auth/callback?error_description=${encodeURIComponent("Sign-in didn't finish.")}`); return; }
         }
+        markUntrustedNav();
         window.location.replace(next);
         return;
       }
       // Universal Link (e.g. a tag tap opening /nfc/<token>): stay in the app.
-      if (u.host === window.location.host) window.location.href = u.pathname + u.search;
+      if (u.host === window.location.host) { markUntrustedNav(); window.location.href = u.pathname + u.search; }
     } catch { /* ignore malformed */ }
   });
 }
@@ -318,3 +319,18 @@ import { useSyncExternalStore } from "react";
 const noop = () => () => {};
 /** Hydration-safe: false during SSR, true after hydration inside the iOS app. */
 export function useIsNative() { return useSyncExternalStore(noop, isNative, () => false); }
+
+/** A link from outside (any fathom:// or Universal Link) can point anywhere in the app, so pages that act on load
+ *  (like /quick logging a drink) must not treat the next page as the user's own action (0108). */
+const UNTRUSTED_NAV = "fathom:untrusted-nav";
+function markUntrustedNav() {
+  try { sessionStorage.setItem(UNTRUSTED_NAV, String(Date.now())); } catch { /* storage off */ }
+}
+/** True (once) when this page load came from an outside deep link in the last minute. */
+export function consumeUntrustedNav(): boolean {
+  try {
+    const t = Number(sessionStorage.getItem(UNTRUSTED_NAV) || 0);
+    sessionStorage.removeItem(UNTRUSTED_NAV);
+    return t > 0 && Date.now() - t < 60_000;
+  } catch { return false; }
+}

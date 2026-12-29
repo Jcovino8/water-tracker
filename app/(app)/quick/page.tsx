@@ -8,11 +8,13 @@ import { errorText, fetchSettings, fmtOz, logWater } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
 import { Button, haptic } from "@/components/ui";
 import { isStandalone } from "@/components/install-prompt";
-import { isNative } from "@/lib/native";
+import { consumeUntrustedNav, isNative } from "@/lib/native";
 
 /** Launched from the installed app (Home Screen shortcut, native app) or from inside Fathom. Anything else, including a link on
  *  another site (with or without a referrer), has to be confirmed so a cross-site link can't log drinks for you (0065). */
 function trustedLaunch() {
+  // In the native app a fathom:// or Universal Link can open any page, so a deep link always gets the confirm (0108).
+  if (consumeUntrustedNav()) return false;
   if (isNative() || isStandalone()) return true;
   try { return !!document.referrer && new URL(document.referrer).origin === location.origin; } catch { return false; }
 }
