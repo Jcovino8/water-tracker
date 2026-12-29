@@ -71,9 +71,13 @@ async function sendApns(s: Record<string, string>, deviceToken: string, c: { tit
 
 type Claim = { user_id: string; title: string; body: string; url: string; tag: string };
 
+/** One subject line and one block of content: no line breaks, and a subject short enough not to wrap. */
+const flat = (t: string, max: number) => { const s = (t ?? "").replace(/\s+/g, " ").trim(), c = [...s]; return c.length > max ? c.slice(0, max - 1).join("").trimEnd() + "\u2026" : s; };
+
 async function deliver(claims: Claim[]) {
   let sent = 0, failed = 0;
-  for (const c of claims) {
+  for (const claim of claims) {
+    const c = { ...claim, title: flat(claim.title, 38), body: flat(claim.body, 150) };
     const { data: subs } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", c.user_id);
     let delivered = 0;
     for (const s of subs ?? []) {
@@ -103,7 +107,7 @@ async function deliver(claims: Claim[]) {
       }
     }
     if (delivered) {
-      await admin.from("coach_notifications").update({ delivered }).eq("user_id", c.user_id).eq("title", c.title)
+      await admin.from("coach_notifications").update({ delivered }).eq("user_id", c.user_id).eq("title", claim.title)
         .gte("sent_at", new Date(Date.now() - 5 * 60_000).toISOString());
     }
   }

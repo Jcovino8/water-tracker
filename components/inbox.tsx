@@ -12,17 +12,29 @@ type Item = {
   actionable: boolean; unread: boolean; actor: { id: string; name: string; avatar_url: string | null } | null;
 };
 
-function line(i: Item): { text: string; sub?: string } {
+/** Every notification reads the same way: one bold subject, then one line of content. */
+function line(i: Item): { title: string; body: string } {
   const who = i.actor?.name ?? "Someone";
   switch (i.kind) {
-    case "friend_request": return { text: `${who} sent you a friend request` };
-    case "friend_accepted": return { text: `${who} accepted your friend request` };
-    case "group_invite": return { text: `${who} invited you to ${i.title ?? "a group"}` };
-    case "group_message": return { text: i.title ?? "Group chat", sub: i.body ?? undefined };
-    case "challenge_invite": return { text: `${who} challenged you`, sub: i.title ?? undefined };
-    case "challenge_accepted": return { text: `${who} accepted your challenge`, sub: i.body ?? undefined };
-    default: return { text: i.title ?? "Update", sub: i.body ?? undefined };
+    case "friend_request": return { title: "New friend request", body: `${who} wants to be friends` };
+    case "friend_accepted": return { title: "Friend request accepted", body: `You and ${who} are now friends` };
+    case "group_invite": return { title: "Group invite", body: `${who} invited you to ${i.title ?? "a group"}` };
+    case "group_message": return { title: i.title ?? "Group chat", body: i.body ?? "" };
+    case "challenge_invite": return { title: "New challenge", body: `${who} · ${i.title ?? "Challenge"}` };
+    case "challenge_accepted": return { title: "Challenge accepted", body: `${who} · ${i.body ?? "Challenge"}` };
+    default: return { title: i.title ?? "Update", body: i.body ?? "" };
   }
+}
+
+/** `wrap` lets requests that need an answer show their full text; everything else stays on one line. */
+function NotiText({ i, wrap }: { i: Item; wrap?: boolean }) {
+  const { title, body } = line(i);
+  return (
+    <span className="block min-w-0 flex-1">
+      <span className="block truncate text-[0.9375rem] font-semibold leading-snug">{title}</span>
+      {body && <span className={`mt-0.5 block text-[0.8125rem] leading-snug text-ink-2 ${wrap ? "break-words" : "truncate"}`}>{body}</span>}
+    </span>
+  );
 }
 
 function ago(at: string) {
@@ -108,7 +120,7 @@ export function NotificationBell({ className = "bg-surface-2" }: { className?: s
               <li key={i.kind + i.ref} className="rounded-[16px] border border-line bg-surface-2/50 p-3">
                 <div className="flex items-center gap-3">
                   {i.actor ? <Link href={`/friends/${i.actor.id}`} onClick={() => setOpen(false)} aria-label={`View ${i.actor.name}`}><Avatar name={i.actor.name} url={i.actor.avatar_url} size={36} /></Link> : <Avatar name="?" size={36} />}
-                  <p className="min-w-0 flex-1 text-[0.9375rem] leading-snug">{line(i).text}{line(i).sub && <span className="block truncate text-[0.8125rem] text-ink-3">{line(i).sub}</span>}</p>
+                  <NotiText i={i} wrap />
                 </div>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" variant="hydro" className="flex-1" loading={busy === i.ref} onClick={() => respond(i, true)}>Accept</Button>
@@ -124,7 +136,7 @@ export function NotificationBell({ className = "bg-surface-2" }: { className?: s
               <li key={i.kind + i.ref}>
                 <button type="button" onClick={() => go(i)} className="flex w-full items-center gap-3 py-3 text-left">
                   {i.actor ? <Avatar name={i.actor.name} url={i.actor.avatar_url} size={36} /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2"><Icon name="bell" size={16} /></span>}
-                  <span className="min-w-0 flex-1 text-[0.9375rem] leading-snug">{line(i).text}{line(i).sub && <span className="block truncate text-[0.8125rem] text-ink-3">{line(i).sub}</span>}</span>
+                  <NotiText i={i} />
                   <span className="flex shrink-0 items-center gap-1.5 text-[0.75rem] text-ink-3">{i.unread && <span className="h-2 w-2 rounded-full bg-hydro" />}{ago(i.at)}</span>
                 </button>
               </li>
