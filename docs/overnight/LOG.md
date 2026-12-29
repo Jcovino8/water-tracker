@@ -194,3 +194,4 @@
 - 02:16 patcher 0044a review: Sheet focus mgmt + aria fixes (headless verified)
 - 02:18 patcher 0054 review: nfc tag amount cap 128 (API + migration 6300)
 - 02:24 patcher 0124 review: achievement seen-on-open + cancel on unmount
+- 02:31 patcher 0125 review: crew/group pct floor (migration 6400)
