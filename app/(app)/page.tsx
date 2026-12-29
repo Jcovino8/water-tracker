@@ -264,6 +264,10 @@ export default function TodayPage() {
   const dayOfFirstWeek = weekDays.length;
   // Dial context line (0056): the next move instead of a second percentage.
   const clock12 = (m: number) => { const n = ((m % 1440) + 1440) % 1440, h = Math.floor(n / 60); return `${h % 12 || 12}:${String(n % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+  // Has a checkpoint's time gone by? Measured from wake so late bedtimes past midnight still work (0029).
+  const sinceWake = (((now.getHours() * 60 + now.getMinutes() - schedule.wake_minute) % 1440) + 1440) % 1440;
+  const cpPassed = (fraction: number) => s.state === "after-window" || (s.state !== "before-window" && sinceWake >= fraction * pace.plan.windowMinutes);
+  const dayOver = s.state === "after-window" && todayOz < goal;
   const nowHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   const nextCp = pace.plan.checkpoints.find((c) => c.time > nowHHMM && todayOz < c.targetOz);
   const dialLine: { text: string; color: string } =
@@ -416,21 +420,25 @@ export default function TodayPage() {
           <p className="text-[15px] font-semibold">Your first day</p>
           <p className="mt-1 text-[14px] text-ink-2">Tap your bottle or the +{fmtOz(quickOz)} oz button. Your plan and pace start with your first drink.</p>
         </>) : (<>
-        <p className="text-[15px] font-medium">{s.message}</p>
-        {s.suggestion && <p className="mt-1 text-[14px] text-ink-2">{s.suggestion}</p>}
+        <p className="text-[15px] font-medium">{dayOver ? `Finished ${fmtOz(todayOz)} of ${fmtOz(goal)} oz today.` : s.message}</p>
+        {s.suggestion && (!dayOver || risk.atRisk) && <p className="mt-1 text-[14px] text-ink-2">{s.suggestion}</p>}
         <ScheduleNote schedule={schedule} />
         <ol className="mt-5 grid grid-cols-4 gap-2">
           {pace.plan.checkpoints.map((c, i) => {
             const met = todayOz >= c.targetOz;
-            const prevMet = i === 0 || todayOz >= pace.plan.checkpoints[i - 1].targetOz;
-            const current = !met && prevMet;
+            const missed = !met && cpPassed(c.fraction);
+            // Current = the first checkpoint that is neither met nor already behind us (0029).
+            const current = !met && !missed && pace.plan.checkpoints.slice(0, i).every((p) => todayOz >= p.targetOz || cpPassed(p.fraction));
+            const time = c.label.replace(":00", "");
             return (
-              <li key={c.time} className="flex flex-col items-center text-center">
+              <li key={c.time} className="flex flex-col items-center text-center"
+                aria-label={`Checkpoint ${i + 1}, ${fmtOz(c.targetOz)} oz by ${c.label}${met ? ", done" : missed ? ", missed" : ""}`}>
                 {met ? <Moji name="check" size={36} /> : (
-                  <span className={`grid h-9 w-9 place-items-center rounded-full border-2 ${current ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}><span className="num text-[14px] font-bold">{i + 1}</span></span>
+                  <span aria-hidden className={`grid h-9 w-9 place-items-center rounded-full border-2 ${missed ? "border-warn/60 text-warn" : current ? "border-hydro text-hydro" : "border-surface-3 text-ink-3"}`}><span className="num text-[14px] font-bold">{i + 1}</span></span>
                 )}
-                <span className="num mt-2 text-[17px] font-bold leading-none">{fmtOz(c.targetOz)}</span>
-                <span className="mt-1 text-[11px] text-ink-3">{c.label.replace(":00", "")}</span>
+                <span aria-hidden className="num mt-2 text-[17px] font-bold leading-none">{fmtOz(c.targetOz)}</span>
+                <span aria-hidden className="mt-1 text-[11px] text-ink-3">{time}</span>
+                {missed && <span aria-hidden className="text-[11px] leading-tight text-ink-3">missed</span>}
               </li>
             );
           })}
