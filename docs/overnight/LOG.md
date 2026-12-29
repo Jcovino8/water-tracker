@@ -41,3 +41,4 @@
 - 00:27 0037 Declared Age Range: local Swift plugin + under-13 gate, coarse band on device only (builder)
 - b56aa53 0064 sign-out forgets device push subscription + per-user local keys (patcher)
 - 2026-12-29 00:27 compliance: accepted 0037, REVIEW.md capability + reviewer note
+- b09b5b6 0057 nfc chip re-pair index, 20-tag cap, SUN proof option, PATCH id check (patcher)
