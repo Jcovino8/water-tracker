@@ -23,8 +23,12 @@ type NewTag = { tapUrl: string; secureTapUrlTemplate: string | null; label: stri
 /** One-tap pairing (0055): inline states under the Pair button. */
 type PairState = { kind: "idle" } | { kind: "writing" } | { kind: "cancelled" } | { kind: "error"; message: string } | { kind: "paired" };
 
+/** The live access token (0070): getSession refreshes an expired one, so a page left open past the 1-hour JWT still works. */
+async function freshToken() {
+  return (await browserSupabase.auth.getSession()).data.session?.access_token ?? "";
+}
+
 export default function PairChipPage() {
-  const [accessToken, setAccessToken] = useState("");
   const [tags, setTags] = useState<Tag[]>([]);
   const [secureAvailable, setSecureAvailable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -66,7 +70,6 @@ export default function PairChipPage() {
         window.location.replace("/login?next=/pair-chip");
         return;
       }
-      setAccessToken(session.access_token);
       browserSupabase.from("tracker_settings").select("bottle_size_oz").eq("id", session.user.id).maybeSingle()
         .then(({ data }) => setBottleOz(data?.bottle_size_oz ?? 25));
       try {
@@ -81,6 +84,7 @@ export default function PairChipPage() {
 
   /** POST /api/nfc/tags; returns the new tag or throws a plain-language error. */
   async function register(): Promise<NewTag> {
+    const accessToken = await freshToken();
     const response = await fetch("/api/nfc/tags", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
@@ -134,6 +138,7 @@ export default function PairChipPage() {
     setMessage("");
     setErrorMessage("");
     try {
+      const accessToken = await freshToken();
       const response = await fetch("/api/nfc/tags", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
@@ -195,6 +200,7 @@ export default function PairChipPage() {
 
   async function deactivate(tag: Tag) {
     if (!window.confirm(`Deactivate "${tag.label}"? Taps on this tag will stop logging permanently.`)) return;
+    const accessToken = await freshToken();
     const response = await fetch("/api/nfc/tags", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
