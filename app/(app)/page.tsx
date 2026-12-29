@@ -557,10 +557,11 @@ export default function TodayPage() {
           </button>
           {recents.map((r, i) => {
             const label = r.drink === "water" ? `+${fmtOz(r.oz)} oz` : `+${fmtOz(r.oz)} ${drinkInfo(r.drink).label}`;
+            const emoji = drinkInfo(r.drink).emoji;
             return (
               <button key={`${r.drink}${r.oz}`} type="button" disabled={busy !== null} onClick={() => quickLog(r.oz, r.drink === "water" ? undefined : drinkInfo(r.drink).label, `rc${i}`, r.drink)}
                 aria-label={`${label}, log again`}
-                className="flex h-[68px] shrink-0 snap-start items-center rounded-[18px] border border-line bg-surface-2 px-4 text-[0.9375rem] font-semibold text-ink transition active:scale-[0.97] disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : label}</button>
+                className="flex h-[68px] shrink-0 snap-start items-center rounded-[18px] border border-line bg-surface-2 px-4 text-[0.9375rem] font-semibold text-ink transition active:scale-[0.97] disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : <><span aria-hidden className="mr-1.5 text-[1.125rem]">{emoji}</span>{label}</>}</button>
             );
           })}
           <Link href="/manual-log" aria-label="Custom amount" className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] bg-surface-3 text-[0.75rem] font-semibold text-ink-2">Custom</Link>
@@ -709,7 +710,7 @@ export default function TodayPage() {
             <div key={e.id} className="flex items-center">
               <button type="button" onClick={() => setSelected(e)} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left active:bg-ink/5">
                 <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2">
-                  <Moji name={e.source === "nfc" ? "tap" : "drop"} size={24} />
+                  {e.source !== "nfc" && (e.drink_type ?? "water") !== "water" ? <span aria-hidden className="text-[1.25rem] leading-none">{drinkInfo(e.drink_type).emoji}</span> : <Moji name={e.source === "nfc" ? "tap" : "drop"} size={24} />}
                   {entrySupplements(e).slice(0, 1).map((k) => <span key={k} className="absolute -bottom-1 -right-1"><Moji name={supplementInfo(k)!.moji} size={16} /></span>)}
                 </span>
                 <span className="min-w-0 flex-1">

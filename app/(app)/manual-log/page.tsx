@@ -7,7 +7,7 @@ import { readView, useCachedState } from "@/lib/view-cache";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, DEFAULT_QUICK_AMOUNTS, fmtOz, logWater, MAX_BACKDATE_MS, saveSettings, Settings } from "@/lib/tally";
+import { DRINKS, PICKABLE_DRINKS, DrinkType, drinkFactor, drinkInfo, errorText, fetchSettings, DEFAULT_QUICK_AMOUNTS, fmtOz, logWater, MAX_BACKDATE_MS, saveSettings, Settings } from "@/lib/tally";
 import { Button, Field, haptic, Icon, Label, Notice, SectionHeader, Segmented, Sheet, toast } from "@/components/ui";
 import { AppHeader } from "@/components/inbox";
 import { Moji } from "@/components/tallymoji";
@@ -179,10 +179,10 @@ export default function LogPage() {
 
       <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[0.75rem] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
       <ScrollRow sel={drink}>
-        {DRINKS.map((d) => (
+        {PICKABLE_DRINKS.map((d) => (
           <button key={d.type} type="button" data-on={drink === d.type} onClick={() => { setDrink(d.type); haptic(6); }}
             className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-medium transition ${drink === d.type ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
-            {d.label}
+            <span aria-hidden className="mr-1">{d.emoji}</span>{d.label}
           </button>
         ))}
       </ScrollRow>

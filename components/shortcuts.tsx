@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { DRINKS, type DrinkType, drinkInfo, fmtOz } from "@/lib/tally";
+import { DRINKS, PICKABLE_DRINKS, type DrinkType, drinkInfo, fmtOz } from "@/lib/tally";
 import { Button, Icon, Sheet } from "@/components/ui";
 
 export type Shortcut = { oz: number; drink: DrinkType };
@@ -22,7 +22,7 @@ export function useShortcuts() {
   return [list, save] as const;
 }
 
-export const shortcutLabel = (s: Shortcut) => (s.drink === "water" ? `+${fmtOz(s.oz)} oz` : `+${fmtOz(s.oz)} ${drinkInfo(s.drink).label}`);
+export const shortcutLabel = (s: Shortcut) => `${drinkInfo(s.drink).emoji} ` + (s.drink === "water" ? `+${fmtOz(s.oz)} oz` : `+${fmtOz(s.oz)} ${drinkInfo(s.drink).label}`);
 
 /** Tap to log; press and hold to customize. */
 export function useLongPress(onLong: () => void) {
@@ -56,9 +56,9 @@ export function ShortcutSheet({ open, onClose, list, onSave }: { open: boolean; 
               {draft.length > 1 && <button type="button" onClick={() => setDraft((d) => d.filter((_, j) => j !== i))} className="text-[0.8125rem] font-semibold text-ink-3">Remove</button>}
             </div>
             <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-              {DRINKS.map((d) => (
+              {PICKABLE_DRINKS.map((d) => (
                 <button key={d.type} type="button" onClick={() => set(i, { drink: d.type })} aria-pressed={s.drink === d.type}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-[0.8125rem] font-semibold ${s.drink === d.type ? "bg-ink text-white" : "bg-surface-2 text-ink-2"}`}>{d.label}</button>
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-[0.8125rem] font-semibold ${s.drink === d.type ? "bg-ink text-white" : "bg-surface-2 text-ink-2"}`}><span aria-hidden className="mr-1">{d.emoji}</span>{d.label}</button>
               ))}
             </div>
             <div className="mt-2 grid grid-cols-6 gap-1.5">
