@@ -145,6 +145,8 @@ html[data-dt="lg"] .dt-lg-show { display: inline-flex; }
     --good-ink: #215c44;
     --warn-ink: #6f4810;
     --bad-ink: #8c3640;
+    --hydro: var(--hydro-ink);
+    --warn: var(--warn-ink);
   }
   :root { --surface: rgba(255, 255, 255, 0.82); --surface-2: rgba(255, 255, 255, 0.86); }
   [class*="ring-ink/20"] { --tw-ring-color: color-mix(in oklab, var(--text) 40%, transparent) !important; }
