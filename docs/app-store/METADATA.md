@@ -60,7 +60,7 @@ STAY ON TRACK WITH FRIENDS
 Add friends, start a group with a chat and leaderboards, and nudge each other. Share your totals only if you want to. Block or report anyone, anytime.
 
 PRIVATE BY DESIGN
-Your height, weight and health data are never shared with friends. Health data is never used for advertising. Delete your account and all your data in the app at any time.
+Your birthday, height, weight and health data are never shared with friends. Health data is never used for advertising. Delete your account and all your data in the app at any time.
 
 Fathom gives general hydration guidance and is not a medical device. Talk to your doctor about your fluid needs, especially if you have a heart or kidney condition, are pregnant, or have been told to limit fluids.
 
@@ -102,7 +102,7 @@ Data collected. Every item below is linked to the user's identity and none is us
 | Identifiers → User ID | Yes | App Functionality, Analytics | Supabase account ID, also used as the PostHog distinct ID |
 | Identifiers → Device ID | Yes | App Functionality | APNs push token |
 | Usage Data → Product Interaction | Yes | Analytics | PostHog events (for example, a drink logged, with amount and type) and screen views |
-| Other Data → Other Data Types | Yes | App Functionality | Gender (optional, "Prefer not to say" is available), used to size the goal |
+| Other Data → Other Data Types | Yes | App Functionality | Birthday (goal size and 13+ check) and gender (optional, "Prefer not to say" is available), used to size the goal |
 | Diagnostics | No | | PostHog exception capture and session recording are off |
 | Financial Info, Contacts, Browsing History, Search History, Sensitive Info, Purchases, Precise Location, Audio, Gameplay, Emails or Text Messages, Advertising Data | No | | |
 

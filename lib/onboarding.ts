@@ -14,7 +14,7 @@ export function markOnboardingSeen() {
 }
 
 /** Answers from /get-started, kept on this device until the account is created. */
-export type SignupProfile = { name: string; gender: string; heightFeet: string; heightInches: string; weightLbs: string; bottleSize: string };
+export type SignupProfile = { name: string; gender: string; birthDate: string; heightFeet: string; heightInches: string; weightLbs: string; bottleSize: string };
 const PROFILE_KEY = "fathom_signup_profile";
 
 export function readSignupProfile(): SignupProfile | null {
@@ -27,8 +27,8 @@ export function readSignupProfile(): SignupProfile | null {
 }
 /** `submitted`: the person tapped Create account / Continue with Apple or Google with these answers. */
 export function saveSignupProfile(p: SignupProfile, submitted = false) {
-  const { name, gender, heightFeet, heightInches, weightLbs, bottleSize } = p;
-  const out = { name, gender, heightFeet, heightInches, weightLbs, bottleSize, ...(submitted ? { submittedAt: Date.now() } : {}) };
+  const { name, gender, birthDate, heightFeet, heightInches, weightLbs, bottleSize } = p;
+  const out = { name, gender, birthDate, heightFeet, heightInches, weightLbs, bottleSize, ...(submitted ? { submittedAt: Date.now() } : {}) };
   try { window.localStorage.setItem(PROFILE_KEY, JSON.stringify(out)); } catch { /* storage disabled */ }
 }
 export function clearSignupProfile() {
@@ -54,9 +54,9 @@ export async function applySignupProfile(userCreatedAt: string | undefined) {
   // Each write stands alone, and the answers are cleared after one attempt, so one bad field can't block the
   // rest or retry on every load (0165).
   try {
-    try { await saveProfile({ ...(p.name ? { display_name: p.name } : {}), gender: p.gender, height_inches: h, weight_lbs: w }); }
+    try { await saveProfile({ ...(p.name ? { display_name: p.name } : {}), gender: p.gender, height_inches: h, weight_lbs: w, ...(p.birthDate ? { birth_date: p.birthDate } : {}) }); }
     catch (e) { console.warn("applySignupProfile: profile not saved", e); }
     const bottle = Math.round(Number(p.bottleSize));
-    await saveSettings({ ...(bottle >= 4 && bottle <= 128 ? { bottle_size_oz: bottle } : {}), daily_goal_oz: defaultGoalOz(p.gender, h, w) });
+    await saveSettings({ ...(bottle >= 4 && bottle <= 128 ? { bottle_size_oz: bottle } : {}), daily_goal_oz: defaultGoalOz(p.gender, h, w, p.birthDate) });
   } finally { clearSignupProfile(); }
 }

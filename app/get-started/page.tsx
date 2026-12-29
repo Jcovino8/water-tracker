@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { defaultGoalOz } from "@/lib/tally";
-import { markOnboardingSeen, readSignupProfile, saveSignupProfile, type SignupProfile } from "@/lib/onboarding";
+import { clearSignupProfile, markOnboardingSeen, readSignupProfile, saveSignupProfile, type SignupProfile } from "@/lib/onboarding";
 import { FathomMark } from "@/components/fathom-logo";
 import { Button, Field, haptic, Icon, Notice, Segmented, toast } from "@/components/ui";
 import { defaultBodyUnits, inchesToCm, lbsToKg, cmToInches, kgToLbs, mlToOz, saveBodyUnits, validCm, validKg, validMl, ML_RANGE_COPY, type BodyUnits } from "@/lib/body-units";
@@ -22,6 +22,7 @@ import { isNative } from "@/lib/native";
 import { BOTTLE_PRESETS, validBottle } from "@/components/bottle-size";
 import { OAuthButton, useSocialSignIn } from "@/components/oauth-button";
 import { authErrorText } from "@/lib/errors";
+import { ageFrom, MIN_AGE, todayISO } from "@/lib/age";
 
 const GENDERS = [
   { value: "male", label: "Male" },
@@ -31,10 +32,11 @@ const GENDERS = [
 ];
 // Typical adult values, prefilled so most people just confirm.
 const BODY: Record<string, [string, string, string]> = { male: ["5", "10", "175"], female: ["5", "4", "145"] };
-const EMPTY: SignupProfile = { name: "", gender: "", heightFeet: "", heightInches: "", weightLbs: "", bottleSize: "" };
+const EMPTY: SignupProfile = { name: "", gender: "", birthDate: "", heightFeet: "", heightInches: "", weightLbs: "", bottleSize: "" };
 const STEP_KEY = "fathom_signup_step";
-const TITLES = ["Which best describes you?", "Your height and weight", "Your everyday bottle", "Your daily goal"];
-const SUBS = ["We use this to size your daily goal.", "Prefilled with typical values. Adjust if needed.", "Each tap of your Fathom tag logs one full bottle.", ""];
+const UNDERAGE_KEY = "fathom_signup_underage"; // this visit only; the birthday itself is never kept
+const TITLES = ["Which best describes you?", "A little about you", "Your everyday bottle", "Your daily goal"];
+const SUBS = ["We use this to size your daily goal.", "This sizes your goal. Height and weight start at typical adult values.", "Each tap of your Fathom tag logs one full bottle.", ""];
 
 function usernameFrom(s: string) {
   const base = s.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 18) || "fathom";
@@ -59,24 +61,28 @@ export default function GetStartedPage() {
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  const [underage, setUnderage] = useState(false);
   const socialOn = useSocialSignIn();
   useEffect(() => {
     markOnboardingSeen();
     const u = defaultBodyUnits();
     setTimeout(() => { setUnits(u); if (u === "metric") setBottleUnit("ml"); }, 0);
     // Restore saved answers after mount (reading storage during render breaks hydration).
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage
+      if (window.sessionStorage.getItem(UNDERAGE_KEY)) { setUnderage(true); return; }
+    } catch { /* storage disabled */ }
     const saved = readSignupProfile();
     if (!saved) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from localStorage
-    setP(saved);
+    setP({ ...EMPTY, ...saved });
     // Coming back from Terms/Privacy (no back button in the iOS shell) returns to the same step.
     let last = 0;
     try { last = Number(window.sessionStorage.getItem(STEP_KEY)) || 0; } catch { /* storage disabled */ }
-    if (last > 0 && last <= 3) setStep(last);
+    if (last > 0 && last <= 3) setStep(saved.birthDate ? last : 1); // answers saved before birthdays were asked
   }, []);
 
   const feet = Number(p.heightFeet), inches = Number(p.heightInches || 0), weight = Number(p.weightLbs);
-  const goal = defaultGoalOz(p.gender, feet * 12 + inches || null, weight || null);
+  const goal = defaultGoalOz(p.gender, feet * 12 + inches || null, weight || null, p.birthDate);
   const bottles = validBottle(p.bottleSize) ? Math.ceil(goal / Number(p.bottleSize)) : null;
 
   function go(to: number, next: SignupProfile = p) {
@@ -113,6 +119,13 @@ export default function GetStartedPage() {
     setUnits(u); saveBodyUnits(u); setError(""); haptic(6);
   }
   function confirmBody() {
+    const age = ageFrom(p.birthDate);
+    if (age === null) return setError("Enter your birthday.");
+    if (age < MIN_AGE) {
+      clearSignupProfile(); setP(EMPTY); setError(""); setUnderage(true);
+      try { window.sessionStorage.setItem(UNDERAGE_KEY, "1"); window.sessionStorage.removeItem(STEP_KEY); } catch { /* storage disabled */ }
+      return;
+    }
     if (units === "metric") {
       if (!validCm(cm)) return setError("Enter a valid height.");
       if (!validKg(kg)) return setError("Enter a valid weight in kilograms.");
@@ -144,7 +157,7 @@ export default function GetStartedPage() {
       email: email.trim(), password,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback`,
-        data: { display_name: profile.name, username: usernameFrom(profile.name), gender: p.gender, height_inches: h, weight_lbs: weight, bottle_size_oz: Math.round(Number(p.bottleSize)) },
+        data: { display_name: profile.name, username: usernameFrom(profile.name), gender: p.gender, birth_date: p.birthDate, height_inches: h, weight_lbs: weight, bottle_size_oz: Math.round(Number(p.bottleSize)) },
       },
     });
     setBusy(false);
@@ -156,6 +169,16 @@ export default function GetStartedPage() {
   }
 
   const back = () => go(Math.max(0, step - 1));
+
+  if (underage) return (
+    <main className="grid min-h-dvh place-items-center px-6 text-center text-ink">
+      <div className="max-w-[340px]">
+        <Moji name="drop" size={56} className="mx-auto" />
+        <h1 className="mt-4 text-[1.375rem] font-semibold">Fathom is for ages 13 and up</h1>
+        <p className="mt-2 text-[0.9375rem] text-ink-2">You can&apos;t create an account yet. We didn&apos;t save your birthday or anything else you entered.</p>
+      </div>
+    </main>
+  );
 
   return (
     <main className="relative min-h-dvh overflow-hidden text-ink">
@@ -194,6 +217,7 @@ export default function GetStartedPage() {
 
               {step === 1 && (
                 <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); confirmBody(); }}>
+                  <Field label="Birthday" type="date" value={p.birthDate} min="1900-01-01" max={todayISO()} autoComplete="bday" onChange={(e) => setP({ ...p, birthDate: e.target.value })} />
                   <Segmented label="Units" value={units} onChange={switchUnits} className="bg-white/70 backdrop-blur" options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
                   {units === "metric" ? (
                   <div className="grid grid-cols-2 gap-3">

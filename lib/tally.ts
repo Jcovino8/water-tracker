@@ -1,6 +1,7 @@
 import { track } from "@/lib/analytics";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { supplementInfo } from "@/lib/supplements";
+import { ageFrom } from "@/lib/age";
 import { saveWaterToHealth } from "@/lib/native";
 import { errorText } from "@/lib/errors";
 export { errorText };
@@ -56,6 +57,8 @@ export type Profile = {
   gender: string | null;
   height_inches: number | null;
   weight_lbs: number | null;
+  /** YYYY-MM-DD. Only the owner can read it. */
+  birth_date: string | null;
   created_at: string;
 };
 
@@ -440,7 +443,7 @@ export async function saveSettings(patch: Partial<Settings>) {
   if (error) throw error;
 }
 
-export async function saveProfile(patch: Partial<Pick<Profile, "display_name" | "username" | "bio" | "friends_can_view_summary" | "height_inches" | "weight_lbs" | "gender">>) {
+export async function saveProfile(patch: Partial<Pick<Profile, "display_name" | "username" | "bio" | "friends_can_view_summary" | "height_inches" | "weight_lbs" | "gender" | "birth_date">>) {
   const uid = await getUserId();
   const { error } = await sb.from("profiles").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", uid!);
   if (error) {
@@ -729,8 +732,13 @@ export const MAX_ALCOHOL_DRINKS = 4;
 // Base goal from drinks: 100 oz (men) / 75 oz (women) / 90 oz (unspecified) for a reference body
 // (5'10" 175 lb / 5'4" 145 lb / 5'7" 160 lb), scaled by body surface area (sqrt of height x weight),
 // clamped to -20%/+25% and rounded to 5 oz. Mirrors public.default_goal_oz in SQL.
-export function defaultGoalOz(gender: string | null | undefined, heightIn?: number | null, weightLbs?: number | null) {
-  const [base, refH, refW] = gender === "male" ? [100, 70, 175] : gender === "female" ? [75, 64, 145] : [90, 67, 160];
+export function defaultGoalOz(gender: string | null | undefined, heightIn?: number | null, weightLbs?: number | null, birthDate?: string | null) {
+  // By age (mirrors default_goal_oz on the server): the National Academies set lower amounts for teens and the same amount for
+  // everyone 19 and up. They deliberately don't lower it for older adults, because thirst gets less reliable with age.
+  const age = ageFrom(birthDate) ?? 99;
+  const [base, refH, refW] = age < 14 ? [gender === "male" ? 61 : gender === "female" ? 54 : 58, 61, 100]
+    : age < 19 ? (gender === "male" ? [88, 68, 134] : gender === "female" ? [61, 64, 119] : [75, 66, 127])
+    : gender === "male" ? [100, 70, 175] : gender === "female" ? [75, 64, 145] : [90, 67, 160];
   const h = heightIn && heightIn >= 36 && heightIn <= 107 ? heightIn : refH;
   const w = weightLbs && weightLbs >= 60 && weightLbs <= 700 ? weightLbs : refW;
   const ratio = Math.min(1.25, Math.max(0.8, Math.sqrt((h * w) / (refH * refW))));

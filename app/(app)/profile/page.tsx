@@ -22,6 +22,7 @@ import {
 import { useSession } from "@/components/app-shell";
 import { LevelCard, useLevelUp } from "@/components/level";
 import { computeLevel } from "@/lib/levels";
+import { ageFrom, MIN_AGE, todayISO, UNDERAGE_COPY } from "@/lib/age";
 import { AchievementShowcase } from "@/components/achievement-badge";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
@@ -136,7 +137,7 @@ export default function ProfilePage() {
 
       <SectionHeader title="Account" />
       <ListGroup>
-        <ListRow icon="edit" title="Edit profile" detail="Name, username, bio, body" onClick={() => setSheet("profile")} />
+        <ListRow icon="edit" title="Edit profile" detail="Name, birthday, bio, body" onClick={() => setSheet("profile")} />
         <div className="flex items-center gap-3 px-4 py-3.5">
           <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Icon name="eye" size={18} /></span>
           <span className="min-w-0 flex-1"><span className="block text-[0.9375rem] font-medium">Share totals with friends</span><span className="block text-[0.8125rem] text-ink-3">Shown on leaderboards</span></span>
@@ -167,7 +168,7 @@ export default function ProfilePage() {
         </ListGroup>
       </div>
 
-      <GoalSheet key={`g${sheetKey}`} wearable={wearable} open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs}
+      <GoalSheet key={`g${sheetKey}`} wearable={wearable} open={sheet === "goal"} onClose={() => setSheet(null)} settings={settings} gender={profile.gender} heightIn={profile.height_inches} weightLbs={profile.weight_lbs} birthDate={profile.birth_date}
         onSaved={(s) => { setSettings(s); toast("Goal updated"); }} />
       <Sheet open={sheet === "tag"} onClose={() => setSheet(null)} title="Fathom tag"><TagPanel /></Sheet>
       <Sheet open={sheet === "reminders"} onClose={() => setSheet(null)} title="Reminders"><RemindersPanel /></Sheet>
@@ -180,7 +181,17 @@ export default function ProfilePage() {
       <BottlesSheet open={sheet === "bottle"} onClose={() => setSheet(null)} bottles={bottles} />
       {settings && <SupplementsSheet open={sheet === "supplements"} onClose={() => setSheet(null)} value={settings.supplements} onSaved={(keys) => setSettings({ ...settings, supplements: keys, takes_creatine: keys.includes("creatine") })} />}
       <ProfileSheet key={`p${sheetKey}`} open={sheet === "profile"} onClose={() => setSheet(null)} profile={profile}
-        onSaved={(p, msg) => { setProfile(p); toast(msg ?? "Profile saved"); }} />
+        onSaved={async (p, msg) => {
+          setProfile(p);
+          // Still on the recommended goal? Keep it matched to the new details. A goal you picked yourself is never changed.
+          const rec = (x: Profile) => defaultGoalOz(x.gender, x.height_inches != null ? Number(x.height_inches) : null, x.weight_lbs != null ? Number(x.weight_lbs) : null, x.birth_date);
+          const next = rec(p);
+          if (Number(settings.daily_goal_oz) === rec(profile) && next !== rec(profile)) {
+            try { await saveSettings({ daily_goal_oz: next }); setSettings({ ...settings, daily_goal_oz: next }); toast(`Saved. Your goal is now ${next} oz`); return; }
+            catch (e) { setError(errorText(e)); }
+          }
+          toast(msg ?? "Profile saved");
+        }} />
     </div>
   );
 }
@@ -198,7 +209,7 @@ function lifetimeStat(oz: number, units: BodyUnits) {
   return oz < 128 ? { v: Math.round(oz).toLocaleString("en-US"), u: "oz", l: "Lifetime" } : { v: fmtGal(oz), u: "gal", l: "Lifetime" };
 }
 
-function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSaved, wearable }: { wearable: string | null; open: boolean; onClose: () => void; settings: Settings; gender: string | null; heightIn: number | null; weightLbs: number | null; onSaved: (s: Settings) => void }) {
+function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, birthDate, onSaved, wearable }: { wearable: string | null; open: boolean; onClose: () => void; settings: Settings; gender: string | null; heightIn: number | null; weightLbs: number | null; birthDate: string | null; onSaved: (s: Settings) => void }) {
   const [goal, setGoal] = useState(String(settings.daily_goal_oz));
   const [wake, setWake] = useState(settings.wake_time || "07:00");
   const [bed, setBed] = useState(settings.sleep_time || "23:00");
@@ -209,7 +220,7 @@ function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSav
     : `That's a ${Math.round(hours)}-hour day. Pick times ${hours < 8 ? "at least 8" : "no more than 20"} hours apart.`;
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const recommended = defaultGoalOz(gender, heightIn != null ? Number(heightIn) : null, weightLbs != null ? Number(weightLbs) : null);
+  const recommended = defaultGoalOz(gender, heightIn != null ? Number(heightIn) : null, weightLbs != null ? Number(weightLbs) : null, birthDate);
 
   async function save() {
     const g = Number(goal);
@@ -230,7 +241,7 @@ function GoalSheet({ open, onClose, settings, gender, heightIn, weightLbs, onSav
     <Sheet open={open} onClose={onClose} title="Goal & schedule">
       <div className="space-y-4">
         <Field label="Daily goal (oz)" type="number" inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)}
-          hint={<>Recommended: <button type="button" className="font-semibold text-hydro" onClick={() => setGoal(String(recommended))}>{recommended} oz</button> {gender === "male" || gender === "female" ? "from drinks, based on National Academies guidance and your height and weight" : "(100 for men, 75 for women)"}. Workouts, heat and alcohol add to it.</>} />
+          hint={<>Recommended: <button type="button" className="font-semibold text-hydro" onClick={() => setGoal(String(recommended))}>{recommended} oz</button> {gender === "male" || gender === "female" ? "from drinks, based on National Academies guidance and your age, height and weight" : "(100 for men, 75 for women)"}. Workouts, heat and alcohol add to it.</>} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Usually up at" type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
           <Field label="Usually in bed by" type="time" value={bed} onChange={(e) => setBed(e.target.value)} />
@@ -251,6 +262,7 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
   const [name, setName] = useState(profile.display_name);
   const [username, setUsername] = useState(profile.username ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
+  const [birth, setBirth] = useState(profile.birth_date ?? "");
   const [weight, setWeight] = useState(profile.weight_lbs ? String(profile.weight_lbs) : "");
   const [ft, setFt] = useState(profile.height_inches ? String(Math.floor(Number(profile.height_inches) / 12)) : "");
   const [inch, setInch] = useState(profile.height_inches ? String(Math.round(Number(profile.height_inches) % 12)) : "");
@@ -278,6 +290,11 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
     const u = username.toLowerCase();
     if (!name.trim()) return setErr("Enter your name.");
     if (!/^[a-z0-9_]{3,24}$/.test(u)) return setErr("Usernames need 3-24 lowercase letters, numbers, or underscores.");
+    if (birth || profile.birth_date) {
+      const age = ageFrom(birth);
+      if (age === null) return setErr("Enter a valid birthday.");
+      if (age < MIN_AGE) return setErr(UNDERAGE_COPY);
+    }
     let w: number | null, h: number | null;
     if (units === "metric") {
       if (cm.trim() && !validCm(cm)) return setErr("Enter a valid height.");
@@ -299,7 +316,7 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
         const { data } = await browserSupabase.rpc("is_username_available", { candidate: u });
         if (data === false) { setBusy(false); return setErr("That username is taken."); }
       }
-      const patch = { display_name: name.trim().slice(0, 60), username: u, bio: bio.trim().slice(0, 160), weight_lbs: w, height_inches: h };
+      const patch = { display_name: name.trim().slice(0, 60), username: u, bio: bio.trim().slice(0, 160), weight_lbs: w, height_inches: h, ...(birth ? { birth_date: birth } : {}) };
       await saveProfile(patch);
       onSaved({ ...profile, ...patch });
       onClose();
@@ -321,6 +338,7 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         <Field label="Username" value={username} autoCapitalize="off" autoCorrect="off" maxLength={24} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} hint="Friends add you with this." />
         <Field label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} placeholder="Optional" />
+        <Field label="Birthday" type="date" value={birth} min="1900-01-01" max={todayISO()} autoComplete="bday" onChange={(e) => setBirth(e.target.value)} hint="Only you can see this. It helps size your goal." />
         <Segmented label="Units" value={units} onChange={switchUnits} options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
         {units === "metric" ? (
         <div className="grid grid-cols-2 gap-3">

@@ -12,7 +12,7 @@ export default function Privacy() {
       <h2>What we collect</h2>
       <ul>
         <li>Account details: email address, name, username and an optional profile photo. Profile photos are stored at a public link so friends can see them.</li>
-        <li>Body details: gender, height and weight, used only to recommend your daily goal. You enter them at sign-up, where gender can be left as Prefer not to say and height and weight are prefilled with typical values you can change, and you can edit them any time in Profile.</li>
+        <li>Birthday and body details: your birthday, gender, height and weight, used to recommend your daily goal. Your birthday also confirms you are 13 or older. You enter them at sign-up, where gender can be left as Prefer not to say and height and weight are prefilled with typical values you can change, and you can edit them any time in Profile.</li>
         <li>Hydration data: drinks you log, bottle sizes, tag taps, goals, goal adjustments, streaks and settings.</li>
         <li>Health data you choose to connect: exercise minutes, active energy and sleep from Apple Health, and workouts (with strain and heart rate), recovery, resting heart rate and sleep from WHOOP, used to adjust your daily goal.</li>
         <li>Approximate location, only if you turn on Adjust for heat: your device rounds it to about 10 km to look up the day&apos;s forecast high. Fathom keeps the rounded location on your device to refresh the forecast once a day, and does not store it on our servers.</li>
@@ -50,7 +50,7 @@ export default function Privacy() {
       </ul>
 
       <h2>What friends can see</h2>
-      <p>Your name, username and photo are visible to people who search for you. Your daily totals appear on friend and group leaderboards only while &ldquo;Share totals with friends&rdquo; is on. Height, weight and health data are never shared.</p>
+      <p>Your name, username and photo are visible to people who search for you. Your daily totals appear on friend and group leaderboards only while &ldquo;Share totals with friends&rdquo; is on. Your birthday, height, weight and health data are never shared with other people.</p>
 
       <h2>Your choices</h2>
       <ul>
@@ -66,7 +66,7 @@ export default function Privacy() {
       <p>We keep your data while your account exists. When you delete your account, we permanently erase your account and the data tied to it, revoke the Sign in with Apple and WHOOP access we hold for you, and stop all processing. Groups and challenges you created that other people belong to pass to another member, without your messages. We keep an Apple sign-in token only so we can revoke it at that point. Reports you filed are kept without your identity so we can finish handling them. Report details and context are deleted 180 days after a report is closed, or right away when you delete your account if the report is already closed. Server backups expire on our hosting provider&apos;s schedule. Data is encrypted in transit and protected by per-user access rules.</p>
 
       <h2>Children</h2>
-      <p>Fathom is not directed to children under 13, and we do not knowingly collect their data. On iOS we may ask Apple for your age range to apply age protections. We keep only a broad age band, on your device, and don&apos;t share it.</p>
+      <p>Fathom is not directed to children under 13, and we do not knowingly collect their data. If a birthday entered at sign-up is under 13, we stop there and do not save it. On iOS we may ask Apple for your age range to apply age protections. We keep only a broad age band, on your device, and don&apos;t share it.</p>
 
       <h2>Contact</h2>
       <p>Questions or requests: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
