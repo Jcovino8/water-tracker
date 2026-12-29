@@ -134,3 +134,32 @@ button, a[class*="bg-"], [class*="bg-ink"], [class*="bg-hydro"], [class*="bg-goo
 /* 0130: at Dynamic Type roots of 20px+ (set by app-shell), tight rows show icons instead of labels. */
 html[data-dt="lg"] .dt-lg-hide { display: none; }
 html[data-dt="lg"] .dt-lg-show { display: inline-flex; }
+
+/* Increase Contrast (0162): darker secondary text, accents and hairlines; surfaces more opaque over the photo. */
+@media (prefers-contrast: more) {
+  :root {
+    --text-2: #2f3247;
+    --text-3: #44485c;
+    --line: rgba(35, 38, 58, 0.28);
+    --hydro-ink: #24577d;
+    --good-ink: #215c44;
+    --warn-ink: #6f4810;
+    --bad-ink: #8c3640;
+  }
+  :root { --surface: rgba(255, 255, 255, 0.82); --surface-2: rgba(255, 255, 255, 0.86); }
+  [class*="ring-ink/20"] { --tw-ring-color: color-mix(in oklab, var(--text) 40%, transparent) !important; }
+}
+
+/* Reduce Transparency (0162): solid surfaces, no blur, the scene photo dimmed behind the page color. */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --surface: #ffffff; --surface-2: #f7f5fb; }
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  /* Hard-coded translucent fills (tab bar, glass buttons, sheets, toasts, compact bars) go solid. Low alphas (/10, /12) are tints on dark photos and stay. */
+  [class*="bg-white/4"], [class*="bg-white/5"], [class*="bg-white/6"], [class*="bg-white/7"], [class*="bg-white/8"], [class*="bg-white/9"] { background-color: #ffffff !important; }
+  [class*="bg-surface/"] { background-color: var(--surface) !important; }
+  [class*="bg-surface-2/"] { background-color: var(--surface-2) !important; }
+  [class*="bg-surface-3/"] { background-color: var(--surface-3) !important; }
+  .bg-surface.glass-clear { background-color: var(--surface); border-color: var(--line); }
+  body::before { opacity: 0.25; }
+  body { text-shadow: none; }
+}
