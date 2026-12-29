@@ -25,7 +25,7 @@ import { computeLevel } from "@/lib/levels";
 import { ModerationPanel } from "@/components/moderation-panel";
 import { LEGAL_STYLE, PrivacyContent, SupportContent, TermsContent } from "@/components/legal/legal-content";
 import { LEGAL_UPDATED } from "@/lib/legal";
-import { ageFrom, MIN_AGE, todayISO, UNDERAGE_COPY } from "@/lib/age";
+import { ageFrom, bdayISO, isoToBday, maskBday, MIN_AGE, UNDERAGE_COPY } from "@/lib/age";
 import { AchievementShowcase } from "@/components/achievement-badge";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { removeAvatar, uploadAvatar } from "@/lib/avatar";
@@ -269,7 +269,8 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
   const [name, setName] = useState(profile.display_name);
   const [username, setUsername] = useState(profile.username ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
-  const [birth, setBirth] = useState(profile.birth_date ?? "");
+  const [bday, setBday] = useState(isoToBday(profile.birth_date ?? ""));
+  const birth = bdayISO(bday) ?? "";
   const [weight, setWeight] = useState(profile.weight_lbs ? String(profile.weight_lbs) : "");
   const [ft, setFt] = useState(profile.height_inches ? String(Math.floor(Number(profile.height_inches) / 12)) : "");
   const [inch, setInch] = useState(profile.height_inches ? String(Math.round(Number(profile.height_inches) % 12)) : "");
@@ -297,9 +298,9 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
     const u = username.toLowerCase();
     if (!name.trim()) return setErr("Enter your name.");
     if (!/^[a-z0-9_]{3,24}$/.test(u)) return setErr("Usernames need 3-24 lowercase letters, numbers, or underscores.");
-    if (birth || profile.birth_date) {
-      const age = ageFrom(birth);
-      if (age === null) return setErr("Enter a valid birthday.");
+    if (bday.trim() || profile.birth_date) {
+      const age = birth ? ageFrom(birth) : null;
+      if (age === null) return setErr("Enter your birthday as MM / DD / YYYY.");
       if (age < MIN_AGE) return setErr(UNDERAGE_COPY);
     }
     let w: number | null, h: number | null;
@@ -345,7 +346,7 @@ function ProfileSheet({ open, onClose, profile, onSaved }: { open: boolean; onCl
         <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
         <Field label="Username" value={username} autoCapitalize="off" autoCorrect="off" maxLength={24} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} hint="Friends add you with this." />
         <Field label="Bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} placeholder="Optional" />
-        <Field label="Birthday" type="date" value={birth} min="1900-01-01" max={todayISO()} autoComplete="bday" onChange={(e) => setBirth(e.target.value)} hint="Only you can see this. It helps size your goal." />
+        <Field label="Birthday" type="text" inputMode="numeric" placeholder="MM / DD / YYYY" maxLength={14} value={bday} autoComplete="bday" onChange={(e) => setBday(maskBday(e.target.value))} hint="Only you can see this. It helps size your goal." />
         <Segmented label="Units" value={units} onChange={switchUnits} options={[{ value: "imperial", label: "ft · lb" }, { value: "metric", label: "cm · kg" }]} />
         {units === "metric" ? (
         <div className="grid grid-cols-2 gap-3">

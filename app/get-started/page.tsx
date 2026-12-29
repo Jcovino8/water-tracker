@@ -22,7 +22,7 @@ import { isNative } from "@/lib/native";
 import { BOTTLE_PRESETS, validBottle } from "@/components/bottle-size";
 import { OAuthButton, useSocialSignIn } from "@/components/oauth-button";
 import { authErrorText } from "@/lib/errors";
-import { ageFrom, MIN_AGE, todayISO } from "@/lib/age";
+import { ageFrom, bdayISO, isoToBday, maskBday, MIN_AGE } from "@/lib/age";
 
 const GENDERS = [
   { value: "male", label: "Male" },
@@ -36,22 +36,6 @@ const STEP_KEY = "fathom_signup_step";
 const UNDERAGE_KEY = "fathom_signup_underage"; // this visit only; the birthday itself is never kept
 const TITLES = ["Which best describes you?", "When's your birthday?", "Your height and weight", "Your everyday bottle", "Your daily goal"];
 const SUBS = ["We use this to size your daily goal.", "Your age helps size your goal.", "This sizes your goal.", "Each tap of your Fathom tag logs one full bottle.", ""];
-
-/** "0715199" -> "07 / 15 / 199" as you type. */
-function maskBday(v: string) {
-  const d = v.replace(/\D/g, "").slice(0, 8);
-  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join(" / ");
-}
-function bdayISO(v: string): string | null {
-  const d = v.replace(/\D/g, "");
-  if (d.length !== 8) return null;
-  const m = +d.slice(0, 2), day = +d.slice(2, 4), y = +d.slice(4);
-  const dt = new Date(y, m - 1, day);
-  if (y < 1900 || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) return null;
-  const iso = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  return iso > todayISO() ? null : iso;
-}
-const isoToBday = (iso: string) => { const [y, m, d] = iso.split("-"); return y && m && d ? `${m} / ${d} / ${y}` : ""; };
 
 function usernameFrom(s: string) {
   const base = s.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 18) || "fathom";

@@ -17,3 +17,20 @@ export function ageFrom(birthDate: string | null | undefined, now = new Date()):
 export function todayISO(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
+
+/** "0715199" -> "07 / 15 / 199" as you type. */
+export function maskBday(v: string) {
+  const d = v.replace(/\D/g, "").slice(0, 8);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join(" / ");
+}
+export function bdayISO(v: string): string | null {
+  const d = v.replace(/\D/g, "");
+  if (d.length !== 8) return null;
+  const m = +d.slice(0, 2), day = +d.slice(2, 4), y = +d.slice(4);
+  const dt = new Date(y, m - 1, day);
+  if (y < 1900 || dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) return null;
+  const iso = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return iso > todayISO() ? null : iso;
+}
+export const isoToBday = (iso: string) => { const [y, m, d] = iso.split("-"); return y && m && d ? `${m} / ${d} / ${y}` : ""; };
+
