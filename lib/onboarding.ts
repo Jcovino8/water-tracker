@@ -51,7 +51,12 @@ export async function applySignupProfile(userCreatedAt: string | undefined) {
   const { saveProfile, saveSettings, defaultGoalOz } = await import("@/lib/tally");
   const h = Number(p.heightFeet) * 12 + Number(p.heightInches || 0);
   const w = Number(p.weightLbs);
-  await saveProfile({ ...(p.name ? { display_name: p.name } : {}), gender: p.gender, height_inches: h, weight_lbs: w });
-  await saveSettings({ bottle_size_oz: Number(p.bottleSize), daily_goal_oz: defaultGoalOz(p.gender, h, w) });
-  clearSignupProfile();
+  // Each write stands alone, and the answers are cleared after one attempt, so one bad field can't block the
+  // rest or retry on every load (0165).
+  try {
+    try { await saveProfile({ ...(p.name ? { display_name: p.name } : {}), gender: p.gender, height_inches: h, weight_lbs: w }); }
+    catch (e) { console.warn("applySignupProfile: profile not saved", e); }
+    const bottle = Math.round(Number(p.bottleSize));
+    await saveSettings({ ...(bottle >= 4 && bottle <= 128 ? { bottle_size_oz: bottle } : {}), daily_goal_oz: defaultGoalOz(p.gender, h, w) });
+  } finally { clearSignupProfile(); }
 }

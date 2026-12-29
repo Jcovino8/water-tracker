@@ -15,7 +15,7 @@ import { defaultGoalOz } from "@/lib/tally";
 import { markOnboardingSeen, readSignupProfile, saveSignupProfile, type SignupProfile } from "@/lib/onboarding";
 import { FathomMark } from "@/components/fathom-logo";
 import { Button, Field, haptic, Icon, Notice, Segmented, toast } from "@/components/ui";
-import { defaultBodyUnits, inchesToCm, lbsToKg, cmToInches, kgToLbs, mlToOz, saveBodyUnits, validCm, validKg, validMl, type BodyUnits } from "@/lib/body-units";
+import { defaultBodyUnits, inchesToCm, lbsToKg, cmToInches, kgToLbs, mlToOz, saveBodyUnits, validCm, validKg, validMl, ML_RANGE_COPY, type BodyUnits } from "@/lib/body-units";
 import { Moji } from "@/components/tallymoji";
 import { errorText } from "@/lib/tally";
 import { isNative } from "@/lib/native";
@@ -228,8 +228,9 @@ export default function GetStartedPage() {
                     <form onSubmit={(e) => {
                       e.preventDefault();
                       if (bottleUnit === "ml") {
-                        if (!validMl(ml)) return setError("Enter 100 to 2000 ml.");
+                        if (!validMl(ml)) return setError(ML_RANGE_COPY);
                         const next = { ...p, bottleSize: String(Math.round(mlToOz(Number(ml)))) };
+                        if (!validBottle(next.bottleSize)) return setError(ML_RANGE_COPY);
                         setP(next); return go(3, next);
                       }
                       if (validBottle(p.bottleSize)) go(3); else setError("Enter 4 to 128 oz.");

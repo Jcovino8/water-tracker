@@ -26,6 +26,9 @@ export const lbsToKg = (lb: number) => Math.round(lb / 2.20462);
 export const mlToOz = (ml: number) => Math.round((ml / 29.5735) * 10) / 10;
 export const ozToMl = (oz: number) => Math.round(oz * 29.5735);
 
-export const validCm = (v: string) => { const n = Number(v); return v.trim() !== "" && n >= 90 && n <= 250; };
-export const validKg = (v: string) => { const n = Number(v); return v.trim() !== "" && n >= 27 && n <= 320; };
-export const validMl = (v: string) => { const n = Number(v); return v.trim() !== "" && n >= 100 && n <= 2000; };
+// Bounds sit inside the imperial ones after rounding (0165): 91-250 cm -> 36-98 in, 27-317 kg -> 60-699 lb,
+// 110-2000 ml -> 4-68 oz (validBottle and the DB need 4-128 oz).
+export const validCm = (v: string) => { const n = Number(v); return v.trim() !== "" && n >= 91 && n <= 250; };
+export const validKg = (v: string) => { const n = Number(v); return v.trim() !== "" && n >= 27 && n <= 317; };
+export const validMl = (v: string) => { const n = Number(v); return v.trim() !== "" && n >= 110 && n <= 2000; };
+export const ML_RANGE_COPY = "Enter 110 to 2000 ml.";

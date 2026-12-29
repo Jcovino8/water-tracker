@@ -31,7 +31,7 @@ export function BottleSizePicker({ value, onChange }: { value: string; onChange:
       <div className="mt-3 flex items-end gap-3">
         <div className="flex-1">
           {unit === "ml" ? (
-            <Field label="Other size (ml)" type="number" inputMode="numeric" min={100} max={2000} placeholder="e.g. 750"
+            <Field label="Other size (ml)" type="number" inputMode="numeric" min={110} max={2000} placeholder="e.g. 750"
               value={ml} onChange={(e) => { setMl(e.target.value); onChange(validMl(e.target.value) ? String(Math.round(mlToOz(Number(e.target.value)))) : ""); }} />
           ) : (
             <Field label="Other size (oz)" type="number" inputMode="numeric" min={4} max={128} placeholder="e.g. 28"
@@ -53,7 +53,7 @@ export function BottleSizeSheet({ open, onClose, current, onSaved }: { open: boo
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   async function save() {
-    if (!validBottle(value)) return setErr("Enter a size between 4 and 128 oz.");
+    if (!validBottle(value)) return setErr("Enter a size between 4 and 128 oz, or 110 and 2000 ml.");
     setBusy(true); setErr("");
     try {
       const oz = Math.round(Number(value));
