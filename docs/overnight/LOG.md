@@ -197,4 +197,6 @@
 - 02:17 builder: 0051 one-off reminders 60e9b42 + 71ed00a (review, local; migration 006200 applied; coach-chat v29 deployed)
 - 02:31 patcher 0125 review: crew/group pct floor (migration 6400)
 - 2026-12-29 02:17 compliance_lead: 0051 accept
+- 02:18 builder: 0110 group board unranked 6cb89ed (review, local)
 - 02:40 patcher 0095 review: nfc_tags lifetime cap 200 (migration 6500)
+- 2026-12-29 02:18 compliance_lead: REVIEW review notes list widget, quick actions, Siri, actionable pushes, coach reminders
