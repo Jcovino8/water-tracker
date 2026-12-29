@@ -3,6 +3,7 @@
 import { scanTag, updateWidget, useIsNative } from "@/lib/native";
 import type { ReactNode } from "react";
 import { track } from "@/lib/analytics";
+import { feedback } from "@/lib/feedback";
 
 import { FathomMark } from "@/components/fathom-logo";
 
@@ -10,12 +11,13 @@ import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
   applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
-  takeNewCheers, holdHealthMirror, releaseHealthMirror, dailyAverageOz,
+  takeNewCheers, cheerFriend, fetchCrew, fetchMyCheersToday, holdHealthMirror, releaseHealthMirror, dailyAverageOz,
 } from "@/lib/tally";
 import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -68,17 +70,40 @@ export default function TodayPage() {
   const pendingUndo = useRef<{ at: number; undo: () => void; id: string } | null>(null);
   const [burstOn, setBurstOn] = useState(false);
   const { userId } = useSession();
+  const router = useRouter();
   // Cheers from friends since this device last looked: one toast, after the page settles (0044).
   useEffect(() => {
     if (!userId) return;
     let t: ReturnType<typeof setTimeout> | undefined;
-    takeNewCheers(userId).then((names) => {
-      if (!names.length) return;
-      const who = new Set(names);
-      t = setTimeout(() => toast(who.size === 1 ? `${names[0]} cheered your goal` : `${who.size} friends cheered your goal`), 1200);
+    let alive = true;
+    takeNewCheers(userId).then(async (cheers) => {
+      if (!cheers.length) return;
+      const who = new Set(cheers.map((c) => c.senderId ?? c.name));
+      if (who.size > 1) {
+        t = setTimeout(() => toast(`${who.size} friends cheered your goal`, { action: { label: "See", ariaLabel: "See your crew", onPress: () => router.push("/social") } }), 1200);
+        return;
+      }
+      const { name, senderId } = cheers[0];
+      // 0181: one-tap cheer back, only when cheer_friend would accept it (friend at goal, not cheered today). Fails to the plain toast.
+      let canCheerBack = false;
+      if (senderId && navigator.onLine !== false) {
+        try {
+          const [crew, mine] = await Promise.all([fetchCrew(1), fetchMyCheersToday()]);
+          const p = crew.leaderboard.find((x) => x.id === senderId);
+          canCheerBack = !!p && p.oz != null && p.goal_oz != null && p.oz >= p.goal_oz && !mine.has(senderId);
+        } catch { canCheerBack = false; }
+      }
+      if (!alive) return;
+      const first = name.split(" ")[0];
+      t = setTimeout(() => toast(`${name} cheered your goal`, canCheerBack && senderId ? { action: { label: "Cheer back", ariaLabel: `Cheer ${first} back`, onPress: async () => {
+        const r = await cheerFriend(senderId);
+        track("cheer_back", { ok: !!r.ok });
+        if (r.ok) { feedback("success", [12, 40, 12]); toast(`Cheered ${first}`); }
+        else toast(r.error || `Couldn't cheer ${first}.`);
+      } } } : {}), 1200);
     }).catch(() => {});
-    return () => clearTimeout(t);
-  }, [userId]);
+    return () => { alive = false; clearTimeout(t); };
+  }, [userId, router]);
   const [pending, setPending] = useState<Entry[]>([]);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [tapOz, setTapOz] = useState<number | null>(null);

@@ -66,7 +66,7 @@ export function WeeklyReset({ groups }: { groups: GroupSummary[] }) {
         <Moji name={final ? "flame" : "calendar"} size={28} />
         <div className="min-w-0 flex-1">
           <p className="text-[0.9375rem] font-semibold">{final ? "Final day to climb the leaderboard" : "This week's leaderboard race"}</p>
-          <p className="text-[0.8125rem] text-ink-3">Resets Monday at midnight · <span className={`num font-semibold ${final ? "text-warn" : "text-ink-2"}`}>{left(ms)} left</span></p>
+          <p className="text-[0.8125rem] text-ink-3">{final ? "Resets tonight at midnight" : "Resets Monday at midnight"} · <span className={`num font-semibold ${final ? "text-warn" : "text-ink-2"}`}>{left(ms)} left</span></p>
         </div>
       </div>
       {best && (

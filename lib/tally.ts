@@ -704,12 +704,12 @@ export async function fetchMyCheersToday(): Promise<Set<string>> {
   return new Set((data ?? []) as string[]);
 }
 /** Cheers received since this device last looked, for the Home toast. Marks them seen. */
-export async function takeNewCheers(userId: string): Promise<string[]> {
+export async function takeNewCheers(userId: string): Promise<{ name: string; senderId: string | null }[]> {
   const key = `fathom.cheers.seen.${userId}`;
   let since = "";
   try { since = localStorage.getItem(key) ?? ""; } catch {}
   // The marker is the newest cheer's server sent_at, never the device clock, so clock skew can't hide or repeat cheers (0136).
-  const cheers = () => sb.from("coach_notifications").select("title, sent_at").eq("user_id", userId).eq("kind", "cheer");
+  const cheers = () => sb.from("coach_notifications").select("title, sent_at, sender_id").eq("user_id", userId).eq("kind", "cheer");
   if (!since) {
     // First run on this device: older cheers count as seen.
     const { data, error } = await cheers().order("sent_at", { ascending: false }).limit(1);
@@ -720,7 +720,7 @@ export async function takeNewCheers(userId: string): Promise<string[]> {
   const { data, error } = await cheers().gt("sent_at", since).order("sent_at", { ascending: false }).limit(20);
   if (error) return [];
   if (data?.length) { try { localStorage.setItem(key, data[0].sent_at); } catch {} }
-  return (data ?? []).map((n) => String(n.title).replace(/ cheered your goal$/, ""));
+  return (data ?? []).map((n) => ({ name: String(n.title).replace(/ cheered your goal$/, ""), senderId: (n.sender_id as string | null) ?? null }));
 }
 
 // ---------------------------------------------------------------- Sleep-aware schedule

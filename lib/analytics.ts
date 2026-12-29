@@ -13,7 +13,7 @@ export type AnalyticsEvent =
   | "group_created" | "group_joined" | "group_invite_sent"
   | "friend_request_sent" | "friend_request_accepted"
   | "coach_message_sent" | "coach_log_edited" | "notifications_enabled" | "push_resynced"
-  | "health_connect_started" | "level_up" | "first_sip_prompt" | "reminder_ask";
+  | "health_connect_started" | "level_up" | "first_sip_prompt" | "reminder_ask" | "cheer_back";
 
 // Query keys that are safe to keep in analytics URLs. Everything else (auth codes,
 // tokens, picc_data/cmac, join codes, next=...) is dropped, along with #fragments.
