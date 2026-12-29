@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { haptic, useInertApp, useModalFocus } from "@/components/ui";
+import { useAgeBand } from "@/components/age-gate";
 
 type Step = { route: string; target?: string; moji: MojiName; title: string; body: string };
 
@@ -27,10 +28,14 @@ export function startTour() { window.dispatchEvent(new Event("tally:tour")); }
 
 // Something on Today that must be answered first (the first-sip card, 0138) can hold the automatic tour.
 // A held tour waits and opens when the hold is released; a manual start from Profile is never held.
+// Holds are keyed so the first-sip card and an achievement sheet (0138 review) can overlap without releasing each other.
+const holds = new Set<string>();
 let tourHeld = false;
-export function holdTour(on: boolean) {
-  if (tourHeld === on) return;
-  tourHeld = on;
+export function holdTour(on: boolean, key = "firstsip") {
+  if (on) holds.add(key); else holds.delete(key);
+  const next = holds.size > 0;
+  if (tourHeld === next) return;
+  tourHeld = next;
   window.dispatchEvent(new Event("tally:tour-hold"));
 }
 
@@ -159,11 +164,13 @@ export function AppTour({ userId }: { userId: string }) {
   const back = () => { haptic(); go(Math.max(0, i - 1)); };
 
   // Focus moves to the step card and stays there, Escape skips, and the app behind is inert while the tour is up (0150).
-  const shown = open && !!step;
+  // The under-13 gate owns the screen; the tour never shows over it, so two focus traps can't fight (0150).
+  const gated = useAgeBand() === "under13";
+  const shown = open && !!step && !gated;
   useModalFocus(shown, cardRef, () => { void finish(); });
   useInertApp(shown);
 
-  if (!open || !step) return null;
+  if (!shown) return null;
 
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
   const spot = target ? rect : null;

@@ -10,9 +10,14 @@ import { Button, Notice, useInertApp, useModalFocus } from "@/components/ui";
 
 const subscribe = (cb: () => void) => { window.addEventListener(AGE_EVENT, cb); return () => window.removeEventListener(AGE_EVENT, cb); };
 
+/** The stored Apple age band, updated live when checkAgeBand learns it. */
+export function useAgeBand() {
+  return useSyncExternalStore(subscribe, storedAgeBand, () => "unknown" as const);
+}
+
 /** Blocks the app when Apple reports the account holder is under 13. Teens, adults and unknown see no change. */
 export function AgeGate() {
-  const band = useSyncExternalStore(subscribe, storedAgeBand, () => "unknown" as const);
+  const band = useAgeBand();
   useEffect(() => { checkAgeBand().catch(() => {}); }, []);
   if (band !== "under13") return null;
   return <UnderAge />;
