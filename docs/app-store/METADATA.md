@@ -129,7 +129,7 @@ Capabilities
 Mature Themes
 - Profanity or Crude Humor: None. Filtered in user content.
 - Horror/Fear Themes: None
-- Alcohol, Tobacco, or Drug Use or References: Infrequent. Users can log alcoholic drinks (which raise the goal), and some fun-fact comparisons mention kegs and wine bottles. The app does not encourage drinking alcohol (1.4.3).
+- Alcohol, Tobacco, or Drug Use or References: Infrequent. Users can log alcoholic drinks, which raise the goal. The keg and wine-bottle fun facts were removed in 0035, and "pint glass" is the only drink-glass comparison left. The app does not encourage drinking alcohol (1.4.3).
 - Dating and Relationships: No
 
 Medical or Wellness

@@ -95,3 +95,4 @@
 - 2026-12-29 01:06 builder: 0058 best day capped at goal (local commit)
 - 2026-12-29 01:06 compliance_lead: 0058 compliance accept
 - 2026-12-29 01:07 builder: 0035 fun facts Tallymoji, off-brand and trademark entries removed (local commit)
+- 2026-12-29 01:07 compliance_lead: 0035 compliance accept and METADATA age-rating wording
