@@ -274,3 +274,4 @@
 - 04:02 patcher 0171 review: migration 8000 (redact_reports_for_user via BEFORE DELETE trigger on auth.users, daily redact_closed_reports cron 08:25 UTC), privacy sentence; rolled-back test green
 - 04:04 patcher 0172 review: removeGroupPhotos on owner delete and Remove photo; delete-account v3 (live==HEAD) nulls photo_url of handed-off groups; e2e with qa-patcher-41 green (qa-41 deleted via delete-account)
 - 04:05 patcher 0169 review: migration 8100 user_tz SECURITY INVOKER (applied); stranger uuid gets default zone, self and definer callers unchanged; logging local_day verified for Pago_Pago
+- 04:06 patcher 0164 review: migration 8200 neutral creatine push (applied), Home creatine row/sheet drop streak and grams (committed HEAD-based blob so builder's 0170 hunks in page.tsx stay uncommitted)
