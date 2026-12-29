@@ -43,3 +43,4 @@
 - 2026-12-29 00:27 compliance: accepted 0037, REVIEW.md capability + reviewer note
 - b09b5b6 0057 nfc chip re-pair index, 20-tag cap, SUN proof option, PATCH id check (patcher)
 - 220bb55 0019 PrivacyInfo.xcprivacy collected data types (patcher)
+- 2026-12-29 00:29 compliance: accepted 0019
