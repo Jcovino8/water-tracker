@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P1
 owner-role: patcher
@@ -30,3 +30,13 @@ New account → Coach tab → type a message → it is sent to Groq with no prom
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed from audit against live guidelines (5.1.2(i)).
+
+## Patcher notes (fixed)
+- Migration 20270208000600_coach_ai_consent.sql (applied): additive `coach_settings.ai_consent_at timestamptz` plus `set_coach_ai_consent(p_on boolean)`. It is security definer, upserts the caller's row, leaves `enabled` alone, and is granted to authenticated only.
+- app/(app)/coach/page.tsx: until consent loads and is set, the chat input, starter chips and the ?fill prompt are hidden, and `send()` refuses to run. The "Coach uses AI" card lists what is sent to Groq (name, goal, bottle size, wake and sleep times, drinks, streaks, patterns, goal adjustments including health-app workouts, and coach memories). It links to /privacy and offers "Allow and continue" / "Not now" (which goes to Today). Existing history stays visible.
+- app/(app)/coach/reminders/page.tsx: new "AI coach: On/Off" toggle. Turning it off clears consent and offers to delete the chat and memories (clearChat). Reminders don't use Groq, so they keep working.
+- lib/coach.ts: fetchAiConsent / setAiConsent. lib/tally.ts is untouched.
+- I left out the "Groq doesn't train on it" sentence from the spec because I couldn't verify it here. The privacy policy (0017) can state it if it's confirmed.
+- Server enforcement in coach-chat is deferred on purpose, because the live main client doesn't send consent yet. A later step can have coach-chat reject requests when ai_consent_at is null once main ships this.
+- The demo appreview account is NOT pre-consented, so App Review sees the consent flow.
+- Verified in headless Chrome (390px) with qa-patcher-7: /coach?fill=today shows the card, with no form and no fill prompt, and 0 coach-chat requests. Allow sets ai_consent_at, and the form and fill prompt appear. On /coach/reminders, toggling off sets ai_consent_at to null and the label shows Off. QA user deleted.

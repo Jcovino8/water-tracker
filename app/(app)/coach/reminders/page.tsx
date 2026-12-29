@@ -3,8 +3,8 @@
 import { isNative } from "@/lib/native";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CoachSettings, disableReminders, enableReminders, fetchCoachSettings, pushSupport, PushSupport, saveCoachSettings, sendTestReminder } from "@/lib/coach";
-import { errorText } from "@/lib/tally";
+import { CoachSettings, disableReminders, enableReminders, fetchAiConsent, fetchCoachSettings, setAiConsent, pushSupport, PushSupport, saveCoachSettings, sendTestReminder } from "@/lib/coach";
+import { clearChat, errorText } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { Button, Card, Field, Icon, Label, Notice, PageHeader, SectionHeader, Segmented, Skeleton, Toggle, toast } from "@/components/ui";
 
@@ -24,11 +24,13 @@ export default function CoachPage() {
   const [hasDevice, setHasDevice] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [ai, setAi] = useState<boolean | null>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- environment detection on mount
     setSupport(pushSupport());
     fetchCoachSettings().then(setS).catch((e) => setError(errorText(e)));
+    fetchAiConsent().then((c) => setAi(!!c)).catch(() => setAi(false));
     if (isNative()) { setHasDevice(true); return; }
     navigator.serviceWorker?.getRegistration("/").then((r) => r?.pushManager.getSubscription()).then((sub) => setHasDevice(!!sub)).catch(() => {});
   }, []);
@@ -46,6 +48,17 @@ export default function CoachPage() {
     if (!s) return;
     const prev = s; setS({ ...s, ...patch });
     try { await saveCoachSettings(patch); } catch (e) { setS(prev); setError(errorText(e)); }
+  }
+
+  async function toggleAi(next: boolean) {
+    setError("");
+    try {
+      await setAiConsent(next); setAi(next);
+      toast(next ? "AI coach on" : "AI coach off");
+      if (!next && confirm("Also delete your coach conversation and everything the coach remembers about you?")) {
+        await clearChat(); toast("Coach history deleted");
+      }
+    } catch (e) { setError(errorText(e)); }
   }
 
   const on = !!s?.enabled && hasDevice;
@@ -105,6 +118,16 @@ export default function CoachPage() {
                 <div><p className="text-[15px] font-medium">{k.title}</p><p className="text-[13px] text-ink-3">{k.body}</p></div>
               </div>
             ))}
+          </Card>
+          <SectionHeader title="AI coach" />
+          <Card className="p-4">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-medium">AI coach: {ai ? "On" : "Off"}</p>
+                <p className="mt-0.5 text-[13px] text-ink-3">When on, your coach messages and hydration data are sent to Groq, an outside AI provider, to write replies. Reminders work either way. <Link href="/privacy" className="text-hydro">Privacy policy</Link></p>
+              </div>
+              {ai !== null && <Toggle label="AI coach" checked={ai} onChange={toggleAi} />}
+            </div>
           </Card>
           <Label className="mt-4 px-1 normal-case tracking-normal">Times follow your phone&apos;s time zone.</Label>
         </>

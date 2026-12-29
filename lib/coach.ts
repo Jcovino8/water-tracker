@@ -31,6 +31,20 @@ export async function saveCoachSettings(patch: Partial<CoachSettings>) {
   if (error) throw error;
 }
 
+/** When the user allowed the AI coach to receive their data (App Store 5.1.2(i)), or null. */
+export async function fetchAiConsent(): Promise<string | null> {
+  const { data: s } = await sb.auth.getSession();
+  const { data, error } = await sb.from("coach_settings").select("ai_consent_at").eq("user_id", s.session!.user.id).maybeSingle();
+  if (error) throw error;
+  return (data as { ai_consent_at: string | null } | null)?.ai_consent_at ?? null;
+}
+
+export async function setAiConsent(on: boolean): Promise<string | null> {
+  const { data, error } = await sb.rpc("set_coach_ai_consent", { p_on: on });
+  if (error) throw error;
+  return (data as string | null) ?? null;
+}
+
 function b64ToBytes(b64: string) {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
   const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
