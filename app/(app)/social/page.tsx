@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import {
   createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, removeFriendship, respondFriendRequest,
 } from "@/lib/tally";
-import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, Notice, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
+import { Avatar, Button, CopyFlash, Card, Dial, EmptyState, Field, Icon, Notice, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { ChallengesTab, prefetchChallenges, tieRanks } from "@/components/challenges";
@@ -184,7 +184,7 @@ export default function CrewPage() {
             <Card className="mt-4">
               <EmptyState moji="crew" title="Hydration is better with friends" body="Send a link to race a friend every day. Already on Fathom? Search by name."
                 action={<div className="flex flex-col items-center gap-1">
-                  <Button onClick={() => shareFriendInvite(myUsername)}><Icon name="mail" size={18} /> Invite a friend</Button>
+                  <InviteButton username={myUsername} />
                   <button type="button" className="h-11 px-4 text-[0.875rem] font-semibold text-ink-2" onClick={() => setSheet("add")}>Search by name</button>
                 </div>} />
             </Card>
@@ -393,5 +393,14 @@ function YesterdayStrip({ yesterday, board, onPick }: { yesterday: YesterdayRow[
       )}
       <p className="mt-2.5 text-[0.8125rem] text-ink-3">First to log today takes the lead.</p>
     </div>
+  );
+}
+
+function InviteButton({ username }: { username: string | null }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button onClick={async () => { if ((await shareFriendInvite(username)) === "copied") { setCopied(true); setTimeout(() => setCopied(false), 1600); } }}>
+      <CopyFlash copied={copied} label="Link copied"><Icon name="mail" size={18} /> Invite a friend</CopyFlash>
+    </Button>
   );
 }

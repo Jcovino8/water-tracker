@@ -2,7 +2,7 @@
 
 import { track } from "@/lib/analytics";
 import { FormEvent, useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { Button, EmptyState, Field, Icon, Notice, SectionHeader, Toggle, toast } from "@/components/ui";
+import { Button, CopyFlash, EmptyState, Field, Icon, Notice, SectionHeader, Toggle, toast, useCopied } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 import { BottleSizeSheet } from "@/components/bottle-size";
 import { browserSupabase } from "@/lib/supabase-browser";
@@ -190,13 +190,9 @@ export function TagPanel() {
     }
   }
 
+  const [linkCopied, copyText] = useCopied();
   async function copy(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast("Link copied");
-    } catch {
-      setErrorMessage("Couldn't copy. Select and copy it manually.");
-    }
+    if (!(await copyText(text))) setErrorMessage("Couldn't copy. Select and copy it manually.");
   }
 
   async function deactivate(tag: Tag) {
@@ -292,7 +288,7 @@ export function TagPanel() {
                         <>
                           <p className="text-[0.8125rem] text-ink-2">Keep this link private. Anyone with it could log to your account from this tag.</p>
                           <div className="break-all rounded-[12px] bg-surface p-3 font-mono text-[0.75rem] text-ink-2">{newTag.tapUrl}</div>
-                          <Button type="button" variant="secondary" className="w-full" onClick={() => copy(newTag.tapUrl)}><Icon name="copy" size={16} /> Copy link</Button>
+                          <Button type="button" variant="secondary" className="w-full" onClick={() => copy(newTag.tapUrl)}><CopyFlash copied={linkCopied} label="Link copied"><Icon name="copy" size={16} /> Copy link</CopyFlash></Button>
                         </>
                       )}
                     </div>
@@ -348,7 +344,7 @@ export function TagPanel() {
                 </ol>
               )}
               <div className="grid grid-cols-2 gap-3">
-                <Button variant="secondary" onClick={() => copy(newTag.secureTapUrlTemplate ?? newTag.tapUrl)}><Icon name="copy" size={16} /> Copy link</Button>
+                <Button variant="secondary" onClick={() => copy(newTag.secureTapUrlTemplate ?? newTag.tapUrl)}><CopyFlash copied={linkCopied} label="Link copied"><Icon name="copy" size={16} /> Copy link</CopyFlash></Button>
                 <Button onClick={() => setNewTag(null)}>Done</Button>
               </div>
             </div>

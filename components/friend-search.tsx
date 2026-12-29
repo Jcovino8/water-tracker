@@ -5,16 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { fetchProfile, searchPeople, sendFriendRequestTo, type PersonResult } from "@/lib/tally";
 import { useBlocked } from "@/lib/blocks";
 import { nativeShare } from "@/lib/native";
-import { Avatar, Icon, Sheet, Skeleton, haptic, toast } from "@/components/ui";
+import { Avatar, CopyFlash, Icon, Sheet, Skeleton, haptic, toast } from "@/components/ui";
 
 /** Shares your friend invite link, /social?add=username (0156). Falls back to the clipboard. */
-export async function shareFriendInvite(username: string | null) {
+export async function shareFriendInvite(username: string | null): Promise<"copied" | void> {
   const link = username ? `${window.location.origin}/social?add=${encodeURIComponent(username)}` : window.location.origin;
   const text = username ? `Race me on Fathom. Tap to add me: ${link}` : `Join me on Fathom: ${link}`;
   if (await nativeShare({ title: "Fathom", text })) return; // iOS app: native share sheet
   try {
     if (navigator.share) await navigator.share({ title: "Fathom", text });
-    else { await navigator.clipboard.writeText(text); toast("Invite link copied"); }
+    else { await navigator.clipboard.writeText(text); haptic(10); return "copied"; }
   } catch (e) { if ((e as Error)?.name !== "AbortError") toast(username ? `Couldn't share. Your username is @${username}` : "Couldn't share right now."); }
 }
 
@@ -71,7 +71,8 @@ export function FriendSearchSheet({ open, onClose, onChanged, invite: inviteUser
     onChanged();
   }
 
-  const invite = () => shareFriendInvite(me);
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const invite = async () => { if ((await shareFriendInvite(me)) === "copied") { setInviteCopied(true); setTimeout(() => setInviteCopied(false), 1600); } };
 
   const term = q.trim();
   const shown = results?.filter((x) => !blocked.has(x.id)) ?? null;
@@ -83,7 +84,7 @@ export function FriendSearchSheet({ open, onClose, onChanged, invite: inviteUser
         <button type="button" onClick={invite} className="flex w-full items-center gap-3 rounded-[16px] border border-line bg-surface px-4 py-3.5 text-left active:scale-[0.99]">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-hydro/15 text-hydro"><Icon name="mail" size={18} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.9375rem] font-semibold">Invite a friend</span>
+            <span className="block text-[0.9375rem] font-semibold"><CopyFlash copied={inviteCopied} label="Link copied">Invite a friend</CopyFlash></span>
             <span className="block truncate text-[0.8125rem] text-ink-3">{me ? `Share a link with your username @${me}` : "Share a link to Fathom"}</span>
           </span>
           <Icon name="chevron" size={16} className="text-ink-3" />

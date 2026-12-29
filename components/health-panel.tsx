@@ -8,7 +8,7 @@ import {
   connectWhoop, createAppleToken, disconnectHealth, errorText, fetchHealthConnections, HealthConnection, HealthProvider, syncHealthNow,
 } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
-import { Button, Card, Icon, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { Button, Card, CopyFlash, Icon, Notice, SectionHeader, Sheet, Skeleton, toast, useCopied } from "@/components/ui";
 
 const INGEST_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlxxncpqcejeeapxpxvf.supabase.co"}/functions/v1/health-sync`;
 
@@ -125,12 +125,13 @@ export function HealthPanel() {
 }
 
 function Copy({ label, value }: { label: string; value: string }) {
+  const [copied, copy] = useCopied();
   return (
     <div>
       <p className="caps text-[0.625rem] text-ink-3">{label}</p>
-      <button type="button" onClick={async () => { await navigator.clipboard.writeText(value).catch(() => {}); toast("Copied"); }}
+      <button type="button" onClick={async () => { if (!(await copy(value))) toast("Copy failed. Select it and copy by hand."); }}
         className="mt-1 flex w-full items-center gap-2 rounded-[12px] bg-surface-2 px-3 py-2.5 text-left">
-        <span className="num min-w-0 flex-1 truncate font-mono text-[12px]">{value}</span><Icon name="copy" size={15} className="text-hydro" />
+        <span className="num min-w-0 flex-1 truncate font-mono text-[12px]">{value}</span><span className="shrink-0 text-[0.75rem] font-semibold text-hydro"><CopyFlash copied={copied}><Icon name="copy" size={15} /></CopyFlash></span>
       </button>
     </div>
   );
