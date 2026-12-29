@@ -25,7 +25,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 16 | Doctor reminder (1.4.1) | Open: issue 0020. Only Terms and the coach footer have it. It needs to be on the goal screens too. |
 | 17 | Usage analytics consent and withdrawal (5.1.1(ii)) | Open: issue 0022. PostHog has no opt-out. Issue 0015 strips secrets from analytics URLs. |
 | 18 | Sign in with Apple token revocation on deletion | Open: issue 0018. Needs an Apple Sign in key (manual step 10). |
-| 19 | Reviewer deletes the demo account | Open: issue 0006. Plan: real deletion, then the demo account is recreated automatically. |
+| 19 | Reviewer deletes the demo account | Done (0006): deletion is real. An hourly job recreates the demo login, friends and history once it has been gone 2+ hours. |
 | 20 | Unused background mode (2.5.4) | Open: issue 0021. `UIBackgroundModes` remote-notification isn't needed for alert-only pushes. |
 | 21 | Dead support contact (1.2, 1.5) | Blocked on the owner. support@fathomhydration.com doesn't resolve (no DNS or MX records as of Dec 29, 2026). Set `NEXT_PUBLIC_SUPPORT_EMAIL` (manual step 2). |
 | 22 | App name taken | Blocked on the owner. A bare "Fathom" exists several times on the US store. See METADATA.md. |
@@ -52,7 +52,7 @@ Before pasting, delete any sentence marked [pending NNNN] if that issue isn't do
 
 > Fathom tracks water intake. Users tap an NFC tag on their bottle to log a drink; the app reads the tag with Core NFC (tap the tag icon on the Today screen) or opens via Universal Link when the tag is tapped from the lock screen. A physical tag isn't required to review: the +24 oz and +8 oz buttons log the same way.
 >
-> Demo account: appreview@fathom.app / FathomReview2026 (preloaded with three weeks of history, three friends, a group chat and a short coach conversation; history is topped up daily so the streak is current). [pending 0006] You can test account deletion on it: the demo account is recreated automatically afterwards. You can also create a new account from the sign-up screen.
+> Demo account: appreview@fathom.app / FathomReview2026 (preloaded with three weeks of history, three friends, a group chat and a short coach conversation; history is topped up daily so the streak is current). You can test account deletion on it. Deletion is real and permanent, and the shared demo login is rebuilt automatically about two hours later. You can also create a new account from the sign-up screen.
 >
 > Native features: HealthKit (Profile → Health sync → Connect Apple Health) adjusts the daily goal for workouts and sleep; push notifications for reminders and friend nudges (Profile → Coach → clock icon at top right); Sign in with Apple. HealthKit data stays out of iCloud and is never used for advertising or marketing.
 >
