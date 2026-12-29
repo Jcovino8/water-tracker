@@ -16,6 +16,8 @@ const MESSAGES: Record<string, { status: number; message: string }> = {
   replayed: { status: 401, message: "This link was already used. Tap the chip again to log." },
   chip_mismatch: { status: 401, message: "This chip doesn't match the registered bottle." },
   bad_request: { status: 400, message: "Invalid tap." },
+  cap: { status: 429, message: "That's more than a day's worth. Nothing was logged." },
+  rate: { status: 429, message: "That's a lot of logs in an hour. Nothing was logged." },
 };
 
 function reply(status: string, extra: Record<string, unknown> = {}) {
