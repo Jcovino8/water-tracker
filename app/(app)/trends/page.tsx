@@ -34,7 +34,9 @@ export default function TrendsPage() {
     const logged = days.filter((d) => d.oz > 0);
     const hit = days.filter((d) => d.oz >= (d.goal ?? o.goal_oz)).length;
     const avg = total / days.length;
-    const best = days.reduce((b, d) => (d.oz > b.oz ? d : b), days[0]);
+    // Same rule as the weekly recap (0058/0100): closest to goal, capped at 100%, ties go to the later day. Never the biggest volume.
+    const score = (d: { oz: number; goal?: number }) => Math.min(d.oz / (d.goal || o.goal_oz || 1), 1);
+    const best = days.reduce((b, d) => (score(d) >= score(b) ? d : b), days[0]);
     const byWeekday = Array.from({ length: 7 }, () => ({ sum: 0, n: 0 }));
     // Weekday averages skip today, which is still in progress.
     days.filter((d) => d.date !== o.today).forEach((d) => { const w = new Date(`${d.date}T12:00:00`).getDay(); byWeekday[w].sum += d.oz; byWeekday[w].n += 1; });
@@ -99,7 +101,7 @@ export default function TrendsPage() {
               {stats.best.oz > 0
                 ? <p className="num text-[26px] font-bold leading-none">{fmtOz(stats.best.oz)}<span className="ml-1 text-[15px] text-ink-3">oz</span></p>
                 : <p className="num text-[26px] font-bold leading-none text-ink-3">–</p>}
-              <Label className="mt-1">{stats.best.oz > 0 ? `Best · ${fmtDay(stats.best.date, { month: "short", day: "numeric" })}` : "Best day"}</Label>
+              <Label className="mt-1">{stats.best.oz > 0 ? `Best day · ${fmtDay(stats.best.date, { month: "short", day: "numeric" })}` : "Best day"}</Label>
             </Card>
             <Card className="p-4">
               <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[15px] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p>
