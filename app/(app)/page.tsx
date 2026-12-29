@@ -33,7 +33,8 @@ import { Burst } from "@/components/onboarding/fx";
 import { useSession } from "@/components/app-shell";
 import { AvatarLevel, useLevelUp } from "@/components/level";
 import { AchievementUnlock } from "@/components/achievement-unlock";
-import { celebrateGoal } from "@/lib/celebrate";
+import { celebrateFreezeEarned, celebrateGoal } from "@/lib/celebrate";
+import { StreakSheet, freezeEarnedSinceLastSeen } from "@/components/streak-sheet";
 import { computeLevel } from "@/lib/levels";
 
 type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
@@ -50,6 +51,7 @@ export default function TodayPage() {
   const bottles = useBottles();
   const primary = bottles ? primaryOf(bottles) : null;
   const [bottleSheet, setBottleSheet] = useState(false);
+  const [streakSheet, setStreakSheet] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Entry | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -141,6 +143,12 @@ export default function TodayPage() {
     return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:tz", onTz); window.removeEventListener("tally:avatar", load); window.removeEventListener("tally:bottles", load); clearInterval(tick); };
   }, [load]);
 
+  // 0157: one toast when a streak freeze is earned (never on the very first load), queued after celebrations.
+  const bankedNow = data?.overview.freezes_banked;
+  useEffect(() => {
+    if (bankedNow == null) return;
+    if (freezeEarnedSinceLastSeen(bankedNow)) celebrateFreezeEarned();
+  }, [bankedNow]);
   const achievements = useMemo(() => (data ? buildAchievements(data.overview) : null), [data]);
   const level = useMemo(() => (achievements && tapOz !== null ? computeLevel(achievements, tapOz) : null), [achievements, tapOz]);
   useLevelUp(level);
@@ -435,7 +443,7 @@ export default function TodayPage() {
             spoken={s.state === "before-window" ? `Day starts ${wakeClock}` : paceLabel === "On pace" ? "On pace" : `${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
             sub={s.state === "before-window" && firstCp ? `First checkpoint ${clock12(hhmmToMin(firstCp.time))}` : ({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
         )}
-        <StatTile color="var(--warn)" caption="Streak"
+        <StatTile color="var(--warn)" caption="Streak" onClick={() => setStreakSheet(true)} label={`Streak, ${streak} ${streak === 1 ? "day" : "days"}. Open streak details`}
           dial={<motion.div key={risk.atRisk ? "risk" : "calm"} initial={false} animate={risk.atRisk && !reduceMotion ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ duration: 0.6 }}>
             <Dial value={Math.min(1, streak / 7)} size={58} stroke={5} color="var(--warn)"><Moji name="flame" size={26} gray={!streak} /></Dial>
           </motion.div>}
@@ -636,6 +644,7 @@ export default function TodayPage() {
         )}
       </Sheet>
       <BottlesSheet open={bottleSheet} onClose={() => setBottleSheet(false)} bottles={bottles} />
+      <StreakSheet open={streakSheet} onClose={() => setStreakSheet(false)} overview={overview} />
     </div>
   );
 }
@@ -752,15 +761,17 @@ function AmountEditor({ entry, onSaved }: { entry: Entry; onSaved: (amountOz: nu
 }
 
 /** Tinted, labelled stat tile for the row under the main ring. */
-function StatTile({ color, caption, dial, value, spoken, sub }: { color: string; caption: string; dial: ReactNode; value: ReactNode; spoken: string; sub: string }) {
+function StatTile({ color, caption, dial, value, spoken, sub, onClick, label }: { color: string; caption: string; dial: ReactNode; value: ReactNode; spoken: string; sub: string; onClick?: () => void; label?: string }) {
+  const Tag = onClick ? "button" : "div";
   return (
-    <div role="group" aria-label={`${caption}: ${spoken}, ${sub}`} className="flex flex-col items-center rounded-[20px] border px-2 pb-3.5 pt-3 text-center shadow-[0_6px_20px_rgba(35,38,58,0.08)] backdrop-blur-xl"
+    <Tag {...(onClick ? { type: "button" as const, onClick, "aria-label": label ?? `${caption}: ${spoken}, ${sub}` } : { role: "group", "aria-label": `${caption}: ${spoken}, ${sub}` })}
+      className={`flex flex-col items-center rounded-[20px] ${onClick ? "transition active:scale-[0.98]" : ""} border px-2 pb-3.5 pt-3 text-center shadow-[0_6px_20px_rgba(35,38,58,0.08)] backdrop-blur-xl`}
       style={{ borderColor: `color-mix(in srgb, ${color} 30%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${color} 16%, rgba(255,255,255,0.85)), rgba(255,255,255,0.72))` }}>
       <p aria-hidden className="caps text-[0.625rem] font-semibold" style={{ color }}>{caption}</p>
       <div aria-hidden className="mt-2">{dial}</div>
       <p aria-hidden className="num mt-2 text-[24px] font-bold leading-none text-ink [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-ink-2">{value}</p>
       <p aria-hidden className="mt-1.5 text-[0.6875rem] font-medium leading-tight text-ink-2">{sub}</p>
-    </div>
+    </Tag>
   );
 }
 

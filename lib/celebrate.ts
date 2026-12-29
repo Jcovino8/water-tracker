@@ -4,7 +4,7 @@
 // achievement; firing all three at once means none of them lands. Order: goal (dial burst, ~1.3 s),
 // then the achievement sheet, then level-up. Same-log events merge into one toast and one haptic.
 
-import { hapticSuccess, toast, updateToast } from "@/components/ui";
+import { haptic, hapticSuccess, toast, updateToast } from "@/components/ui";
 
 /** Events closer together than this belong to the same log. */
 const SAME_LOG_MS = 2500;
@@ -54,4 +54,12 @@ export function celebrateLevel(level: number, title: string) {
     toast(`You reached Level ${level} · ${title}`);
     successOnce();
   }, LEVEL_DEFER_MS);
+}
+
+/** A streak freeze was earned (0157). Queued behind a goal toast or achievement sheet from the same log. */
+export function celebrateFreezeEarned() {
+  setTimeout(() => {
+    toast("You earned a streak freeze. It covers a missed day for you.");
+    haptic(12);
+  }, LEVEL_DEFER_MS + 100);
 }
