@@ -41,18 +41,29 @@ export function AppTour({ userId }: { userId: string }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [cardH, setCardH] = useState(190);
 
+  // An automatic tour waits until the user is on Today, so deep links (group invites, notifications) aren't hijacked.
+  const deferred = useRef<{ returning: boolean } | null>(null);
+
   // Decide once per app open whether to show the tour (server decides: first session, or 60+ days away).
   useEffect(() => {
     let alive = true;
     sb.rpc("app_checkin").then(({ data }) => {
       if (!alive || !data?.show_tour) return;
-      setReturning(data.reason === "returning");
+      const ret = data.reason === "returning";
+      if (window.location.pathname !== "/") { deferred.current = { returning: ret }; return; }
+      setReturning(ret);
       setI(0); setOpen(true);
     });
     const manual = () => { setReturning(false); setI(0); setOpen(true); };
     window.addEventListener("tally:tour", manual);
     return () => { alive = false; window.removeEventListener("tally:tour", manual); };
   }, [userId]);
+
+  useEffect(() => {
+    if (pathname !== "/" || !deferred.current || open) return;
+    const d = deferred.current; deferred.current = null;
+    setReturning(d.returning); setI(0); setOpen(true);
+  }, [pathname, open]);
 
   const step = STEPS[i];
 
