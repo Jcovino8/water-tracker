@@ -64,7 +64,7 @@ function Grid({ items, onOpen }: { items: Achievement[]; onOpen: (a: Achievement
       {items.map((a) => (
         <button key={a.key} type="button" onClick={() => onOpen(a)} className="flex flex-col items-center rounded-[20px] border border-line bg-surface px-2 pb-3 pt-4 transition active:scale-[0.97]">
           <Badge a={a} size={72} />
-          <p className={`mt-2.5 line-clamp-1 text-[13px] font-semibold ${a.unlocked ? "" : "text-ink-2"}`}>{a.title}</p>
+          <p className={`mt-2.5 line-clamp-2 min-h-[2lh] text-balance text-center text-[13px] font-semibold leading-tight ${a.unlocked ? "" : "text-ink-2"}`}>{a.title}</p>
           <p className="num text-[12px] text-ink-3">{a.unlocked ? "Earned" : `${Math.round((a.value / a.target) * 100)}%`} · <span className={a.unlocked ? "text-hydro" : ""}>{a.points} pts</span></p>
         </button>
       ))}
