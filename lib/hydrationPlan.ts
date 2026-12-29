@@ -312,7 +312,8 @@ export function getPaceStatus(params: {
       expectedOz,
       currentOz,
       deltaOz,
-      message: `${deltaOz} oz ahead of pace.`,
+      // 0191: no amount; being ahead is good news, not a volume score. deltaOz stays for callers.
+      message: "Ahead of pace. Nice rhythm today.",
       suggestion: null,
     };
   }

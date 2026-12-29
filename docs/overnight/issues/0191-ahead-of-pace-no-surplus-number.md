@@ -1,4 +1,4 @@
-status: open
+status: review
 type: design
 severity: P3
 owner-role: builder
@@ -16,3 +16,5 @@ Builder's 0189 shot (/tmp/overnight/builder/shots/b189card_.png) shows the Pace 
 1. A qa account ahead of pace shows the Pace tile "Ahead" and the plan "Ahead of pace. Nice rhythm today." with no "+N oz" anywhere on Home.
 2. A behind account still shows "−N oz" and "N oz behind pace."
 3. `rg "oz ahead of pace" lib app components` returns nothing.
+claimed: builder
+note: builder - Pace tile value 'Ahead' / spoken 'Ahead of schedule'; plan 'Ahead of pace. Nice rhythm today.'; also Home dial VoiceOver sentence now 'Ahead of pace' (was 'N ounces ahead'). Grep: widget snapshot has no ahead amount (line is Goal hit / Day's wrapped up / next checkpoint), coach-chat and lib have no positive-pace amount; onboarding app-preview says 'Ahead' with no number (left alone). qa1 Home: only +25/+8 quick buttons. qa3 at fake 15:00 still -72 oz Behind. Shots /tmp/overnight/builder/shots/b191_pace.png, b191_.png, b191behind_.png
