@@ -36,10 +36,15 @@ export function AchievementShowcase({ list }: { list: Achievement[] }) {
             <p className="text-[0.75rem] font-semibold uppercase tracking-wide text-warn">Next up · {next.points} pts</p>
             <p className="truncate text-[1rem] font-semibold">{next.title}</p>
             <p className="truncate text-[0.8125rem] text-ink-2">{next.detail}</p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10">
-              <div className="h-full rounded-full bg-warn" style={{ width: `${Math.max(3, pct)}%` }} />
-            </div>
-            <p className="num mt-1 text-[12px] text-ink-3">{next.value.toLocaleString()} / {next.target.toLocaleString()} · {pct}%</p>
+            {next.target === 1 ? (
+              // 0188: a one-step badge can only jump 0 to 100%, so a bar says nothing.
+              <p className="mt-1 text-[0.8125rem] text-ink-3">One step</p>
+            ) : <>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10">
+                <div className="h-full rounded-full bg-warn" style={{ width: `${Math.max(3, pct)}%` }} />
+              </div>
+              <p className="num mt-1 text-[12px] text-ink-3">{next.value.toLocaleString()} / {next.target.toLocaleString()} · {pct}%</p>
+            </>}
           </div>
         </Link>
       ) : (

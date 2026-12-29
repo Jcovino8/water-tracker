@@ -1,4 +1,4 @@
-status: claimed
+status: review
 type: design
 severity: P3
 owner-role: builder
@@ -20,3 +20,4 @@ Spoken: drop the "0 percent" text for one-step achievements.
 2. On the demo account, a count-based achievement such as Habit Formed still shows "N / 30" and its bar.
 3. At 130% Dynamic Type, the row heights shrink cleanly with no empty gap.
 claimed: builder
+note: builder - target===1: Profile Next up shows 'One step' (no bar/ratio), Up next rows drop the bar and the percent from aria-label, sheet shows 'One step'/'Unlocked' label without 0 / 1. Fresh qa-builder-5 verified; demo Habit Formed keeps 73 percent + bar. Shots /tmp/overnight/builder/shots/b188_profile.png, b188_achievements.png, b188big_achievements.png (130%), b188sheet_achievements.png, b188demo_achievements.png

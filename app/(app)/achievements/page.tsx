@@ -62,8 +62,10 @@ export default function AchievementsPage() {
           <div className="flex flex-col items-center pb-4 text-center">
             <Badge a={open} size={140} />
             <p className="mt-5 text-[1rem]">{open.detail}</p>
-            <p className="num mt-2 text-[20px] font-bold text-ink-2">{fmtOz(open.value)} / {fmtOz(open.target)}</p>
-            <Label className="mt-1">{open.unlocked ? "Unlocked" : "Progress"}</Label>
+            {open.target === 1 ? <Label className="mt-2">{open.unlocked ? "Unlocked" : "One step"}</Label> : <>{/* 0188: no "0 / 1" for one-step badges */}
+              <p className="num mt-2 text-[20px] font-bold text-ink-2">{fmtOz(open.value)} / {fmtOz(open.target)}</p>
+              <Label className="mt-1">{open.unlocked ? "Unlocked" : "Progress"}</Label>
+            </>}
             <p className="num mt-4 rounded-full bg-hydro/10 px-4 py-1.5 text-[15px] font-bold text-hydro">{open.unlocked ? `+${open.points} pts earned` : `Worth ${open.points} pts`}</p>
           </div>
         )}
@@ -90,13 +92,13 @@ function Grid({ items, onOpen }: { items: Achievement[]; onOpen: (a: Achievement
 function UpNextRow({ a, onOpen }: { a: Achievement; onOpen: (a: Achievement) => void }) {
   const pct = Math.max(0, Math.min(100, Math.round((a.value / a.target) * 100)));
   return (
-    <button type="button" onClick={() => onOpen(a)} aria-label={`${a.title}, ${a.detail}, ${pct} percent, ${a.points} points`}
+    <button type="button" onClick={() => onOpen(a)} aria-label={`${a.title}, ${a.detail}, ${a.target === 1 ? "" : `${pct} percent, `}${a.points} points`}
       className="flex w-full items-center gap-3 rounded-[20px] border border-line bg-surface p-3 pr-4 text-left transition active:scale-[0.99]">
       <Badge a={a} size={48} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[0.9375rem] font-semibold">{a.title}</span>
         <span className="block truncate text-[0.8125rem] text-ink-2">{a.detail}</span>
-        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-ink/10"><span className="block h-full rounded-full bg-warn" style={{ width: `${pct}%` }} /></span>
+        {a.target !== 1 && <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-ink/10"><span className="block h-full rounded-full bg-warn" style={{ width: `${pct}%` }} /></span>}
       </span>
       <span className="num shrink-0 text-[15px] font-bold text-hydro">+{a.points}</span>
     </button>
