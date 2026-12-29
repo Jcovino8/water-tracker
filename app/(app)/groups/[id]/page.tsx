@@ -109,7 +109,7 @@ export default function GroupPage() {
       {tab === "chat" ? (
         <motion.section layout={!reduceMotion} transition={{ duration: reduceMotion ? 0 : 0.25 }}
           className="sticky top-[env(safe-area-inset-top)] z-20 -mx-5 mt-[calc(env(safe-area-inset-top)+8px)] flex h-14 items-center gap-3 border-b border-line bg-surface/80 px-5 backdrop-blur-xl">
-          <button type="button" onClick={() => setTab("board")} aria-label="Back to leaderboard" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></button>
+          <button type="button" onClick={() => { setTab("board"); requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" })); }} aria-label="Back to group" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2"><Icon name="back" size={18} /></button>
           <div className="min-w-0 flex-1">
             <h1 className="num truncate text-[20px] font-bold uppercase leading-none tracking-wide">{g.name}</h1>
             <p className="mt-0.5 text-[0.75rem] text-ink-3">{g.member_count} {g.member_count === 1 ? "member" : "members"}</p>
