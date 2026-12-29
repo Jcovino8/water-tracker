@@ -71,6 +71,10 @@ export type Entry = {
   bottle_name: string | null;
   drink_type?: DrinkType | null;
   volume_oz?: number | null;
+  /** From the drink database, for this amount */
+  sugar_g?: number | null;
+  caffeine_mg?: number | null;
+  sodium_mg?: number | null;
   created_at: string;
   additions?: { id: string; addition_name: string; addition_type?: string }[];
   pending?: boolean;
@@ -222,7 +226,7 @@ export async function applyStreakFreeze(): Promise<{ applied: boolean; day?: str
 export async function fetchTodayEntries(): Promise<Entry[]> {
   const { data, error } = await sb
     .from("water_entries")
-    .select("id, amount_oz, source, bottle_name, drink_type, volume_oz, created_at, additions:water_entry_additions(id, addition_name, addition_type)")
+    .select("id, amount_oz, source, bottle_name, drink_type, volume_oz, sugar_g, caffeine_mg, sodium_mg, created_at, additions:water_entry_additions(id, addition_name, addition_type)")
     .eq("local_day", todayYMD())
     .order("created_at", { ascending: false });
   if (error) throw error;

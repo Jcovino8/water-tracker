@@ -742,12 +742,23 @@ export default function TodayPage() {
             <div className="flex items-end justify-between rounded-[20px] bg-surface-2 p-5">
               <div>
                 <Label>{selected.source === "nfc" ? "Bottle tap" : "Manual"}</Label>
+                {selected.source !== "nfc" && (selected.bottle_name || (selected.drink_type ?? "water") !== "water") && (
+                  <p className="mt-1 flex items-center gap-1.5 text-[0.9375rem] font-semibold">
+                    <Moji name={drinkInfo(selected.drink_type).moji} size={18} />
+                    {selected.bottle_name === "Coach" ? "Fathom" : selected.bottle_name || drinkInfo(selected.drink_type).label}
+                  </p>
+                )}
                 <p className="mt-1 text-[0.875rem] text-ink-2">{fmtTime(selected.created_at)}</p>
+                {(selected.sugar_g != null || selected.caffeine_mg != null || selected.sodium_mg != null) && (
+                  <p className="mt-1 text-[0.8125rem] text-ink-3">
+                    {[selected.sugar_g != null && `${fmtOz(Number(selected.sugar_g))} g sugar`, selected.caffeine_mg != null && `${Math.round(Number(selected.caffeine_mg))} mg caffeine`, selected.sodium_mg != null && `${Math.round(Number(selected.sodium_mg))} mg sodium`].filter(Boolean).join(" · ")}
+                  </p>
+                )}
               </div>
               {!canEditAmount(selected) && <p className="num text-[44px] font-bold leading-none">{fmtOz(Number(selected.amount_oz), 1)}<span className="text-[1.125rem] text-ink-3"> oz</span></p>}
             </div>
             {canEditAmount(selected) && (
-              <AmountEditor key={selected.id} entry={selected} onSaved={async (amt) => { setSelected({ ...selected, amount_oz: amt }); toast("Amount updated"); await load(); }} />
+              <AmountEditor key={selected.id} entry={selected} onSaved={async (amt) => { const k = amt / Math.max(0.1, Number(selected.amount_oz)); const sc = (v?: number | null) => (v == null ? v : Math.round(Number(v) * k * 10) / 10); setSelected({ ...selected, amount_oz: amt, sugar_g: sc(selected.sugar_g), caffeine_mg: sc(selected.caffeine_mg), sodium_mg: sc(selected.sodium_mg) }); toast("Amount updated"); await load(); }} />
             )}
             {!selected.pending && (settings.supplements.length > 0 || entrySupplements(selected).length > 0) && (
               <div className="rounded-[20px] border border-line bg-surface px-4 py-3.5">
