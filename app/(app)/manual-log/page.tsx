@@ -12,6 +12,8 @@ import { Button, Field, haptic, Icon, Label, Notice, SectionHeader, Segmented, S
 import { AppHeader } from "@/components/inbox";
 import { Moji } from "@/components/tallymoji";
 import { SupplementChips } from "@/components/supplements";
+import { DrinkFinder } from "@/components/drink-finder";
+import { DEFAULT_SERVING_OZ, drinkTitle, forgetDrink, nutritionFor, readSavedDrinks, saveDrink, type DbDrink } from "@/lib/drink-db";
 
 
 export default function LogPage() {
@@ -24,6 +26,9 @@ export default function LogPage() {
   const touched = useRef(false); // a late load must not undo what you've already picked
   const [supps, setSupps] = useState<string[]>([]);
   const [drink, setDrink] = useState<DrinkType>("water");
+  const [dbDrink, setDbDrink] = useState<DbDrink | null>(null);
+  const [saved, setSaved] = useState<DbDrink[]>(readSavedDrinks);
+  const [findOpen, setFindOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const bottles = useBottles();
@@ -51,13 +56,25 @@ export default function LogPage() {
     haptic(6);
   }
 
+  /** A drink sets the amount to its usual serving (a 12 oz can for soda, etc.); water goes back to your bottle. */
+  function pickType(t: DrinkType) {
+    setDrink(t); setDbDrink(null);
+    const oz = DEFAULT_SERVING_OZ[t];
+    if (oz) set(oz);
+    else { const p = primaryOf(bottles ?? []); set(p?.size_oz ?? settings?.bottle_size_oz ?? amount, p?.name ?? "My bottle"); }
+  }
+  function pickDb(d: DbDrink) {
+    setDrink(d.type); setDbDrink(d); set(d.servingOz);
+    setSaved(saveDrink(d));
+  }
+
   async function submit() {
     setSaving(true);
     setError("");
     try {
-      const label = drink === "water" ? name || undefined : DRINKS.find((d) => d.type === drink)!.label;
+      const label = dbDrink ? drinkTitle(dbDrink) : drink === "water" ? name || undefined : DRINKS.find((d) => d.type === drink)!.label;
       const at = whenDate(when);
-      const r = await logWater(amount, { bottleName: label, supplements: supps, drinkType: drink, via: "log_screen", at });
+      const r = await logWater(amount, { bottleName: label, supplements: supps, drinkType: drink, via: "log_screen", at, nutrition: dbDrink ? nutritionFor(dbDrink, amount) : undefined });
       haptic(20);
       const oz = fmtOz(amount * drinkFactor(drink), 1);
       const forDay = at && dayOffset(at) === 1 ? " for yesterday" : at && dayOffset(at) > 1 ? ` for ${at.toLocaleDateString("en-US", { weekday: "long" })}` : "";
@@ -178,15 +195,37 @@ export default function LogPage() {
       </ScrollRow>
 
       <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[0.75rem] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
-      <ScrollRow sel={drink}>
-        {PICKABLE_DRINKS.map((d) => (
-          <button key={d.type} type="button" data-on={drink === d.type} onClick={() => { setDrink(d.type); haptic(6); }}
-            className={`h-9 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-medium transition ${drink === d.type ? "bg-ink text-white" : "border border-line bg-surface-2 text-ink-2"}`}>
-            <span aria-hidden className="mr-1">{d.emoji}</span>{d.label}
-          </button>
-        ))}
-      </ScrollRow>
-      {drink !== "water" && (
+      <div className="grid grid-cols-3 gap-2">
+        {PICKABLE_DRINKS.map((d) => {
+          const on = !dbDrink && drink === d.type;
+          return (
+            <button key={d.type} type="button" aria-pressed={on} onClick={() => pickType(d.type)}
+              className={`flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-[16px] border px-1.5 py-2.5 text-[0.8125rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}>
+              <span aria-hidden className="text-[1.5rem] leading-none">{d.emoji}</span>{d.label}
+            </button>
+          );
+        })}
+        {saved.map((d) => {
+          const on = dbDrink?.code === d.code;
+          return (
+            <button key={d.code} type="button" aria-pressed={on} onClick={() => pickDb(d)} aria-label={`${drinkTitle(d)}, ${fmtOz(d.servingOz)} oz`}
+              className={`flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-1 rounded-[16px] border px-1.5 py-2.5 text-[0.75rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}>
+              <span aria-hidden className="text-[1.5rem] leading-none">{drinkInfo(d.type).emoji}</span>
+              <span className="line-clamp-2 w-full text-center leading-tight">{drinkTitle(d)}</span>
+            </button>
+          );
+        })}
+        <button type="button" onClick={() => setFindOpen(true)}
+          className="flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-[16px] border border-dashed border-ink/25 px-1.5 py-2.5 text-[0.8125rem] font-semibold text-hydro active:scale-[0.97]">
+          <Icon name="search" size={20} /> Look up
+        </button>
+      </div>
+      {dbDrink ? (
+        <p className="mt-3 flex items-start gap-2 text-[0.8125rem] text-ink-2">
+          <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: "#A78BFA" }} />
+          <span>{(() => { const n = nutritionFor(dbDrink, amount); const bits = [n.sugar_g != null && `${fmtOz(n.sugar_g)} g sugar`, n.caffeine_mg != null && `${Math.round(n.caffeine_mg)} mg caffeine`, n.sodium_mg != null && `${Math.round(n.sodium_mg)} mg sodium`].filter(Boolean); return bits.length ? `${bits.join(" · ")} in ${fmtOz(amount, 1)} oz.` : "No nutrition listed for this drink."; })()} Lots of sugar in a day nudges your goal up a little.</span>
+        </p>
+      ) : drink !== "water" && (
         <p className="mt-3 flex items-start gap-2 text-[0.8125rem] text-ink-2">
           <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: drinkInfo(drink).group === "caffeine" ? "#F5A524" : drinkInfo(drink).group === "other" ? "#A78BFA" : "var(--hydro)" }} />
           {drinkInfo(drink).note}
@@ -217,7 +256,7 @@ export default function LogPage() {
 
       <div className="sticky bottom-[calc(92px+env(safe-area-inset-bottom))] mt-auto pt-6">
         <Button variant="primary" size="lg" className="w-full" disabled={!amount || !settings} loading={saving} onClick={submit}>
-          Log {fmtOz(amount, 1)} oz{drink !== "water" ? ` ${DRINKS.find((d) => d.type === drink)!.label.toLowerCase()}` : ""}{when.kind === "ago" ? ` · ${when.min < 60 ? `${when.min} min` : `${when.min / 60} hr`} ago` : when.kind === "custom" ? ` · ${atLabel}` : ""}
+          Log {fmtOz(amount, 1)} oz{dbDrink ? ` ${drinkTitle(dbDrink)}` : drink !== "water" ? ` ${DRINKS.find((d) => d.type === drink)!.label.toLowerCase()}` : ""}{when.kind === "ago" ? ` · ${when.min < 60 ? `${when.min} min` : `${when.min / 60} hr`} ago` : when.kind === "custom" ? ` · ${atLabel}` : ""}
         </Button>
       </div>
 
@@ -232,6 +271,10 @@ export default function LogPage() {
           )}
         </form>
       </Sheet>
+
+      <DrinkFinder open={findOpen} onClose={() => setFindOpen(false)} saved={saved}
+        onPick={(d) => { setFindOpen(false); pickDb(d); }}
+        onForget={(code) => { setSaved(forgetDrink(code)); if (dbDrink?.code === code) pickType("water"); }} />
 
       <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="Add an amount">
         <form noValidate onSubmit={(e) => { e.preventDefault(); addAmount(); }} className="space-y-4">

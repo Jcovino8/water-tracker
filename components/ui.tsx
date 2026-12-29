@@ -13,6 +13,7 @@ import { Moji, MojiName } from "@/components/tallymoji";
 // ---------------------------------------------------------------- icons
 const paths = {
   bell: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
+  search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
   home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
   trends: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   plus: "M12 5v14M5 12h14",

@@ -14,6 +14,7 @@ import { FathomMark } from "@/components/fathom-logo";
 import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
 import { readRecents, type Recent } from "@/lib/recents";
+import { nutritionFor, readSavedDrinks, type Nutrition } from "@/lib/drink-db";
 import { dropViews, HOME_READY, putView, readView, useCachedState } from "@/lib/view-cache";
 
 import Link from "next/link";
@@ -247,10 +248,10 @@ export default function TodayPage() {
     setTimeout(() => setBurstOn(false), 1300);
   }, [data, todayOz]);
 
-  async function quickLog(oz: number, name?: string, id?: string, drinkType?: Shortcut["drink"], recent = true) {
+  async function quickLog(oz: number, name?: string, id?: string, drinkType?: Shortcut["drink"], recent = true, nutrition?: Nutrition) {
     setBusy(oz); setBusyId(id ?? null);
     try {
-      const r = await logWater(oz, { bottleName: name, drinkType, recent });
+      const r = await logWater(oz, { bottleName: name, drinkType, recent, nutrition });
       setRecents(readRecents());
       announceLogged(); // 0192: the tour's log step listens; an offline (queued) log counts too
       // The log that crosses the goal gets the goal-hit toast and haptic instead (fired once the reload lands, 0025).
@@ -556,12 +557,12 @@ export default function TodayPage() {
             {bottles!.length > 1 && <Icon name="chevron" size={14} className={`shrink-0 transition ${bottlePick ? "-rotate-90" : "rotate-90"}`} />}
           </button>
           {recents.map((r, i) => {
-            const label = r.drink === "water" ? `+${fmtOz(r.oz)} oz` : `+${fmtOz(r.oz)} ${drinkInfo(r.drink).label}`;
+            const label = r.name ? `+${fmtOz(r.oz)} ${r.name}` : r.drink === "water" ? `+${fmtOz(r.oz)} oz` : `+${fmtOz(r.oz)} ${drinkInfo(r.drink).label}`;
             const emoji = drinkInfo(r.drink).emoji;
             return (
-              <button key={`${r.drink}${r.oz}`} type="button" disabled={busy !== null} onClick={() => quickLog(r.oz, r.drink === "water" ? undefined : drinkInfo(r.drink).label, `rc${i}`, r.drink)}
+              <button key={`${r.drink}${r.oz}`} type="button" disabled={busy !== null} onClick={() => { const db = r.code ? readSavedDrinks().find((d) => d.code === r.code) : undefined; quickLog(r.oz, r.name ?? (r.drink === "water" ? undefined : drinkInfo(r.drink).label), `rc${i}`, r.drink, true, db ? nutritionFor(db, r.oz) : undefined); }}
                 aria-label={`${label}, log again`}
-                className="flex h-[68px] shrink-0 snap-start items-center rounded-[18px] border border-line bg-surface-2 px-4 text-[0.9375rem] font-semibold text-ink transition active:scale-[0.97] disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : <><span aria-hidden className="mr-1.5 text-[1.125rem]">{emoji}</span>{label}</>}</button>
+                className="flex h-[68px] max-w-[200px] shrink-0 snap-start items-center truncate rounded-[18px] border border-line bg-surface-2 px-4 text-[0.9375rem] font-semibold text-ink transition active:scale-[0.97] disabled:opacity-60">{busyId === `rc${i}` ? "Logging…" : <><span aria-hidden className="mr-1.5 text-[1.125rem]">{emoji}</span>{label}</>}</button>
             );
           })}
           <Link href="/manual-log" aria-label="Custom amount" className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-[18px] bg-surface-3 text-[0.75rem] font-semibold text-ink-2">Custom</Link>

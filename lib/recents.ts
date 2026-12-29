@@ -1,7 +1,7 @@
 import type { DrinkType } from "@/lib/tally";
 
 /** Last 5 unique drinks logged (oz + drink type), most recent first. Least recently used falls off. */
-export type Recent = { oz: number; drink: DrinkType };
+export type Recent = { oz: number; drink: DrinkType; /** Drink-database pick */ name?: string; code?: string };
 const KEY = "fathom.recents.v1";
 export const MAX_RECENTS = 5;
 
@@ -17,9 +17,10 @@ export function readRecents(): Recent[] {
   return [{ oz: 8, drink: "water" }];
 }
 
-export function pushRecent(oz: number, drink: DrinkType = "water") {
+export function pushRecent(oz: number, drink: DrinkType = "water", name?: string, code?: string) {
   if (typeof window === "undefined") return;
-  const next = [{ oz, drink }, ...readRecents().filter((r) => !(r.oz === oz && r.drink === drink))].slice(0, MAX_RECENTS);
+  const item: Recent = code ? { oz, drink, name, code } : { oz, drink };
+  const next = [item, ...readRecents().filter((r) => !(r.oz === oz && r.drink === drink && (r.code ?? "") === (code ?? "")))].slice(0, MAX_RECENTS);
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
   window.dispatchEvent(new Event("tally:recents"));
 }
