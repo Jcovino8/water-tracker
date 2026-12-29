@@ -15,7 +15,7 @@ Build: `CAP_SERVER_URL= node node_modules/@capacitor/cli/bin/capacitor sync ios`
 | 6 | Broken iPad UI | iPhone-only build (`TARGETED_DEVICE_FAMILY = 1`); iPad runs it in iPhone compatibility mode. |
 | 7 | Screenshots don't match | `docs/app-store/screenshots/` are captured from the real app (1290×2796, 6.9"). |
 | 8 | Coming-soon screens | Removed (Fitbit/Garmin teasers, "coming soon" sign-in message). |
-| 9 | Report button | Report users (Crew), messages and coach replies (press and hold), and problems (Profile). Plus block, a profanity filter, and zero-tolerance Terms (guideline 1.2). |
+| 9 | Report button | Report users (Crew), messages and coach replies (press and hold), and problems (Profile). Plus block, a profanity filter, and zero-tolerance Terms (guideline 1.2). Each report pushes to the moderator, who can remove the message, clear the profile, remove a group photo or suspend the user from an in-app Moderation screen (0034). |
 | 10 | Restore purchases | Not applicable. No in-app purchases. |
 | 11 | Paid features in screenshots | Not applicable. Everything is free. |
 | 12 | Personal data sent to third-party AI without permission (5.1.2(i)) | Done (0014, 056fa1f): the first coach open shows a "Coach uses AI" card that names Groq and lists the data. Nothing is sent until the user taps Allow. It can be turned off in Coach › Reminders, with an option to delete coach history. Server-side enforcement in coach-chat is deferred until the client ships to main. |
@@ -56,7 +56,7 @@ Before pasting, delete any sentence marked [pending NNNN] if that issue isn't do
 >
 > Native features: HealthKit (Profile → Health sync → Connect Apple Health) adjusts the daily goal for workouts and sleep, and saves the plain water you log to Health (Health app > Browse > Nutrition > Water); push notifications for reminders and friend nudges (Profile → Coach → clock icon at top right); Sign in with Apple. HealthKit data stays out of iCloud and is never used for advertising or marketing.
 >
-> User-generated content: users can report people (Crew → tap a person → Report), report messages and AI coach replies (press and hold), and block users. Objectionable words are filtered automatically. Terms of Use include a zero-tolerance policy and reports are reviewed within 24 hours.
+> User-generated content: users can report people (Crew → tap a person → Report), report messages and AI coach replies (press and hold), and block users. Objectionable words are filtered automatically. Terms of Use include a zero-tolerance policy. Each report notifies our moderator, who reviews it within 24 hours and can remove content or suspend the user in the app.
 >
 > AI coach: the coach sends the user's messages and hydration data to an AI provider (Groq) only after the user allows it. The first time you open Coach you'll see a "Coach uses AI" card that names the provider and the data shared. Tap Allow to continue. You can turn it off any time in Coach › Reminders (clock icon), and Fathom can delete the coach history when you do.
 >
