@@ -83,3 +83,4 @@
 - a7a5d89 0087 health-sync v12 bound WHOOP states + finish action, client bind/finish (patcher, live fn, not pushed; flip LEGACY_UNBOUND_OK after main ships)
 - 2026-12-29 01:01 builder: 0059 goal points challenge metric and tie ranks (local commit, migration applied)
 - e75970d 0086 is_valid_tz + set_my_timezone early return, 520ms to <1ms (patcher, live, not pushed)
+- 6b37d2b 0088 water_entries.local_day + 6 functions bucket on it (patcher, live, not pushed)
