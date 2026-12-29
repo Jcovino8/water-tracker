@@ -13,7 +13,7 @@ import {
 } from "@/lib/tally";
 import { Avatar, Button, Card, Dial, EmptyState, Field, Icon, IconButton, Notice, PageHeader, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
-import { ChallengesTab } from "@/components/challenges";
+import { ChallengesTab, tieRanks } from "@/components/challenges";
 import { ShareButton } from "@/components/share-card";
 import { nudgeFriend } from "@/lib/tally";
 
@@ -103,11 +103,11 @@ export default function CrewPage() {
           <Segmented className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }]} />
 
           <ol data-tour="crew" className="mt-4 space-y-2">
-            {crew.leaderboard.filter((x) => !blocked.has(x.id)).map((p, i) => (
+            {crew.leaderboard.filter((x) => !blocked.has(x.id)).map((p, i, rows) => { const rank = tieRanks(rows.map((r) => r.pct))[i]; return (
               <li key={p.id}>
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
                   className={`flex w-full items-center gap-3 rounded-[20px] border px-4 py-3 text-left transition enabled:active:scale-[0.99] ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
-                  {i === 0 && p.pct != null && p.pct > 0 && crew.leaderboard.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className="num w-[26px] text-center text-[20px] font-bold text-ink-3">{p.pct == null ? "–" : i + 1}</span>}
+                  {rank === "1" && p.pct != null && p.pct > 0 && rows.length > 1 ? <Moji name="crown" size={26} title="Leader" /> : <span className={`num w-[26px] text-center font-bold text-ink-3 ${rank.startsWith("T") ? "text-[13px]" : "text-[20px]"}`}>{rank}</span>}
                   <Avatar name={p.display_name} url={p.avatar_url} size={40} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-semibold">{p.display_name}{p.is_me && <span className="ml-1.5 text-ink-3">(you)</span>}</span>
@@ -120,7 +120,7 @@ export default function CrewPage() {
                   )}
                 </button>
               </li>
-            ))}
+            ); })}
           </ol>
 
           {crew.friends.length === 0 && (
@@ -145,7 +145,7 @@ export default function CrewPage() {
           )}
         </>
       ) : tab === "challenges" ? (
-        <ChallengesTab friends={crew.friends} />
+        <ChallengesTab friends={crew.friends} onAddFriend={() => setSheet("add")} />
       ) : (
         <>
           {invites.length > 0 && (

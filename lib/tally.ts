@@ -575,7 +575,7 @@ export async function clearChat() {
 
 // ---------------------------------------------------------------- challenges & nudges
 export type Challenge = {
-  id: string; name: string; metric: "oz" | "goal_days"; starts_at: string; ends_at: string;
+  id: string; name: string; metric: "oz" | "goal_days" | "goal_pct"; starts_at: string; ends_at: string;
   is_creator: boolean; my_status: "invited" | "joined"; finished: boolean; creator_name: string;
   standings: { id: string; display_name: string; username: string | null; avatar_url: string | null; is_me: boolean; status: string; score: number | null }[];
 };

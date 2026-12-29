@@ -81,3 +81,4 @@
 - 2026-12-29 00:58 builder: 0056 dial next-move line (local commit)
 - 5240848 0085 pending join code + full next on signed-out redirect (patcher, local)
 - a7a5d89 0087 health-sync v12 bound WHOOP states + finish action, client bind/finish (patcher, live fn, not pushed; flip LEGACY_UNBOUND_OK after main ships)
+- 2026-12-29 01:01 builder: 0059 goal points challenge metric and tie ranks (local commit, migration applied)
