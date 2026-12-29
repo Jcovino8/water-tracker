@@ -186,6 +186,52 @@ export async function scanTag(): Promise<string | null> {
   });
 }
 
+/** NDEF URI record (well-known type "U") with the shortest matching URI prefix code. */
+function uriRecord(url: string) {
+  const prefixes: [string, number][] = [["https://www.", 2], ["http://www.", 1], ["https://", 4], ["http://", 3]];
+  const [pre, code] = prefixes.find(([p]) => url.startsWith(p)) ?? ["", 0];
+  return { tnf: 1, type: [0x55], id: [], payload: [code, ...new TextEncoder().encode(url.slice(pre.length))] };
+}
+
+/**
+ * Write a tap link to a blank or rewritable tag with Core NFC, optionally locking it (permanent).
+ * Resolves { ok: true } on success, { ok: false } if the user cancelled, or { ok: false, error } on failure.
+ */
+export async function writeTagNative(url: string, lock: boolean): Promise<{ ok: boolean; error?: string }> {
+  if (!isNative()) return { ok: false, error: "Open the Fathom app on your iPhone." };
+  const { CapacitorNfc } = await import("@capgo/capacitor-nfc");
+  const supported = await CapacitorNfc.isSupported().then((r) => r.supported, () => false);
+  if (!supported) return { ok: false, error: "This iPhone can't write NFC tags." };
+  return new Promise((resolve) => {
+    let done = false, writing = false;
+    const handles: Promise<{ remove: () => Promise<void> }>[] = [];
+    const finish = (r: { ok: boolean; error?: string }) => {
+      if (done) return; done = true;
+      CapacitorNfc.stopScanning().catch(() => {});
+      for (const h of handles) h.then((x) => x.remove()).catch(() => {});
+      resolve(r);
+    };
+    handles.push(CapacitorNfc.addListener("nfcEvent", async (ev) => {
+      if (writing || done) return;
+      writing = true;
+      if (ev.tag?.isWritable === false) return finish({ ok: false, error: "This tag is locked, so it can't be rewritten. Use a new tag." });
+      try {
+        await CapacitorNfc.write({ records: [uriRecord(url)], allowFormat: true });
+        if (lock) await CapacitorNfc.makeReadOnly().catch(() => { throw new Error("lock"); });
+        finish({ ok: true });
+      } catch (e) {
+        finish({ ok: false, error: (e as Error)?.message === "lock"
+          ? "The link was written, but the tag couldn't be locked. It still works."
+          : "Couldn't write the tag. Hold your iPhone still on the tag and try again." });
+      }
+    }));
+    handles.push(CapacitorNfc.addListener("nfcSessionEnd", () => { if (!writing) finish({ ok: false }); }));
+    for (const h of handles) h.catch(() => finish({ ok: false, error: "Couldn't start the tag reader." }));
+    CapacitorNfc.startScanning({ invalidateAfterFirstRead: false, alertMessage: "Hold the top of your iPhone near your Fathom tag.", iosSessionType: "ndef" })
+      .catch(() => finish({ ok: false, error: "Couldn't start the tag reader." }));
+  });
+}
+
 // ---------------------------------------------------------------- HealthKit
 
 const HK_KEY = "fathom_healthkit_on";

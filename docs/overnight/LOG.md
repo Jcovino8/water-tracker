@@ -15,3 +15,4 @@
 - 2026-12-29 00:25 compliance: accepted 0016, METADATA/REVIEW updated for Health water write
 - 2026-12-29 01:50 #0015 patcher: PostHog before_send scrubs tokens/codes/ids from URLs; drop gender from signed_up
 - 2026-12-29 00:35 compliance: accepted 0015
+- 00:08 0033 Native Core NFC tag writing in the iOS app; no third-party app needed; secure-chip text behind Advanced (builder)

@@ -82,7 +82,7 @@ export default function HealthPage() {
                   {p.id === "apple" && !native && <Button size="sm" variant={c ? "secondary" : "primary"} onClick={() => setAppleOpen(true)}>{c ? "Setup guide" : "Set up"}</Button>}
                   {c && (
                     <button type="button" className="ml-auto text-[13px] text-ink-3 hover:text-bad"
-                      onClick={() => confirm(`Disconnect ${p.name}? Synced workouts are removed from today's goal.${p.id === "apple" && native ? " Fathom stops saving water to Apple Health. To remove Fathom's access fully, go to Settings › Health › Data Access & Devices › Fathom." : ""}`) && run(`d-${p.id}`, () => { if (p.id === "apple") disconnectHealthKit(); return disconnectHealth(p.id); }, `${p.name} disconnected`)}>
+                      onClick={() => confirm(`Disconnect ${p.name}? Synced workouts are removed from today's goal.${p.id === "apple" && native ? " Fathom stops saving water to Apple Health. To remove Fathom's access fully, go to Settings › Apps › Health › Data Access & Devices › Fathom." : ""}`) && run(`d-${p.id}`, () => { if (p.id === "apple") disconnectHealthKit(); return disconnectHealth(p.id); }, `${p.name} disconnected`)}>
                       Disconnect
                     </button>
                   )}

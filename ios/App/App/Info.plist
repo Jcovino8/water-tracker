@@ -36,7 +36,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NFCReaderUsageDescription</key>
-	<string>Fathom reads your bottle tag to log a drink when you tap it.</string>
+	<string>Fathom reads and writes your bottle tag so a tap logs a drink.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Fathom uses the camera so you can take a profile photo.</string>
 	<key>NSHealthShareUsageDescription</key>

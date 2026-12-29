@@ -7,6 +7,7 @@ import { Button, EmptyState, Field, Icon, Notice, PageHeader, SectionHeader, Toa
 import { Moji } from "@/components/tallymoji";
 import { BottleSizeSheet } from "@/components/bottle-size";
 import { browserSupabase } from "@/lib/supabase-browser";
+import { useIsNative, writeTagNative } from "@/lib/native";
 
 type Tag = {
   id: string;
@@ -40,6 +41,9 @@ export default function PairChipPage() {
     () => "NDEFReader" in window,
     () => false,
   );
+  // In the iOS app, Core NFC writes the tag directly (no other app needed).
+  const native = useIsNative();
+  const canWrite = webNfc || native;
 
   const loadTags = useCallback(async (token: string) => {
     const response = await fetch("/api/nfc/tags", { headers: { Authorization: `Bearer ${token}` } });
@@ -95,7 +99,18 @@ export default function PairChipPage() {
   }
 
   async function writeTag() {
-    if (!newTag || !window.NDEFReader) return;
+    if (!newTag) return;
+    if (native) {
+      setBusy(true); setMessage(""); setErrorMessage("");
+      const r = await writeTagNative(newTag.tapUrl, lockTag);
+      setBusy(false);
+      if (r.ok) {
+        setMessage(lockTag ? "Tag written and locked. Tap it with your phone to log your first refill." : "Tag written. Tap it with your phone to log your first refill.");
+        toast("Tag written");
+      } else if (r.error) setErrorMessage(r.error);
+      return;
+    }
+    if (!window.NDEFReader) return;
     setBusy(true);
     setMessage("Hold the tag against the back of your phone...");
     setErrorMessage("");
@@ -165,7 +180,14 @@ export default function PairChipPage() {
             <form onSubmit={registerBottle} className="space-y-4 rounded-[20px] border border-line bg-surface p-4">
               <Field label="Bottle name" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
               {secureAvailable && (
-                <Field label="NTAG 424 chip UID (optional)" value={secureUid} onChange={(e) => setSecureUid(e.target.value)} placeholder="04DE5F1EACC040" hint="Enables tamper-proof taps." />
+                <details className="group rounded-[14px] bg-surface-2 px-3 py-2.5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-ink-2">
+                    Advanced: secure chip <Icon name="chevron" size={14} className="transition group-open:rotate-90" />
+                  </summary>
+                  <div className="mt-3">
+                    <Field label="Secure chip ID (optional)" value={secureUid} onChange={(e) => setSecureUid(e.target.value)} placeholder="04DE5F1EACC040" hint="Only for Fathom secure chips. Leave blank for a regular tag." />
+                  </div>
+                </details>
               )}
               <Button type="submit" size="lg" className="w-full" loading={busy}>Register bottle</Button>
             </form>
@@ -177,10 +199,13 @@ export default function PairChipPage() {
               <p className="text-[14px] text-ink-2">This link is shown once. It&apos;s the tag&apos;s secret, so only write it to your own tag.</p>
               <div className="break-all rounded-[14px] bg-surface-2 p-3 font-mono text-[12px] text-ink-2">{newTag.secureTapUrlTemplate ?? newTag.tapUrl}</div>
               {newTag.secureTapUrlTemplate ? (
-                <p className="text-[14px] text-ink-2">
-                  Program this URL into your NTAG 424 DNA with SDM enabled: encrypted PICC data mirrored into <code>picc_data</code> and the SDM MAC into <code>cmac</code>. Use the chip keys from <code>scripts/nfc-derive-key.mjs</code>.
-                </p>
-              ) : webNfc ? (
+                <details className="group rounded-[14px] bg-surface-2 px-3 py-2.5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-ink-2">
+                    Advanced: secure chip setup <Icon name="chevron" size={14} className="transition group-open:rotate-90" />
+                  </summary>
+                  <p className="mt-2 text-[13px] text-ink-2">Secure chips are set up with a chip programmer, not by your phone. Program this link into the chip with secure messaging turned on, so every tap carries a one-time code. If you&apos;re not sure, use a regular tag instead.</p>
+                </details>
+              ) : canWrite ? (
                 <>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[14px] text-ink-2">Lock tag after writing (permanent)</span>

@@ -1,4 +1,4 @@
-status: open
+status: review
 type: compliance
 severity: P1
 owner-role: builder
@@ -21,3 +21,4 @@ In the iOS app, `window.NDEFReader` (Web NFC) doesn't exist in WKWebView, so Pro
 
 ## Notes log
 - 2026-12-29 compliance_lead: filed (pass 2, NFC area).
+- 2026-12-29 builder: implemented. lib/native.ts `writeTagNative(url, lock)`: Core NFC NDEF session (invalidateAfterFirstRead:false so blank tags surface), writes one URI record (prefix-coded), optional makeReadOnly, stops the session; returns ok / cancelled / plain-language error (locked tag, write failure, lock failure, no NFC). pair-chip: in the iOS app shows the Lock toggle + "Write to tag" (same as Android Web NFC); NFC Tools steps now only on web without Web NFC. Secure-chip UID field and setup text moved behind "Advanced" disclosures, rewritten without repo paths/jargon. Info.plist NFCReaderUsageDescription → "Fathom reads and writes your bottle tag so a tap logs a drink." Verified UI with native emulation + mocked tag API (local dev has no service key, so /api/nfc/tags 500s locally — env-only): shots /tmp/overnight/builder/shots/b0033native_pair-chip.png, b0033nativeerr_pair-chip.png (no-NFC error), b0033form_pair-chip.png. Real write needs an iPhone + tag.
