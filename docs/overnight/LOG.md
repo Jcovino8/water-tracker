@@ -48,3 +48,4 @@
 - 2026-12-29 00:31 compliance: accepted 0020
 - ac1f2b8 0009 health-sync local-noon started_at, deployed v10 (patcher)
 - 00:32 0038 Signup check-email wait screen with auto-continue/resend; 0020 goal disclaimer line (builder)
+- 636e746 0010 health-sync disconnect only clears today+ adjustments, deployed v11 (patcher)
