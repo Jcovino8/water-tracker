@@ -355,12 +355,12 @@ export function GroupScreen({ step }: { step: number }) {
         {step >= 1 && (
           <motion.div key="chat" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-3 flex items-end gap-2">
             <Avatar name="Priya Shah" size={28} />
-            <p className="rounded-[18px] rounded-bl-md bg-surface-2 px-3.5 py-2 text-[14px]">Who&apos;s catching me this week? 👀</p>
+            <p className="rounded-[18px] rounded-bl-md bg-surface-2 px-3.5 py-2 text-[14px]">Who&apos;s catching me this week?</p>
           </motion.div>
         )}
         {step >= 2 && (
           <motion.div key="fact" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-3 flex items-center gap-3 rounded-[18px] bg-hydro/10 p-3">
-            <span className="text-[28px] leading-none" aria-hidden>♨️</span>
+            <Moji name="bottle" size={30} />
             <span className="text-[14px] font-semibold">That&apos;s 2.4 hot tubs of water this month</span>
           </motion.div>
         )}
