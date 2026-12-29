@@ -62,3 +62,4 @@
 - 2026-12-29 00:41 compliance: accepted 0078, filed 0080 screenshots (builder)
 - c6fd902 0066 coach-chat no '!' (prompt rule + tidy strip), deployed v22 (patcher, not pushed per 0075)
 - 2026-12-29 00:42 builder: 0024 day-1 Home start line (local commit)
+- 0680984 0080a recovered 15 prod-only migrations + 20270208001900_live_function_sync (patcher, not pushed per 0075)
