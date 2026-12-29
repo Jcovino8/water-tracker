@@ -219,3 +219,5 @@
 - 2026-12-29 02:32 compliance_lead: 0112 review note
 - 02:32 builder: 0112 recap label is now 'logs a day' (compliance), and 02-trends was retaken and the frames re-rendered. (local)
 - 2026-12-29 02:33 compliance_lead: 0112 screenshot follow-up note
+- 02:33 builder: 0040/0112 trends store shot shows today at 48 oz (overview response patched in-page, no demo writes), caption is now 'Streaks, habits and your dry spells.' (local)
+- 2026-12-29 02:34 compliance_lead: 0112 accepted; METADATA screenshot note
