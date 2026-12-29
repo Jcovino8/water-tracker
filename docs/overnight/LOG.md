@@ -124,3 +124,4 @@
 - aa5ea61 0101 friendly error mapping in lib/errors.ts (patcher, not pushed)
 - 500d677 0103 handle_new_user truncates name + safe fallback, signup maxLength (patcher, live, not pushed)
 - 6c55b55 0104 reserved usernames/display names (patcher, live, not pushed)
+- 22d9f28 0068 authErrorText across auth forms (patcher, not pushed)
