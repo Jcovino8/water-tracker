@@ -444,14 +444,14 @@ export function buildAchievements(o: Overview): Achievement[] {
   const a = (key: string, title: string, detail: string, icon: Achievement["icon"], value: number, target: number, points: number): Achievement => ({
     key, title, detail, icon, value: Math.min(value, target), target, unlocked: value >= target, points,
   });
-  const best = o.best_day?.oz ?? 0;
   const life = Math.round(o.lifetime_oz);
   return [
     a("first-log", "First Sip", "Log your first drink", "drop", o.total_logs, 1, 10),
     a("first-tap", "Tap In", "Log with your Fathom bottle", "tap", o.nfc_logs, 1, 10),
     a("first-goal", "Goal Getter", "Hit your daily goal", "star", o.goal_days, 1, 15),
     a("streak-3", "On a Roll", "3-day goal streak", "flame", o.best_streak, 3, 25),
-    a("above", "Above & Beyond", "Beat your goal by 25%", "trophy", Math.round(best), Math.round(o.goal_oz * 1.25), 40),
+    // 0105: was a volume feat (125% of goal). Same key, now goal-based, so nothing rewards drinking past the goal.
+    a("above", "High Five", "Hit your goal on 5 days", "trophy", o.goal_days, 5, 40),
     a("goal-10", "Consistent", "Hit your goal on 10 days", "target", o.goal_days, 10, 50),
     a("oz-1000", "1,000 oz Club", "Drink 1,000 oz lifetime", "bottle", life, 1000, 50),
     a("logs-100", "Centurion", "Log 100 drinks", "hundred", o.total_logs, 100, 60),

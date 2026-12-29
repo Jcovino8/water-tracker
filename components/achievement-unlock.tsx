@@ -8,6 +8,7 @@ import { Badge } from "@/components/achievement-badge";
 import { Burst } from "@/components/onboarding/fx";
 import { Button, hapticSuccess, Sheet } from "@/components/ui";
 
+const REDEFINED = ["above@0105"];
 const key = (userId: string) => `fathom_ach_seen_${userId}`;
 function readSeen(userId: string): Set<string> | null {
   try { const raw = localStorage.getItem(key(userId)); return raw ? new Set(JSON.parse(raw) as string[]) : null; } catch { return null; }
@@ -30,7 +31,14 @@ export function AchievementUnlock({ userId, list, level, hold }: { userId: strin
     if (!list || !userId) return;
     const unlocked = list.filter((a) => a.unlocked).map((a) => a.key);
     const seen = readSeen(userId);
-    if (!seen) { writeSeen(userId, unlocked); return; }
+    // Keys whose meaning changed (0105: "above" is now 5 goal days). Their current state is absorbed once, silently,
+    // so a redefinition never looks like a fresh unlock.
+    const marks = REDEFINED.filter((m) => !seen?.has(m));
+    if (!seen) { writeSeen(userId, [...unlocked, ...REDEFINED]); return; }
+    if (marks.length) {
+      marks.forEach((m) => { const k = m.split("@")[0]; if (unlocked.includes(k)) seen.add(k); seen.add(m); });
+      writeSeen(userId, [...seen]);
+    }
     const fresh = list.filter((a) => a.unlocked && !seen.has(a.key)).sort((x, y) => y.points - x.points);
     if (!fresh.length) return;
     writeSeen(userId, [...new Set([...seen, ...unlocked])]);
