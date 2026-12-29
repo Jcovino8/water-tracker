@@ -3,12 +3,17 @@
 import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { browserSupabase } from "@/lib/supabase-browser";
-import { fetchCreatineStatus, fetchOverview, fetchSettings, fmtOz, holdHealthMirror, mirrorToHealthLater, releaseHealthMirror, setEntryCreatine, setEntryElectrolytes, undoEntry } from "@/lib/tally";
+import { DEFAULT_SCHEDULE, fetchCreatineStatus, fetchOverview, fetchSchedule, fetchSettings, fmtOz, holdHealthMirror, mirrorToHealthLater, releaseHealthMirror, setEntryCreatine, setEntryElectrolytes, undoEntry } from "@/lib/tally";
 import { haptic } from "@/lib/feedback";
 import { Dial } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
+import { buildHydrationPlan } from "@/lib/hydrationPlan";
+
+const hhmm = (m: number) => `${String(Math.floor((((m % 1440) + 1440) % 1440) / 60)).padStart(2, "0")}:${String((((m % 1440) + 1440) % 1440) % 60).padStart(2, "0")}`;
+/** One line of context under the totals (0178): the streak on the tap that secures the day, else Home's next checkpoint. */
+type TapContext = { kind: "streak"; streak: number } | { kind: "next"; oz: number; label: string } | null;
 
 type TapState =
   | { kind: "working" }
@@ -63,6 +68,8 @@ export default function NfcTapPage({
     finally { setSavingLytes(false); }
   }
   const [today, setToday] = useState<{ oz: number; goal: number } | null>(null);
+  const [context, setContext] = useState<TapContext>(null);
+  const reduceMotion = useReducedMotion();
   // Creatine: only offered to people who said they take it and haven't logged it today.
   const [creatineOffer, setCreatineOffer] = useState(false);
   const [creatine, setCreatine] = useState(false);
@@ -166,10 +173,27 @@ export default function NfcTapPage({
     void logTap();
   }, [token, piccData, cmac]);
 
+  const loggedOz = state.kind === "logged" ? state.amountOz : 0;
   useEffect(() => {
     if (state.kind !== "logged") return;
-    fetchOverview(1).then((o) => setToday({ oz: o.today_oz, goal: o.today_goal_oz ?? o.goal_oz })).catch(() => {});
-  }, [state.kind]);
+    let alive = true;
+    Promise.all([fetchOverview(1), fetchSchedule().catch(() => DEFAULT_SCHEDULE)]).then(([o, sched]) => {
+      if (!alive) return;
+      const goal = o.today_goal_oz ?? o.goal_oz;
+      setToday({ oz: o.today_oz, goal });
+      if (o.today_oz >= goal) {
+        // Only the tap that crosses the goal gets the chip; later taps on a goal-met day keep the plain line.
+        setContext(o.today_oz - loggedOz < goal ? { kind: "streak", streak: o.current_streak ?? 0 } : null);
+        return;
+      }
+      // Same plan and "next" rule as Home's dial: the first future checkpoint still ahead of today's total.
+      const plan = buildHydrationPlan({ dailyGoalOz: goal, wakeTime: hhmm(sched.wake_minute), sleepTime: hhmm(sched.bed_minute) });
+      const d = new Date(), now = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      const next = plan.checkpoints.find((c) => c.time > now && o.today_oz < c.targetOz);
+      setContext(next ? { kind: "next", oz: next.targetOz, label: next.label } : null);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [state.kind, loggedOz]);
 
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden px-6 text-ink">
@@ -184,7 +208,8 @@ export default function NfcTapPage({
 
         {state.kind === "logged" && (
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 22 }}>
-            <div className="flex justify-center">
+            <div className="flex justify-center" role="img"
+              aria-label={undo === "done" ? "Log undone." : `Logged ${fmtOz(state.amountOz, 1)} ounces.${today ? ` ${fmtOz(today.oz)} of ${fmtOz(today.goal)} ounces today.` : ""}${context?.kind === "streak" && context.streak > 0 ? ` Streak safe, ${context.streak} ${context.streak === 1 ? "day" : "days"}.` : ""}`}>
               {/* After Undo the overview is re-read, so today.oz already excludes this tap (0137). */}
               <Dial value={today ? today.oz / today.goal : 0} size={220} stroke={14} color={undo === "done" ? "var(--hydro)" : "var(--good)"}>
                 {undo === "done"
@@ -196,9 +221,22 @@ export default function NfcTapPage({
             <p className="mt-1 text-[0.9375rem] text-ink-2">
               {undo === "done" ? `Removed${today ? ` · ${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today` : ""}` : undo === "failed" ? "Couldn't undo. Delete it from Activity." : today ? (today.oz >= today.goal ? `Goal hit · ${fmtOz(today.oz)} oz today` : `${fmtOz(today.oz)} of ${fmtOz(today.goal)} oz today`) : "\u00a0"}
             </p>
+            {/* Reserved so the buttons don't jump when the context arrives. */}
+            <div className="mt-2 flex min-h-9 items-center justify-center">
+              {undo !== "done" && undo !== "failed" && context?.kind === "streak" && (
+                <motion.span initial={reduceMotion ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 20 }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-good/12 px-3 text-[0.875rem] font-semibold text-good">
+                  <Moji name="flame" size={20} />
+                  {context.streak > 0 ? `Streak safe · ${context.streak} ${context.streak === 1 ? "day" : "days"}` : "Goal hit today"}
+                </motion.span>
+              )}
+              {undo !== "done" && undo !== "failed" && context?.kind === "next" && (
+                <p className="text-[0.875rem] text-ink-3">Next: {fmtOz(context.oz)} oz by <span className="whitespace-nowrap">{context.label}</span></p>
+              )}
+            </div>
             {state.entryId && undo !== "done" && (
               <button type="button" disabled={savingLytes} onClick={() => toggleLytes(state.entryId!)} aria-pressed={electrolytes}
-                className={`mx-auto mt-6 flex h-12 items-center gap-2.5 rounded-full border px-5 text-[0.9375rem] font-semibold transition active:scale-[0.97] ${electrolytes ? "border-amber-300/50 bg-amber-300/15 text-amber-200" : "border-line bg-surface-2 text-ink"}`}>
+                className={`mx-auto mt-4 flex h-12 items-center gap-2.5 rounded-full border px-5 text-[0.9375rem] font-semibold transition active:scale-[0.97] ${electrolytes ? "border-warn/40 bg-warn/12 text-warn" : "border-line bg-surface-2 text-ink"}`}>
                 <Moji name="bolt" size={22} />
                 {electrolytes ? "Electrolytes added · Undo" : "Had electrolytes in it?"}
               </button>
