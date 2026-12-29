@@ -26,10 +26,12 @@ type Tab = "board" | "chat" | "members";
 
 /** Friendly copy for "you were removed / group deleted / bad link" instead of raw Postgres errors. */
 function groupError(e: unknown) {
-  const t = errorText(e);
-  if (/not a member|row-level security|violates/i.test(t)) return "You're not in this group anymore. It may have been deleted, or the owner removed you.";
-  if (/invalid input syntax for type uuid/i.test(t)) return "That group link isn't valid.";
-  return t;
+  // Match the raw error: errorText already maps 42501/22P02 to the generic line (0140).
+  const raw = e && typeof e === "object" ? e as { message?: unknown; code?: unknown } : { message: e };
+  const m = String(raw.message ?? ""), code = typeof raw.code === "string" ? raw.code : "";
+  if (code === "22P02" || /invalid input syntax for type uuid/i.test(m)) return "That group link isn't valid.";
+  if (code === "42501" || /not a member|row-level security|violates/i.test(m)) return "You're not in this group anymore. It may have been deleted, or the owner removed you.";
+  return errorText(e);
 }
 
 export default function GroupPage() {
