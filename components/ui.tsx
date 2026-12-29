@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { haptic as hapticImpl } from "@/lib/feedback";
+import { wasVisited } from "@/lib/view-cache";
 import { isNative, nativeHaptic, nativeSuccessHaptic } from "@/lib/native";
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
@@ -80,6 +82,10 @@ export function Dial({
   const mAngle = m != null ? m * 2 * Math.PI - Math.PI / 2 : 0;
   // MotionConfig reducedMotion="user" only stops transforms; the stroke sweep needs its own switch (0032).
   const still = useReducedMotion();
+  const path = usePathname();
+  // Fill from zero only the first time a tab opens; coming back, the ring is already where it was.
+  const [settled] = useState(() => wasVisited(path));
+  const skip = still || settled;
   const sweep = { duration: still ? 0 : pulse ? 0.5 : 1.1, ease: [0.22, 1, 0.36, 1] as const };
   return (
     <div className="relative grid place-items-center" style={{ width: size, height: size }} role={label ? "img" : undefined} aria-label={label}>
@@ -103,7 +109,7 @@ export function Dial({
           return [...arcs].reverse().map((a, i) => (
             <motion.circle key={`${a.color}-${i}`}
               cx={size / 2} cy={size / 2} r={r} fill="none" stroke={a.color} strokeWidth={stroke} strokeLinecap="round"
-              initial={still ? false : { strokeDasharray: `0 ${c}` }} animate={{ strokeDasharray: `${a.len * c} ${c}` }}
+              initial={skip ? false : { strokeDasharray: `0 ${c}` }} animate={{ strokeDasharray: `${a.len * c} ${c}` }}
               transition={sweep}
               transform={`rotate(${-90 + a.start * 360} ${size / 2} ${size / 2})`}
               style={{ filter: size > 120 ? `drop-shadow(0 0 8px color-mix(in srgb, ${a.color} 40%, transparent))` : undefined }}
@@ -112,7 +118,7 @@ export function Dial({
         })() : (
           <motion.circle
             cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#g${id})`} strokeWidth={stroke} strokeLinecap="round"
-            strokeDasharray={c} initial={still ? false : { strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - v) }}
+            strokeDasharray={c} initial={skip ? false : { strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - v) }}
             transition={sweep}
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
             style={{ filter: size > 120 ? `drop-shadow(0 0 10px color-mix(in srgb, ${color} 45%, transparent))` : undefined }}
@@ -398,7 +404,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal aria-labelledby={titleId}>
-          <motion.div className="absolute inset-0 bg-[#23263a]/30 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-[#23263a]/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div ref={panel} tabIndex={-1}
             className="relative max-h-[90dvh] w-full max-w-[480px] overflow-y-auto overscroll-contain rounded-t-[28px] text-ink outline-none border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3"
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }}

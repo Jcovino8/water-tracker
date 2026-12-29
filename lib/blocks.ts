@@ -1,4 +1,5 @@
 import { browserSupabase as sb } from "@/lib/supabase-browser";
+import { useCachedState } from "@/lib/view-cache";
 
 let cache: Promise<Set<string>> | null = null;
 /** IDs of people the signed-in user has blocked. Cached per page load. */
@@ -21,16 +22,17 @@ export async function unblockUser(id: string) {
   window.dispatchEvent(new Event("tally:blocks"));
 }
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 /** Live set of blocked user IDs (updates after block/unblock). */
+const NONE: Set<string> = new Set();
 export function useBlocked(): Set<string> {
-  const [set, setSet] = useState<Set<string>>(() => new Set());
+  const [set, setSet] = useCachedState<Set<string>>("blocked", NONE);
   useEffect(() => {
     let live = true;
     const load = () => fetchBlocked().then((s) => { if (live) setSet(s); });
     load();
     window.addEventListener("tally:blocks", load);
     return () => { live = false; window.removeEventListener("tally:blocks", load); };
-  }, []);
+  }, [setSet]);
   return set;
 }

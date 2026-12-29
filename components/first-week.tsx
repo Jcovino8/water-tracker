@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useCachedState } from "@/lib/view-cache";
 import { Moji, type MojiName } from "@/components/tallymoji";
 import { Icon } from "@/components/ui";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
@@ -37,7 +38,7 @@ function inFirstWeek(o: Overview) {
  * by any step, and reminders stay optional (App Review 5.1.2(i)).
  */
 export function FirstWeek({ overview, userId, onLogFirst, show = true, onEligible }: { overview: Overview; userId: string | null; onLogFirst: () => void; show?: boolean; onEligible?: (v: boolean) => void }) {
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatus] = useCachedState<Status | null>("home.firstWeek", null);
   const [hidden, setHidden] = useState(() => { try { return !!localStorage.getItem(HIDDEN); } catch { return false; } });
   const [doneBefore] = useState(() => { try { return !!localStorage.getItem(DONE); } catch { return false; } });
   const eligible = !!userId && inFirstWeek(overview) && !hidden && !doneBefore;
@@ -50,7 +51,7 @@ export function FirstWeek({ overview, userId, onLogFirst, show = true, onEligibl
     window.addEventListener("focus", run);
     window.addEventListener("fathom:reminders-changed", run); // 0170: the Home reminder ask just turned them on
     return () => { live = false; window.removeEventListener("focus", run); window.removeEventListener("fathom:reminders-changed", run); };
-  }, [eligible, userId, overview.first_day]);
+  }, [eligible, userId, overview.first_day, setStatus]);
 
   const items: { key: string; moji: MojiName; label: string; done: boolean; href?: string; optional?: boolean }[] = status ? [
     { key: "log", moji: "drop", label: "Log your first drink", done: !!overview.first_day },

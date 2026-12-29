@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { DRINKS, type DrinkType, drinkInfo, fmtOz } from "@/lib/tally";
 import { Button, Icon, Sheet } from "@/components/ui";
 
@@ -17,8 +17,7 @@ function read(): Shortcut[] {
 }
 
 export function useShortcuts() {
-  const [list, setList] = useState<Shortcut[]>(DEFAULT);
-  useEffect(() => { const t = setTimeout(() => setList(read()), 0); return () => clearTimeout(t); }, []);
+  const [list, setList] = useState<Shortcut[]>(read); // signed-in pages only render in the browser
   const save = (next: Shortcut[]) => { setList(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {} };
   return [list, save] as const;
 }

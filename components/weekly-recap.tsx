@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useCachedState } from "@/lib/view-cache";
 import { Button, Icon } from "@/components/ui";
 import { shareWeek } from "@/components/share-card";
 import { fetchOverview, fmtOz, type DayTotal, type Overview } from "@/lib/tally";
@@ -89,7 +90,7 @@ export function buildRecap(o: Overview): Recap | null {
 
 /** "Last week" card on Home, Monday–Wednesday, not dismissable. Renders nothing while loading or without data. */
 export function WeeklyRecap({ today, name, userId, show = true, onEligible }: { today: string; name: string; userId: string | null; show?: boolean; onEligible?: (v: boolean) => void }) {
-  const [recap, setRecap] = useState<Recap | null>(null);
+  const [recap, setRecap] = useCachedState<Recap | null>(`home.recap.${today}`, null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -104,7 +105,7 @@ export function WeeklyRecap({ today, name, userId, show = true, onEligible }: { 
       if (live) setRecap(dismissed ? null : r);
     }).catch(() => { /* fail soft: no card */ });
     return () => { live = false; };
-  }, [today, userId]);
+  }, [today, userId, setRecap]);
 
   const visible = !!recap;
   useEffect(() => { onEligible?.(visible); }, [visible, onEligible]);

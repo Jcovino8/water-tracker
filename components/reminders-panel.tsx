@@ -3,6 +3,7 @@
 import { isNative } from "@/lib/native";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useCachedState } from "@/lib/view-cache";
 import { cancelOneOffReminder, CoachSettings, disableReminders, fetchOneOffReminders, type OneOffReminder, enableReminders, fetchAiConsent, fetchCoachSettings, setAiConsent, pushSupport, PushSupport, saveCoachSettings, sendTestReminder } from "@/lib/coach";
 import { clearChat, errorText, fmtTime } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
@@ -20,13 +21,13 @@ const fmt = (t: string) => { const [h, m] = t.split(":").map(Number); return `${
 
 /** Reminder settings, quiet hours and AI consent: shown in a sheet from Profile and on /coach/reminders. */
 export function RemindersPanel() {
-  const [s, setS] = useState<CoachSettings | null>(null);
+  const [s, setS] = useCachedState<CoachSettings | null>("reminders.settings", null);
   const [support, setSupport] = useState<PushSupport>("supported");
-  const [hasDevice, setHasDevice] = useState(false);
+  const [hasDevice, setHasDevice] = useCachedState("reminders.device", false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [ai, setAi] = useState<boolean | null>(null);
-  const [once, setOnce] = useState<OneOffReminder[]>([]);
+  const [ai, setAi] = useCachedState<boolean | null>("reminders.ai", null);
+  const [once, setOnce] = useCachedState<OneOffReminder[]>("reminders.once", []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- environment detection on mount
@@ -36,7 +37,7 @@ export function RemindersPanel() {
     fetchOneOffReminders().then(setOnce).catch(() => {});
     if (isNative()) { setHasDevice(true); return; }
     navigator.serviceWorker?.getRegistration("/").then((r) => r?.pushManager.getSubscription()).then((sub) => setHasDevice(!!sub)).catch(() => {});
-  }, []);
+  }, [setS, setAi, setOnce, setHasDevice]);
 
   async function toggle(on: boolean) {
     setBusy("toggle"); setError("");

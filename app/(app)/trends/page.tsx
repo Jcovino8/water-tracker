@@ -1,5 +1,6 @@
 "use client";
 import { useCachedState } from "@/lib/view-cache";
+import { trendWindow, weekdayIndex } from "@/lib/trend-window";
 import { AppHeader } from "@/components/inbox";
 
 import Link from "next/link";
@@ -26,14 +27,11 @@ export default function TrendsPage() {
     fresh.current.add(range);
     const n = Number(range);
     // One 2N request: the last N days drive the page, the N before them are the pill's baseline.
-    // "This week" is Monday to today (same as Today's chart), compared with the same days last week.
     fetchOverview(2 * n)
       .then((o) => {
-        const k = range === "7" ? weekdayIndex(o.today) + 1 : n;
-        const cur = o.daily.slice(-k);
-        const base = range === "7" ? o.daily.slice(-(k + 7), -7) : o.daily.slice(-2 * n, -n);
-        setPrior((p) => ({ ...p, [range]: o.daily.length >= k + (range === "7" ? 7 : n) ? base : null }));
-        setData((d) => ({ ...d, [range]: { ...o, daily: cur, frozen_days: o.frozen_days?.filter((f) => f >= cur[0]?.date) } }));
+        const w = trendWindow(o, range);
+        setPrior((p) => ({ ...p, [range]: w.prior }));
+        setData((d) => ({ ...d, [range]: w.data }));
       })
       .catch(() => fetchOverview(n)
         .then((o) => { setPrior((p) => ({ ...p, [range]: null })); setData((d) => ({ ...d, [range]: o })); })
@@ -265,8 +263,6 @@ function LineChart({ days, goal, firstDay, today }: { days: DayTotal[]; goal: nu
   );
 }
 
-/** Monday = 0. */
-const weekdayIndex = (day: string) => (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
 /** Monday-to-today plus the rest of the week as empty slots, so the chart always shows Mon to Sun. */
 function padWeek(days: DayTotal[], today: string) {
   const rest = 6 - weekdayIndex(today);
@@ -319,8 +315,8 @@ function BarChart({ days, goal, firstDay, frozen = [], hover, onHover }: { days:
 }
 
 function HabitSection({ trackedDays }: { trackedDays: number }) {
-  const [p, setP] = useState<HabitProfile | null>(null);
-  useEffect(() => { fetchHabitProfile().then(setP).catch(() => {}); }, []);
+  const [p, setP] = useCachedState<HabitProfile | null>("habits", null);
+  useEffect(() => { fetchHabitProfile().then(setP).catch(() => {}); }, [setP]);
   if (!p) return null;
   const insights = buildInsights(p, { trackedDays });
   const max = Math.max(1, ...p.hourly_avg_oz);
@@ -356,8 +352,8 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
 
 /** "Usual first sip" replaces the capped Best day stat (0112): a habit, not a volume ranking. */
 function FirstSipTile() {
-  const [p, setP] = useState<HabitProfile | null | undefined>(undefined);
-  useEffect(() => { fetchHabitProfile().then(setP).catch(() => setP(null)); }, []);
+  const [p, setP] = useCachedState<HabitProfile | null | undefined>("habits", undefined);
+  useEffect(() => { fetchHabitProfile().then(setP).catch(() => setP((x) => x ?? null)); }, [setP]);
   const t = p && p.status !== "learning" && p.first_sip_minute != null ? clock(p.first_sip_minute).split(" ") : null;
   return (
     <Card className="p-4">

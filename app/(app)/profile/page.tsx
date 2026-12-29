@@ -40,8 +40,8 @@ export default function ProfilePage() {
   const [settings, setSettings] = useCachedState<Settings | null>("profile.settings", null);
   const [overview, setOverview] = useCachedState<Overview | null>("profile.overview", null);
   const [tapOz, setTapOz] = useCachedState<number | null>("profile.tapOz", null);
-  const [isMod, setIsMod] = useState(false);
-  const [wearable, setWearable] = useState<string | null>(null);
+  const [isMod, setIsMod] = useCachedState("profile.mod", false);
+  const [wearable, setWearable] = useCachedState<string | null>("profile.wearable", null);
   const [error, setError] = useState("");
   const bottles = useBottles();
   const primaryB = bottles ? primaryOf(bottles) : null;
@@ -49,7 +49,7 @@ export default function ProfilePage() {
   // Bumped on every open so form sheets start from saved values instead of a previously cancelled edit.
   const [sheetKey, setSheetKey] = useState(0);
   // Lifetime stat follows the cm · kg choice (liters) and reads in oz until the first gallon, never "0.1 gal".
-  const [lifeUnits, setLifeUnits] = useState<BodyUnits>("imperial");
+  const [lifeUnits, setLifeUnits] = useState<BodyUnits>(defaultBodyUnits);
   useEffect(() => { if (sheet) return; const t = setTimeout(() => setLifeUnits(defaultBodyUnits()), 0); return () => clearTimeout(t); }, [sheet]);
   const setSheet = (s: typeof sheet) => { if (s) setSheetKey((k) => k + 1); setSheetRaw(s); };
 
@@ -60,14 +60,14 @@ export default function ProfilePage() {
       setProfile(p); setSettings(s); setOverview(o);
       fetchSchedule().then((sc) => setWearable(sc.source)).catch(() => {});
     } catch (e) { setError(errorText(e)); }
-  }, [setOverview, setProfile, setSettings, setTapOz]);
+  }, [setOverview, setProfile, setSettings, setTapOz, setWearable]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
     load();
     browserSupabase.rpc("am_i_moderator").then(({ data }) => setIsMod(data === true));
     window.addEventListener("tally:avatar", load);
     return () => window.removeEventListener("tally:avatar", load);
-  }, [load]);
+  }, [load, setIsMod]);
 
   // Deep link from Home's plan note: /profile?sheet=goal opens the goal & schedule sheet once data is in.
   const ready = !!(profile && settings && overview);

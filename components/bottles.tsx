@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bottle, deleteBottle, fetchBottles, saveBottle, setPrimaryBottle } from "@/lib/bottles";
 import { errorText, fmtOz } from "@/lib/tally";
+import { useCachedState } from "@/lib/view-cache";
 import { BottleSizePicker, validBottle } from "@/components/bottle-size";
 import { Moji } from "@/components/tallymoji";
 import { Button, Field, haptic, Icon, Notice, Sheet, toast } from "@/components/ui";
 
 /** Live list of the user's saved bottles; refreshes whenever any screen changes them. */
 export function useBottles() {
-  const [bottles, setBottles] = useState<Bottle[] | null>(null);
-  const load = useCallback(() => { fetchBottles().then(setBottles).catch(() => setBottles((b) => b ?? [])); }, []);
+  const [bottles, setBottles] = useCachedState<Bottle[] | null>("bottles", null);
+  const load = useCallback(() => { fetchBottles().then(setBottles).catch(() => setBottles((b) => b ?? [])); }, [setBottles]);
   useEffect(() => {
     load();
     window.addEventListener("tally:bottles", load);

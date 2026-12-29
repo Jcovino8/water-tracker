@@ -100,11 +100,10 @@ input[type="number"] { -moz-appearance: textfield; }
   animation: shimmer 1.4s infinite;
 }
 
-/* Pastel landscape backdrop */
+/* Pastel landscape backdrop. Per-tab photos sit above it (Scenes in app-shell.tsx). */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--scene, url("/bg-lake-v2.jpg")) center top / cover no-repeat;
-  transition: background-image 0.4s ease;
+  background: url("/bg-lake-v2.jpg") center top / cover no-repeat;
 }
 body::after {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -124,11 +123,6 @@ body::after {
   border-color: rgba(255, 255, 255, 0.45);
 }
 
-/* Per-tab scenes (set by AppShell via body[data-scene]) */
-body[data-scene="trends"] { --scene: url("/bg-trends.jpg"); }
-body[data-scene="crew"] { --scene: url("/bg-crew.jpg"); }
-body[data-scene="profile"] { --scene: url("/bg-profile.jpg"); }
-body[data-scene="log"] { --scene: url("/bg-log.jpg"); }
 
 /* No halo on solid/dark fills or the dark onboarding */
 button, a[class*="bg-"], [class*="bg-ink"], [class*="bg-hydro"], [class*="bg-good"], .bg-black { text-shadow: none; }
@@ -165,5 +159,7 @@ html[data-dt="lg"] .dt-lg-show { display: inline-flex; }
   [class*="bg-surface-3/"] { background-color: var(--surface-3) !important; }
   .bg-surface.glass-clear { background-color: var(--surface); border-color: var(--line); }
   body::before { opacity: 0.25; }
+  [data-scene-layer].opacity-100 { opacity: 0.25; }
+  body:has([data-scene-layer].opacity-100)::before { opacity: 0; }
   body { text-shadow: none; }
 }

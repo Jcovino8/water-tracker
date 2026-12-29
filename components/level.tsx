@@ -2,7 +2,9 @@
 
 import { track } from "@/lib/analytics";
 import Link from "next/link";
-import { useEffect, useId } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { wasVisited } from "@/lib/view-cache";
 import { motion } from "motion/react";
 import { Avatar, Dial, Icon } from "@/components/ui";
 import { celebrateLevel } from "@/lib/celebrate";
@@ -28,9 +30,11 @@ export function LevelBadge({ level, size = 56 }: { level: number; size?: number 
 
 /** Thin progress bar toward the next level. */
 export function LevelBar({ info, className = "" }: { info: LevelInfo; className?: string }) {
+  const path = usePathname();
+  const [settled] = useState(() => wasVisited(path)); // same rule as the rings
   return (
     <div className={`h-2 overflow-hidden rounded-full bg-surface-3 ${className}`}>
-      <motion.div className="h-full rounded-full bg-hydro" initial={{ width: 0 }} animate={{ width: `${Math.max(2, info.progress * 100)}%` }} transition={{ type: "spring", stiffness: 90, damping: 18 }} />
+      <motion.div className="h-full rounded-full bg-hydro" initial={settled ? false : { width: 0 }} animate={{ width: `${Math.max(2, info.progress * 100)}%` }} transition={{ type: "spring", stiffness: 90, damping: 18 }} />
     </div>
   );
 }

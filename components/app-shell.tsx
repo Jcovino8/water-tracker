@@ -16,6 +16,8 @@ import { fetchMyGroups } from "@/lib/groups";
 import { registerServiceWorker } from "@/components/install-prompt";
 import { resyncPush } from "@/lib/coach";
 import { Icon, IconName, Toaster } from "@/components/ui";
+import { HOME_READY, markVisited } from "@/lib/view-cache";
+import { warmTabs } from "@/lib/warm-tabs";
 import { AppTour } from "@/components/app-tour";
 import { FathomMark } from "@/components/fathom-logo";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
@@ -40,14 +42,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<{ userId: string; email: string } | null>(null);
 
   // Background scene per tab (purely visual)
-  useEffect(() => {
-    const scene = pathname.startsWith("/trends") ? "trends"
+  const scene = pathname.startsWith("/trends") ? "trends"
       : pathname.startsWith("/manual-log") ? "log"
       : pathname.startsWith("/social") || pathname.startsWith("/groups") ? "crew"
       : pathname.startsWith("/profile") || pathname.startsWith("/achievements") || pathname.startsWith("/level") || pathname.startsWith("/moderation") ? "profile"
       : "";
-    if (scene) document.body.dataset.scene = scene; else delete document.body.dataset.scene;
-  }, [pathname]);
+  useEffect(() => () => markVisited(pathname), [pathname]);
 
   useEffect(() => {
     let alive = true;
@@ -115,12 +115,29 @@ export function AppShell({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
-  const launching = !session || !minShown;
+  // On Home, also wait for its first data (3 s at most), so the app opens on content instead of grey placeholders.
+  const [homeReady, setHomeReady] = useState(false);
+  useEffect(() => {
+    const ready = () => setHomeReady(true);
+    const t = setTimeout(ready, 3000);
+    window.addEventListener(HOME_READY, ready);
+    return () => { clearTimeout(t); window.removeEventListener(HOME_READY, ready); };
+  }, []);
+  const [launched, setLaunched] = useState(false); // once lifted, it never comes back while moving between tabs
+  const launching = !launched && (!session || !minShown || (pathname === "/" && !homeReady));
+  // Then load the other tabs' data and backgrounds quietly, before they're opened.
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    if (launching) return;
+    const t = setTimeout(() => { setLaunched(true); setWarm(true); warmTabs(); }, 600);
+    return () => clearTimeout(t);
+  }, [launching]);
 
   return (
     <SessionContext.Provider value={session}>
       <MotionConfig reducedMotion="user">
       <AnimatePresence>{launching && <LaunchScreen key="launch" />}</AnimatePresence>
+      <Scenes scene={scene} warm={warm} />
       <Toaster />
       {session && <AppTour userId={session.userId} />}
       {session && <AgeGate />}
@@ -155,6 +172,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       </MotionConfig>
     </SessionContext.Provider>
   );
+}
+
+const SCENES = ["trends", "log", "crew", "profile"] as const;
+/** Tab backgrounds, stacked and crossfaded over Home's lake (body::before). They load ahead of time so a tab never opens on a blank or half-loaded photo. */
+function Scenes({ scene, warm }: { scene: string; warm: boolean }) {
+  return SCENES.map((s) => (warm || s === scene) && (
+    <div key={s} aria-hidden data-scene-layer className={`pointer-events-none fixed inset-0 z-[-1] bg-cover bg-top bg-no-repeat transition-opacity duration-200 ease-out will-change-[opacity] ${s === scene ? "opacity-100" : "opacity-0"}`}
+      style={{ backgroundImage: `url(/bg-${s}.jpg)` }} />
+  ));
 }
 
 /** Unread group chat messages plus pending friend requests; refreshes on navigation, focus, new messages and when a chat is read. */

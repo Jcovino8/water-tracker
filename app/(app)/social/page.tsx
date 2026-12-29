@@ -3,6 +3,7 @@ import { AppHeader } from "@/components/inbox";
 
 import { ReportSheet } from "@/components/report-sheet";
 import { useBlocked } from "@/lib/blocks";
+import { crewMem, type CrewTab, type YesterdayRow } from "@/lib/crew-mem";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { WeeklyReset } from "@/components/weekly-reset";
@@ -20,11 +21,11 @@ import { ChallengesTab, prefetchChallenges, tieRanks } from "@/components/challe
 import { ShareButton } from "@/components/share-card";
 import { cheerFriend, fetchMyCheersToday, nudgeFriend } from "@/lib/tally";
 
-type Tab = "friends" | "groups" | "challenges";
+type Tab = CrewTab;
 type Period = "1" | "7";
 
 // Kept across visits so coming back to Crew, or switching tabs, shows the last data instantly while it refreshes.
-const mem: { tab?: Tab; crew?: Crew; cheered?: Set<string>; yesterday?: YesterdayRow[]; groups?: GroupSummary[]; invites?: GroupInvite[] } = {};
+const mem = crewMem;
 
 export default function CrewPage() {
   const [tab, setTab] = useState<Tab>(() => mem.tab ?? "friends");
@@ -359,7 +360,6 @@ function boardRows<T extends { pct: number | null; oz?: number | null; is_me: bo
 }
 
 // ---------------------------------------------------------------- Yesterday strip (0149)
-type YesterdayRow = { id: string; hit: boolean; hit_at: string | null };
 type BoardPerson = Crew["leaderboard"][number];
 /** Goal hits only (no amounts, compliance 0078/0123), people who hit first in the order they hit. */
 function YesterdayStrip({ yesterday, board, onPick }: { yesterday: YesterdayRow[] | null; board: BoardPerson[]; onPick: (p: BoardPerson) => void }) {

@@ -3,6 +3,7 @@
 // Countdown to the Monday-midnight weekly leaderboard reset, with where you stand in each group today and this week.
 // Information only: it doesn't link anywhere.
 import { useEffect, useState } from "react";
+import { putView, readView } from "@/lib/view-cache";
 import { fetchGroup, rankScore, type GroupDetail, type GroupSummary } from "@/lib/groups";
 import { tieRanks } from "@/components/challenges";
 import { Moji } from "@/components/tallymoji";
@@ -35,7 +36,8 @@ function left(ms: number) {
 
 export function WeeklyReset({ groups }: { groups: GroupSummary[] }) {
   const [now, setNow] = useState(() => new Date());
-  const [standings, setStandings] = useState<Standing[] | null>(null);
+  const [standings, setStandings] = useState<Standing[] | null>(() => readView<Standing[]>("crew.standings") ?? null);
+  useEffect(() => { if (standings) putView("crew.standings", standings); }, [standings]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30_000);

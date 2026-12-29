@@ -2,6 +2,7 @@
 
 import { connectHealthKit, disconnectHealthKit, useIsNative } from "@/lib/native";
 import { useCallback, useEffect, useState } from "react";
+import { useCachedState } from "@/lib/view-cache";
 import {
   finishWhoop,
   connectWhoop, createAppleToken, disconnectHealth, errorText, fetchHealthConnections, HealthConnection, HealthProvider, syncHealthNow,
@@ -24,15 +25,15 @@ function ago(iso: string | null) {
 
 /** Wearable connections: shown in a sheet from Profile and on /health (where WHOOP sends people back). */
 export function HealthPanel() {
-  const [conns, setConns] = useState<HealthConnection[] | null>(null);
+  const [conns, setConns] = useCachedState<HealthConnection[] | null>("health.conns", null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [appleOpen, setAppleOpen] = useState(false);
   const native = useIsNative();
 
   const load = useCallback(async () => {
-    try { setConns(await fetchHealthConnections()); } catch (e) { setError(errorText(e)); setConns([]); }
-  }, []);
+    try { setConns(await fetchHealthConnections()); } catch (e) { setError(errorText(e)); setConns((c) => c ?? []); }
+  }, [setConns]);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);

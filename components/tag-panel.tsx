@@ -6,6 +6,7 @@ import { Button, EmptyState, Field, Icon, Notice, SectionHeader, Toggle, toast }
 import { Moji } from "@/components/tallymoji";
 import { BottleSizeSheet } from "@/components/bottle-size";
 import { browserSupabase } from "@/lib/supabase-browser";
+import { hasView, useCachedState } from "@/lib/view-cache";
 import { scanTag, useIsNative, writeTagNative } from "@/lib/native";
 
 type Tag = {
@@ -29,11 +30,11 @@ async function freshToken() {
 
 /** Pair and manage NFC tags: shown in a sheet from Profile and on /pair-chip. */
 export function TagPanel() {
-  const [tags, setTags] = useState<Tag[]>([]);
-  const [secureAvailable, setSecureAvailable] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [tags, setTags] = useCachedState<Tag[]>("tags.list", []);
+  const [secureAvailable, setSecureAvailable] = useCachedState("tags.secure", false);
+  const [isLoading, setIsLoading] = useState(() => !hasView("tags.list"));
   const [label, setLabel] = useState("My bottle");
-  const [bottleOz, setBottleOz] = useState<number | null>(null);
+  const [bottleOz, setBottleOz] = useCachedState<number | null>("tags.oz", null);
   const [bottleSheet, setBottleSheet] = useState(false);
   const [secureUid, setSecureUid] = useState("");
   const [lockTag, setLockTag] = useState(true);
@@ -59,7 +60,7 @@ export function TagPanel() {
     if (!response.ok) throw new Error(data.error ?? "Unable to load your bottles.");
     setTags(data.tags);
     setSecureAvailable(Boolean(data.secureChipsAvailable));
-  }, []);
+  }, [setTags, setSecureAvailable]);
 
   useEffect(() => {
     void (async () => {
@@ -80,7 +81,7 @@ export function TagPanel() {
         setIsLoading(false);
       }
     })();
-  }, [loadTags]);
+  }, [loadTags, setBottleOz]);
 
   /** POST /api/nfc/tags; returns the new tag or throws a plain-language error. */
   async function register(): Promise<NewTag> {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { addAdjustment, Adjustment, MAX_ADJUST_OZ, MAX_ALCOHOL_DRINKS, MAX_DAILY_GOAL_OZ, errorText, fetchHealthConnections, fmtOz, removeAdjustment } from "@/lib/tally";
+import { useCachedState } from "@/lib/view-cache";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { Button, Card, Icon, Label, Notice, SectionHeader, Sheet, toast } from "@/components/ui";
 
@@ -37,14 +38,14 @@ async function forecastHighF(lat: number, lon: number) {
 export function SmartGoal({ base, adjustments, today, onChange }: { base: number; adjustments: Adjustment[]; today: string; onChange: () => void }) {
   const [sheet, setSheet] = useState<null | "alcohol">(null);
   // Workouts only come from a connected wearable.
-  const [wearable, setWearable] = useState<string | null | undefined>(undefined);
+  const [wearable, setWearable] = useCachedState<string | null | undefined>("home.wearable", undefined);
   useEffect(() => {
     fetchHealthConnections()
       .then((c) => { const w = c.find((x) => x.has_token || x.provider === "apple"); setWearable(w ? (w.provider === "whoop" ? "WHOOP" : w.provider === "apple" ? "Apple Health" : w.provider) : null); })
-      .catch(() => setWearable(null));
-  }, []);
+      .catch(() => setWearable((w) => w ?? null));
+  }, [setWearable]);
   const [error, setError] = useState("");
-  const [weatherOn, setWeatherOn] = useState(false);
+  const [weatherOn, setWeatherOn] = useState(() => { try { return !!JSON.parse(localStorage.getItem(WEATHER_KEY) || "null"); } catch { return false; } });
   const total = base + adjustments.reduce((s, a) => s + Number(a.oz), 0);
   const visible = adjustments.filter((a) => Number(a.oz) > 0);
   const atMax = total - base >= Math.min(MAX_ADJUST_OZ, MAX_DAILY_GOAL_OZ - base) - 0.5;
@@ -54,8 +55,6 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
   useEffect(() => {
     let saved: { lat: number; lon: number; day?: string } | null = null;
     try { saved = JSON.parse(localStorage.getItem(WEATHER_KEY) || "null"); } catch { /* ignore */ }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read device preference on mount
-    setWeatherOn(!!saved);
     if (!saved || saved.day === today) return;
     forecastHighF(saved.lat, saved.lon)
       .then((high) => addAdjustment("heat", high))

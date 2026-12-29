@@ -1,7 +1,8 @@
 "use client";
 
 import { useBottles } from "@/components/bottles";
-import { fetchBottles, primaryOf } from "@/lib/bottles";
+import { fetchBottles, primaryOf, type Bottle } from "@/lib/bottles";
+import { readView, useCachedState } from "@/lib/view-cache";
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -15,9 +16,12 @@ import { SupplementChips } from "@/components/supplements";
 
 export default function LogPage() {
   const router = useRouter();
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [amount, setAmount] = useState(0);
-  const [name, setName] = useState("");
+  const [settings, setSettings] = useCachedState<Settings | null>("log.settings", null);
+  // Opens on your bottle straight away when we already know it, instead of jumping up from 0.
+  const known = () => { const s = readView<Settings>("log.settings"); if (!s) return null; const p = primaryOf(readView<Bottle[]>("bottles") ?? []); return { oz: p?.size_oz ?? s.bottle_size_oz, name: p?.name ?? "My bottle" }; };
+  const [amount, setAmount] = useState(() => known()?.oz ?? 0);
+  const [name, setName] = useState(() => known()?.name ?? "");
+  const touched = useRef(false); // a late load must not undo what you've already picked
   const [supps, setSupps] = useState<string[]>([]);
   const [drink, setDrink] = useState<DrinkType>("water");
   const [saving, setSaving] = useState(false);
@@ -36,11 +40,12 @@ export default function LogPage() {
 
   useEffect(() => {
     fetchSettings()
-      .then(async (s) => { setSettings(s); const p = primaryOf(await fetchBottles().catch(() => [])); setAmount(p?.size_oz ?? s.bottle_size_oz); setName(p?.name ?? "My bottle"); })
+      .then(async (s) => { setSettings(s); const p = primaryOf(await fetchBottles().catch(() => [])); if (touched.current) return; setAmount(p?.size_oz ?? s.bottle_size_oz); setName(p?.name ?? "My bottle"); })
       .catch((e) => setError(errorText(e)));
-  }, []);
+  }, [setSettings]);
 
   function set(v: number, label = "") {
+    touched.current = true;
     setAmount(Math.max(0, Math.min(128, Math.round(v * 10) / 10)));
     setName(label);
     haptic(6);

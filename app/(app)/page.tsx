@@ -13,6 +13,7 @@ import { FathomMark } from "@/components/fathom-logo";
 
 import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
+import { dropViews, HOME_READY, putView, readView, useCachedState } from "@/lib/view-cache";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -54,8 +55,10 @@ const RING = { water: "var(--hydro)", caffeine: "#F5A524", other: "#A78BFA" } as
 
 export default function TodayPage() {
   const native = useIsNative();
-  const [data, setData] = useState<Data | null>(null);
-  const [schedule, setSchedule] = useState<Schedule>(DEFAULT_SCHEDULE);
+  // Kept across visits so coming back paints at once while it refreshes. Yesterday's numbers are never shown as today's.
+  useState(() => { const day = nowInTZ().toDateString(); if (readView("home.day") !== day) dropViews("home."); putView("home.day", day); return null; });
+  const [data, setData] = useCachedState<Data | null>("home.data", null);
+  const [schedule, setSchedule] = useCachedState<Schedule>("home.schedule", DEFAULT_SCHEDULE);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<number | null>(null);
   const bottles = useBottles();
@@ -63,19 +66,18 @@ export default function TodayPage() {
   const [bottleSheet, setBottleSheet] = useState(false);
   const [shortcuts, saveShortcuts] = useShortcuts();
   const [shortcutSheet, setShortcutSheet] = useState(false);
-  const [shortcutsTouched, setShortcutsTouched] = useState(true);
-  useEffect(() => { const t = setTimeout(() => setShortcutsTouched(!!localStorage.getItem("fathom.shortcuts.customized")), 0); return () => clearTimeout(t); }, []);
+  const [shortcutsTouched, setShortcutsTouched] = useState(() => { try { return !!localStorage.getItem("fathom.shortcuts.customized"); } catch { return true; } });
   const hold = useLongPress(() => { haptic(); setShortcutSheet(true); });
   const [streakSheet, setStreakSheet] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Entry | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [now, setNow] = useState(() => nowInTZ());
-  const [habits, setHabits] = useState<HabitProfile | null>(null);
+  const [habits, setHabits] = useCachedState<HabitProfile | null>("habits", null);
   const [celebrate, setCelebrate] = useState(0);
   // 0139 card budget: each card reports whether it has something to say; pickCards decides who gets a slot.
-  const [elig, setElig] = useState<Partial<Record<CardKey, boolean>>>({});
-  const report = useMemo(() => Object.fromEntries(CARD_KEYS.map((k) => [k, (v: boolean) => setElig((e) => (!!e[k] === v ? e : { ...e, [k]: v }))])) as Record<CardKey, (v: boolean) => void>, []);
+  const [elig, setElig] = useCachedState<Partial<Record<CardKey, boolean>>>("home.elig", {});
+  const report = useMemo(() => Object.fromEntries(CARD_KEYS.map((k) => [k, (v: boolean) => setElig((e) => (!!e[k] === v ? e : { ...e, [k]: v }))])) as Record<CardKey, (v: boolean) => void>, [setElig]);
   const tourOn = useTourOpen();
   // Undo for the log that crossed the goal; the goal toast carries it (0137).
   const pendingUndo = useRef<{ at: number; undo: () => void; id: string } | null>(null);
@@ -117,15 +119,19 @@ export default function TodayPage() {
   }, [userId, router]);
   const [pending, setPending] = useState<Entry[]>([]);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
-  const [tapOz, setTapOz] = useState<number | null>(null);
-  const [suppsToday, setSuppsToday] = useState<string[]>([]);
+  const [tapOz, setTapOz] = useCachedState<number | null>("profile.tapOz", null);
+  const [suppsToday, setSuppsToday] = useCachedState<string[]>("home.supps", []);
   const [suppSheet, setSuppSheet] = useState(false);
   const [riskDismissBump, setRiskDismissBump] = useState(0);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     fetchHabitProfile().then(setHabits).catch(() => {});
-  }, []);
+  }, [setHabits]);
+
+  // Lift the launch screen once there's something behind it (a short beat lets the cards settle).
+  const showable = !!data || !!error;
+  useEffect(() => { if (!showable) return; const t = setTimeout(() => window.dispatchEvent(new Event(HOME_READY)), 250); return () => clearTimeout(t); }, [showable]);
 
   const loadSeq = useRef(0);
   const freezeRun = useRef<Promise<void> | null>(null);
@@ -141,10 +147,13 @@ export default function TodayPage() {
       const [settings, overview, entries, profile, schedule] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile(), fetchSchedule()]);
       if (seq !== loadSeq.current) return;
       setSchedule(schedule);
-      fetchTapOz().then(setTapOz).catch(() => {});
+      fetchTapOz().then((t) => { setTapOz(t); putView("level.tapOz", t); }).catch(() => {});
       if (settings.supplements.length) fetchSupplementsToday().then(setSuppsToday).catch(() => {});
       const next = { settings, overview, entries, profile };
       setData(next);
+      // Profile, Level and Log open from the same numbers.
+      putView("profile.profile", profile); putView("profile.settings", settings); putView("profile.overview", overview);
+      putView("level.overview", overview); putView("log.settings", settings);
       if (freezeToast.current) { freezeToast.current = false; toast(`Streak freeze used for yesterday. ${overview.current_streak} ${overview.current_streak === 1 ? "day" : "days"} and counting.`); }
       saveSnapshot(userId, next);
       setOfflineSince(null);
@@ -155,7 +164,7 @@ export default function TodayPage() {
       if (snap && !navigator.onLine) { setData((d) => d ?? snap.data); setOfflineSince(snap.at); }
       else setError(errorText(e));
     }
-  }, [userId]);
+  }, [userId, setData, setSchedule, setTapOz, setSuppsToday]);
 
   useEffect(() => {
     const refreshPending = () => setPending(pendingEntries(userId));

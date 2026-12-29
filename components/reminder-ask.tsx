@@ -5,6 +5,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
+import { putView, readView } from "@/lib/view-cache";
 import { track } from "@/lib/analytics";
 import { enableReminders, pushSupport } from "@/lib/coach";
 import { isNative } from "@/lib/native";
@@ -81,7 +82,7 @@ function useQuietMoment(active: boolean) {
 
 export function ReminderAsk({ show, canAsk, onEligible }: { show: boolean; canAsk: boolean; onEligible: (v: boolean) => void }) {
   const reduceMotion = useReducedMotion();
-  const [eligible, setEligible] = useState(false);
+  const [eligible, setEligible] = useState(() => !!readView<boolean>("home.reminderAsk") && !snoozed());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [gone, setGone] = useState(false);
@@ -92,7 +93,7 @@ export function ReminderAsk({ show, canAsk, onEligible }: { show: boolean; canAs
     Promise.all([permissionState(), remindersOnForAccount()]).then(([s, on]) => { if (alive) setEligible(s === "ask" && !on); });
     return () => { alive = false; };
   }, [canAsk]);
-  useEffect(() => { onEligible(eligible && !gone); }, [eligible, gone, onEligible]);
+  useEffect(() => { putView("home.reminderAsk", eligible && !gone); onEligible(eligible && !gone); }, [eligible, gone, onEligible]);
   const quiet = useQuietMoment(show && eligible && !gone);
 
   function notNow() {

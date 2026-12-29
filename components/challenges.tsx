@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { putView, readView } from "@/lib/view-cache";
 import Link from "next/link";
 import { Challenge, createChallenge, Crew, errorText, fetchChallenges, fmtOz, leaveChallenge, respondChallenge } from "@/lib/tally";
 import { Avatar, Button, Card, EmptyState, Field, Icon, Notice, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
@@ -74,7 +75,8 @@ function Rematch({ c, friendIds, onDone }: { c: Challenge; friendIds: Set<string
 
 /** 0193: one in-app card on Home for a challenge I joined that finished in the last 3 days. Shown once per challenge. */
 export function ChallengeResultCard({ show, onEligible }: { show: boolean; onEligible: (v: boolean) => void }) {
-  const [c, setC] = useState<Challenge | null>(null);
+  const [c, setC] = useState<Challenge | null>(() => { const x = readView<Challenge>("home.challenge"); return x && !isSeen(x.id) ? x : null; });
+  useEffect(() => { putView("home.challenge", c); }, [c]);
   useEffect(() => {
     let alive = true;
     fetchChallenges().then((list) => {
