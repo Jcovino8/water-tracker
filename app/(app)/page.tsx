@@ -29,6 +29,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Burst } from "@/components/onboarding/fx";
 import { useSession } from "@/components/app-shell";
 import { AvatarLevel, useLevelUp } from "@/components/level";
+import { AchievementUnlock } from "@/components/achievement-unlock";
 import { computeLevel } from "@/lib/levels";
 
 type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
@@ -119,7 +120,8 @@ export default function TodayPage() {
     return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:tz", onTz); window.removeEventListener("tally:avatar", load); window.removeEventListener("tally:bottles", load); clearInterval(tick); };
   }, [load]);
 
-  const level = useMemo(() => (data && tapOz !== null ? computeLevel(buildAchievements(data.overview), tapOz) : null), [data, tapOz]);
+  const achievements = useMemo(() => (data ? buildAchievements(data.overview) : null), [data]);
+  const level = useMemo(() => (achievements && tapOz !== null ? computeLevel(achievements, tapOz) : null), [achievements, tapOz]);
   useLevelUp(level);
 
   const allEntries = useMemo(() => {
@@ -407,6 +409,7 @@ export default function TodayPage() {
       <WeeklyRecap today={overview.today} name={profile.display_name} />
 
       {!native && <InstallPrompt />}
+      <AchievementUnlock userId={userId} list={achievements} level={level?.level ?? null} hold={burstOn} />
 
       {(
         <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">

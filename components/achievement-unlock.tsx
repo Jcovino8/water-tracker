@@ -1,0 +1,69 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import type { Achievement } from "@/lib/tally";
+import { Badge } from "@/components/achievement-badge";
+import { Burst } from "@/components/onboarding/fx";
+import { Button, hapticSuccess, Sheet } from "@/components/ui";
+
+const key = (userId: string) => `fathom_ach_seen_${userId}`;
+function readSeen(userId: string): Set<string> | null {
+  try { const raw = localStorage.getItem(key(userId)); return raw ? new Set(JSON.parse(raw) as string[]) : null; } catch { return null; }
+}
+function writeSeen(userId: string, keys: string[]) {
+  try { localStorage.setItem(key(userId), JSON.stringify(keys)); } catch { /* private mode: no moment, no harm */ }
+}
+
+/**
+ * Achievement unlock moment (0046). The first run on a device seeds the seen set silently, so history
+ * doesn't flood in. After that, newly unlocked achievements get one sheet (the biggest, "and n more").
+ * `hold` is true while the goal-hit burst plays, so this waits its turn.
+ */
+export function AchievementUnlock({ userId, list, level, hold }: { userId: string; list: Achievement[] | null; level: number | null; hold: boolean }) {
+  const [shown, setShown] = useState<{ a: Achievement; more: number } | null>(null);
+  const [pending, setPending] = useState<{ a: Achievement; more: number } | null>(null);
+  const still = useReducedMotion();
+
+  useEffect(() => {
+    if (!list || !userId) return;
+    const unlocked = list.filter((a) => a.unlocked).map((a) => a.key);
+    const seen = readSeen(userId);
+    if (!seen) { writeSeen(userId, unlocked); return; }
+    const fresh = list.filter((a) => a.unlocked && !seen.has(a.key)).sort((x, y) => y.points - x.points);
+    if (!fresh.length) return;
+    writeSeen(userId, [...new Set([...seen, ...unlocked])]);
+    // Defer so a goal-hit burst from the same load can claim the moment first.
+    const t = setTimeout(() => setPending({ a: fresh[0], more: fresh.length - 1 }), 600);
+    return () => clearTimeout(t);
+  }, [list, userId]);
+
+  useEffect(() => {
+    if (!pending || hold) return;
+    const t = setTimeout(() => { setShown(pending); setPending(null); hapticSuccess(); }, 0);
+    return () => clearTimeout(t);
+  }, [pending, hold]);
+
+  const a = shown?.a;
+  return (
+    <Sheet open={!!shown} onClose={() => setShown(null)} title="Achievement unlocked">
+      {a && (
+        <div className="flex flex-col items-center pb-2 text-center">
+          <div className="relative grid h-[140px] w-full place-items-center">
+            {!still && <Burst count={28} spread={150} duration={1.2} colors={["#3a7fb3", "#7fc3a4", "#f5a524", "#9fd3ef"]} />}
+            <motion.div initial={still ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 18, duration: 0.4 }}>
+              <Badge a={a} size={120} />
+            </motion.div>
+          </div>
+          <p className="mt-3 text-[22px] font-semibold leading-tight">{a.title}</p>
+          <p className="mt-1 text-[15px] text-ink-2">{a.detail}</p>
+          <p className="num mt-2 text-[15px] font-semibold text-hydro">+{a.points} pts{level ? ` · Level ${level}` : ""}</p>
+          {shown.more > 0 && <p className="mt-1 text-[13px] text-ink-3">and {shown.more} more</p>}
+          <Button size="lg" className="mt-5 w-full" onClick={() => setShown(null)}>Nice</Button>
+          <Link href="/achievements" onClick={() => setShown(null)} className="mt-3 inline-flex h-11 items-center text-[15px] font-semibold text-hydro">See all</Link>
+        </div>
+      )}
+    </Sheet>
+  );
+}
