@@ -5,7 +5,7 @@ import type { MojiName } from "@/components/tallymoji";
 export const SUPPLEMENTS: { key: string; label: string; moji: MojiName }[] = [
   { key: "creatine", label: "Creatine", moji: "scoop" },
   { key: "electrolyte_mix", label: "Electrolytes", moji: "bolt" },
-  { key: "greens", label: "Greens", moji: "sparkle" },
+  { key: "greens", label: "Greens", moji: "leaf" },
   { key: "reds", label: "Reds", moji: "heart" },
   { key: "collagen", label: "Collagen", moji: "shield" },
   { key: "fiber", label: "Fiber", moji: "wave" },

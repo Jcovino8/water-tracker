@@ -17,7 +17,7 @@ export type MojiName =
   | "check" | "up" | "down" | "lock" | "crew" | "crown" | "party" | "rocket"
   | "hourglass" | "sunrise" | "moon" | "shield" | "target" | "bottle" | "hundred" | "sparkle" | "scoop"
   | "bed" | "dumbbell" | "shoe" | "wine" | "sun" | "coffee" | "steam" | "heart"
-  | "sparkling" | "salt" | "sports" | "tea" | "milk" | "juice" | "soda" | "energy";
+  | "sparkling" | "salt" | "sports" | "tea" | "milk" | "juice" | "soda" | "energy" | "leaf";
 
 type G = (id: (k: string) => string) => React.ReactNode;
 
@@ -269,7 +269,7 @@ const glyphs: Record<Exclude<MojiName, DrinkMoji>, G> = {
 /** Stay in color even in the mono set: the AI sparkle and the leader's gold crown. */
 const ALWAYS_COLOR = new Set<MojiName>(["sparkle", "crown"]);
 
-type DrinkMoji = "sparkling" | "salt" | "sports" | "tea" | "milk" | "juice" | "soda" | "energy";
+type DrinkMoji = "sparkling" | "salt" | "sports" | "tea" | "milk" | "juice" | "soda" | "energy" | "leaf";
 
 /** `color` keeps this one in the original color set (achievements). */
 export function Moji({ name, size = 24, className = "", title, gray, color }: { name: MojiName; size?: number; className?: string; title?: string; gray?: boolean; color?: boolean }) {

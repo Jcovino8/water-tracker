@@ -46,6 +46,7 @@ export const MONO = {
   sun: <><circle cx="16" cy="16" r="6" fill={K} />{line("M16 3v3.5M16 25.5V29M3 16h3.5M25.5 16H29M6.8 6.8l2.5 2.5M22.7 22.7l2.5 2.5M6.8 25.2l2.5-2.5M22.7 9.3l2.5-2.5")}</>,
   coffee: <>{line("M22 14h2a3.2 3.2 0 0 1 0 6.4h-2M11 3.5c-1 2 1 3 0 5M16 3.5c-1 2 1 3 0 5")}{outline("M6 12h16v8a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z")}<rect x="6" y="12" width="16" height="3" fill={K} />{line("M4 28.5h20", 1.8)}</>,
   steam: <>{line("M9 27c-2.5-3 2.5-6 0-9s2.5-6 0-9M16 27c-2.5-3 2.5-6 0-9s2.5-6 0-9M23 27c-2.5-3 2.5-6 0-9s2.5-6 0-9")}</>,
+  leaf: <>{outline("M6 26C6 14 13 6 27 5c0 13-7 21-19 21z")}{line("M9 23C12.5 17 17 12.5 23 9.5")}{solid("M14 18.5c2.5-.3 5 .4 6.5 1.8-2.3 1.4-5 1.6-7.6.6z")}{line("M5 27.5l4-4", 2.4)}</>,
   // Drinks
   sparkling: <>{outline("M8 5h16l-2.2 21a2.2 2.2 0 0 1-2.2 2H12.4a2.2 2.2 0 0 1-2.2-2z")}<circle cx="13.5" cy="21" r="2" fill={K} /><circle cx="18.5" cy="15.5" r="1.6" fill={K} /><circle cx="14.5" cy="11" r="1.2" fill={K} /><circle cx="19" cy="23" r="1" fill={K} /></>,
   salt: <>{outline("M10 11c0-4 2.5-7 6-7s6 3 6 7v14a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3z")}{solid("M10 11c0-4 2.5-7 6-7s6 3 6 7z")}<circle cx="13.5" cy="8.5" r="1" fill={W} /><circle cx="16" cy="6.8" r="1" fill={W} /><circle cx="18.5" cy="8.5" r="1" fill={W} /></>,
