@@ -289,6 +289,15 @@ export function Notice({ tone = "bad", children }: { tone?: "bad" | "good" | "in
 
 // ---------------------------------------------------------------- sheet
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+// The last element focused outside any dialog: an autoFocus field inside a sheet takes focus before the sheet's
+// effect runs, so the effect can't read the trigger from document.activeElement (0044a, Add friend).
+let lastFocusOutside: HTMLElement | null = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("focusin", (e) => {
+    const el = e.target;
+    if (el instanceof HTMLElement && !el.closest("[role=dialog]")) lastFocusOutside = el;
+  }, true);
+}
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -312,7 +321,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     // Move focus into the sheet, and give it back to the trigger on close (0044a).
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const trigger = active && active !== document.body && !active.closest("[role=dialog]") ? active : lastFocusOutside;
     const t = setTimeout(() => { if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus({ preventScroll: true }); }, 30);
     return () => {
       clearTimeout(t);
