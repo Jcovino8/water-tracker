@@ -277,13 +277,16 @@ export function getPaceStatus(params: {
       expectedOz: dailyGoalOz,
       currentOz,
       deltaOz,
+      // 0111: after the window, never push more than one bottle. A bigger gap is tomorrow's problem.
       message:
-        deltaOz < 0
-          ? `${Math.abs(deltaOz)} oz short of today's goal.`
-          : "On track for today.",
+        deltaOz >= 0
+          ? "On track for today."
+          : Math.abs(deltaOz) <= bottleSizeOz
+            ? `${Math.abs(deltaOz)} oz short of today's goal.`
+            : `${Math.abs(deltaOz)} oz short today. Tomorrow's a fresh start.`,
       suggestion:
-        deltaOz < 0
-          ? `Log a ${bottleSizeOz} oz bottle to close the gap.`
+        deltaOz < 0 && Math.abs(deltaOz) <= bottleSizeOz
+          ? `One ${bottleSizeOz} oz bottle gets you there.`
           : null,
     };
   }

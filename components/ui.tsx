@@ -321,22 +321,46 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 }
 
 // ---------------------------------------------------------------- toast
-let pushToast: ((t: string) => void) | null = null;
-export function toast(text: string) { pushToast?.(text); }
+let pushToast: ((id: number, t: string) => void) | null = null;
+let editToast: ((id: number, t: string) => void) | null = null;
+let toastSeq = 0;
+/** Shows a toast and returns its id (for updateToast). Toasts show one at a time (0111). */
+export function toast(text: string): number { const id = ++toastSeq; pushToast?.(id, text); return id; }
+/** Rewrites a toast that's still showing or queued. Returns false if it's already gone. */
+export function updateToast(id: number, text: string): boolean {
+  if (!liveToasts.has(id)) return false;
+  editToast?.(id, text);
+  return true;
+}
+const liveToasts = new Set<number>();
+const TOAST_MS = 2500;
+/** Waiting toasts beyond this are dropped oldest first, so a burst of quick logs can't build a backlog. */
+const TOAST_QUEUE = 2;
 export function Toaster() {
   const [items, setItems] = useState<{ id: number; text: string }[]>([]);
+  const head = items[0]?.id;
   useEffect(() => {
-    pushToast = (text) => {
-      const id = Date.now() + Math.random();
-      setItems((s) => [...s, { id, text }]);
-      setTimeout(() => setItems((s) => s.filter((x) => x.id !== id)), 2600);
+    pushToast = (id, text) => {
+      liveToasts.add(id);
+      setItems((s) => {
+        const next = [...s, { id, text }];
+        while (next.length > TOAST_QUEUE + 1) { const [gone] = next.splice(1, 1); liveToasts.delete(gone.id); }
+        return next;
+      });
     };
-    return () => { pushToast = null; };
+    editToast = (id, text) => setItems((s) => s.map((x) => (x.id === id ? { ...x, text } : x)));
+    return () => { pushToast = null; editToast = null; };
   }, []);
+  // Only the first toast is on screen; the next waits until it times out.
+  useEffect(() => {
+    if (head == null) return;
+    const t = setTimeout(() => { liveToasts.delete(head); setItems((s) => s.filter((x) => x.id !== head)); }, TOAST_MS);
+    return () => clearTimeout(t);
+  }, [head]);
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[max(env(safe-area-inset-top),12px)] z-[60] flex flex-col items-center gap-2 px-4">
-      <AnimatePresence>
-        {items.map((t) => (
+      <AnimatePresence mode="popLayout">
+        {items.slice(0, 1).map((t) => (
           <motion.div key={t.id} initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }}
             className="flex items-center gap-2 rounded-full border border-line bg-surface-3/95 px-4 py-2.5 text-[14px] font-medium shadow-2xl backdrop-blur">
             {/couldn|can't|cannot|error|failed|try again|invalid|not allowed|too many|blocked|isn't|wasn't|unable/i.test(t.text)

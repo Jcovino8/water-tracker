@@ -4,8 +4,8 @@ import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { useEffect } from "react";
 import { motion } from "motion/react";
-import { Avatar, Dial, Icon, toast } from "@/components/ui";
-import { feedback } from "@/lib/feedback";
+import { Avatar, Dial, Icon } from "@/components/ui";
+import { celebrateLevel } from "@/lib/celebrate";
 import { checkLevelUp, type LevelInfo } from "@/lib/levels";
 import { useSession } from "@/components/app-shell";
 
@@ -60,7 +60,7 @@ export function useLevelUp(info: LevelInfo | null) {
   useEffect(() => {
     if (!level) return;
     const up = checkLevelUp(level, userId);
-    if (up) { toast(`You reached Level ${up} · ${title}`); feedback("success"); track("level_up", { level: up }); }
+    if (up) { celebrateLevel(up, title ?? ""); track("level_up", { level: up }); }
   }, [level, title, userId]);
 }
 

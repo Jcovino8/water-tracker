@@ -6,7 +6,8 @@ import { motion, useReducedMotion } from "motion/react";
 import type { Achievement } from "@/lib/tally";
 import { Badge } from "@/components/achievement-badge";
 import { Burst } from "@/components/onboarding/fx";
-import { Button, hapticSuccess, Sheet } from "@/components/ui";
+import { Button, Sheet } from "@/components/ui";
+import { celebrateAchievement } from "@/lib/celebrate";
 
 const REDEFINED = ["above@0105"];
 const key = (userId: string) => `fathom_ach_seen_${userId}`;
@@ -20,11 +21,10 @@ function writeSeen(userId: string, keys: string[]) {
 /**
  * Achievement unlock moment (0046). The first run on a device seeds the seen set silently, so history
  * doesn't flood in. After that, newly unlocked achievements get one sheet (the biggest, "and n more").
- * `hold` is true while the goal-hit burst plays, so this waits its turn.
+ * Timing goes through lib/celebrate, so the sheet waits for a goal-hit burst from the same log (0111).
  */
-export function AchievementUnlock({ userId, list, level, hold }: { userId: string; list: Achievement[] | null; level: number | null; hold: boolean }) {
+export function AchievementUnlock({ userId, list, level }: { userId: string; list: Achievement[] | null; level: number | null }) {
   const [shown, setShown] = useState<{ a: Achievement; more: number } | null>(null);
-  const [pending, setPending] = useState<{ a: Achievement; more: number } | null>(null);
   const still = useReducedMotion();
 
   useEffect(() => {
@@ -42,16 +42,9 @@ export function AchievementUnlock({ userId, list, level, hold }: { userId: strin
     const fresh = list.filter((a) => a.unlocked && !seen.has(a.key)).sort((x, y) => y.points - x.points);
     if (!fresh.length) return;
     writeSeen(userId, [...new Set([...seen, ...unlocked])]);
-    // Defer so a goal-hit burst from the same load can claim the moment first.
-    const t = setTimeout(() => setPending({ a: fresh[0], more: fresh.length - 1 }), 600);
-    return () => clearTimeout(t);
+    // The celebration queue (0111) holds the sheet until a goal burst from the same log has played.
+    celebrateAchievement(() => setShown({ a: fresh[0], more: fresh.length - 1 }));
   }, [list, userId]);
-
-  useEffect(() => {
-    if (!pending || hold) return;
-    const t = setTimeout(() => { setShown(pending); setPending(null); hapticSuccess(); }, 0);
-    return () => clearTimeout(t);
-  }, [pending, hold]);
 
   const a = shown?.a;
   return (

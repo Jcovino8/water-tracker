@@ -16,7 +16,7 @@ import {
   applyStreakFreeze, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, setEntryElectrolytes, setEntryCreatine, fetchCreatineStatus, hasAddition, saveSettings, type CreatineStatus, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, todayLabel, errorText, refreshMyGoal,
 } from "@/lib/tally";
-import { Button, Card, Dial, Toggle, haptic, hapticSuccess, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { Button, Card, Dial, Toggle, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, type HabitProfile, Insight } from "@/lib/habits";
 import { InstallPrompt } from "@/components/install-prompt";
@@ -30,6 +30,7 @@ import { Burst } from "@/components/onboarding/fx";
 import { useSession } from "@/components/app-shell";
 import { AvatarLevel, useLevelUp } from "@/components/level";
 import { AchievementUnlock } from "@/components/achievement-unlock";
+import { celebrateGoal } from "@/lib/celebrate";
 import { computeLevel } from "@/lib/levels";
 
 type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
@@ -157,8 +158,7 @@ export default function TodayPage() {
     track("goal_hit", { goal_oz: Math.round(goalOz), streak: data.overview.current_streak });
     // Goal-hit moment, once per day per device (0025). The overview streak already includes today once it's hit.
     const n = data.overview.current_streak;
-    hapticSuccess();
-    toast(n >= 2 ? `Goal hit · ${n}-day streak` : "Goal hit · streak started");
+    celebrateGoal(n);
     // No cleanup on purpose: the next data refresh re-runs this effect and must not cancel the moment.
     setTimeout(() => { setCelebrate((c) => c + 1); setBurstOn(true); }, 0);
     setTimeout(() => setBurstOn(false), 1300);
@@ -412,7 +412,7 @@ export default function TodayPage() {
       <WeeklyRecap today={overview.today} name={profile.display_name} />
 
       {!native && <InstallPrompt />}
-      <AchievementUnlock userId={userId} list={achievements} level={level?.level ?? null} hold={burstOn} />
+      <AchievementUnlock userId={userId} list={achievements} level={level?.level ?? null} />
 
       {(
         <Link href="/coach" data-tour="coach" className="mt-4 flex items-start gap-3 rounded-[20px] border border-hydro/30 bg-[linear-gradient(135deg,rgba(255,255,255,0.82),rgba(219,234,246,0.78))] p-4 shadow-[0_6px_24px_rgba(58,127,179,0.14)] backdrop-blur-xl active:scale-[0.99]">
@@ -434,8 +434,9 @@ export default function TodayPage() {
           <p className="text-[15px] font-semibold">Your first day</p>
           <p className="mt-1 text-[14px] text-ink-2">Tap your bottle or the +{fmtOz(quickOz)} oz button. Your plan and pace start with your first drink.</p>
         </>) : (<>
-        <p className="text-[15px] font-medium">{dayOver ? `Finished ${fmtOz(todayOz)} of ${fmtOz(goal)} oz today.` : s.message}</p>
-        {s.suggestion && (!dayOver || risk.atRisk) && <p className="mt-1 text-[14px] text-ink-2">{s.suggestion}</p>}
+        <p className="text-[15px] font-medium">{dayOver && s.suggestion ? `Finished ${fmtOz(todayOz)} of ${fmtOz(goal)} oz today.` : s.message}</p>
+        {/* 0111: after the window there's a suggestion only when one bottle closes the gap. */}
+        {s.suggestion && <p className="mt-1 text-[14px] text-ink-2">{s.suggestion}</p>}
         <ScheduleNote schedule={schedule} />
         <ol className="mt-5 grid grid-cols-4 gap-2">
           {pace.plan.checkpoints.map((c, i) => {
