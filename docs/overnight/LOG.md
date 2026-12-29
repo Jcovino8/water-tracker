@@ -200,8 +200,11 @@
 - 02:18 builder: 0110 group board unranked 6cb89ed (review, local)
 - 02:40 patcher 0095 review: nfc_tags lifetime cap 200 (migration 6500)
 - 2026-12-29 02:18 compliance_lead: REVIEW review notes list widget, quick actions, Siri, actionable pushes, coach reminders
+- 02:20 builder: 0051 quiet-hours note 9e41dd1 (migration 006600 applied, coach-chat v30); E2E one LLM-free qa message OK
 - 02:52 patcher 0126 review: PKCE + no URL session (login CSRF)
 - 02:58 patcher 0128 review: handoff heir must exist (migration 6700)
 - 03:08 patcher 0127 review: coach-chat v31 reminder parser
 - 02:24 patcher 0018 review: siwa-token v2 binds id_token sub; 0127 v32 edge; 0054 tag lower bound
+- 02:25 builder: 0045 dynamic type: text-[px]→rem codemod (numerals and tab labels stay px), --spacing 4px, app-shell root size from -apple-system-body clamped 16–21px, Buttons min-h. Shots dt16_*/dt21_*. (local)
 - 02:25 patcher 0066a follow-up: quiet-hours default for no-row users (migration 6800)
+- 2026-12-29 02:26 compliance_lead: filed 0131 report group plus consent enforcement flag (P2, patcher)
