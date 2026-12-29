@@ -26,10 +26,13 @@ export default function TrendsPage() {
     fresh.current.add(range);
     const n = Number(range);
     // One 2N request: the last N days drive the page, the N before them are the pill's baseline.
+    // "This week" is Monday to today (same as Today's chart), compared with the same days last week.
     fetchOverview(2 * n)
       .then((o) => {
-        const cur = o.daily.slice(-n);
-        setPrior((p) => ({ ...p, [range]: o.daily.length >= 2 * n ? o.daily.slice(-2 * n, -n) : null }));
+        const k = range === "7" ? weekdayIndex(o.today) + 1 : n;
+        const cur = o.daily.slice(-k);
+        const base = range === "7" ? o.daily.slice(-(k + 7), -7) : o.daily.slice(-2 * n, -n);
+        setPrior((p) => ({ ...p, [range]: o.daily.length >= k + (range === "7" ? 7 : n) ? base : null }));
         setData((d) => ({ ...d, [range]: { ...o, daily: cur, frozen_days: o.frozen_days?.filter((f) => f >= cur[0]?.date) } }));
       })
       .catch(() => fetchOverview(n)
@@ -44,7 +47,8 @@ export default function TrendsPage() {
     // Stats only cover days since the first log, so a new account's empty pre-signup days don't drag the numbers down.
     const since = o.first_day ? o.daily.filter((d) => d.date >= o.first_day!) : [];
     const days = since.length ? since : o.daily;
-    const tracked = since.length;
+    // Days since the first log overall (not just in this window), so a short window like "This week" doesn't read as day 2.
+    const tracked = o.first_day ? Math.round((Date.parse(`${o.today}T12:00:00Z`) - Date.parse(`${o.first_day}T12:00:00Z`)) / 864e5) + 1 : 0;
     const total = days.reduce((a, d) => a + d.oz, 0);
     const logged = days.filter((d) => d.oz > 0);
     const hit = days.filter((d) => d.oz >= (d.goal ?? o.goal_oz)).length;
@@ -64,7 +68,9 @@ export default function TrendsPage() {
     const before = prior[range];
     const cur = progress(o.daily), prev = before ? progress(before) : null;
     const pts = prev && cur.n && prev.n >= Math.ceil(o.daily.length / 2) ? Math.round(cur.pct - prev.pct) : 0;
-    return { total, avg, hit, logged: logged.length, n: days.length, tracked, strongest, weakest, change: Math.abs(pts) >= 5 ? pts : 0 };
+    // Goal days count today only once it's hit, so mornings don't read as a miss (same as Today).
+    const todayOpen = days.some((d) => d.date === o.today && d.oz < (d.goal ?? o.goal_oz));
+    return { total, avg, hit, logged: logged.length, n: Math.max(1, days.length - (todayOpen ? 1 : 0)), nAll: days.length, tracked, strongest, weakest, change: Math.abs(pts) >= 5 ? pts : 0 };
   }, [o, prior, range]);
   const vs = range === "7" ? "last week" : range === "30" ? "prior 30 days" : "prior 3 months";
 
@@ -73,7 +79,7 @@ export default function TrendsPage() {
   return (
     <div>
       <PageHeader left={<NotificationBell />} title="Trends" subtitle="Hydration history" />
-      {(!o || o.first_day) && <Segmented label="Trend range" className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "1 week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />}
+      {(!o || o.first_day) && <Segmented label="Trend range" className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "This week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!o || !stats ? (
@@ -104,7 +110,7 @@ export default function TrendsPage() {
                 </div>
               )}
             </div>
-            {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} /> : <BarChart days={o.daily} goal={o.goal_oz} firstDay={o.first_day} frozen={o.frozen_days} hover={hover} onHover={setHover} />}
+            {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} /> : range === "90" ? <LineChart days={o.daily} goal={o.goal_oz} firstDay={o.first_day} today={o.today} /> : <BarChart days={range === "7" ? padWeek(o.daily, o.today) : o.daily} goal={o.goal_oz} firstDay={o.first_day} frozen={o.frozen_days} hover={hover} onHover={setHover} />}
           </Card>
           </div>
 
@@ -129,8 +135,8 @@ export default function TrendsPage() {
           <Card className="divide-y divide-line">
             {stats.tracked > 0 && stats.tracked < 3 ? (
               <Insight moji="sparkle" title={`Day ${stats.tracked} of tracking`} body="Insights appear after 3 days of logs." />
-            ) : <Insight moji="calendar" title={stats.logged === stats.n ? (stats.n === 1 ? "You logged today" : "You logged every day") : `You logged on ${stats.logged} of ${stats.n} ${stats.n === 1 ? "day" : "days"}`}
-              body={stats.logged === stats.n ? "Consistency is the whole game. Keep it going." : "Days with no logs drag your average down the most."} />}
+            ) : <Insight moji="calendar" title={stats.logged === stats.nAll ? (stats.nAll === 1 ? "You logged today" : "You logged every day") : `You logged on ${stats.logged} of ${stats.nAll} ${stats.nAll === 1 ? "day" : "days"}`}
+              body={stats.logged === stats.nAll ? "Consistency is the whole game. Keep it going." : "Days with no logs drag your average down the most."} />}
             {stats.n >= 7 && stats.strongest.avg > 0 && (
               <Insight moji="trophy" title={`${names[stats.strongest.i]} are your strongest`} body={`You average ${fmtOz(stats.strongest.avg)} oz on ${names[stats.strongest.i]}.`} />
             )}
@@ -158,7 +164,7 @@ function Insight({ moji, title, body }: { moji: MojiName; title: string; body: s
 }
 
 /** Last ~30 days as a calendar: a ring per day, green when the goal was hit, blue otherwise. */
-function MonthCalendar({ days, goal, firstDay, hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; firstDay: string | null; hover: number | null; onHover: (i: number | null) => void }) {
+function MonthCalendar({ days, goal, firstDay, hover, onHover }: { days: { date: string; oz: number; goal?: number; future?: boolean }[]; goal: number; firstDay: string | null; hover: number | null; onHover: (i: number | null) => void }) {
   const lead = days.length ? new Date(`${days[0].date}T12:00:00`).getDay() : 0;
   const last = days.length - 1;
   return (
@@ -203,8 +209,73 @@ function MonthCalendar({ days, goal, firstDay, hover, onHover }: { days: { date:
   );
 }
 
-function BarChart({ days, goal, firstDay, frozen = [], hover, onHover }: { days: { date: string; oz: number; goal?: number }[]; goal: number; firstDay: string | null; frozen?: string[]; hover: number | null; onHover: (i: number | null) => void }) {
-  const pre = (d: { date: string }) => !!firstDay && d.date < firstDay;
+/** 3 months as one line of weekly averages (Mon to Sun), with the goal as a dashed line.
+ *  Daily points were too jagged to read. Only days since the first log count, and today only once it's at goal. */
+function LineChart({ days, goal, firstDay, today }: { days: DayTotal[]; goal: number; firstDay: string | null; today: string }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const weeks: { start: string; avg: number; hit: boolean }[] = [];
+  const buckets = new Map<string, DayTotal[]>();
+  for (const d of days) {
+    if (firstDay && d.date < firstDay) continue;
+    if (d.date === today && d.oz < (d.goal ?? goal)) continue;
+    const t = Date.parse(`${d.date}T12:00:00Z`);
+    const mon = new Date(t - weekdayIndex(d.date) * 864e5).toISOString().slice(0, 10);
+    buckets.set(mon, [...(buckets.get(mon) ?? []), d]);
+  }
+  for (const [start, ds] of [...buckets.entries()].sort()) {
+    const avg = ds.reduce((a, d) => a + d.oz, 0) / ds.length;
+    const g = ds.reduce((a, d) => a + (d.goal ?? goal), 0) / ds.length;
+    weeks.push({ start, avg, hit: avg >= g });
+  }
+  if (weeks.length < 2) return <p className="mt-6 py-16 text-center text-[0.875rem] text-ink-3">The 3-month line starts after your second week.</p>;
+  const W = 340, H = 180, P = 8;
+  const n = weeks.length;
+  const max = Math.max(goal * 1.15, ...weeks.map((w) => w.avg));
+  const x = (i: number) => P + (i / (n - 1)) * (W - 2 * P);
+  const y = (oz: number) => H - P - (oz / max) * (H - 2 * P);
+  const line = weeks.map((w, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(w.avg).toFixed(1)}`).join("");
+  const area = `${line}L${x(n - 1).toFixed(1)},${H - P}L${x(0).toFixed(1)},${H - P}Z`;
+  const pick = (e: React.PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setHover(Math.min(n - 1, Math.max(0, Math.round((((e.clientX - r.left) / r.width) * W - P) / (W - 2 * P) * (n - 1)))));
+  };
+  const h = hover != null ? weeks[hover] : null;
+  return (
+    <div className="mt-6">
+      <p className="mb-2 h-4 text-[0.75rem] text-ink-3">{h ? `Week of ${fmtDay(h.start, { month: "short", day: "numeric" })} · ${fmtOz(h.avg)} oz a day` : "Weekly average"}</p>
+      <div className="relative h-[180px]">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-full w-full touch-none overflow-visible"
+          onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setHover(null)} role="img" aria-label="Weekly average ounces over the last 3 months">
+          <defs><linearGradient id="lc-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--hydro)" stopOpacity="0.25" /><stop offset="1" stopColor="var(--hydro)" stopOpacity="0" /></linearGradient></defs>
+          <line x1={P} x2={W - P} y1={y(goal)} y2={y(goal)} stroke="currentColor" strokeOpacity="0.3" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+          <path d={area} fill="url(#lc-fill)" />
+          <path d={line} fill="none" stroke="var(--hydro)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {weeks.map((w, i) => (
+          <span key={w.start} aria-hidden className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white transition-all ${hover === i ? "h-3.5 w-3.5" : "h-2.5 w-2.5"}`}
+            style={{ left: `${(x(i) / W) * 100}%`, top: y(w.avg), background: w.hit ? "var(--good)" : "var(--hydro)" }} />
+        ))}
+      </div>
+      <div className="relative mt-2 h-4">
+        {weeks.map((w, i) => ({ w, i })).filter(({ w, i }) => i === 0 || w.start.slice(5, 7) !== weeks[i - 1].start.slice(5, 7)).map(({ w, i }) => (
+          <span key={w.start} className="caps absolute -translate-x-1/2 text-[0.625rem] text-ink-3" style={{ left: `${(x(i) / W) * 100}%` }}>{fmtDay(w.start, { month: "short" })}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Monday = 0. */
+const weekdayIndex = (day: string) => (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+/** Monday-to-today plus the rest of the week as empty slots, so the chart always shows Mon to Sun. */
+function padWeek(days: DayTotal[], today: string) {
+  const rest = 6 - weekdayIndex(today);
+  const t = Date.parse(`${today}T12:00:00Z`);
+  return [...days, ...Array.from({ length: rest }, (_, i) => ({ date: new Date(t + (i + 1) * 864e5).toISOString().slice(0, 10), oz: 0, future: true }))];
+}
+
+function BarChart({ days, goal, firstDay, frozen = [], hover, onHover }: { days: { date: string; oz: number; goal?: number; future?: boolean }[]; goal: number; firstDay: string | null; frozen?: string[]; hover: number | null; onHover: (i: number | null) => void }) {
+  const pre = (d: { date: string; future?: boolean }) => !!d.future || (!!firstDay && d.date < firstDay);
   const max = Math.max(goal * 1.15, ...days.map((d) => d.oz));
   const goalPct = (goal / max) * 100;
   const n = days.length;
@@ -217,7 +288,7 @@ function BarChart({ days, goal, firstDay, frozen = [], hover, onHover }: { days:
           <span className="caps absolute -top-5 right-0 rounded bg-surface/85 px-1 text-[0.625rem] text-ink-2">Goal {fmtOz(goal)}</span>
         </div>
         <div className="absolute inset-0 flex items-end" style={{ gap }}>
-          {days.map((d, i) => pre(d) ? <span key={d.date} className="h-full flex-1" aria-hidden /> : (
+          {days.map((d, i) => pre(d) ? <span key={d.date} className="relative h-full flex-1" aria-hidden>{d.future && <span className="absolute inset-x-0 bottom-0 h-1 rounded-full bg-ink/10" />}</span> : (
             <button
               key={d.date} type="button" aria-label={`${fmtDay(d.date)}: ${fmtOz(d.oz)} oz${frozen.includes(d.date) ? ", streak freeze" : ""}`}
               onPointerEnter={() => onHover(i)} onClick={() => onHover(hover === i ? null : i)}
