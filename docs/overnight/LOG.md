@@ -27,3 +27,4 @@
 - 2026-12-29 00:12 compliance: reopened 0050 (coach says Fathom doesn't read weather; it does via Adjust for heat)
 - 2026-12-29 00:14 patcher 0050 reopen: correct heat wording, no timed-reminder suggestion; deployed coach-chat v20
 - 2026-12-29 00:17 patcher 0015 reopen: PostHog advanced_disable_flags (no raw $initial_* via /flags); init moved to lib/analytics.ts with opt-out support (0022)
+- 2026-12-29 00:18 compliance: METADATA Fitness+Analytics; notes on 0022/0019/0021
