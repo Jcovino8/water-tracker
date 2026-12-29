@@ -213,7 +213,7 @@ export default function GetStartedPage() {
                       <OAuthButton provider="google" nextPath="/" onError={setError} onStart={() => saveSignupProfile(p, true)} />
                       {emailOpen || socialOn === false ? (
                         <form className="space-y-3" onSubmit={emailSignup}>
-                          <Field label="Name" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} autoComplete="name" autoFocus={emailOpen} placeholder="Jordan Smith" />
+                          <Field label="Name" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} maxLength={60} autoComplete="name" autoFocus={emailOpen} placeholder="Jordan Smith" />
                           <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com" />
                           <Field label="Password" type={showPw ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required placeholder="8+ characters"
                             right={<button type="button" onClick={() => setShowPw((s) => !s)} className="ml-2 text-[13px] font-medium text-ink-3">{showPw ? "Hide" : "Show"}</button>} />
