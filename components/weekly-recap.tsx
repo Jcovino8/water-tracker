@@ -33,7 +33,9 @@ export function buildRecap(o: Overview): Recap | null {
   const hitsOf = (w: DayTotal[]) => w.filter((d) => d.goal > 0 && d.oz >= d.goal).length;
   if (logged(days) === 0) return null;
   const hits = hitsOf(days);
-  const best = days.reduce((a, b) => (b.oz > a.oz ? b : a));
+  // Best day = closest to its own goal, capped at 100% so drinking past goal never wins (1.4.1); ties go to the later day.
+  const score = (d: DayTotal) => Math.min(d.oz / Math.max(d.goal, 1), 1);
+  const best = days.reduce((a, b) => (score(b) >= score(a) ? b : a));
   let compare: string | null = null;
   if (logged(prior) >= 3) {
     const diff = hits - hitsOf(prior);
