@@ -1,7 +1,7 @@
 "use client";
 import { SupplementChips, SupplementsSheet } from "@/components/supplements";
 import { entrySupplements, fetchSupplementsToday, setEntrySupplement, supplementInfo } from "@/lib/supplements";
-import { NotificationBell } from "@/components/inbox";
+import { NotificationBell, RequestsRow } from "@/components/inbox";
 import { ShortcutSheet, shortcutLabel, useLongPress, useShortcuts, type Shortcut } from "@/components/shortcuts";
 
 import { scanTag, updateWidget, useIsNative } from "@/lib/native";
@@ -486,6 +486,7 @@ export default function TodayPage() {
         </div>
         <div className="justify-self-end"><NotificationBell /></div>
       </header>
+      {!tourOn && <RequestsRow />}
 
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {offlineSince && <div className="mt-3"><Notice tone="info">You&apos;re offline. Showing your last update; new logs will sync when you reconnect.</Notice></div>}

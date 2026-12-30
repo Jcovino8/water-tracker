@@ -4,7 +4,7 @@ import { AgeGate } from "@/components/age-gate";
 import { identify } from "@/lib/analytics";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
 import { normalizeAddUsername, normalizeJoinCode, savePendingAdd, savePendingJoin, takePendingAdd, takePendingJoin } from "@/lib/pending-join";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { flushPendingAvatar } from "@/lib/avatar";
@@ -12,7 +12,8 @@ import { applySignupProfile, hasSeenOnboarding } from "@/lib/onboarding";
 import { clearWidget, syncHealthKit } from "@/lib/native";
 import { syncTimezone } from "@/lib/tally";
 import { clearRecoveryOnly, isRecoveryOnly } from "@/lib/recovery-guard";
-import { fetchMyGroups } from "@/lib/groups";
+import { loadInbox, useInbox } from "@/lib/inbox";
+import { InboxBadge, InboxSheet } from "@/components/inbox";
 import { registerServiceWorker } from "@/components/install-prompt";
 import { resyncPush } from "@/lib/coach";
 import { Icon, IconName, Toaster } from "@/components/ui";
@@ -103,7 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => { alive = false; sub.subscription.unsubscribe(); document.removeEventListener("visibilitychange", onVisible); };
   }, []);
 
-  const crewUnread = useGroupUnread(session?.userId ?? null, pathname);
+  useLiveInbox(session?.userId ?? null, pathname);
 
   // Branded launch screen: shown from first paint until signed in, for at least a beat so it never flashes.
   const [minShown, setMinShown] = useState(false);
@@ -141,6 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Toaster />
       {session && <AppTour userId={session.userId} />}
       {session && <AgeGate />}
+      {session && <InboxSheet />}
       <div data-app-bg className="mx-auto min-h-dvh w-full max-w-[480px] px-5 pb-[calc(96px+env(safe-area-inset-bottom))]">
         {session ? children : <div className="min-h-[70dvh]" />}
       </div>
@@ -159,10 +161,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ) : (
                     <span className="relative">
                       <Icon name={t.icon} size={22} className={active ? "text-ink" : "text-ink-3"} />
-                      {t.href === "/social" && crewUnread > 0 && <span aria-hidden className="absolute -right-1 -top-0.5 h-2.5 w-2.5 rounded-full bg-hydro ring-2 ring-black" />}
+                      {t.href === "/social" && session && <CrewBadge />}
                     </span>
                   )}
-                  <span className={`caps text-[10px] ${active ? "text-ink" : "text-ink-3"}`}>{t.label}{t.href === "/social" && crewUnread > 0 && <span className="sr-only">, {crewUnread} unread</span>}</span>
+                  <span className={`caps text-[10px] ${active ? "text-ink" : "text-ink-3"}`}>{t.label}</span>
                 </Link>
               </li>
             );
@@ -183,27 +185,14 @@ function Scenes({ scene, warm }: { scene: string; warm: boolean }) {
   ));
 }
 
-/** Unread group chat messages plus pending friend requests; refreshes on navigation, focus, new messages and when a chat is read. */
-function useGroupUnread(userId: string | null, pathname: string) {
-  const [n, setN] = useState(0);
-  const loadRef = useRef<(() => void) | null>(null);
+/** Keeps the shared inbox live: refreshes on navigation, new messages and requests, and when a chat is read. */
+function useLiveInbox(userId: string | null, pathname: string) {
   // One realtime channel per signed-in user (0097): navigation no longer resubscribes, and only the
   // user's own incoming rows arrive. DELETE events skip RLS and go to everyone, so they aren't subscribed.
   useEffect(() => {
     if (!userId) return;
-    let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const load = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        Promise.all([
-          fetchMyGroups().then((g) => g.reduce((s, x) => s + x.unread, 0)).catch(() => 0),
-          browserSupabase.rpc("get_incoming_request_count").then(({ data }) => Number(data ?? 0), () => 0),
-        ]).then(([msgs, reqs]) => { if (alive) setN(msgs + reqs); });
-      }, 300);
-    };
-    loadRef.current = load;
-    load();
+    const load = () => { clearTimeout(timer); timer = setTimeout(loadInbox, 300); };
     const ch = browserSupabase.channel(`crew-unread:${userId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, load)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "friendships", filter: `addressee_id=eq.${userId}` }, load)
@@ -211,18 +200,23 @@ function useGroupUnread(userId: string | null, pathname: string) {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_invites", filter: `invitee_id=eq.${userId}` }, load)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "group_invites", filter: `invitee_id=eq.${userId}` }, load)
       .subscribe();
-    const onVis = () => { if (document.visibilityState === "visible") load(); };
-    document.addEventListener("visibilitychange", onVis);
     window.addEventListener("tally:groups-read", load);
-    return () => {
-      alive = false; clearTimeout(timer); loadRef.current = null;
-      browserSupabase.removeChannel(ch);
-      document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:groups-read", load);
-    };
+    return () => { clearTimeout(timer); browserSupabase.removeChannel(ch); window.removeEventListener("tally:groups-read", load); };
   }, [userId]);
-  // Navigation refreshes the count (covers cancelled requests and deleted invites) without resubscribing.
-  useEffect(() => { loadRef.current?.(); }, [pathname]);
-  return n;
+  // Navigation refreshes it too (covers cancelled requests and deleted invites) without resubscribing.
+  useEffect(() => { if (userId) void loadInbox(); }, [userId, pathname]);
+}
+
+/** Crew tab: a number for requests waiting on you, a dot for unread group chats. */
+function CrewBadge() {
+  const { items, requests } = useInbox();
+  const chats = !!items?.some((i) => i.kind === "group_message");
+  return (
+    <>
+      <InboxBadge count={requests.length} dot={chats} className={requests.length ? "-right-2.5 -top-1.5" : "-right-1 -top-0.5"} />
+      {(requests.length > 0 || chats) && <span className="sr-only">{requests.length ? `${requests.length} waiting for an answer` : "Unread messages"}</span>}
+    </>
+  );
 }
 
 export function LaunchScreen() {

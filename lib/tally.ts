@@ -675,7 +675,7 @@ export async function fetchChallenges(): Promise<Challenge[]> {
 }
 export const createChallenge = (name: string, metric: Challenge["metric"], days: number, friendIds: string[]) =>
   rpc("create_challenge", { p_name: name, p_metric: metric, p_days: days, p_friend_ids: friendIds });
-export const respondChallenge = (id: string, accept: boolean) => rpc("respond_challenge", { p_challenge_id: id, p_accept: accept });
+export const respondChallenge = (id: string, accept: boolean) => rpc("respond_challenge", { p_challenge_id: id, p_accept: accept }).then(crewChanged);
 export const leaveChallenge = (id: string) => rpc("leave_challenge", { p_challenge_id: id });
 
 export async function nudgeFriend(friendId: string) {

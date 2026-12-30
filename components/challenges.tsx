@@ -130,7 +130,8 @@ export function prefetchChallenges() {
   return inflight;
 }
 
-export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends"]; onAddFriend?: () => void }) {
+/** `refresh`: reloads when it changes (a challenge arrived, or was answered from the bell). */
+export function ChallengesTab({ friends, onAddFriend, refresh }: { friends: Crew["friends"]; onAddFriend?: () => void; refresh?: string }) {
   const [list, setList] = useState<Challenge[] | null>(() => cached);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState<null | { picked: string[]; days?: string }>(null);
@@ -144,7 +145,7 @@ export function ChallengesTab({ friends, onAddFriend }: { friends: Crew["friends
     } catch (e) { setError(errorText(e)); setList([]); }
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, refresh]);
 
   const friendIds = new Set(friends.map((f) => f.id));
   async function act(p: Promise<{ ok: boolean; error?: string }>, msg: string) {

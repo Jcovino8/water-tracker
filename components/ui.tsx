@@ -430,17 +430,17 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
 // ---------------------------------------------------------------- toast
 type ToastAction = { label: string; onPress: () => void; ariaLabel?: string };
-type ToastItem = { id: number; text: string; action?: ToastAction; ms: number };
+type ToastItem = { id: number; text: string; action?: ToastAction; ms: number; bell?: boolean };
 let pushToast: ((t: ToastItem) => void) | null = null;
 let editToast: ((id: number, t: string) => void) | null = null;
 let toastSeq = 0;
 /** Shows a toast and returns its id (for updateToast). Toasts show one at a time (0111).
  *  An action (0137, e.g. Undo) keeps it up for 10 s, paused while focused or hovered (0146); a newer action toast replaces an older one. */
-export function toast(text: string, opts: { action?: ToastAction; ms?: number; onGone?: () => void } = {}): number {
+export function toast(text: string, opts: { action?: ToastAction; ms?: number; /** An arriving request: bell icon, and it waits behind an Undo instead of replacing it. */ bell?: boolean; onGone?: () => void } = {}): number {
   const id = ++toastSeq;
   if (!pushToast) { opts.onGone?.(); return id; }
   liveToasts.set(id, opts.onGone);
-  pushToast({ id, text, action: opts.action, ms: opts.ms ?? (opts.action ? ACTION_MS : TOAST_MS) });
+  pushToast({ id, text, bell: opts.bell, action: opts.action, ms: opts.ms ?? (opts.action ? ACTION_MS : TOAST_MS) });
   return id;
 }
 /** A toast left the screen or the queue (timeout, replaced, dropped or tapped): run its onGone once (0144). */
@@ -467,7 +467,7 @@ export function Toaster() {
     pushToast = (t) => {
       setItems((s) => {
         // Undo only ever applies to the newest log: drop older action toasts, even the one on screen.
-        const kept = t.action ? s.filter((x) => { if (x.action) toastGone(x.id); return !x.action; }) : s;
+        const kept = t.action && !t.bell ? s.filter((x) => { if (x.action) toastGone(x.id); return !x.action; }) : s;
         const next = [...kept, t];
         while (next.length > TOAST_QUEUE + 1) { const [gone] = next.splice(1, 1); toastGone(gone.id); }
         return next;
@@ -497,10 +497,10 @@ export function Toaster() {
           <motion.div key={t.id} initial={{ opacity: 0, y: -16, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }}
             onFocus={() => setPausedId(t.id)} onBlur={() => setPausedId(null)}
             onPointerEnter={() => setPausedId(t.id)} onPointerLeave={() => setPausedId(null)}
-            className={`flex items-center gap-2 rounded-full border border-line bg-surface-3/95 py-2.5 text-[0.875rem] font-medium shadow-2xl backdrop-blur ${t.action ? "pointer-events-auto pl-4 pr-1.5" : "px-4"}`}>
-            {/couldn|can't|cannot|error|failed|try again|invalid|not allowed|too many|blocked|isn't|wasn't|unable/i.test(t.text)
+            className={`flex max-w-full items-center gap-2 rounded-full border border-line bg-surface-3/95 py-2.5 text-[0.875rem] font-medium shadow-2xl backdrop-blur ${t.action ? "pointer-events-auto pl-4 pr-1.5" : "px-4"}`}>
+            {t.bell ? <Icon name="bell" size={16} className="shrink-0" /> : /couldn|can't|cannot|error|failed|try again|invalid|not allowed|too many|blocked|isn't|wasn't|unable/i.test(t.text)
               ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-bad" />
-              : <Moji name="check" size={18} />}{t.text}
+              : <Moji name="check" size={18} />}{t.bell ? <span className="min-w-0 truncate">{t.text}</span> : t.text}
             {t.action && (
               <button type="button" aria-label={t.action.ariaLabel ?? t.action.label}
                 onClick={() => { const a = t.action!; dismiss(t.id); a.onPress(); }}

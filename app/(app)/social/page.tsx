@@ -2,9 +2,10 @@
 import { AppHeader } from "@/components/inbox";
 
 import { ReportSheet } from "@/components/report-sheet";
+import { useInbox } from "@/lib/inbox";
 import { useBlocked } from "@/lib/blocks";
 import { crewMem, type CrewTab, type YesterdayRow } from "@/lib/crew-mem";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { WeeklyReset } from "@/components/weekly-reset";
 import { FriendSearchSheet, shareFriendInvite } from "@/components/friend-search";
@@ -80,6 +81,17 @@ export default function CrewPage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- refetch when filters change
   useEffect(() => { load(); }, [load]);
 
+  // A request that arrives, or is answered from the bell, shows here right away.
+  const { requests } = useInbox();
+  const requestKey = requests.map((r) => r.ref).join();
+  const lastKey = useRef(requestKey);
+  useEffect(() => {
+    if (lastKey.current === requestKey) return;
+    lastKey.current = requestKey;
+    void load(); loadGroups();
+  }, [requestKey, load, loadGroups]);
+  const challengeInvites = requests.filter((r) => r.kind === "challenge_invite").length;
+
   async function act(p: Promise<{ ok: boolean; error?: string }>, success: string) {
     const r = await p;
     if (!r.ok) { setError(r.error || "Something went wrong."); return false; }
@@ -117,7 +129,7 @@ export default function CrewPage() {
   return (
     <div>
       <AppHeader title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton /></div>} />
-      <Segmented kind="tabs" label="Social sections" className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: "Challenges" }]} />
+      <Segmented kind="tabs" label="Social sections" className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: challengeInvites ? `Challenges · ${challengeInvites}` : "Challenges" }]} />
       <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-3">
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
         {tab === "friends" ? "Tap a friend to cheer, nudge or see their profile." : tab === "groups" ? "Teams with their own chat and leaderboard." : "Time-boxed races against friends."}
@@ -206,7 +218,7 @@ export default function CrewPage() {
           )}
         </>
       ) : tab === "challenges" ? (
-        <ChallengesTab friends={crew.friends} onAddFriend={() => setSheet("add")} />
+        <ChallengesTab refresh={requestKey} friends={crew.friends} onAddFriend={() => setSheet("add")} />
       ) : (
         <>
           {invites.length > 0 && (
