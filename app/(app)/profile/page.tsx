@@ -32,7 +32,8 @@ import { removeAvatar, uploadAvatar } from "@/lib/avatar";
 import { BlockedSheet, ReportSheet } from "@/components/report-sheet";
 import { AnalyticsToggle } from "@/components/analytics-toggle";
 import { FasterLogSheet } from "@/components/faster-log";
-import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, SectionHeader, Segmented, Sheet, Skeleton, Toggle, toast } from "@/components/ui";
+import { PageLoader } from "@/components/fathom-logo";
+import { Avatar, Button, Card, Field, Icon, Label, ListGroup, ListRow, Notice, SectionHeader, Segmented, Sheet, Toggle, toast } from "@/components/ui";
 import { cmToInches, defaultBodyUnits, inchesToCm, kgToLbs, lbsToKg, saveBodyUnits, validCm, validKg, type BodyUnits } from "@/lib/body-units";
 
 export default function ProfilePage() {
@@ -86,7 +87,7 @@ export default function ProfilePage() {
   useLevelUp(level);
 
   if (!profile || !settings || !overview) {
-    return <div className="space-y-4 pt-16">{error && <Notice>{error}</Notice>}<Skeleton className="h-28" /><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
+    return <div className="space-y-4 pt-16">{error ? <Notice>{error}</Notice> : <PageLoader className="min-h-[65dvh]" />}</div>;
   }
 
   const since = new Date(profile.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" });

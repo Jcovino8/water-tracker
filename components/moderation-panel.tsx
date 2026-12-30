@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { errorText } from "@/lib/tally";
-import { Avatar, Button, Card, EmptyState, Label, Notice, Segmented, Skeleton, toast } from "@/components/ui";
+import { PageLoader } from "@/components/fathom-logo";
+import { Avatar, Button, Card, EmptyState, Label, Notice, Segmented, toast } from "@/components/ui";
 import { useCachedState } from "@/lib/view-cache";
 
 type Action = "dismiss" | "remove_message" | "clear_profile" | "suspend_user" | "unsuspend_user" | "remove_group_photo";
@@ -99,7 +100,7 @@ export function ModerationPanel() {
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 
       {!reports ? (
-        <div className="mt-4 space-y-3"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>
+        !error && <PageLoader className="min-h-[40dvh]" />
       ) : reports.length === 0 ? (
         <Card className="mt-4">
           <EmptyState moji={tab === "open" ? "check" : "calendar"} title={tab === "open" ? "No open reports" : "Nothing resolved yet"}

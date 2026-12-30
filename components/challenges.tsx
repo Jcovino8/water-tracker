@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { putView, readView } from "@/lib/view-cache";
 import Link from "next/link";
 import { Challenge, createChallenge, Crew, errorText, fetchChallenges, fmtOz, leaveChallenge, respondChallenge } from "@/lib/tally";
-import { Avatar, Button, Card, EmptyState, Field, Icon, Notice, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
+import { PageLoader } from "@/components/fathom-logo";
+import { Avatar, Button, Card, EmptyState, Field, Icon, Notice, Segmented, Sheet, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 
 const METRIC_LABEL: Record<string, string> = { goal_pct: "Goal points", goal_days: "Goal days", oz: "Most ounces" };
@@ -160,7 +161,7 @@ export function ChallengesTab({ friends, onAddFriend, refresh }: { friends: Crew
       {friends.length === 0 && <p className="mt-2 text-center text-[0.8125rem] text-ink-3">Add a friend first to challenge them.</p>}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
       {list === null ? (
-        <div className="mt-5 space-y-3"><Skeleton className="h-40" /></div>
+        !error && <PageLoader className="min-h-[30dvh]" />
       ) : list.length === 0 ? (
         <Card className="mt-5">
           {friends.length === 0 ? (

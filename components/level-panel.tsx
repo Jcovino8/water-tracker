@@ -3,7 +3,8 @@ import { useCachedState } from "@/lib/view-cache";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Card, Label, Notice, SectionHeader, Skeleton } from "@/components/ui";
+import { PageLoader } from "@/components/fathom-logo";
+import { Card, Label, Notice, SectionHeader } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 import { LevelBadge, LevelBar, useLevelUp } from "@/components/level";
 import { buildAchievements, errorText, fetchOverview, fetchTapOz, fmtOz, type Overview } from "@/lib/tally";
@@ -34,7 +35,7 @@ export function LevelPanel() {
     <div>
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
       {!info ? (
-        <div className="mt-6 space-y-4"><Skeleton className="h-64" /><Skeleton className="h-40" /></div>
+        !error && <PageLoader />
       ) : (
         <>
           <section className="flex flex-col items-center text-center">

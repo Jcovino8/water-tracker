@@ -20,7 +20,7 @@ import { Icon, IconName, Toaster } from "@/components/ui";
 import { HOME_READY, markVisited } from "@/lib/view-cache";
 import { warmTabs } from "@/lib/warm-tabs";
 import { AppTour } from "@/components/app-tour";
-import { FathomMark } from "@/components/fathom-logo";
+import { FathomLoader } from "@/components/fathom-logo";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 
 const SessionContext = createContext<{ userId: string; email: string } | null>(null);
@@ -219,24 +219,16 @@ function CrewBadge() {
   );
 }
 
+/** The mark sits dead center at the size of the iOS splash image, so the app picks up exactly where the splash leaves off. */
 export function LaunchScreen() {
   return (
     <motion.div aria-label="Loading Fathom" role="status"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#f3eff8]"
-      exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}>
-      <div aria-hidden className="absolute inset-0 bg-[url(/bg-lake-v2.jpg)] bg-cover bg-top" />
-      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(243,239,248,0.55),rgba(243,239,248,0.15)_70%)]" />
-      <motion.div className="relative flex flex-col items-center"
-        initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
-        <span className="grid h-24 w-24 place-items-center rounded-[28px] border border-white/70 bg-white/80 shadow-[0_20px_60px_rgba(58,127,179,0.28)] backdrop-blur-xl">
-          <FathomMark size={62} color="var(--hydro)" />
-        </span>
-        <h1 className="num mt-6 text-[46px] font-bold uppercase leading-none tracking-[0.14em] text-ink [text-shadow:0_0_24px_rgba(255,255,255,0.6)]">Fathom</h1>
-        <p className="mt-2 text-[0.8125rem] font-semibold uppercase tracking-[0.3em] text-ink-2">Sip. Tap. Track.</p>
-        <span className="mt-10 block h-[3px] w-28 overflow-hidden rounded-full bg-ink/10">
-          <motion.span className="block h-full w-1/3 rounded-full bg-hydro" animate={{ x: ["-100%", "300%"] }} transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }} />
-        </span>
-      </motion.div>
+      className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-[#f3eff8]"
+      exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}>
+      <div className="relative">
+        <FathomLoader size={96} />
+        <p aria-hidden className="num fathom-late absolute left-1/2 top-full mt-5 -translate-x-1/2 pl-[0.32em] text-[22px] font-semibold uppercase leading-none text-ink" style={{ letterSpacing: "0.32em" }}>Fathom</p>
+      </div>
     </motion.div>
   );
 }

@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/inbox";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview, dailyAverageOz, type DayTotal } from "@/lib/tally";
+import { PageLoader } from "@/components/fathom-logo";
 import { Card, Dial, Icon, EmptyState, Label, Notice, SectionHeader, Segmented, Skeleton } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, clock, fetchHabitProfile, HabitProfile } from "@/lib/habits";
@@ -81,7 +82,7 @@ export default function TrendsPage() {
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!o || !stats ? (
-        <div className="mt-5 space-y-3"><Skeleton className="h-[300px]" /><div className="grid grid-cols-2 gap-3"><Skeleton className="h-24" /><Skeleton className="h-24" /></div></div>
+        !error && <PageLoader />
       ) : !o.first_day ? (
         <Card className="mt-5 glass-clear">
           <EmptyState moji="up" title="Your trends start with your first drink"

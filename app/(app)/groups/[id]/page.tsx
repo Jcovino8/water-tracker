@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PageLoader } from "@/components/fathom-logo";
 import { Avatar, Button, CopyFlash, Dial, Field, Icon, Label, Notice, Segmented, Sheet, Skeleton, haptic, toast, useCopied } from "@/components/ui";
 import { Moji, type MojiName } from "@/components/tallymoji";
 
@@ -97,7 +98,7 @@ export default function GroupPage() {
             <Notice>{error}</Notice>
             <Link href="/social?tab=groups" className="flex h-12 items-center justify-center rounded-full bg-ink text-[0.9375rem] font-semibold text-white">Back to groups</Link>
           </>
-        ) : <><Skeleton className="h-52" /><Skeleton className="h-12" /><Skeleton className="h-64" /></>}
+        ) : <PageLoader className="min-h-[65dvh]" />}
       </div>
     );
   }

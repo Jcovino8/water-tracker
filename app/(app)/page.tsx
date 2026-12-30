@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { track } from "@/lib/analytics";
 import { feedback } from "@/lib/feedback";
 
-import { FathomMark } from "@/components/fathom-logo";
+import { FathomMark, PageLoader } from "@/components/fathom-logo";
 
 import { BottlesSheet, useBottles } from "@/components/bottles";
 import { primaryOf } from "@/lib/bottles";
@@ -26,7 +26,7 @@ import {
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, errorText, refreshMyGoal,
   takeNewCheers, cheerFriend, fetchCrew, fetchMyCheersToday, holdHealthMirror, releaseHealthMirror, dailyAverageOz,
 } from "@/lib/tally";
-import { Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, Skeleton, toast } from "@/components/ui";
+import { Button, Card, Dial, haptic, Icon, Label, Notice, SectionHeader, Sheet, toast } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, fetchHabitProfile, type HabitProfile, Insight } from "@/lib/habits";
 import { TomorrowCard } from "@/components/tomorrow-card";
@@ -353,10 +353,7 @@ export default function TodayPage() {
   if (!data || !pace) {
     return (
       <div className="space-y-4 pt-16">
-        {error ? <Notice>{error}</Notice> : null}
-        <Skeleton className="mx-auto h-[260px] w-[260px] !rounded-full" />
-        <div className="grid grid-cols-3 gap-3"><Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" /></div>
-        <Skeleton className="h-40" />
+        {error ? <Notice>{error}</Notice> : <PageLoader className="min-h-[65dvh]" />}
       </div>
     );
   }

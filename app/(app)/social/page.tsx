@@ -15,7 +15,8 @@ import { useRouter } from "next/navigation";
 import {
   createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, removeFriendship, respondFriendRequest,
 } from "@/lib/tally";
-import { Avatar, Button, CopyFlash, Card, Dial, EmptyState, Field, Icon, Notice, SectionHeader, Segmented, Sheet, Skeleton, toast } from "@/components/ui";
+import { PageLoader } from "@/components/fathom-logo";
+import { Avatar, Button, CopyFlash, Card, Dial, EmptyState, Field, Icon, Notice, SectionHeader, Segmented, Sheet, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { ChallengesTab, prefetchChallenges, tieRanks } from "@/components/challenges";
@@ -137,7 +138,7 @@ export default function CrewPage() {
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!crew ? (
-        <div className="mt-5 space-y-3"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>
+        !error && <PageLoader className="min-h-[40dvh]" />
       ) : tab === "friends" ? (
         <>
           {crew.incoming.length > 0 && (
@@ -246,7 +247,7 @@ export default function CrewPage() {
             <Button variant="secondary" onClick={() => setSheet("join")}>Join with code</Button>
           </div>
           {myGroups === null ? (
-            <div className="mt-5 space-y-2"><Skeleton className="h-[76px]" /><Skeleton className="h-[76px]" /></div>
+            !error && <PageLoader className="min-h-[30dvh]" />
           ) : myGroups.length === 0 ? (
             <Card className="mt-5"><EmptyState moji="crew" title="No groups yet" body="Start one for your team, office, or family. Chat, compete on weekly leaderboards and cheer each other on." /></Card>
           ) : (

@@ -100,6 +100,26 @@ input[type="number"] { -moz-appearance: textfield; }
   animation: shimmer 1.4s infinite;
 }
 
+/* Logo loader (FathomLoader). Every loop starts and ends on the plain logo. */
+@keyframes fathom-flow {
+  0%, 8% { stroke-dashoffset: 0; opacity: 1; }
+  36% { stroke-dashoffset: -1; opacity: 1; }
+  37% { stroke-dashoffset: -1; opacity: 0; }
+  38% { stroke-dashoffset: 1; opacity: 0; }
+  39% { stroke-dashoffset: 1; opacity: 1; }
+  72%, 100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes fathom-rise {
+  0% { transform: translateY(0); opacity: 1; }
+  40% { transform: translateY(-16px); opacity: 0; }
+  41% { transform: translateY(8px); opacity: 0; }
+  75%, 100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes fathom-in { from { opacity: 0; } }
+.fathom-bar { stroke-dasharray: 1 2; animation: fathom-flow 2.2s cubic-bezier(0.45, 0, 0.35, 1) infinite; }
+.fathom-bubble { animation: fathom-rise 2.2s ease-in-out infinite; }
+.fathom-late { animation: fathom-in 0.3s ease-out 0.2s backwards; }
+
 /* Pastel landscape backdrop. Per-tab photos sit above it (Scenes in app-shell.tsx). */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;

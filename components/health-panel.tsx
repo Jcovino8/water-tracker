@@ -8,7 +8,8 @@ import {
   connectWhoop, createAppleToken, disconnectHealth, errorText, fetchHealthConnections, HealthConnection, HealthProvider, syncHealthNow,
 } from "@/lib/tally";
 import { Moji, MojiName } from "@/components/tallymoji";
-import { Button, Card, CopyFlash, Icon, Notice, SectionHeader, Sheet, Skeleton, toast, useCopied } from "@/components/ui";
+import { PageLoader } from "@/components/fathom-logo";
+import { Button, Card, CopyFlash, Icon, Notice, SectionHeader, Sheet, toast, useCopied } from "@/components/ui";
 
 const INGEST_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlxxncpqcejeeapxpxvf.supabase.co"}/functions/v1/health-sync`;
 
@@ -65,7 +66,7 @@ export function HealthPanel() {
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       <div className="mt-5 space-y-3">
-        {conns === null ? <><Skeleton className="h-28" /><Skeleton className="h-28" /></> : PROVIDERS.map((p) => {
+        {conns === null ? !error && <PageLoader className="min-h-[30dvh]" /> : PROVIDERS.map((p) => {
           const c = conn(p.id);
           return (
             <Card key={p.id} className="p-4">
