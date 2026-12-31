@@ -86,14 +86,16 @@ export default function TrendsPage() {
       {!o || !stats ? (
         !error && <PageLoader />
       ) : !o.first_day ? (
+        <div data-tour="trends">
         <Card className="mt-5 glass-clear">
           <EmptyState moji="up" title="Your trends start with your first drink"
             body="Log today and you'll see your average, best day and streak here. After 3 days of logging, Fathom starts spotting patterns."
             action={<Link href="/manual-log" className="inline-flex h-12 items-center justify-center rounded-full bg-ink px-5 text-[0.9375rem] font-semibold text-white">Log a drink</Link>} />
         </Card>
+        </div>
       ) : (
         <>
-          <div data-tour="trends">
+          <div>
           <Card className="mt-5 p-5 glass-clear">
             <div className="flex items-end justify-between">
               <div>
@@ -115,7 +117,7 @@ export default function TrendsPage() {
           </Card>
           </div>
 
-          <section className="mt-3 grid grid-cols-2 gap-3">
+          <section data-tour="trends" className="mt-3 grid grid-cols-2 gap-3">
             <Card className="flex items-center gap-4 p-4 glass-clear">
               <Dial value={stats.hit / stats.n} size={56} stroke={6} color="var(--good)"><span className="num text-[15px] font-bold">{Math.round((stats.hit / stats.n) * 100)}%</span></Dial>
               <div><p className="num text-[26px] font-bold leading-none">{stats.hit}<span className="text-[0.9375rem] text-ink-3">/{stats.n}</span></p><Label className="mt-1">Goal days</Label></div>

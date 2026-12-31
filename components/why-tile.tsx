@@ -76,7 +76,7 @@ export function WhyTileView({ ctx, ready = true, store = STORE }: { ctx: Benefit
   const open = () => { haptic(8); save(store, today, stat, true); setShown(stat); track("benefits_opened"); };
   return (
     <>
-      <StatTile color="var(--hydro)" caption="Why it matters" onClick={open} spoken={stat.stat}
+      <StatTile tour="why" color="var(--hydro)" caption="Why it matters" onClick={open} spoken={stat.stat}
         label={`${unread ? "New: " : ""}why it matters. ${stat.stat}, ${stat.title}`}
         dial={<span className="relative grid h-[58px] w-[58px] place-items-center">
           {unread && <span className="why-ripple absolute inset-0 rounded-full bg-hydro" />}

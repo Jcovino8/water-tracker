@@ -2,22 +2,41 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { haptic, useInertApp, useModalFocus } from "@/components/ui";
 import { useAgeBand } from "@/components/age-gate";
 
-type Step = { route: string; target?: string; moji: MojiName; title: string; body: string };
+type Step = { route: string; target: string; moji: MojiName; title: string; body: string; isNew?: boolean };
 
-// Four in-place stops on Today (0028): teach in context and get the user to their first log fast.
-// The route/hand-off machinery stays so a step can point at another tab later, but none do now.
+// Logging comes second so a new user can have their first drink in before the rest (0028, 0192).
+// `isNew` steps are the short "What's new" tour for people who already know the app.
 const STEPS: Step[] = [
-  { route: "/", target: "dial", moji: "target", title: "Home", body: "The ring fills as you drink. The marker shows where you should be by now." },
-  { route: "/", target: "quick", moji: "bottle", title: "Log in one tap", body: "Tap My bottles or one of your recent drinks to log it again, or tap your Fathom tag with your phone." },
-  { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, heat, short sleep and sugary drinks can raise today's goal. The breakdown shows what changed." },
-  { route: "/", target: "coach", moji: "sparkle", title: "Meet Fathom", body: "Your hydration coach. Ask anything, get reminders at the right time, or tell it what you drank." },
+  { route: "/", target: "dial", moji: "target", title: "Your day at a glance", body: "The ring fills as you drink. The marker shows where you should be by now." },
+  { route: "/", target: "quick", moji: "bottle", title: "Log in one tap", body: "Tap a button here, or tap your Fathom tag with your phone. To find any other drink by name, use the + below.", isNew: true },
+  { route: "/", target: "why", moji: "heart", title: "Why it matters", body: "A research-backed reason to drink, picked for your day. When it pulses, there's a new one to tap.", isNew: true },
+  { route: "/", target: "coach", moji: "sparkle", title: "Ask Fathom", body: "Your hydration coach. Ask a question, set a reminder, or just say what you drank." },
+  { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, heat and short sleep can raise it. Link Apple Health or WHOOP in Profile to sync them." },
+  { route: "/trends", target: "trends", moji: "flame", title: "Streaks and trends", body: "Your goal days, streak and average live here. Tap your streak for the last 14 days.", isNew: true },
+  { route: "/social", target: "crew", moji: "crew", title: "Better with friends", body: "Add friends, chat in a group, or race in a challenge. Requests and invites show up under the bell.", isNew: true },
 ];
+
+/** Bump when the What's new steps change, and move the date: accounts made after it get the full tour instead. */
+const NEWS = { version: 2, before: "2027-01-01" };
+const newsKey = (userId: string) => `fathom:tour:${NEWS.version}:${userId}`;
+/** Has this account, older than the latest features, not seen them on this device yet? */
+async function newsDue(userId: string) {
+  try {
+    if (localStorage.getItem(newsKey(userId))) return false;
+    const { data } = await sb.auth.getSession();
+    const made = data.session?.user.created_at;
+    return !!made && made < NEWS.before;
+  } catch { return false; }
+}
+
+/** full: everything. returning: everything, after 60+ days away. news: only what's new. */
+type Mode = "full" | "returning" | "news";
 
 const PAD = 8;
 const TAB: Record<string, string> = { "/": "Home", "/trends": "Trends", "/manual-log": "Log", "/social": "Crew", "/profile": "Profile" };
@@ -58,11 +77,13 @@ export function useTourOpen() {
   return on;
 }
 
-export function AppTour({ userId }: { userId: string }) {
+/** `ready` is false while the launch screen is up, so the tour never opens over it. */
+export function AppTour({ userId, ready }: { userId: string; ready: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [returning, setReturning] = useState(false);
+  const [mode, setMode] = useState<Mode>("full");
+  const steps = useMemo(() => (mode === "news" ? STEPS.filter((s) => s.isNew) : STEPS), [mode]);
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   // "handoff": spotlighting the bottom-bar tab we're about to open. "page": the step's own target.
@@ -71,29 +92,31 @@ export function AppTour({ userId }: { userId: string }) {
   const [cardH, setCardH] = useState(190);
 
   // An automatic tour waits until the user is on Today, so deep links (group invites, notifications) aren't hijacked.
-  const deferred = useRef<{ returning: boolean } | null>(null);
+  const deferred = useRef<Mode | null>(null);
   const auto = useRef(false);
   const [holdTick, setHoldTick] = useState(0);
-  const returningRef = useRef(false);
-  useEffect(() => { returningRef.current = returning; }, [returning]);
+  const modeRef = useRef<Mode>("full");
+  useEffect(() => { modeRef.current = mode; }, [mode]);
 
-  // Decide once per app open whether to show the tour (server decides: first session, or 60+ days away).
+  // Decide once per app open whether to show the tour (the server decides: first session, or 60+ days away).
+  // Everyone else gets What's new once.
   useEffect(() => {
     let alive = true;
-    sb.rpc("app_checkin").then(({ data }) => {
-      if (!alive || !data?.show_tour) return;
-      const ret = data.reason === "returning";
-      if (window.location.pathname !== "/" || tourHeld) { deferred.current = { returning: ret }; if (tourHeld) setHoldTick((t) => t + 1); return; }
+    sb.rpc("app_checkin").then(async ({ data }) => {
+      if (!alive || !data) return;
+      const m: Mode = !data.show_tour ? "news" : data.reason === "returning" ? "returning" : "full";
+      if (m === "news" && (!(await newsDue(userId)) || !alive || tourOpenNow)) return;
+      if (window.location.pathname !== "/" || tourHeld) { deferred.current = m; if (tourHeld) setHoldTick((t) => t + 1); return; }
       auto.current = true;
-      setReturning(ret);
+      setMode(m);
       setI(0); setOpen(true);
     });
     // A manual start also answers a pending automatic one, so it doesn't reopen at step 1 after Skip.
-    const manual = () => { deferred.current = null; auto.current = false; setReturning(false); setI(0); setOpen(true); };
+    const manual = () => { deferred.current = null; auto.current = false; setMode("full"); setI(0); setOpen(true); };
     // A hold that lands just after an automatic tour opened (Today's data loads after check-in) puts it back on hold.
     const hold = () => {
       setHoldTick((t) => t + 1);
-      if (tourHeld && auto.current) { setOpen((o) => { if (o) deferred.current = { returning: returningRef.current }; return false; }); auto.current = false; }
+      if (tourHeld && auto.current) { setOpen((o) => { if (o) deferred.current = modeRef.current; return false; }); auto.current = false; }
     };
     window.addEventListener("tally:tour", manual);
     window.addEventListener("tally:tour-hold", hold);
@@ -118,12 +141,12 @@ export function AppTour({ userId }: { userId: string }) {
     const t = setTimeout(() => {
       const d = deferred.current; if (!d || tourHeld) return;
       deferred.current = null; auto.current = true;
-      setReturning(d.returning); setI(0); setOpen(true);
+      setMode(d); setI(0); setOpen(true);
     }, 0);
     return () => clearTimeout(t);
   }, [pathname, open, holdTick]);
 
-  const step = STEPS[i];
+  const step = steps[i];
   const interactive = open && step?.target === "quick" && phase === "page" && noLogs === true;
   useEffect(() => {
     if (!interactive) return;
@@ -150,7 +173,7 @@ export function AppTour({ userId }: { userId: string }) {
     const ro = new ResizeObserver(([e]) => setCardH(e.contentRect.height + 40));
     ro.observe(cardRef.current);
     return () => ro.disconnect();
-  }, [open]);
+  }, [open, ready]);
 
   const measure = useCallback(() => {
     if (!target) { setRect(null); return; }
@@ -160,25 +183,40 @@ export function AppTour({ userId }: { userId: string }) {
 
   // Find the target (the Today page may still be loading), scroll it into view, then measure.
   useLayoutEffect(() => {
-    if (!open || !step) return;
-    let tries = 0, timer: ReturnType<typeof setTimeout>;
+    if (!open || !step || !ready) return;
+    let tries = 0, moves = 0, checks = 0, timer: ReturnType<typeof setTimeout>;
     const find = () => {
       if (phase === "handoff") { timer = setTimeout(measure, 0); return; } // bottom bar is fixed; no scrolling
       const el = target ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null;
       if (target && (!el || pathname !== step.route) && tries++ < 50) { timer = setTimeout(find, 100); return; }
       if (!target) window.scrollTo({ top: 0, behavior: "smooth" });
-      if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
-      timer = setTimeout(measure, el ? 380 : 0);
+      if (el) settle(el); else timer = setTimeout(measure, 0);
+    };
+    // Center the target, or on a short screen put it just under the card. A page that's still loading can drop the
+    // scroll or push the target down, so check where it landed and go again.
+    const settle = (el: HTMLElement) => {
+      const vh = window.innerHeight, card = cardRef.current?.offsetHeight ?? 190, r = el.getBoundingClientRect();
+      const centered = (vh - r.height) / 2;
+      const off = r.top - (centered - PAD >= card + 32 ? centered : card + 32 + PAD);
+      const room = off > 0 ? document.documentElement.scrollHeight - vh - window.scrollY : window.scrollY;
+      if (Math.abs(off) > 12 && room > 4 && moves < 4) {
+        window.scrollBy({ top: off, behavior: moves++ ? "auto" : "smooth" });
+        timer = setTimeout(() => settle(el), 380);
+        return;
+      }
+      measure();
+      if (checks++ < 2) timer = setTimeout(() => settle(el), 500);
     };
     find();
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, { passive: true });
     return () => { clearTimeout(timer); window.removeEventListener("resize", measure); window.removeEventListener("scroll", measure); };
-  }, [open, step, measure, pathname, phase, target]);
+  }, [open, ready, step, measure, pathname, phase, target]);
 
   async function finish() {
     setOpen(false);
     setPhase("page");
+    try { localStorage.setItem(newsKey(userId), "1"); } catch { /* storage disabled */ }
     if (pathname !== "/") router.push("/");
     window.scrollTo({ top: 0, behavior: "smooth" });
     await sb.rpc("complete_tour");
@@ -186,17 +224,17 @@ export function AppTour({ userId }: { userId: string }) {
   // Changing tabs: drop the old spotlight so it doesn't hover over the previous page while the next one loads.
   const go = (k: number) => {
     if (phase === "handoff") return; // let the tab switch finish first
-    setPhase(STEPS[k].route !== step.route ? "handoff" : "page");
+    setPhase(steps[k].route !== step.route ? "handoff" : "page");
     setLogged(false);
     setI(k);
   };
-  const next = () => { haptic(); if (i >= STEPS.length - 1) finish(); else go(i + 1); };
+  const next = () => { haptic(); if (i >= steps.length - 1) finish(); else go(i + 1); };
   const back = () => { haptic(); go(Math.max(0, i - 1)); };
 
   // Focus moves to the step card and stays there, Escape skips, and the app behind is inert while the tour is up (0150).
   // The under-13 gate owns the screen; the tour never shows over it, so two focus traps can't fight (0150).
   const gated = useAgeBand() === "under13";
-  const shown = open && !!step && !gated;
+  const shown = open && ready && !!step && !gated;
   // On the interactive log step the spotlit buttons must stay reachable (taps and VoiceOver), so no inert or focus trap there.
   useModalFocus(shown && !interactive, cardRef, () => { void finish(); });
   useInertApp(shown && !interactive);
@@ -213,11 +251,11 @@ export function AppTour({ userId }: { userId: string }) {
     : Math.max(16, hole.y - 16 - cardH);
   const handoff = phase === "handoff";
   const didLog = interactive && logged;
-  const title = handoff ? `Next: ${tabName}` : didLog ? "Logged" : i === 0 && returning ? "Welcome back" : step.title;
-  const body = handoff ? `Opening the ${tabName} tab. Tap it in the bar below any time to come back here.`
+  const title = handoff ? tabName : didLog ? "Logged" : i === 0 && mode === "returning" ? "Welcome back" : step.title;
+  const body = handoff ? "You'll find it in the bar below."
     : didLog ? "That's all it takes. Every tap adds to today's ring."
     : interactive ? "Tap a bottle button now if you've had water, or tap your Fathom tag with your phone."
-    : i === 0 && returning ? `It's been a while, so here's a quick refresher. ${step.body}` : step.body;
+    : i === 0 && mode === "returning" ? `It's been a while, so here's a quick refresher. ${step.body}` : step.body;
   const moji: MojiName = handoff ? "rocket" : didLog ? "check" : step.moji;
   // Interactive step: four blockers around the hole instead of one over everything, so the hole is tappable.
   const blockers = interactive && hole
@@ -263,13 +301,14 @@ export function AppTour({ userId }: { userId: string }) {
           <div className="flex items-start gap-3">
             <Moji name={moji} size={36} />
             <div className="min-w-0 flex-1" aria-live={interactive ? "polite" : undefined}>
+              {mode === "news" && !handoff && <p className="caps mb-1 text-[0.625rem] text-hydro">What&apos;s new</p>}
               <p className="text-[1.125rem] font-semibold leading-tight">{title}</p>
               <p className="mt-1.5 text-[0.875rem] leading-relaxed text-ink-2">{body}</p>
             </div>
           </div>
           <div className="mt-5 flex items-center gap-3">
-            <div className="flex flex-1 gap-1" role="img" aria-label={`Step ${i + 1} of ${STEPS.length}`}>
-              {STEPS.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-hydro" : "w-1.5 bg-ink/20"}`} />)}
+            <div className="flex flex-1 gap-1" role="img" aria-label={`Step ${i + 1} of ${steps.length}`}>
+              {steps.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-5 bg-hydro" : "w-1.5 bg-ink/20"}`} />)}
             </div>
             {i === 0 ? (
               <button type="button" onClick={finish} className="px-2 text-[0.875rem] text-ink-3">Skip</button>
@@ -277,10 +316,10 @@ export function AppTour({ userId }: { userId: string }) {
               <button type="button" onClick={back} className="px-2 text-[0.875rem] text-ink-3">Back</button>
             )}
             <button type="button" onClick={next} disabled={handoff} className="h-10 rounded-full bg-hydro px-5 text-[0.875rem] font-semibold text-white transition active:scale-95 disabled:opacity-50">
-              {i === STEPS.length - 1 ? "Start" : "Next"}
+              {i < steps.length - 1 ? "Next" : mode === "news" ? "Done" : "Start"}
             </button>
           </div>
-          {i > 0 && i < STEPS.length - 1 && (
+          {i > 0 && i < steps.length - 1 && (
             <button type="button" onClick={finish} className="absolute right-4 top-4 text-[0.75rem] text-ink-3">Skip</button>
           )}
           </motion.div>

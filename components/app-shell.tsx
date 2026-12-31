@@ -140,7 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <AnimatePresence>{launching && <LaunchScreen key="launch" />}</AnimatePresence>
       <Scenes scene={scene} warm={warm} />
       <Toaster />
-      {session && <AppTour userId={session.userId} />}
+      {session && <AppTour userId={session.userId} ready={!launching} />}
       {session && <AgeGate />}
       {session && <InboxSheet />}
       <div data-app-bg className="mx-auto min-h-dvh w-full max-w-[480px] px-5 pb-[calc(96px+env(safe-area-inset-bottom))]">

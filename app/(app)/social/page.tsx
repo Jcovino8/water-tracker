@@ -132,7 +132,7 @@ export default function CrewPage() {
   return (
     <div>
       <AppHeader title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton /></div>} />
-      <Segmented kind="tabs" label="Social sections" className="mt-3" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: challengeInvites ? `Challenges · ${challengeInvites}` : "Challenges" }]} />
+      <div data-tour="crew" className="mt-3"><Segmented kind="tabs" label="Social sections" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: challengeInvites ? `Challenges · ${challengeInvites}` : "Challenges" }]} /></div>
       <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-3">
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
         {tab === "friends" ? "Tap a friend to cheer, nudge or see their profile." : tab === "groups" ? "Teams with their own chat and leaderboard." : "Time-boxed races against friends."}
@@ -165,7 +165,7 @@ export default function CrewPage() {
           {period === "1" && (() => { const rows = crew.leaderboard.filter((x) => !blocked.has(x.id)); return rows.length > 1 && rows.every((r) => !Number(r.oz)); })() && (
             <YesterdayStrip yesterday={yesterday} board={crew.leaderboard.filter((x) => !blocked.has(x.id))} onPick={setPerson} />
           )}
-          <ol data-tour="crew" className="mt-4 space-y-2">
+          <ol className="mt-4 space-y-2">
             {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !Number(r.oz)); const rank = unranked ? "" : tieRanks(rows.map(rankScore))[i]; return (
               <li key={p.id} className="relative">
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
