@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useId, useState } from "react";
 import { addAdjustment, Adjustment, MAX_ADJUST_OZ, MAX_ALCOHOL_DRINKS, MAX_DAILY_GOAL_OZ, errorText, fetchHealthConnections, fmtOz, removeAdjustment } from "@/lib/tally";
 import { useCachedState } from "@/lib/view-cache";
 import { Moji, MojiName } from "@/components/tallymoji";
-import { Button, Card, Icon, Label, Notice, SectionHeader, Sheet, toast } from "@/components/ui";
+import { Button, Icon, Label, Notice, Sheet, toast } from "@/components/ui";
 
 const WEATHER_KEY = "tally_weather"; // { lat, lon, day } — coarse location stays on this device
 
@@ -26,6 +27,9 @@ const label = (a: Adjustment): { moji: MojiName; text: string } => {
   }
 };
 
+/** For the one-line summary. */
+const SHORT: Record<Adjustment["kind"], string> = { heat: "Heat", workout: "Workout", alcohol: "Alcohol", recovery: "Recovery", catchup: "Catch-up", sugar: "Sugar", caffeine: "Caffeine" };
+
 async function forecastHighF(lat: number, lon: number) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=temperature_2m_max&temperature_unit=fahrenheit&timezone=auto&forecast_days=1`;
   const r = await fetch(url);
@@ -36,6 +40,7 @@ async function forecastHighF(lat: number, lon: number) {
   return v;
 }
 
+/** Today's goal, as the last row of the Today's plan card. Tapping it opens what it's made of and what can change it. */
 export function SmartGoal({ base, adjustments, today, onChange }: { base: number; adjustments: Adjustment[]; today: string; onChange: () => void }) {
   const [sheet, setSheet] = useState<null | "alcohol">(null);
   // Workouts only come from a connected wearable.
@@ -79,37 +84,56 @@ export function SmartGoal({ base, adjustments, today, onChange }: { base: number
     }, () => setError("Location permission was denied."), { maximumAge: 6 * 3600_000, timeout: 15000 });
   }
 
+  const [open, setOpen] = useState(false);
+  const panel = useId();
+  const short = [`Base ${fmtOz(base)}`, ...visible.map((a) => `${SHORT[a.kind]} +${fmtOz(Number(a.oz))}`)].join(" · ");
+
   return (
     <>
-      <SectionHeader title="Goal breakdown" action={<span className="num text-[15px] font-bold">{fmtOz(total)} oz</span>} />
-      <Card className="p-4">
-        <div className="flex items-center justify-between text-[0.875rem]">
-          <span className="text-ink-2">Base goal</span><span className="num font-semibold">{fmtOz(base)} oz</span>
-        </div>
-        {visible.map((a) => {
-          const l = label(a);
-          return (
-            <div key={a.id} className="mt-2.5 flex items-center gap-2.5 text-[0.875rem]">
-              <Moji name={l.moji} size={20} />
-              <span className="min-w-0 flex-1 truncate text-ink-2">{l.text}</span>
-              <span className="num font-semibold text-hydro">+{fmtOz(Number(a.oz))}</span>
-              {a.kind !== "heat" && (
-                <button type="button" aria-label={`Remove ${l.text}`} className="-my-1.5 -mr-2 grid h-8 w-8 place-items-center text-ink-3" onClick={async () => {
-                  try { await removeAdjustment(a.id); onChange(); } catch (e) { setError(errorText(e)); }
-                }}><Icon name="close" size={14} /></button>
-              )}
+      <div data-tour="goal">
+        <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 py-1 text-left">
+          <Moji name="target" size={24} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.9375rem] font-medium">Today&apos;s goal <span className="num ml-0.5 text-[17px] font-bold">{fmtOz(total)} oz</span></span>
+            <span className="mt-0.5 block text-[0.8125rem] leading-snug text-ink-3">{short}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-[0.8125rem] font-semibold text-hydro">{open ? "Close" : "Adjust"}
+            <Icon name="chevron" size={13} className={`transition-transform ${open ? "-rotate-90" : "rotate-90"}`} /></span>
+        </button>
+        {/* A safety note, so it shows whether or not the breakdown is open. */}
+        {atMax && <p className="mt-2 text-[0.75rem] leading-snug text-ink-3">Today&apos;s goal is at the safe maximum. Your kidneys can only clear about 1 L of water an hour, so Fathom won&apos;t push it higher.</p>}
+      </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div id={panel} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }} className="-mx-4 overflow-hidden px-4">
+            <div className="mt-3 flex items-center justify-between text-[0.875rem]">
+              <span className="text-ink-2">Base goal</span><span className="num font-semibold">{fmtOz(base)} oz</span>
             </div>
-          );
-        })}
-        {atMax && <p className="mt-3 text-[0.75rem] leading-snug text-ink-3">Today&apos;s goal is at the safe maximum. Your kidneys can only clear about 1 L of water an hour, so Fathom won&apos;t push it higher.</p>}
-        {error && <div className="mt-3"><Notice>{error}</Notice></div>}
-        <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
-          <Chip onClick={() => setSheet("alcohol")}><Moji name="wine" size={16} /> Alcohol</Chip>
-          {!weatherOn && <Chip onClick={enableWeather}><Moji name="sun" size={16} /> Adjust for heat</Chip>}
-          {wearable === null && <Link href="/health" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line px-3.5 text-[0.8125rem] font-medium text-ink-2"><Moji name="dumbbell" size={16} /> Connect a wearable for workouts</Link>}
-        </div>
-        {wearable && <p className="mt-3 flex items-center gap-1.5 text-[0.75rem] text-ink-3"><Moji name="dumbbell" size={14} /> Workouts sync automatically from {wearable}.</p>}
-      </Card>
+            {visible.map((a) => {
+              const l = label(a);
+              return (
+                <div key={a.id} className="mt-2.5 flex items-center gap-2.5 text-[0.875rem]">
+                  <Moji name={l.moji} size={20} />
+                  <span className="min-w-0 flex-1 truncate text-ink-2">{l.text}</span>
+                  <span className="num font-semibold text-hydro">+{fmtOz(Number(a.oz))}</span>
+                  {a.kind !== "heat" && (
+                    <button type="button" aria-label={`Remove ${l.text}`} className="-my-1.5 -mr-2 grid h-8 w-8 place-items-center text-ink-3" onClick={async () => {
+                      try { await removeAdjustment(a.id); onChange(); } catch (e) { setError(errorText(e)); }
+                    }}><Icon name="close" size={14} /></button>
+                  )}
+                </div>
+              );
+            })}
+            {error && <div className="mt-3"><Notice>{error}</Notice></div>}
+            <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
+              <Chip onClick={() => setSheet("alcohol")}><Moji name="wine" size={16} /> Alcohol</Chip>
+              {!weatherOn && <Chip onClick={enableWeather}><Moji name="sun" size={16} /> Adjust for heat</Chip>}
+              {wearable === null && <Link href="/health" className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line px-3.5 text-[0.8125rem] font-medium text-ink-2"><Moji name="dumbbell" size={16} /> Connect a wearable for workouts</Link>}
+            </div>
+            {wearable && <p className="mt-3 flex items-center gap-1.5 text-[0.75rem] text-ink-3"><Moji name="dumbbell" size={14} /> Workouts sync automatically from {wearable}.</p>}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AlcoholSheet left={Math.max(0, MAX_ALCOHOL_DRINKS - drinksToday)} open={sheet === "alcohol"} onClose={() => setSheet(null)} onSaved={(oz) => { toast(oz ? `+${oz} oz to offset` : "Goal is already at the safe maximum"); onChange(); }} />
     </>

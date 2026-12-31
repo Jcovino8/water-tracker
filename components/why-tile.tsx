@@ -1,6 +1,6 @@
 "use client";
 
-// The "why" bubble beside the hydration ring: one research stat matched to what this person has had today (lib/benefits.ts).
+// The "why it matters" card in the stack under the hydration ring: one research stat matched to what this person has had today (lib/benefits.ts).
 // It pulses until that stat has been read, and starts again when their intake brings up a new one.
 
 import { AnimatePresence, motion } from "motion/react";
@@ -76,7 +76,7 @@ export function WhyTileView({ ctx, ready = true, store = STORE }: { ctx: Benefit
   const open = () => { haptic(8); save(store, today, stat, true); setShown(stat); track("benefits_opened"); };
   return (
     <>
-      <StatTile tour="why" color="var(--hydro)" caption="Why it matters" onClick={open} spoken={stat.stat}
+      <StatTile color="var(--hydro)" caption="Why it matters" onClick={open} spoken={stat.stat}
         label={`${unread ? "New: " : ""}why it matters. ${stat.stat}, ${stat.title}`}
         dial={<span className="relative grid h-[58px] w-[58px] place-items-center">
           {unread && <span className="why-ripple absolute inset-0 rounded-full bg-hydro" />}
@@ -84,9 +84,9 @@ export function WhyTileView({ ctx, ready = true, store = STORE }: { ctx: Benefit
             <Moji name={stat.moji} size={26} className={unread ? "brightness-0 invert" : ""} />
           </span>
         </span>}
-        value={<span key={stat.key} className={`fathom-late inline-block whitespace-nowrap ${stat.stat.length > 8 ? "text-[19px]" : ""}`}>{stat.stat}</span>}
-        // Always three lines tall, so a longer title never moves the page.
-        sub={<span className="block min-h-[3.75em]"><span className="line-clamp-3 text-pretty">{stat.title}</span></span>} />
+        value={<span key={stat.key} className="fathom-late inline-block whitespace-nowrap">{stat.stat}</span>}
+        // Always two lines tall, so a longer title never moves the page.
+        sub={<span className="block min-h-[2.75em]"><span className="line-clamp-2 text-pretty">{stat.title}</span></span>} />
       <WhyPopup stat={shown} onClose={() => setShown(null)} />
     </>
   );

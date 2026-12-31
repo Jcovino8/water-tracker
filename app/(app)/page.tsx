@@ -40,6 +40,7 @@ import { WeeklyRecap } from "@/components/weekly-recap";
 import { ChallengeResultCard } from "@/components/challenges";
 import { FasterLogCard } from "@/components/faster-log";
 import { StreakRiskBanner, streakRisk, streakRiskDismissed } from "@/components/streak-risk";
+import { CardStack } from "@/components/card-stack";
 import { StatTile } from "@/components/stat-tile";
 import { WhyTile } from "@/components/why-tile";
 import { Burst } from "@/components/onboarding/fx";
@@ -504,14 +505,17 @@ export default function TodayPage() {
         {lateStart && <p className="mt-2 max-w-[300px] text-center text-[0.8125rem] text-ink-2">Late start. Log what you can tonight; tomorrow is your first full day.</p>}
       </section>
 
-      <section className="mt-4 grid grid-cols-3 gap-2.5">
-{day1Pace ? (
+      {/* One at a time, so Home stays calm: swipe through them. */}
+      <CardStack className="mt-4" tour="why" label="Your day in cards" cards={[
+        { key: "why", name: "Why it matters", node: <WhyTile today={overview.today} waterOz={mix.water} todayOz={todayOz} drinks={entries.length} earlyOz={earlyOz} goalOz={goal} weekGoalDays={weekGoalDays} gender={profile.gender} weightLbs={profile.weight_lbs}
+          workout={workoutToday} hour={now.getHours()} dayOver={s.state === "after-window"} /> },
+        { key: "pace", name: "Today's pace", node: day1Pace ? (
           <StatTile color="var(--hydro)" caption="Today's pace"
             dial={<Dial value={noLogsEver ? 0 : Math.min(1, todayOz / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="sunrise" size={26} /></Dial>}
             value={<>Day 1</>} spoken="Day 1"
             sub={noLogsEver ? "Log your first drink" : `Day 1 · ${fmtOz(todayOz)} oz in`} />
         ) : (
-                <StatTile color={toneColor} caption="Today's pace"
+          <StatTile color={toneColor} caption="Today's pace"
             dial={<Dial value={Math.min(1, todayOz / Math.max(1, s.expectedOz))} size={58} stroke={5} color={toneColor}><Moji name={paceMoji} size={26} /></Dial>}
             value={s.state === "before-window"
               ? <>{wakeClock.split(" ")[0]}<small> {wakeClock.split(" ")[1]}</small></>
@@ -521,14 +525,12 @@ export default function TodayPage() {
               : <>{s.deltaOz >= 0 ? "+" : "−"}{fmtOz(Math.abs(s.deltaOz))}<small> oz</small></>}
             spoken={s.state === "before-window" ? `Day starts ${wakeClock}` : paceLabel === "On pace" ? "On pace" : paceLabel === "Goal hit" ? "Done" : paceLabel === "Ahead" ? "Ahead" : `${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
             sub={s.state === "before-window" && firstCp ? `First checkpoint ${clock12(hhmmToMin(firstCp.time))}` : ({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
-        )}
-        <WhyTile today={overview.today} waterOz={mix.water} todayOz={todayOz} drinks={entries.length} earlyOz={earlyOz} goalOz={goal} weekGoalDays={weekGoalDays} gender={profile.gender} weightLbs={profile.weight_lbs}
-          workout={workoutToday} hour={now.getHours()} dayOver={s.state === "after-window"} />
-        <StatTile color="var(--hydro)" caption="7-day average"
+        ) },
+        { key: "average", name: "7-day average", node: <StatTile color="var(--hydro)" caption="7-day average"
           dial={<Dial value={avgBuilding ? 0 : Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
           value={avgBuilding ? <>—</> : <>{fmtOz(weekAvg)}<small> oz</small></>} spoken={avgBuilding ? "not ready yet" : `${fmtOz(weekAvg)} ounces`}
-          sub={avgBuilding ? "Builds over your first week" : weekAvg >= goal ? "At your daily goal" : `${Math.round((weekAvg / Math.max(1, goal)) * 100)}% of daily goal`} />
-      </section>
+          sub={avgBuilding ? "Builds over your first week" : weekAvg >= goal ? "At your daily goal" : `${Math.round((weekAvg / Math.max(1, goal)) * 100)}% of daily goal`} /> },
+      ]} />
 
       {(bottles?.length ?? 0) >= 1 ? (
         <div ref={pickRef} className="relative">
@@ -627,8 +629,6 @@ export default function TodayPage() {
       {native && <FasterLogCard show={inFeed("fasterLog")} userId={userId} daysIn={daysIn} onEligible={report.fasterLog} />}
       <AchievementUnlock userId={userId} list={achievements} level={level?.level ?? null} />
 
-      <div data-tour="goal"><SmartGoal base={settings.daily_goal_oz} adjustments={overview.today_adjustments ?? []} today={overview.today} onChange={load} /></div>
-
       <SectionHeader title="Today's plan" />
       <Card className="p-4">
         {noLogsEver ? (<>
@@ -664,6 +664,9 @@ export default function TodayPage() {
           })}
         </ol>
         </>)}
+        <div className="mt-4 border-t border-line pt-3">
+          <SmartGoal base={settings.daily_goal_oz} adjustments={overview.today_adjustments ?? []} today={overview.today} onChange={load} />
+        </div>
       </Card>
 
       <SectionHeader title="This week" action={<Link href="/trends" className="caps text-[0.6875rem] text-hydro">Trends</Link>} />

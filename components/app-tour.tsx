@@ -16,7 +16,7 @@ type Step = { route: string; target: string; moji: MojiName; title: string; body
 const STEPS: Step[] = [
   { route: "/", target: "dial", moji: "target", title: "Your day at a glance", body: "The ring fills as you drink. The marker shows where you should be by now." },
   { route: "/", target: "quick", moji: "bottle", title: "Log in one tap", body: "Tap a button here, or tap your Fathom tag with your phone. To find any other drink by name, use the + below." },
-  { route: "/", target: "why", moji: "heart", title: "Why it matters", body: "A research-backed reason to drink, picked for your day. When it pulses, there's a new one to tap." },
+  { route: "/", target: "why", moji: "heart", title: "Why it matters", body: "A research-backed reason to drink. Tap to read more, or swipe for today's pace and your 7-day average." },
   { route: "/", target: "coach", moji: "sparkle", title: "Ask Fathom", body: "Your hydration coach. Ask a question, set a reminder, or just say what you drank." },
   { route: "/", target: "goal", moji: "dumbbell", title: "A goal that adapts", body: "Workouts, heat and short sleep can raise it. Link Apple Health or WHOOP in Profile to sync them." },
 

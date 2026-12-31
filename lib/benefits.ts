@@ -1,6 +1,6 @@
 import type { MojiName } from "@/components/tallymoji";
 
-// The "why it matters" box under the ring on Home: one research finding at a time, matched to how much this person has had today.
+// The "why it matters" card under the ring on Home: one research finding at a time, matched to how much this person has had today.
 // A new one comes up on about three drinks in four (stepFor), and it's always one they haven't seen lately (whyStat).
 //
 // Rules for anything added here:
@@ -10,7 +10,7 @@ import type { MojiName } from "@/components/tallymoji";
 //   nothing here can push anyone to drink past it (0078).
 // - No weight-loss claims: the app has teen users. Same reason there's nothing on depression.
 // - Sleep: lab studies found no effect of mild dehydration on sleep (PMID 29411452, 40330587). Don't claim one.
-// - Keep `stat` to 10 characters: it has to fit the box.
+// - Keep `stat` to 10 characters: it has to fit the card.
 
 export type Benefit = {
   /** Stored on the device as "already seen", so don't rename one. */

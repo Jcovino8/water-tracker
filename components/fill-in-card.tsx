@@ -43,19 +43,12 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay, show: allo
     <motion.div key={key} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0, transition: { height: { duration: 0.32, ease: [0.32, 0.72, 0, 1] }, opacity: { duration: 0.18 } } }}
       transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }} className="overflow-hidden">
-    <div className="relative mt-4 rounded-[20px] border border-line bg-surface p-4">
-      <button type="button" aria-label="Dismiss" onClick={dismiss}
-        className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
-      <div className="flex items-start gap-3 pr-6">
-        <Moji name="sparkle" size={32} />
-        <div>
-          <p className="text-[0.9375rem] font-semibold">{title}</p>
-          <p className="mt-0.5 text-[0.875rem] text-ink-2">Forgot to track? Tell Fathom roughly what you drank and it&apos;ll fill in the logs for you.</p>
-        </div>
-      </div>
-      <Link href={`/coach?fill=${day}`} className="mt-3 flex h-11 items-center justify-center rounded-full bg-hydro text-[0.9375rem] font-semibold text-white">
-        Fill in {day}
-      </Link>
+    {/* One line, so it doesn't push the ring down. Fathom explains the rest when it opens. */}
+    <div className="mt-3 flex items-center gap-2.5 rounded-[18px] border border-line bg-surface py-1 pl-3.5 pr-1">
+      <Moji name="sparkle" size={20} className="shrink-0" />
+      <p className="min-w-0 flex-1 text-[0.875rem] font-medium leading-snug">{title}</p>
+      <Link href={`/coach?fill=${day}`} aria-label={`Fill in ${day}. Tell Fathom roughly what you drank`} className="flex min-h-11 shrink-0 items-center px-2 text-[0.875rem] font-semibold text-hydro">Fill in</Link>
+      <button type="button" aria-label="Dismiss" onClick={dismiss} className="-ml-2 grid h-11 w-9 shrink-0 place-items-center text-ink-3"><Icon name="close" size={15} /></button>
     </div>
     </motion.div>
       )}
