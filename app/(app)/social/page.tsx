@@ -2,6 +2,7 @@
 import { AppHeader } from "@/components/inbox";
 
 import { ReportSheet } from "@/components/report-sheet";
+import { useTourTarget } from "@/components/app-tour";
 import { useInbox } from "@/lib/inbox";
 import { useBlocked } from "@/lib/blocks";
 import { crewMem, type CrewTab, type YesterdayRow } from "@/lib/crew-mem";
@@ -32,7 +33,10 @@ type Period = "1" | "7";
 const mem = crewMem;
 
 export default function CrewPage() {
-  const [tab, setTab] = useState<Tab>(() => mem.tab ?? "friends");
+  const [picked, setTab] = useState<Tab>(() => mem.tab ?? "friends");
+  // The app tour opens the section it's describing; your own pick comes back when it ends.
+  const tourAt = useTourTarget();
+  const tab: Tab = tourAt === "crew-groups" ? "groups" : tourAt === "crew-challenges" ? "challenges" : tourAt?.startsWith("crew") ? "friends" : picked;
   const [period, setPeriod] = useState<Period>("1");
   const blocked = useBlocked();
   const [reportUser, setReportUser] = useState<string | null>(null);
@@ -48,7 +52,7 @@ export default function CrewPage() {
   const [myGroups, setMyGroups] = useState<GroupSummary[] | null>(() => mem.groups ?? null);
   const [invites, setInvites] = useState<GroupInvite[]>(() => mem.invites ?? []);
   const router = useRouter();
-  useEffect(() => { mem.tab = tab; if (crew && period === "1") mem.crew = crew; mem.cheered = cheered; if (yesterday) mem.yesterday = yesterday; if (myGroups) mem.groups = myGroups; mem.invites = invites; }, [tab, crew, period, cheered, yesterday, myGroups, invites]);
+  useEffect(() => { mem.tab = picked; if (crew && period === "1") mem.crew = crew; mem.cheered = cheered; if (yesterday) mem.yesterday = yesterday; if (myGroups) mem.groups = myGroups; mem.invites = invites; }, [picked, crew, period, cheered, yesterday, myGroups, invites]);
   useEffect(() => { prefetchChallenges(); }, []);
   const loadGroups = useCallback(() => {
     fetchMyGroups().then(setMyGroups).catch(() => setMyGroups((g) => g ?? []));
@@ -132,7 +136,7 @@ export default function CrewPage() {
   return (
     <div>
       <AppHeader title="Crew" subtitle="Friends, groups & challenges" right={<div className="flex gap-2"><ShareButton /></div>} />
-      <div data-tour="crew" className="mt-3"><Segmented kind="tabs" label="Social sections" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: challengeInvites ? `Challenges · ${challengeInvites}` : "Challenges" }]} /></div>
+      <div data-tour="crew crew-groups crew-challenges" className="mt-3"><Segmented kind="tabs" label="Social sections" value={tab} onChange={setTab} options={[{ value: "friends", label: incoming ? `Friends · ${incoming}` : "Friends" }, { value: "groups", label: unreadGroups + invites.length ? `Groups · ${unreadGroups + invites.length}` : "Groups" }, { value: "challenges", label: challengeInvites ? `Challenges · ${challengeInvites}` : "Challenges" }]} /></div>
       <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-ink-3">
         <Icon name={tab === "friends" ? "user" : tab === "groups" ? "crew" : "trophy"} size={14} />
         {tab === "friends" ? "Tap a friend to cheer, nudge or see their profile." : tab === "groups" ? "Teams with their own chat and leaderboard." : "Time-boxed races against friends."}
@@ -156,16 +160,16 @@ export default function CrewPage() {
             </div>
           )}
 
-          <div className="mt-4">
+          <div data-tour="crew-add" className="mt-4">
             <Button variant="primary" className="w-full" onClick={() => setSheet("add")}><Icon name="plus" size={18} /> Add friends</Button>
           </div>
 
-          <Segmented label="Leaderboard period" className="mt-4" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "Week" }]} />
+          <div data-tour="crew-board" className="mt-4"><Segmented label="Leaderboard period" value={period} onChange={setPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "Week" }]} /></div>
 
           {period === "1" && (() => { const rows = crew.leaderboard.filter((x) => !blocked.has(x.id)); return rows.length > 1 && rows.every((r) => !Number(r.oz)); })() && (
             <YesterdayStrip yesterday={yesterday} board={crew.leaderboard.filter((x) => !blocked.has(x.id))} onPick={setPerson} />
           )}
-          <ol className="mt-4 space-y-2">
+          <ol data-tour="crew-board" className="mt-4 space-y-2">
             {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !Number(r.oz)); const rank = unranked ? "" : tieRanks(rows.map(rankScore))[i]; return (
               <li key={p.id} className="relative">
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
@@ -244,7 +248,7 @@ export default function CrewPage() {
               ))}
             </div>
           )}
-          <div className="mt-5 grid grid-cols-2 gap-3">
+          <div data-tour="crew-groups" className="mt-5 grid grid-cols-2 gap-3">
             <Button variant="primary" onClick={() => setSheet("create")}><Icon name="plus" size={18} /> New group</Button>
             <Button variant="secondary" onClick={() => setSheet("join")}>Join with code</Button>
           </div>

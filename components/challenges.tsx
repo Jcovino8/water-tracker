@@ -157,7 +157,7 @@ export function ChallengesTab({ friends, onAddFriend, refresh }: { friends: Crew
 
   return (
     <div className="mt-5">
-      <Button className="w-full" onClick={() => setCreating({ picked: [] })} disabled={friends.length === 0}><Icon name="plus" size={18} /> New challenge</Button>
+      <div data-tour="crew-challenges"><Button className="w-full" onClick={() => setCreating({ picked: [] })} disabled={friends.length === 0}><Icon name="plus" size={18} /> New challenge</Button></div>
       {friends.length === 0 && <p className="mt-2 text-center text-[0.8125rem] text-ink-3">Add a friend first to challenge them.</p>}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
       {list === null ? (

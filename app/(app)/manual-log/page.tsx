@@ -143,7 +143,7 @@ export default function LogPage() {
       <AppHeader title="Log a drink" subtitle="Manual entry" />
       {error && <div className="mt-3"><Notice>{error}</Notice></div>}
 
-      <section data-tour="log" className="mt-6 flex items-center justify-between">
+      <section data-tour="log-amount" className="mt-6 flex items-center justify-between">
         <button type="button" aria-label="Decrease" onClick={() => set(amount - 1, name)} className="grid h-16 w-16 place-items-center rounded-full bg-surface-2 active:scale-95"><Icon name="minus" size={26} /></button>
         <div className="text-center">
           <p className="num text-[96px] font-bold leading-[0.85]">{fmtOz(amount, 1)}</p>
@@ -158,6 +158,7 @@ export default function LogPage() {
         className="mt-8 w-full accent-[var(--hydro)]"
       />
 
+      <div data-tour="log-amount">
       <ScrollRow sel={`${amount}|${name}|${editOz}`} className="mt-5 snap-x pt-1.5">
         {amounts.map((p) => {
           const on = amount === p && !name;
@@ -193,9 +194,10 @@ export default function LogPage() {
           </Chip>
         ))}
       </ScrollRow>
+      </div>
 
       <SectionHeader title="Drink" action={drink !== "water" ? <span className="text-[0.75rem] text-ink-3">Counts {fmtOz(amount * drinkFactor(drink), 1)} oz</span> : undefined} />
-      <div className="flex flex-wrap gap-2">
+      <div data-tour="log-drink" className="flex flex-wrap gap-2">
         {PICKABLE_DRINKS.map((d) => {
           const on = !dbDrink && drink === d.type;
           return <button key={d.type} type="button" aria-pressed={on} onClick={() => pickType(d.type)} className={`flex h-9 max-w-full items-center gap-1.5 truncate rounded-full border px-3 text-[0.8125rem] font-semibold transition active:scale-[0.97] ${on ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}><Moji name={d.moji} size={16} />{d.label}</button>;
@@ -222,6 +224,7 @@ export default function LogPage() {
       )}
 
       <SectionHeader title="When" />
+      <div data-tour="log-when">
       <ScrollRow sel={when.kind === "custom" ? when.at.getTime() : when.kind === "ago" ? when.min : 0}>
         {([["Now", 0], ["30 min ago", 30], ["1 hr ago", 60]] as const).map(([l, min]) => {
           const on = min === 0 ? when.kind === "now" : when.kind === "ago" && when.min === min;
@@ -237,6 +240,7 @@ export default function LogPage() {
           <Icon name="clock" size={14} /> {when.kind === "custom" ? whenLabel(when.at, true) : "Earlier"}
         </button>
       </ScrollRow>
+      </div>
 
       {!!settings?.supplements.length && <>
         <SectionHeader title="Supplements" />

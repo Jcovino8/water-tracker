@@ -19,7 +19,7 @@ import { resyncPush } from "@/lib/coach";
 import { Icon, IconName, Toaster } from "@/components/ui";
 import { HOME_READY, markVisited } from "@/lib/view-cache";
 import { warmTabs } from "@/lib/warm-tabs";
-import { AppTour } from "@/components/app-tour";
+import { AppTour, useTourTarget } from "@/components/app-tour";
 import { FathomLoader } from "@/components/fathom-logo";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 
@@ -41,6 +41,7 @@ const tabs: { href: string; label: string; icon: IconName }[] = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [session, setSession] = useState<{ userId: string; email: string } | null>(null);
+  const touring = useTourTarget() !== null;
 
   // Background scene per tab (purely visual)
   const scene = pathname.startsWith("/trends") ? "trends"
@@ -146,14 +147,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div data-app-bg className="mx-auto min-h-dvh w-full max-w-[480px] px-5 pb-[calc(96px+env(safe-area-inset-bottom))]">
         {session ? children : <div className="min-h-[70dvh]" />}
       </div>
-      <nav data-app-bg aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/65 backdrop-blur-xl">
+      <nav data-app-bg aria-label="Primary" className={`fixed inset-x-0 bottom-0 border-t border-line backdrop-blur-xl transition-colors ${touring ? "pointer-events-none z-[101] bg-white" /* lit above the tour's dim layer, to show which tab it's on */ : "z-40 bg-white/65"}`}>
         <ul className="mx-auto flex max-w-[480px] items-end justify-around px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2">
           {tabs.map((t) => {
             const active = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href) || (t.href === "/social" && pathname.startsWith("/groups"));
             const center = t.href === "/manual-log";
             return (
               <li key={t.href} className="flex-1">
-                <Link href={t.href} data-tour={`nav-${t.label.toLowerCase()}`} aria-current={active ? "page" : undefined} className="flex flex-col items-center gap-1 py-1">
+                <Link href={t.href} aria-current={active ? "page" : undefined} className="flex flex-col items-center gap-1 py-1">
                   {center ? (
                     <span className={`-mt-5 grid h-14 w-14 place-items-center rounded-full shadow-[0_8px_30px_rgba(47,211,240,0.35)] transition active:scale-95 ${active ? "bg-ink text-white" : "bg-hydro text-white"}`}>
                       <Icon name="plus" size={26} stroke={2.6} />

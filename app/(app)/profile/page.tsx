@@ -109,8 +109,10 @@ export default function ProfilePage() {
         </div>
       </section>
       {profile.bio && <p className="mt-4 text-[0.9375rem] text-ink-2">{profile.bio}</p>}
-      {level && <LevelCard info={level} />}
-      {achievements && <AchievementShowcase list={achievements} />}
+      <div data-tour="profile-level">
+        {level && <LevelCard info={level} />}
+        {achievements && <AchievementShowcase list={achievements} />}
+      </div>
 
       <Card className="mt-5 grid grid-cols-3 divide-x divide-line py-4">
         {[
@@ -125,23 +127,26 @@ export default function ProfilePage() {
         ))}
       </Card>
 
-      <div data-tour="profile">
       <SectionHeader title="Hydration" />
       <ListGroup>
+        <div data-tour="profile-plan" className="divide-y divide-line">
         <ListRow icon="target" title="Goal & schedule" detail="Daily target and drinking plan" value={`${settings.daily_goal_oz} oz`} onClick={() => setSheet("goal")} />
         <ListRow icon="bottle" title="Bottles" detail={primaryB ? `Primary: ${primaryB.name}` : "Logged each time you tap your tag"} value={bottles ? `${bottles.length} saved` : ""} onClick={() => setSheet("bottle")} />
         {settings && <ListRow icon="pill" title="Supplements" detail={settings.supplements.length ? settings.supplements.map((k) => supplementInfo(k)?.label).filter(Boolean).join(", ") : "Creatine, greens, reds and more"} value={settings.supplements.length ? String(settings.supplements.length) : ""} onClick={() => setSheet("supplements")} />}
+        </div>
+        <div data-tour="profile-connect" className="divide-y divide-line">
         <ListRow icon="tag" title="Fathom tag" detail="Pair or manage your NFC tag" onClick={() => setSheet("tag")} />
         {native && <ListRow icon="bolt" title="Faster ways to log" detail="Widget, Siri and Back Tap" onClick={() => { track("faster_log", { from: "profile", action: "open" }); setFasterLog(true); }} />}
         <ListRow icon="bell" title="Reminders & quiet hours" detail="When Fathom nudges you" onClick={() => setSheet("reminders")} />
         <ListRow icon="heart-pulse" title="Health sync" detail="WHOOP and Apple Health" onClick={() => setSheet("health")} />
+        </div>
         <ListRow icon="star" title="Level" detail={level ? `${level.points.toLocaleString()} pts · ${level.title}` : undefined} value={level ? `Lv ${level.level}` : ""} onClick={() => setSheet("level")} />
       </ListGroup>
-      </div>
 
       <SectionHeader title="Account" />
       <ListGroup>
         <ListRow icon="edit" title="Edit profile" detail="Name, birthday, bio, body" onClick={() => setSheet("profile")} />
+        <div data-tour="profile-account" className="divide-y divide-line">
         <div className="flex items-center gap-3 px-4 py-3.5">
           <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-surface-3"><Icon name="eye" size={18} /></span>
           <span className="min-w-0 flex-1"><span className="block text-[0.9375rem] font-medium">Share totals with friends</span><span className="block text-[0.8125rem] text-ink-3">Shown on leaderboards</span></span>
@@ -153,6 +158,7 @@ export default function ProfilePage() {
         <AnalyticsToggle />
         <ListRow icon="mail" title="Email" value={<span className="block max-w-[180px] truncate">{email}</span>} />
         <ListRow icon="compass" title="Take the app tour" onClick={startTour} />
+        </div>
         <ListRow icon="user-x" title="Blocked people" onClick={() => setSheet("blocked")} />
         <ListRow icon="flag" title="Report a problem" detail="Bugs, wrong numbers or ideas" onClick={() => setSheet("report")} />
         {isMod && <ListRow icon="lock" title="Moderation" detail="Review reports from the community" onClick={() => setSheet("moderation")} />}

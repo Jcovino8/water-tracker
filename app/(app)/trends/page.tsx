@@ -10,6 +10,8 @@ import { StreakSheet } from "@/components/streak-sheet";
 import { PageLoader } from "@/components/fathom-logo";
 import { Card, Dial, Icon, EmptyState, Label, Notice, SectionHeader, Segmented } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
+import { useTourOpen } from "@/components/app-tour";
+import { sampleHabits, sampleOverview } from "@/lib/tour-sample";
 import { buildInsights, clock, fetchHabitProfile, HabitProfile } from "@/lib/habits";
 
 type Range = "7" | "30" | "90";
@@ -41,7 +43,12 @@ export default function TrendsPage() {
         .catch((e) => setError(errorText(e))));
   }, [range, data, setData, setPrior]);
 
-  const o = data[range];
+  // On an account's first day the app tour shows a labelled sample week, since there's nothing to point at yet. The whole day,
+  // so logging a drink during the tour doesn't swap the page under it.
+  const tourOn = useTourOpen();
+  const real = data[range];
+  const sample = tourOn && !!real && (!real.first_day || real.first_day === real.today);
+  const o = useMemo(() => (sample ? sampleOverview(real) : real), [sample, real]);
 
   const stats = useMemo(() => {
     if (!o) return null;
@@ -66,13 +73,13 @@ export default function TrendsPage() {
       const done = ds.filter((d) => d.date !== o.today && !!o.first_day && d.date >= o.first_day);
       return { n: done.length, pct: done.length ? (done.reduce((a, d) => { const g = d.goal ?? o.goal_oz; return a + (g > 0 ? Math.min(d.oz, g) / g : 0); }, 0) / done.length) * 100 : 0 };
     };
-    const before = prior[range];
+    const before = sample ? null : prior[range];
     const cur = progress(o.daily), prev = before ? progress(before) : null;
     const pts = prev && cur.n && prev.n >= Math.ceil(o.daily.length / 2) ? Math.round(cur.pct - prev.pct) : 0;
     // Goal days count today only once it's hit, so mornings don't read as a miss (same as Today).
     const todayOpen = days.some((d) => d.date === o.today && d.oz < (d.goal ?? o.goal_oz));
     return { total, avg, hit, logged: logged.length, n: Math.max(1, days.length - (todayOpen ? 1 : 0)), nAll: days.length, tracked, strongest, weakest, change: Math.abs(pts) >= 5 ? pts : 0 };
-  }, [o, prior, range]);
+  }, [o, prior, range, sample]);
   const vs = range === "7" ? "last week" : range === "30" ? "prior 30 days" : "prior 3 months";
 
   const names = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
@@ -80,13 +87,16 @@ export default function TrendsPage() {
   return (
     <div>
       <AppHeader title="Trends" subtitle="Hydration history" />
-      {(!o || o.first_day) && <Segmented label="Trend range" className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "This week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />}
+      {(!o || o.first_day) && <div data-tour="trends-chart">
+        {sample && <p className="mt-3 rounded-full bg-hydro/10 px-4 py-1.5 text-center text-[0.8125rem] font-semibold text-hydro">Sample data. Yours fills in as you log.</p>}
+        <Segmented label="Trend range" className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "This week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />
+      </div>}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
       {!o || !stats ? (
         !error && <PageLoader />
       ) : !o.first_day ? (
-        <div data-tour="trends">
+        <div>
         <Card className="mt-5 glass-clear">
           <EmptyState moji="up" title="Your trends start with your first drink"
             body="Log today and you'll see your average, best day and streak here. After 3 days of logging, Fathom starts spotting patterns."
@@ -95,7 +105,7 @@ export default function TrendsPage() {
         </div>
       ) : (
         <>
-          <div>
+          <div data-tour="trends-chart">
           <Card className="mt-5 p-5 glass-clear">
             <div className="flex items-end justify-between">
               <div>
@@ -142,6 +152,7 @@ export default function TrendsPage() {
           <StreakSheet open={streakOpen} onClose={() => setStreakOpen(false)} overview={o} />
 
           <SectionHeader title="Insights" />
+          <div data-tour="trends-insights">
           <Card className="divide-y divide-line glass-clear">
             {stats.tracked > 0 && stats.tracked < 3 ? (
               <Insight moji="sparkle" title={`Day ${stats.tracked} of tracking`} body="Insights appear after 3 days of logs." />
@@ -156,8 +167,9 @@ export default function TrendsPage() {
             {!(stats.tracked > 0 && stats.tracked < 3) && <Insight moji="target" title={stats.avg >= o.goal_oz ? "Averaging above goal" : `${fmtOz(o.goal_oz - stats.avg)} oz short per day`}
               body={stats.avg >= o.goal_oz ? "Your daily average beats your goal. Consider raising it." : ((g) => `That's about ${g} extra ${g === 1 ? "glass" : "glasses"} a day to close the gap.`)(Math.max(1, Math.round((o.goal_oz - stats.avg) / 8)))} />}
           </Card>
+          </div>
 
-          <HabitSection trackedDays={stats.tracked} />
+          <HabitSection trackedDays={stats.tracked} sample={sample ? real : undefined} />
         </>
       )}
     </div>
@@ -323,9 +335,10 @@ function BarChart({ days, goal, firstDay, hover, onHover }: { days: { date: stri
   );
 }
 
-function HabitSection({ trackedDays }: { trackedDays: number }) {
-  const [p, setP] = useCachedState<HabitProfile | null>("habits", null);
+function HabitSection({ trackedDays, sample }: { trackedDays: number; sample?: Overview }) {
+  const [own, setP] = useCachedState<HabitProfile | null>("habits", null);
   useEffect(() => { fetchHabitProfile().then(setP).catch(() => {}); }, [setP]);
+  const p = sample ? sampleHabits(sample) : own;
   if (!p) return null;
   const insights = buildInsights(p, { trackedDays });
   const max = Math.max(1, ...p.hourly_avg_oz);
@@ -334,6 +347,7 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
     <>
       <SectionHeader title="Your rhythm" action={<span className="caps text-[0.6875rem] text-ink-3">Last {p.window_days} days</span>} />
       {p.status === "ready" && (
+        <div data-tour="trends-rhythm">
         <Card className="p-5 glass-clear">
           <div className="flex items-end justify-between">
             <div><Label>First sip</Label><p className="num mt-1 text-[24px] font-bold leading-none">{p.first_sip_minute != null ? clock(p.first_sip_minute) : "–"}</p></div>
@@ -351,10 +365,13 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
           <div className="caps mt-2 flex justify-between text-[0.625rem] text-ink-3"><span>5 AM</span><span>Noon</span><span>6 PM</span><span>11 PM</span></div>
           {s != null && <p className="mt-3 flex items-center gap-2 text-[0.75rem] text-ink-3"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-warn" /> Dry spell <span className="ml-2 inline-block h-2.5 w-2.5 rounded-sm bg-good" /> Peak</p>}
         </Card>
+        </div>
       )}
+      <div data-tour={p.status === "ready" ? undefined : "trends-rhythm"}>
       <Card className="mt-3 divide-y divide-line glass-clear">
         {insights.slice(0, 4).map((i) => <Insight key={i.key} moji={i.moji} title={i.title} body={i.body} />)}
       </Card>
+      </div>
     </>
   );
 }
