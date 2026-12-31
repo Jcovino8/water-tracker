@@ -93,6 +93,10 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 input[type="number"] { -moz-appearance: textfield; }
 
 @keyframes shimmer { 100% { transform: translateX(100%); } }
+/* The water surface on Trends' total box. Slides one wave length (half its own width), so it loops without a seam. */
+@keyframes water-drift { to { transform: translateX(-50%); } }
+.water-drift { animation: water-drift 7s linear infinite; }
+
 .skeleton { position: relative; overflow: hidden; background: var(--surface-2); }
 .skeleton::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);

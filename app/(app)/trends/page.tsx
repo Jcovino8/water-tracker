@@ -50,6 +50,11 @@ export default function TrendsPage() {
   const sample = tourOn && !!real && (!real.first_day || real.first_day === real.today);
   const o = useMemo(() => (sample ? sampleOverview(real) : real), [sample, real]);
 
+  const [ownHabits, setHabits] = useCachedState<HabitProfile | null>("habits", null);
+  const [habitsFailed, setHabitsFailed] = useState(false);
+  useEffect(() => { fetchHabitProfile().then(setHabits).catch(() => setHabitsFailed(true)); }, [setHabits]);
+  const habits = sample ? sampleHabits(real) : ownHabits;
+
   const stats = useMemo(() => {
     if (!o) return null;
     // Stats only cover days since the first log, so a new account's empty pre-signup days don't drag the numbers down.
@@ -58,6 +63,7 @@ export default function TrendsPage() {
     // Days since the first log overall (not just in this window), so a short window like "This week" doesn't read as day 2.
     const tracked = o.first_day ? Math.round((Date.parse(`${o.today}T12:00:00Z`) - Date.parse(`${o.first_day}T12:00:00Z`)) / 864e5) + 1 : 0;
     const total = days.reduce((a, d) => a + d.oz, 0);
+    const goalTotal = days.reduce((a, d) => a + (d.goal ?? o.goal_oz), 0);
     const logged = days.filter((d) => d.oz > 0);
     const hit = days.filter((d) => d.oz >= (d.goal ?? o.goal_oz)).length;
     const avg = dailyAverageOz(days, o.today); // completed days, plus today once it beats them (0147)
@@ -78,7 +84,7 @@ export default function TrendsPage() {
     const pts = prev && cur.n && prev.n >= Math.ceil(o.daily.length / 2) ? Math.round(cur.pct - prev.pct) : 0;
     // Goal days count today only once it's hit, so mornings don't read as a miss (same as Today).
     const todayOpen = days.some((d) => d.date === o.today && d.oz < (d.goal ?? o.goal_oz));
-    return { total, avg, hit, logged: logged.length, n: Math.max(1, days.length - (todayOpen ? 1 : 0)), nAll: days.length, tracked, strongest, weakest, change: Math.abs(pts) >= 5 ? pts : 0 };
+    return { total, goalTotal, avg, hit, logged: logged.length, n: Math.max(1, days.length - (todayOpen ? 1 : 0)), nAll: days.length, tracked, strongest, weakest, change: Math.abs(pts) >= 5 ? pts : 0 };
   }, [o, prior, range, sample]);
   const vs = range === "7" ? "last week" : range === "30" ? "prior 30 days" : "prior 3 months";
 
@@ -128,28 +134,14 @@ export default function TrendsPage() {
           </div>
 
           <section data-tour="trends" className="mt-3 grid grid-cols-2 gap-3">
-            <Card className="flex items-center gap-4 p-4 glass-clear">
-              <Dial value={stats.hit / stats.n} size={56} stroke={6} color="var(--good)"><span className="num text-[15px] font-bold">{Math.round((stats.hit / stats.n) * 100)}%</span></Dial>
-              <div><p className="num text-[26px] font-bold leading-none">{stats.hit}<span className="text-[0.9375rem] text-ink-3">/{stats.n}</span></p><Label className="mt-1">Goal days</Label></div>
-            </Card>
-            <Card className="p-4 glass-clear">
-              <p className="num text-[26px] font-bold leading-none">{fmtGal(stats.total)}<span className="ml-1 text-[0.9375rem] text-ink-3">gal</span></p>
-              <Label className="mt-1">Total · {fmtOz(stats.total)} oz</Label>
-            </Card>
-            <button type="button" aria-haspopup="dialog" onClick={() => setStreakOpen(true)} className="text-left transition active:scale-[0.98]"
-              aria-label={`Streak, ${o.current_streak} ${o.current_streak === 1 ? "day" : "days"}. Open streak details`}>
-              <Card className="flex h-full items-center gap-4 p-4 glass-clear">
-                <Dial value={Math.min(1, o.current_streak / 7)} size={56} stroke={6} color="var(--warn)"><Moji name="flame" size={26} gray={!o.current_streak} /></Dial>
-                <div><p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[0.9375rem] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p><Label className="mt-1">Streak</Label></div>
-              </Card>
-            </button>
-            <Card className="p-4 glass-clear">
-              <p className="num text-[26px] font-bold leading-none">{o.best_streak}<span className="ml-1 text-[0.9375rem] text-ink-3">{o.best_streak === 1 ? "day" : "days"}</span></p>
-              <Label className="mt-1">Best streak</Label>
-            </Card>
+            <GoalDaysTile hit={stats.hit} n={stats.n} />
+            <WaterTile total={stats.total} goal={stats.goalTotal} />
+            <StreakTile current={o.current_streak} best={o.best_streak} onOpen={() => setStreakOpen(true)} />
           </section>
 
           <StreakSheet open={streakOpen} onClose={() => setStreakOpen(false)} overview={o} />
+
+          <HabitSection p={habits} failed={habitsFailed} />
 
           <SectionHeader title="Insights" />
           <div data-tour="trends-insights">
@@ -166,13 +158,95 @@ export default function TrendsPage() {
             )}
             {!(stats.tracked > 0 && stats.tracked < 3) && <Insight moji="target" title={stats.avg >= o.goal_oz ? "Averaging above goal" : `${fmtOz(o.goal_oz - stats.avg)} oz short per day`}
               body={stats.avg >= o.goal_oz ? "Your daily average beats your goal. Consider raising it." : ((g) => `That's about ${g} extra ${g === 1 ? "glass" : "glasses"} a day to close the gap.`)(Math.max(1, Math.round((o.goal_oz - stats.avg) / 8)))} />}
+            {/* Learned habits that neither the rhythm chart nor the rows above already show. */}
+            {habits?.status === "ready" && stats.tracked >= 3 && buildInsights(habits).filter((i) => ["evening", "morning", "gap"].includes(i.key)).map((i) => <Insight key={i.key} moji={i.moji} title={i.title} body={i.body} />)}
           </Card>
           </div>
-
-          <HabitSection trackedDays={stats.tracked} sample={sample ? real : undefined} />
         </>
       )}
     </div>
+  );
+}
+
+/** Goal days as a ring with one piece per day. Past a month the pieces would be slivers, so it becomes one arc. */
+function GoalDaysTile({ hit, n }: { hit: number; n: number }) {
+  const size = 104, stroke = 10, r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  const pieces = n > 1 && n <= 31;
+  const slot = c / n, gap = n <= 10 ? 5 : 2.5;
+  const pct = Math.round((hit / n) * 100);
+  return (
+    <Card className="flex flex-col items-center p-4 glass-clear">
+      <div className="relative grid place-items-center" style={{ width: size, height: size }} role="img" aria-label={`Goal hit on ${hit} of ${n} ${n === 1 ? "day" : "days"}, ${pct} percent`}>
+        {pieces ? (
+          <svg aria-hidden width={size} height={size} className="absolute inset-0 -rotate-90">
+            {Array.from({ length: n }, (_, i) => (
+              <circle key={i} cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke={i < hit ? "var(--good)" : "rgba(35,38,58,0.12)"}
+                strokeDasharray={`${slot - gap} ${c - slot + gap}`} strokeDashoffset={-(i * slot + gap / 2)} />
+            ))}
+          </svg>
+        ) : <div aria-hidden className="absolute inset-0"><Dial value={hit / n} size={size} stroke={stroke} color="var(--good)" /></div>}
+        <p aria-hidden className="num text-[32px] font-bold leading-none">{hit}<span className="text-[1rem] text-ink-3">/{n}</span></p>
+      </div>
+      <Label className="mt-auto pt-3">Goal days</Label>
+      <p aria-hidden className="mt-0.5 text-[0.8125rem] text-ink-2">{pct}% on goal</p>
+    </Card>
+  );
+}
+
+/** Everything drunk in the range. The box fills like a glass, to the share of the range's goal. */
+function WaterTile({ total, goal }: { total: number; goal: number }) {
+  const share = goal > 0 ? Math.min(1, total / goal) : 0;
+  const wave = "M0 8 Q25 0 50 8 T100 8 T150 8 T200 8 V16 H0 Z";
+  return (
+    <Card className="relative isolate flex min-h-[184px] flex-col overflow-hidden p-4 glass-clear">
+      {total > 0 && (
+        // Full stops just under the label, so the surface always shows and never runs through the text.
+        <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 transition-[height] duration-700 ease-out" style={{ height: `${6 + share * 70}%` }}>
+          <svg viewBox="0 0 200 16" preserveAspectRatio="none" className="water-drift absolute -top-2.5 left-0 h-2.5 w-[200%] opacity-25 [animation-direction:reverse] [animation-duration:11s]"><path d={wave} fill="var(--hydro)" /></svg>
+          <svg viewBox="0 0 200 16" preserveAspectRatio="none" className="water-drift absolute -top-2 left-0 h-2 w-[200%] opacity-40"><path d={wave} fill="var(--hydro)" /></svg>
+          <div className="h-full" style={{ background: "linear-gradient(to bottom, color-mix(in srgb, var(--hydro) 40%, transparent), color-mix(in srgb, var(--hydro) 62%, transparent))" }} />
+        </div>
+      )}
+      <Label>Total water</Label>
+      <p className="num mt-1.5 text-[40px] font-bold leading-none">{fmtGal(total)}<span className="ml-1 text-[1rem] text-ink-2">gal</span></p>
+      <p className="mt-auto pt-3 text-[0.8125rem] font-medium leading-snug text-ink"><span className="num block text-[17px] font-bold">{fmtOz(total)} oz</span> of {fmtOz(goal)} oz goal</p>
+    </Card>
+  );
+}
+
+/** The current streak on its way to the best one. */
+function StreakTile({ current, best, onOpen }: { current: number; best: number; onOpen: () => void }) {
+  const top = Math.max(best, current), left = top - current;
+  const unit = (n: number) => (n === 1 ? "day" : "days");
+  const line = !top ? "Hit your goal today to start your first streak" : !current ? "Hit today's goal to start a new one"
+    : left ? `${left} more ${unit(left)} to match your best` : "Your best streak yet. Keep it going";
+  return (
+    <button type="button" aria-haspopup="dialog" onClick={onOpen} className="col-span-2 text-left transition active:scale-[0.98]"
+      aria-label={`Streak, ${current} ${unit(current)}. Best, ${best} ${unit(best)}. ${line}. Open streak details`}>
+      <Card className="p-4 glass-clear">
+        <div className="flex items-center gap-3">
+          <Moji name="flame" size={44} gray={!current} />
+          <div className="min-w-0 flex-1">
+            <Label>Streak</Label>
+            <p className="num mt-1 text-[32px] font-bold leading-none">{current}<span className="ml-1 text-[1rem] text-ink-3">{unit(current)}</span></p>
+          </div>
+          <div className="self-end text-right">
+            <Label>Best</Label>
+            <p className="num mt-1 text-[22px] font-bold leading-none">{best}<span className="ml-1 text-[0.875rem] text-ink-3">{unit(best)}</span></p>
+          </div>
+          <Icon name="chevron" size={15} className="shrink-0 text-ink-3" />
+        </div>
+        {/* One piece per day while they're wide enough to count, then a plain bar. */}
+        <div aria-hidden className="mt-3.5 flex h-2.5 gap-1">
+          {top > 0 && top <= 21 ? Array.from({ length: top }, (_, i) => (
+            <span key={i} className="h-full flex-1 rounded-full" style={{ background: i < current ? `color-mix(in srgb, #e8622c ${Math.round(((i + 1) / top) * 100)}%, #f2b33d)` : "rgba(35,38,58,0.12)" }} />
+          )) : (
+            <span className="h-full flex-1 overflow-hidden rounded-full bg-ink/10"><span className="block h-full rounded-full" style={{ width: `${top ? (current / top) * 100 : 0}%`, background: "linear-gradient(to right, #f2b33d, #e8622c)" }} /></span>
+          )}
+        </div>
+        <p className="mt-2.5 text-[0.8125rem] text-ink-2">{line}</p>
+      </Card>
+    </button>
   );
 }
 
@@ -335,19 +409,16 @@ function BarChart({ days, goal, firstDay, hover, onHover }: { days: { date: stri
   );
 }
 
-function HabitSection({ trackedDays, sample }: { trackedDays: number; sample?: Overview }) {
-  const [own, setP] = useCachedState<HabitProfile | null>("habits", null);
-  useEffect(() => { fetchHabitProfile().then(setP).catch(() => {}); }, [setP]);
-  const p = sample ? sampleHabits(sample) : own;
-  if (!p) return null;
-  const insights = buildInsights(p, { trackedDays });
+function HabitSection({ p, failed }: { p: HabitProfile | null; failed: boolean }) {
+  // Holds its place while loading, so Insights below doesn't jump down when it arrives.
+  if (!p) return failed ? null : <div aria-hidden data-tour="trends-rhythm"><SectionHeader title="Your rhythm" /><div className="skeleton h-[232px] rounded-[20px]" /></div>;
   const max = Math.max(1, ...p.hourly_avg_oz);
   const s = p.slump_start_hour;
   return (
     <>
       <SectionHeader title="Your rhythm" action={<span className="caps text-[0.6875rem] text-ink-3">Last {p.window_days} days</span>} />
-      {p.status === "ready" && (
-        <div data-tour="trends-rhythm">
+      <div data-tour="trends-rhythm">
+      {p.status === "ready" ? (
         <Card className="p-5 glass-clear">
           <div className="flex items-end justify-between">
             <div><Label>First sip</Label><p className="num mt-1 text-[24px] font-bold leading-none">{p.first_sip_minute != null ? clock(p.first_sip_minute) : "–"}</p></div>
@@ -365,12 +436,11 @@ function HabitSection({ trackedDays, sample }: { trackedDays: number; sample?: O
           <div className="caps mt-2 flex justify-between text-[0.625rem] text-ink-3"><span>5 AM</span><span>Noon</span><span>6 PM</span><span>11 PM</span></div>
           {s != null && <p className="mt-3 flex items-center gap-2 text-[0.75rem] text-ink-3"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-warn" /> Dry spell <span className="ml-2 inline-block h-2.5 w-2.5 rounded-sm bg-good" /> Peak</p>}
         </Card>
-        </div>
+      ) : (
+        <Card className="glass-clear">
+          {buildInsights(p).slice(0, 1).map((i) => <Insight key={i.key} moji={i.moji} title={i.title} body={i.body} />)}
+        </Card>
       )}
-      <div data-tour={p.status === "ready" ? undefined : "trends-rhythm"}>
-      <Card className="mt-3 divide-y divide-line glass-clear">
-        {insights.slice(0, 4).map((i) => <Insight key={i.key} moji={i.moji} title={i.title} body={i.body} />)}
-      </Card>
       </div>
     </>
   );
