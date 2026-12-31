@@ -1,6 +1,6 @@
 import type { MojiName } from "@/components/tallymoji";
 
-// The "why" bubble by the ring on Home: one research finding at a time, matched to how much this person has had today.
+// The "why it matters" box under the ring on Home: one research finding at a time, matched to how much this person has had today.
 // A new one comes up on about three drinks in four (stepFor), and it's always one they haven't seen lately (whyStat).
 //
 // Rules for anything added here:
@@ -10,7 +10,7 @@ import type { MojiName } from "@/components/tallymoji";
 //   nothing here can push anyone to drink past it (0078).
 // - No weight-loss claims: the app has teen users. Same reason there's nothing on depression.
 // - Sleep: lab studies found no effect of mild dehydration on sleep (PMID 29411452, 40330587). Don't claim one.
-// - Keep `stat` to 10 characters: it has to fit the bubble.
+// - Keep `stat` to 10 characters: it has to fit the box.
 
 export type Benefit = {
   /** Stored on the device as "already seen", so don't rename one. */
@@ -447,7 +447,7 @@ export type WhyMemory = {
   day: string;
   /** Today's fact for each step, so it holds still between drinks and comes back after an undo. */
   picks: Record<string, string>;
-  /** Facts opened today: the bubble stays quiet for these. */
+  /** Facts opened today: the box stays quiet for these. */
   read: string[];
   /** Every fact ever shown: [last day shown, last day read or ""]. */
   seen: Record<string, [string, string]>;
@@ -491,8 +491,8 @@ function ownBenefit(c: BenefitContext): Benefit[] {
   if (!p) return [];
   const name = { recovery: "recovery", resting_hr: "resting heart rate", sleep: "sleep" }[p.key];
   return [{
-    key: "own", kind: "habit", moji: p.key === "sleep" ? "bed" : "heart", stat: p.after, title: `Your average ${name} after goal days`,
-    body: `After your other days it's ${p.other}. That's from your own last ${p.nights} tracked nights.`,
+    key: "own", kind: "habit", moji: p.key === "sleep" ? "bed" : "heart", stat: p.after, title: `Your ${name} after goal days`,
+    body: `After your other days it's ${p.other}. Both are averages from your own last ${p.nights} tracked nights.`,
     caveat: "Other things change too, like training and stress, so treat it as a pattern, not proof.", sources: [],
   }];
 }

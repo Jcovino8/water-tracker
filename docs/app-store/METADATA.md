@@ -48,7 +48,7 @@ A GOAL THAT ADAPTS
 Fathom suggests a daily goal from your body size, then adjusts it for the day: workouts, sauna sessions, short sleep, hot weather, caffeine and alcohol. Connect Apple Health or WHOOP and workouts and sleep are picked up automatically. With Apple Health connected, the plain water you log is saved to Health too.
 
 YOUR PACE, NOT JUST YOUR TOTAL
-See where you should be by now, your streak and your 7-day average at a glance. Trends show your best and worst days and the hours you tend to fall behind.
+See where you should be by now and your 7-day average at a glance. Trends show your streak, your best and worst days and the hours you tend to fall behind.
 
 A COACH THAT KNOWS YOUR HABITS
 Ask the coach how you're doing, when you usually slip, or tell it what you drank and it logs it for you. The coach uses AI and asks for your permission before you start.
@@ -155,6 +155,6 @@ Info.plist sets `ITSAppUsesNonExemptEncryption = false`. The app only uses HTTPS
 
 ## Screenshots
 
-There are five 6.9-inch shots (1290×2796) in docs/app-store/screenshots/: Today, Trends, Social, Coach, Groups. They're captured from the real app with the demo account. Retaken in 0080 (65a70e7) on the current build at a mid-afternoon demo state. No leaderboard shows above 100%, the group header subtitle is readable, and the coach avatar glyph is fixed. Retake them again if the Home layout, the Crew/Groups boards or the coach screen change visibly. The 6.5-inch size is optional now that 6.9-inch is provided.
+There are five 6.9-inch shots (1290×2796) in docs/app-store/screenshots/: Today, Trends, Social, Coach, Groups. They're captured from the real app with the demo account. Retaken in 0080 (65a70e7) on the current build at a mid-afternoon demo state. No leaderboard shows above 100%, the group header subtitle is readable, and the coach avatar glyph is fixed. Today and Trends need retaking before submission: the facts box replaced Streak on Home, and Streak replaced "Usual first sip" on Trends. Retake them again if the Home layout, the Crew/Groups boards or the coach screen change visibly. The 6.5-inch size is optional now that 6.9-inch is provided.
 
 Upload these captioned frames, not the raw captures. They're in docs/app-store/screenshots/framed/ (0040, e62e13b), all 1290×2796 with no alpha, in this order: 01-tap, 02-today, 03-coach, 04-crew, 05-trends. Captions: "Tap your bottle. Done.", "Know where you stand", "A coach that knows your day", "Hydrate with your crew", "See your rhythm". Each one matches a real screen, and frame 5 shows "Usual first sip" (0112, c1280f1). Frame 5's subtitle is "Streaks, habits and your dry spells." Frame 1 is the real NFC confirmation screen on the demo account, with the tap request mocked so no entry was written. Frame 3 shows the coach's "General guidance, not medical advice" line. Regenerate with node docs/app-store/frames/render.mjs whenever the raw captures change.

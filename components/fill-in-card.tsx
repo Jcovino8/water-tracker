@@ -27,11 +27,8 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay, show: allo
   // Not before 2 pm: a quiet morning is normal, so the "today" prompt waits for the afternoon.
   const todayLow = new Date().getHours() >= 14 && !!firstDay && firstDay < overview.today && expectedOz >= 32 && todayOz < expectedOz * LOW;
 
-  // 0110: a freeze covering yesterday is the moment to explain it, so it outranks the plain fill-in prompt.
-  const frozen = trackedBefore && !!overview.frozen_days?.includes(yDate);
-  const day = frozen ? "yesterday" : todayLow ? "today" : yesterdayLow ? "yesterday" : null;
-  const key = day ? `${overview.today}:${frozen ? "frozen" : day}` : "";
-  const banked = overview.freezes_banked ?? 0;
+  const day = todayLow ? "today" : yesterdayLow ? "yesterday" : null;
+  const key = day ? `${overview.today}:${day}` : "";
   const dismiss = () => { localStorage.setItem(KEY, key); setDismissed(key); };
   const eligible = !!day && dismissed !== key;
   useEffect(() => { onEligible?.(eligible); }, [eligible, onEligible]);
@@ -50,23 +47,15 @@ export function FillInCard({ overview, todayOz, expectedOz, firstDay, show: allo
       <button type="button" aria-label="Dismiss" onClick={dismiss}
         className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-ink-3"><Icon name="close" size={16} /></button>
       <div className="flex items-start gap-3 pr-6">
-        <Moji name={frozen ? "shield" : "sparkle"} size={32} />
-        {frozen ? (
-          <div>
-            <p className="text-[0.9375rem] font-semibold">{overview.current_streak >= 1 ? `A freeze saved your ${overview.current_streak}-day streak` : "A freeze covered yesterday"}</p>
-            <p className="mt-0.5 text-[0.875rem] text-ink-2">{y && y.oz > 0 ? `Yesterday ended at ${Math.round(y.oz)} of ${Math.round(y.goal)} oz` : "Nothing was logged yesterday"}, so one of your saved freezes covered it. {banked ? `${banked} left.` : "That was your last one."}</p>
-          </div>
-        ) : (
-          <div>
-            <p className="text-[0.9375rem] font-semibold">{title}</p>
-            <p className="mt-0.5 text-[0.875rem] text-ink-2">Forgot to track? Tell Fathom roughly what you drank and it&apos;ll fill in the logs for you.</p>
-          </div>
-        )}
+        <Moji name="sparkle" size={32} />
+        <div>
+          <p className="text-[0.9375rem] font-semibold">{title}</p>
+          <p className="mt-0.5 text-[0.875rem] text-ink-2">Forgot to track? Tell Fathom roughly what you drank and it&apos;ll fill in the logs for you.</p>
+        </div>
       </div>
       <Link href={`/coach?fill=${day}`} className="mt-3 flex h-11 items-center justify-center rounded-full bg-hydro text-[0.9375rem] font-semibold text-white">
         Fill in {day}
       </Link>
-      {frozen && <button type="button" onClick={dismiss} className="mt-1 flex h-10 w-full items-center justify-center text-[0.9375rem] font-semibold text-ink-2">Got it</button>}
     </div>
     </motion.div>
       )}

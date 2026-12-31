@@ -120,7 +120,7 @@ input[type="number"] { -moz-appearance: textfield; }
 .fathom-bubble { animation: fathom-rise 2.2s ease-in-out infinite; }
 .fathom-late { animation: fathom-in 0.3s ease-out 0.2s backwards; }
 
-/* The "why" bubble by the ring: a soft ripple and a small swell until its stat has been read. */
+/* The "why it matters" box on Home: a soft ripple and a small swell until its stat has been read. */
 @keyframes why-ripple { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(1.45); opacity: 0; } }
 @keyframes why-swell { 0%, 60%, 100% { transform: scale(1); } 25% { transform: scale(1.06); } }
 .why-ripple { animation: why-ripple 2.2s ease-out infinite; }

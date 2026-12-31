@@ -11,7 +11,7 @@ export function trendWindow(o: Overview, range: string): { data: Overview; prior
   const cur = o.daily.slice(-k);
   const base = range === "7" ? o.daily.slice(-(k + 7), -7) : o.daily.slice(-2 * n, -n);
   return {
-    data: { ...o, daily: cur, frozen_days: o.frozen_days?.filter((f) => f >= cur[0]?.date) },
+    data: { ...o, daily: cur },
     prior: o.daily.length >= k + (range === "7" ? 7 : n) ? base : null,
   };
 }

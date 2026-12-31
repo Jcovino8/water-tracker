@@ -5,7 +5,6 @@ import { NotificationBell, RequestsRow } from "@/components/inbox";
 import { ShortcutSheet, shortcutLabel, useLongPress, useShortcuts, type Shortcut } from "@/components/shortcuts";
 
 import { scanTag, updateWidget, useIsNative } from "@/lib/native";
-import type { ReactNode } from "react";
 import { track } from "@/lib/analytics";
 import { feedback } from "@/lib/feedback";
 
@@ -22,7 +21,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildHydrationPlan, getPaceStatus } from "@/lib/hydrationPlan";
 import {
-  applyStreakFreeze, undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, saveSettings, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
+  undoEntry, buildAchievements, drinkInfo, deleteEntry, updateEntryAmount, saveSettings, Entry, fetchOverview, fetchProfile, fetchTapOz, fetchSettings, fetchTodayEntries, fetchSchedule, minToHHMM, providerName, Schedule, DEFAULT_SCHEDULE, fmtDay, fmtOz, fmtTime,
   logWater, nowInTZ, pendingEntries, discardPending, flushOutbox, saveSnapshot, readSnapshot, Overview, Profile, Settings, errorText, refreshMyGoal,
   takeNewCheers, cheerFriend, fetchCrew, fetchMyCheersToday, holdHealthMirror, releaseHealthMirror, dailyAverageOz,
 } from "@/lib/tally";
@@ -41,14 +40,13 @@ import { WeeklyRecap } from "@/components/weekly-recap";
 import { ChallengeResultCard } from "@/components/challenges";
 import { FasterLogCard } from "@/components/faster-log";
 import { StreakRiskBanner, streakRisk, streakRiskDismissed } from "@/components/streak-risk";
-import { WhyBubble } from "@/components/why-bubble";
-import { motion, useReducedMotion } from "motion/react";
+import { StatTile } from "@/components/stat-tile";
+import { WhyTile } from "@/components/why-tile";
 import { Burst } from "@/components/onboarding/fx";
 import { useSession } from "@/components/app-shell";
 import { AvatarLevel, useLevelUp } from "@/components/level";
 import { AchievementUnlock } from "@/components/achievement-unlock";
-import { celebrateFreezeEarned, celebrateGoal } from "@/lib/celebrate";
-import { StreakSheet, freezeEarnedSinceLastSeen } from "@/components/streak-sheet";
+import { celebrateGoal } from "@/lib/celebrate";
 import { computeLevel } from "@/lib/levels";
 
 type Data = { settings: Settings; overview: Overview; entries: Entry[]; profile: Profile };
@@ -84,7 +82,6 @@ export default function TodayPage() {
   const [shortcutSheet, setShortcutSheet] = useState(false);
   const [shortcutsTouched, setShortcutsTouched] = useState(() => { try { return !!localStorage.getItem("fathom.shortcuts.customized"); } catch { return true; } });
   const hold = useLongPress(() => { haptic(); setShortcutSheet(true); });
-  const [streakSheet, setStreakSheet] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Entry | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -139,7 +136,6 @@ export default function TodayPage() {
   const [suppsToday, setSuppsToday] = useCachedState<string[]>("home.supps", []);
   const [suppSheet, setSuppSheet] = useState(false);
   const [riskDismissBump, setRiskDismissBump] = useState(0);
-  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     fetchHabitProfile().then(setHabits).catch(() => {});
@@ -150,16 +146,10 @@ export default function TodayPage() {
   useEffect(() => { if (!showable) return; const t = setTimeout(() => window.dispatchEvent(new Event(HOME_READY)), 250); return () => clearTimeout(t); }, [showable]);
 
   const loadSeq = useRef(0);
-  const freezeRun = useRef<Promise<void> | null>(null);
-  const freezeToast = useRef(false);
   const load = useCallback(async () => {
     const seq = ++loadSeq.current; // only the newest load may write state (0099)
     try {
       await refreshMyGoal().catch(() => {});
-      // Streak freeze (0031): once per app open. Every load waits for it so the streak already reflects it,
-      // and whichever load lands shows the toast (an overlapping newer load would otherwise drop it).
-      freezeRun.current ??= applyStreakFreeze().then((r) => { if (r.applied) freezeToast.current = true; }).catch(() => {});
-      await freezeRun.current;
       const [settings, overview, entries, profile, schedule] = await Promise.all([fetchSettings(), fetchOverview(7), fetchTodayEntries(), fetchProfile(), fetchSchedule()]);
       if (seq !== loadSeq.current) return;
       setSchedule(schedule);
@@ -170,7 +160,6 @@ export default function TodayPage() {
       // Profile, Level and Log open from the same numbers.
       putView("profile.profile", profile); putView("profile.settings", settings); putView("profile.overview", overview);
       putView("level.overview", overview); putView("log.settings", settings);
-      if (freezeToast.current) { freezeToast.current = false; toast(`Streak freeze used for yesterday. ${overview.current_streak} ${overview.current_streak === 1 ? "day" : "days"} and counting.`); }
       saveSnapshot(userId, next);
       setOfflineSince(null);
       setError("");
@@ -207,12 +196,6 @@ export default function TodayPage() {
     return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("tally:tz", onTz); window.removeEventListener("tally:avatar", load); window.removeEventListener("tally:bottles", load); clearInterval(tick); };
   }, [load]);
 
-  // 0157: one toast when a streak freeze is earned (never on the very first load), queued after celebrations.
-  const bankedNow = data?.overview.freezes_banked;
-  useEffect(() => {
-    if (bankedNow == null || !userId) return;
-    if (freezeEarnedSinceLastSeen(bankedNow, userId)) celebrateFreezeEarned();
-  }, [bankedNow, userId]);
   const achievements = useMemo(() => (data ? buildAchievements(data.overview) : null), [data]);
   const level = useMemo(() => (achievements && tapOz !== null ? computeLevel(achievements, tapOz) : null), [achievements, tapOz]);
   useLevelUp(level);
@@ -376,9 +359,6 @@ export default function TodayPage() {
   const tracked = overview.first_day ? last7.filter((d) => d.date >= overview.first_day!) : last7;
   const weekAvg = dailyAverageOz(tracked.length ? tracked : last7, overview.today);
   const streak = overview.current_streak;
-  const banked = overview.freezes_banked ?? 0;
-  const yDay = new Date(Date.parse(overview.today + "T12:00:00Z") - 864e5).toISOString().slice(0, 10);
-  const savedByFreeze = !!overview.frozen_days?.includes(yDay);
   const risk = streakRisk({ streak, todayOz, goal, quickOz, paceState: s.state, bedMinute: schedule.bed_minute, now });
   void riskDismissBump; // re-read the dismissal after the banner's X
   const riskBanner = risk.atRisk && !streakRiskDismissed(overview.today);
@@ -467,7 +447,7 @@ export default function TodayPage() {
     // 0189: native-only widget/Siri promo, last in the feed.
     fasterLog: native && !tourOn && !!elig.fasterLog,
   });
-  // The why bubble: today's longest real workout (sauna and steam sync as workouts too), and what was logged before 7 PM.
+  // The "why it matters" tile: today's longest real workout (sauna and steam sync as workouts too), and what was logged before 7 PM.
   const workoutToday = (overview.today_adjustments ?? [])
     .filter((a) => a.kind === "workout" && !a.detail?.dismissed && !/sauna|steam/i.test(a.detail?.activity ?? ""))
     .map((a) => ({ minutes: a.detail?.minutes, activity: a.detail?.activity }))
@@ -498,7 +478,7 @@ export default function TodayPage() {
         bottleOz={quickOz} next={s.state !== "after-window" && nextCp ? { oz: nextCp.targetOz, time: nextCp.time, label: nextCp.label } : null} />
       {/* Mounted whenever the top slot is free too, so its "streak safe" flash can play after the goal lands. */}
       {(cards.top === "risk" || !cards.top) && (
-        <StreakRiskBanner risk={risk} streak={streak} banked={banked} todayOz={todayOz} quickOz={quickOz} today={overview.today}
+        <StreakRiskBanner risk={risk} streak={streak} todayOz={todayOz} quickOz={quickOz} today={overview.today}
           busy={busy === quickOz} onLog={() => quickLog(quickOz, primary?.name)} onDismiss={() => setRiskDismissBump((n) => n + 1)} />
       )}
       <FillInCard overview={overview} todayOz={todayOz} expectedOz={s.expectedOz} firstDay={overview.first_day} show={cards.top === "fillIn"} onEligible={report.fillIn} />
@@ -513,9 +493,6 @@ export default function TodayPage() {
           <p className="num mt-1 text-[17px] font-semibold uppercase tracking-wider text-ink-2">of {fmtOz(goal)} oz</p>
           <p className="mt-2 h-[20px] text-[0.9375rem] font-semibold leading-[20px]" style={{ color: dialLine.color }}>{dialLine.text}</p>
         </Dial>
-        {/* Sits in the empty corner beside the ring, so it costs no height. */}
-        <WhyBubble today={overview.today} waterOz={mix.water} todayOz={todayOz} drinks={entries.length} earlyOz={earlyOz} goalOz={goal} weekGoalDays={weekGoalDays} gender={profile.gender} weightLbs={profile.weight_lbs}
-          workout={workoutToday} hour={now.getHours()} dayOver={s.state === "after-window"} className="absolute -top-1 right-0" />
         {(mix.caffeine > 0 || mix.other > 0) && (
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.75rem] text-ink-2">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.water }} />Water <span className="num text-ink">{fmtOz(mix.water)}</span></span>
@@ -545,12 +522,8 @@ export default function TodayPage() {
             spoken={s.state === "before-window" ? `Day starts ${wakeClock}` : paceLabel === "On pace" ? "On pace" : paceLabel === "Goal hit" ? "Done" : paceLabel === "Ahead" ? "Ahead" : `${s.deltaOz >= 0 ? "plus" : "minus"} ${fmtOz(Math.abs(s.deltaOz))} ounces`}
             sub={s.state === "before-window" && firstCp ? `First checkpoint ${clock12(hhmmToMin(firstCp.time))}` : ({ "Goal hit": "Goal hit today", Ahead: "Ahead of schedule", "On pace": "Right on schedule", "Slightly behind": "A bit behind schedule", Behind: "Behind schedule", "Not started": "Your day starts soon", "Day done": left > 0 && streak > 0 ? `${fmtOz(left)} oz short today` : "Day's wrapped up" } as Record<string, string>)[paceLabel] ?? paceLabel} />
         )}
-        <StatTile color="var(--warn)" caption="Streak" onClick={() => setStreakSheet(true)} label={`Streak, ${streak} ${streak === 1 ? "day" : "days"}. Open streak details`}
-          dial={<motion.div key={risk.atRisk ? "risk" : "calm"} initial={false} animate={risk.atRisk && !reduceMotion ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ duration: 0.6 }}>
-            <Dial value={Math.min(1, streak / 7)} size={58} stroke={5} color="var(--warn)"><Moji name="flame" size={26} gray={!streak} /></Dial>
-          </motion.div>}
-          value={<>{streak}<small> {streak === 1 ? "day" : "days"}</small></>} spoken={`${streak} ${streak === 1 ? "day" : "days"}`}
-          sub={risk.atRisk ? (risk.safe ? `${fmtOz(risk.left)} oz to keep it` : "Resets at midnight") : streak && savedByFreeze ? "Saved by a freeze" : streak ? "Goal hit in a row" : "Hit today's goal to start"} />
+        <WhyTile today={overview.today} waterOz={mix.water} todayOz={todayOz} drinks={entries.length} earlyOz={earlyOz} goalOz={goal} weekGoalDays={weekGoalDays} gender={profile.gender} weightLbs={profile.weight_lbs}
+          workout={workoutToday} hour={now.getHours()} dayOver={s.state === "after-window"} />
         <StatTile color="var(--hydro)" caption="7-day average"
           dial={<Dial value={avgBuilding ? 0 : Math.min(1, weekAvg / goal)} size={58} stroke={5} color="var(--hydro)"><Moji name="calendar" size={26} /></Dial>}
           value={avgBuilding ? <>—</> : <>{fmtOz(weekAvg)}<small> oz</small></>} spoken={avgBuilding ? "not ready yet" : `${fmtOz(weekAvg)} ounces`}
@@ -796,7 +769,6 @@ export default function TodayPage() {
       <BottlesSheet open={bottleSheet} onClose={() => setBottleSheet(false)} bottles={bottles} />
       <SupplementsSheet open={suppSheet} onClose={() => setSuppSheet(false)} value={settings.supplements} onSaved={(keys) => setData((d) => (d ? { ...d, settings: { ...d.settings, supplements: keys, takes_creatine: keys.includes("creatine") } } : d))} />
       <ShortcutSheet open={shortcutSheet} onClose={() => setShortcutSheet(false)} list={shortcuts} onSave={(l) => { saveShortcuts(l); setShortcutsTouched(true); try { localStorage.setItem("fathom.shortcuts.customized", "1"); } catch {} }} />
-      <StreakSheet open={streakSheet} onClose={() => setStreakSheet(false)} overview={overview} />
     </div>
   );
 }
@@ -912,21 +884,6 @@ function AmountEditor({ entry, onSaved }: { entry: Entry; onSaved: (amountOz: nu
 }
 
 /** Tinted, labelled stat tile for the row under the main ring. */
-function StatTile({ color, caption, dial, value, spoken, sub, onClick, label }: { color: string; caption: string; dial: ReactNode; value: ReactNode; spoken: string; sub: string; onClick?: () => void; label?: string }) {
-  const Tag = onClick ? "button" : "div";
-  return (
-    <Tag {...(onClick ? { type: "button" as const, onClick, "aria-label": label ?? `${caption}: ${spoken}, ${sub}` } : { role: "group", "aria-label": `${caption}: ${spoken}, ${sub}` })}
-      className={`flex flex-col items-center rounded-[20px] ${onClick ? "transition active:scale-[0.98]" : ""} border px-2 pb-3.5 pt-3 text-center shadow-[0_6px_20px_rgba(35,38,58,0.08)] backdrop-blur-xl`}
-      style={{ borderColor: `color-mix(in srgb, ${color} 30%, transparent)`, background: `linear-gradient(180deg, color-mix(in srgb, ${color} 16%, rgba(255,255,255,0.85)), rgba(255,255,255,0.72))` }}>
-      {/* 0162 follow-up: 10px captions use the darker -ink shade of the accent; the tint and ring keep the bright one. */}
-      <p aria-hidden className="caps text-[0.625rem] font-semibold" style={{ color: color.replace(/^var\(--(hydro|good|warn|bad)\)$/, "var(--$1-ink)") }}>{caption}</p>
-      <div aria-hidden className="mt-2">{dial}</div>
-      <p aria-hidden className="num mt-2 text-[24px] font-bold leading-none text-ink [&_small]:text-[13px] [&_small]:font-semibold [&_small]:text-ink-2">{value}</p>
-      <p aria-hidden className="mt-1.5 text-[0.6875rem] font-medium leading-tight text-ink-2">{sub}</p>
-    </Tag>
-  );
-}
-
 // Hands today's numbers to the iOS Home/Lock Screen widget (0120). Renders nothing; no-op on the web.
 function WidgetSync({ todayOz, goal, streak, day, dayDone, bottleOz, next }: { todayOz: number; goal: number; streak: number; day: string; dayDone: boolean; bottleOz: number; next: { oz: number; time: string; label: string } | null }) {
   useEffect(() => {

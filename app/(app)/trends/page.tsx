@@ -6,8 +6,9 @@ import { AppHeader } from "@/components/inbox";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview, dailyAverageOz, type DayTotal } from "@/lib/tally";
+import { StreakSheet } from "@/components/streak-sheet";
 import { PageLoader } from "@/components/fathom-logo";
-import { Card, Dial, Icon, EmptyState, Label, Notice, SectionHeader, Segmented, Skeleton } from "@/components/ui";
+import { Card, Dial, Icon, EmptyState, Label, Notice, SectionHeader, Segmented } from "@/components/ui";
 import { Moji, MojiName } from "@/components/tallymoji";
 import { buildInsights, clock, fetchHabitProfile, HabitProfile } from "@/lib/habits";
 
@@ -20,6 +21,7 @@ export default function TrendsPage() {
   const [prior, setPrior] = useCachedState<Record<string, DayTotal[] | null>>("trends.prior", {});
   const [error, setError] = useState("");
   const fresh = useRef(new Set<string>());
+  const [streakOpen, setStreakOpen] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
 
   useEffect(() => {
@@ -95,7 +97,7 @@ export default function TrendsPage() {
           <Card className="mt-5 p-5 glass-clear">
             <div className="flex items-end justify-between">
               <div>
-                <Label>{hover != null ? `${fmtDay(o.daily[hover].date)}${o.frozen_days?.includes(o.daily[hover].date) ? " · Frozen" : ""}` : "Daily average"}</Label>
+                <Label>{hover != null ? fmtDay(o.daily[hover].date) : "Daily average"}</Label>
                 <p className="num mt-1 text-[48px] font-bold leading-none">
                   {fmtOz(hover != null ? o.daily[hover].oz : stats.avg)}<span className="ml-1 text-[1.125rem] text-ink-3">oz</span>
                 </p>
@@ -109,7 +111,7 @@ export default function TrendsPage() {
                 </div>
               )}
             </div>
-            {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} /> : range === "90" ? <LineChart days={o.daily} goal={o.goal_oz} firstDay={o.first_day} today={o.today} /> : <BarChart days={range === "7" ? padWeek(o.daily, o.today) : o.daily} goal={o.goal_oz} firstDay={o.first_day} frozen={o.frozen_days} hover={hover} onHover={setHover} />}
+            {range === "30" ? <MonthCalendar days={o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} /> : range === "90" ? <LineChart days={o.daily} goal={o.goal_oz} firstDay={o.first_day} today={o.today} /> : <BarChart days={range === "7" ? padWeek(o.daily, o.today) : o.daily} goal={o.goal_oz} firstDay={o.first_day} hover={hover} onHover={setHover} />}
           </Card>
           </div>
 
@@ -122,13 +124,20 @@ export default function TrendsPage() {
               <p className="num text-[26px] font-bold leading-none">{fmtGal(stats.total)}<span className="ml-1 text-[0.9375rem] text-ink-3">gal</span></p>
               <Label className="mt-1">Total · {fmtOz(stats.total)} oz</Label>
             </Card>
-            <FirstSipTile />
+            <button type="button" aria-haspopup="dialog" onClick={() => setStreakOpen(true)} className="text-left transition active:scale-[0.98]"
+              aria-label={`Streak, ${o.current_streak} ${o.current_streak === 1 ? "day" : "days"}. Open streak details`}>
+              <Card className="flex h-full items-center gap-4 p-4 glass-clear">
+                <Dial value={Math.min(1, o.current_streak / 7)} size={56} stroke={6} color="var(--warn)"><Moji name="flame" size={26} gray={!o.current_streak} /></Dial>
+                <div><p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[0.9375rem] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p><Label className="mt-1">Streak</Label></div>
+              </Card>
+            </button>
             <Card className="p-4 glass-clear">
-              <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[0.9375rem] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p>
-              <Label className="mt-1">Streak · best {o.best_streak}</Label>
-              {!!o.freezes_banked && <p className="mt-1 text-[0.75rem] font-medium text-ink-3">{o.freezes_banked} {o.freezes_banked === 1 ? "freeze" : "freezes"} saved</p>}
+              <p className="num text-[26px] font-bold leading-none">{o.best_streak}<span className="ml-1 text-[0.9375rem] text-ink-3">{o.best_streak === 1 ? "day" : "days"}</span></p>
+              <Label className="mt-1">Best streak</Label>
             </Card>
           </section>
+
+          <StreakSheet open={streakOpen} onClose={() => setStreakOpen(false)} overview={o} />
 
           <SectionHeader title="Insights" />
           <Card className="divide-y divide-line glass-clear">
@@ -271,7 +280,7 @@ function padWeek(days: DayTotal[], today: string) {
   return [...days, ...Array.from({ length: rest }, (_, i) => ({ date: new Date(t + (i + 1) * 864e5).toISOString().slice(0, 10), oz: 0, future: true }))];
 }
 
-function BarChart({ days, goal, firstDay, frozen = [], hover, onHover }: { days: { date: string; oz: number; goal?: number; future?: boolean }[]; goal: number; firstDay: string | null; frozen?: string[]; hover: number | null; onHover: (i: number | null) => void }) {
+function BarChart({ days, goal, firstDay, hover, onHover }: { days: { date: string; oz: number; goal?: number; future?: boolean }[]; goal: number; firstDay: string | null; hover: number | null; onHover: (i: number | null) => void }) {
   const pre = (d: { date: string; future?: boolean }) => !!d.future || (!!firstDay && d.date < firstDay);
   const max = Math.max(goal * 1.15, ...days.map((d) => d.oz));
   const goalPct = (goal / max) * 100;
@@ -287,13 +296,10 @@ function BarChart({ days, goal, firstDay, frozen = [], hover, onHover }: { days:
         <div className="absolute inset-0 flex items-end" style={{ gap }}>
           {days.map((d, i) => pre(d) ? <span key={d.date} className="relative h-full flex-1" aria-hidden>{d.future && <span className="absolute inset-x-0 bottom-0 h-1 rounded-full bg-ink/10" />}</span> : (
             <button
-              key={d.date} type="button" aria-label={`${fmtDay(d.date)}: ${fmtOz(d.oz)} oz${frozen.includes(d.date) ? ", streak freeze" : ""}`}
+              key={d.date} type="button" aria-label={`${fmtDay(d.date)}: ${fmtOz(d.oz)} oz`}
               onPointerEnter={() => onHover(i)} onClick={() => onHover(hover === i ? null : i)}
               className="relative flex h-full flex-1 items-end"
             >
-              {/* Frozen day (0031): ice-blue dashed outline up to that day's goal, kept the streak going. */}
-              {frozen.includes(d.date) && <span aria-hidden className="absolute inset-x-0 bottom-0 rounded-t-[4px] border-2 border-dashed"
-                style={{ height: `${((d.goal ?? goal) / max) * 100}%`, borderColor: "rgba(147,197,253,0.6)", background: "rgba(147,197,253,0.12)", opacity: hover == null || hover === i ? 1 : 0.3 }} />}
               <span className="block w-full rounded-t-[4px] transition-all duration-300"
                 style={{
                   height: `${Math.max(d.oz ? 2 : 0.5, (d.oz / max) * 100)}%`,
@@ -348,22 +354,5 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
         {insights.slice(0, 4).map((i) => <Insight key={i.key} moji={i.moji} title={i.title} body={i.body} />)}
       </Card>
     </>
-  );
-}
-
-/** "Usual first sip" replaces the capped Best day stat (0112): a habit, not a volume ranking. */
-function FirstSipTile() {
-  const [p, setP] = useCachedState<HabitProfile | null | undefined>("habits", undefined);
-  useEffect(() => { fetchHabitProfile().then(setP).catch(() => setP((x) => x ?? null)); }, [setP]);
-  const t = p && p.status !== "learning" && p.first_sip_minute != null ? clock(p.first_sip_minute).split(" ") : null;
-  return (
-    <Card className="p-4 glass-clear">
-      {p === undefined
-        ? <Skeleton className="h-[26px] w-20" />
-        : t
-          ? <p className="num text-[26px] font-bold leading-none">{t[0]}<span className="ml-1 text-[0.9375rem] text-ink-3">{t[1]}</span></p>
-          : <p className="num text-[26px] font-bold leading-none text-ink-3">–</p>}
-      <Label className="mt-1">Usual first sip</Label>
-    </Card>
   );
 }

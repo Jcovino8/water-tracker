@@ -100,10 +100,6 @@ export type Overview = {
   best_day: { date: string; oz: number } | null;
   first_day: string | null;
   daily: DayTotal[];
-  /** Streak freezes banked at the end of the current run, 0-2 (0031). Optional so older servers still parse. */
-  freezes_banked?: number;
-  /** Days in the last 30 that a freeze covered. They keep the streak going but aren't goal days. */
-  frozen_days?: string[];
 };
 
 export type CrewPerson = {
@@ -215,13 +211,6 @@ export async function fetchOverview(days = 30): Promise<Overview> {
   const { data, error } = await sb.rpc("get_hydration_overview", { p_days: days });
   if (error) throw error;
   return data as Overview;
-}
-
-/** Freeze yesterday if it was missed and a freeze is banked (server decides; idempotent). applied is true only once. */
-export async function applyStreakFreeze(): Promise<{ applied: boolean; day?: string }> {
-  const { data, error } = await sb.rpc("apply_streak_freeze");
-  if (error) throw error;
-  return (data ?? { applied: false }) as { applied: boolean; day?: string };
 }
 
 export async function fetchTodayEntries(): Promise<Entry[]> {
