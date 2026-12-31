@@ -197,7 +197,11 @@ function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: Gro
 
   return (
     <div className="mt-4">
-      <Segmented label="Leaderboard period" value={period} onChange={setPeriod} options={[{ value: "today", label: "Today" }, { value: "week", label: "Week" }]} />
+      {/* Same header as the leaderboard on Crew. */}
+      <div className="flex items-center justify-between px-1">
+        <h2 className="caps text-[0.8125rem] text-ink">Standings</h2>
+        <Segmented label="Leaderboard period" className="w-40" value={period} onChange={setPeriod} options={[{ value: "today", label: "Today" }, { value: "week", label: "Week" }]} />
+      </div>
 
       {unranked && ranked.length > 1 && <p className="mt-4 text-center text-[0.8125rem] text-ink-3">{period === "week" ? "No logs yet this week." : "New day. First to log takes the lead."}</p>}
       {podium.length > 0 && !unranked && (
