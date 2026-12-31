@@ -29,10 +29,10 @@ const STEPS: Step[] = [
   { route: "/manual-log", target: "log-drink", moji: "coffee", title: "Every drink counts", body: "Pick coffee, tea, soda and more. Or look up a drink by name to see its sugar and caffeine." },
   { route: "/manual-log", target: "log-when", moji: "hourglass", title: "Forgot to log one?", body: "Add it for earlier today or yesterday, so your totals and streak stay right." },
 
+  { route: "/social", target: "crew-groups", moji: "party", title: "Groups", body: "Start one for your team, office or family. Each group has its own chat and leaderboard." },
   { route: "/social", target: "crew-board", moji: "crown", title: "The daily board", body: "Friends rank by percent of their own goal. Tap someone to see their level, cheer or nudge them." },
   { route: "/social", target: "crew-add", moji: "crew", title: "Add your people", body: "Search by name, or send a friend your invite link. Requests show up under the bell." },
   { route: "/social", target: "crew-challenges", moji: "trophy", title: "Challenges", body: "Race friends for a few days. Everyone chases their own goal, so anyone can win." },
-  { route: "/social", target: "crew-groups", moji: "party", title: "Groups", body: "Start one for your team, office or family. Each group has its own chat and leaderboard." },
 
   { route: "/profile", target: "profile-level", moji: "star", title: "Levels and achievements", body: "Achievements and tag taps earn points that raise your level. Tap either one to see what's next." },
   { route: "/profile", target: "profile-plan", moji: "target", title: "Make it yours", body: "Set your goal and schedule, save the bottles you use, and add any supplements you take." },

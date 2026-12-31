@@ -1,65 +1,20 @@
 "use client";
 
-// The top of Crew: where you stand and the one thing to do next, then the leaderboard.
-import Link from "next/link";
+// Crew's friend leaderboard: today or this week, by percent of each person's own goal.
 import { useState } from "react";
-import { ordinal, tieRanks } from "@/components/challenges";
+import { tieRanks } from "@/components/challenges";
 import { CrewCard, CrewLink } from "@/components/crew-card";
 import { Moji } from "@/components/tallymoji";
-import { Avatar, Button, Card, Dial, Icon, Segmented } from "@/components/ui";
+import { Avatar, Icon, Segmented } from "@/components/ui";
 import type { YesterdayRow } from "@/lib/crew-mem";
 import { byRank, rankScore } from "@/lib/groups";
-import { fmtOz, type Crew } from "@/lib/tally";
+import type { Crew } from "@/lib/tally";
 
 export type BoardPerson = Crew["leaderboard"][number];
 export type Period = "1" | "7";
 
-const first = (p: { display_name: string }) => p.display_name.split(" ")[0];
 /** Before anyone logs, ranks mean nothing (0110). oz, not the floored pct (0173). */
 const nobodyLogged = (rows: BoardPerson[]) => rows.every((r) => !Number(r.oz));
-
-/** Your place today and one next step. The step never asks for more than your own goal: past it, the next step is about friends. */
-export function CrewHero({ rows, toCheer, cheering, onCheer, onChallenge }: {
-  rows: BoardPerson[]; toCheer: BoardPerson[]; cheering: boolean; onCheer: () => void; onChallenge?: () => void;
-}) {
-  const me = rows.find((r) => r.is_me);
-  if (!me) return null;
-  const pct = me.pct ?? 0, goal = me.goal_oz ?? 0, done = pct >= 100;
-  const board = byRank(rows.filter((r) => r.pct != null));
-  const place = tieRanks(board.map(rankScore))[board.findIndex((r) => r.is_me)] ?? null;
-  const fresh = nobodyLogged(rows);
-  const rank = Number(place?.replace("T-", "")), tied = !!place?.startsWith("T-");
-  const title = fresh ? "A new day" : !place || !me.oz ? "You're not on the board yet" : tied ? `Tied for ${ordinal(rank)} of ${board.length}` : rank === 1 ? "You're in the lead" : `You're ${ordinal(rank)} of ${board.length}`;
-
-  // The closest person ahead of you who hasn't hit their goal. Percents are whole numbers, so passing means one more.
-  const ahead = board.filter((r) => !r.is_me && (r.pct ?? 0) >= pct && (r.pct ?? 0) < 99 && Number(r.oz) > 0).at(-1);
-  const toPass = ahead && goal ? Math.max(1, Math.ceil(((ahead.pct ?? 0) + 1) / 100 * goal - (me.oz ?? 0))) : 0;
-  const toGoal = Math.max(1, Math.ceil(goal - (me.oz ?? 0)));
-  const names = toCheer.length === 1 ? first(toCheer[0]) : toCheer.length === 2 ? `${first(toCheer[0])} and ${first(toCheer[1])}` : `${toCheer.length} friends`;
-  const line = fresh ? "First to log takes the lead."
-    : done ? (toCheer.length ? `Goal done. ${names} hit ${toCheer.length === 1 ? "their goal" : "theirs"} too.` : "Goal done. Nice work.")
-    : !goal ? "Log a drink to move up."
-    : toPass && toPass < toGoal ? `${fmtOz(toPass)} oz to pass ${first(ahead!)}` : `${fmtOz(toGoal)} oz to finish your goal`;
-
-  return (
-    <Card className="mt-4 p-4">
-      <div className="flex items-center gap-4">
-        <Dial value={pct / 100} size={72} stroke={7} color={done ? "var(--good)" : "var(--hydro)"}><span className="num text-[20px] font-bold">{pct}%</span></Dial>
-        <div className="min-w-0 flex-1">
-          <p className="text-[1.125rem] font-semibold leading-tight">{title}</p>
-          <p className="mt-1 text-[0.9375rem] leading-snug text-ink-2">{line}</p>
-        </div>
-      </div>
-      {!done ? (
-        <Link href="/manual-log" className="mt-4 flex h-12 items-center justify-center gap-2 rounded-full bg-hydro text-[0.9375rem] font-semibold text-white transition active:scale-[0.98]"><Icon name="plus" size={18} /> Log a drink</Link>
-      ) : toCheer.length ? (
-        <Button variant="hydro" className="mt-4 w-full" loading={cheering} onClick={onCheer}>Cheer {toCheer.length > 2 ? `all ${toCheer.length}` : names}</Button>
-      ) : onChallenge ? (
-        <Button variant="secondary" className="mt-4 w-full" onClick={onChallenge}>Start a challenge</Button>
-      ) : null}
-    </Card>
-  );
-}
 
 const SHORT = 5;
 export function CrewBoard({ rows, period, onPeriod, onPick, onAdd, yesterday, canCheer, cheered, cheering, onCheer }: {
@@ -76,7 +31,7 @@ export function CrewBoard({ rows, period, onPeriod, onPick, onAdd, yesterday, ca
   const cheers = shown.some(({ p }) => canCheer(p));
 
   return (
-    <section data-tour="crew-board" aria-labelledby="crew-board-title">
+    <section data-tour="crew crew-board" aria-labelledby="crew-board-title">
       <div className="mb-3 mt-7 flex items-center justify-between px-1">
         <h2 id="crew-board-title" className="caps text-[0.8125rem] text-ink">Leaderboard</h2>
         <Segmented label="Leaderboard period" className="w-40" value={period} onChange={onPeriod} options={[{ value: "1", label: "Today" }, { value: "7", label: "Week" }]} />

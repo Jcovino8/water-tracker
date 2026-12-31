@@ -21,7 +21,7 @@ import { Avatar, Button, CopyFlash, Card, EmptyState, Field, Icon, Notice, Secti
 import { Moji } from "@/components/tallymoji";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { ChallengesSection, useChallenges } from "@/components/challenges";
-import { CrewBoard, CrewHero, type Period } from "@/components/crew-board";
+import { CrewBoard, type Period } from "@/components/crew-board";
 import { CrewCard, CrewEmpty, CrewLink } from "@/components/crew-card";
 import { AvatarLevel } from "@/components/level";
 import { cachedFriendProfile, fetchFriendProfile, friendLevel } from "@/lib/friend-profile";
@@ -47,7 +47,6 @@ export default function CrewPage() {
   const [sheet, setSheet] = useState<null | "add" | "create" | "join" | "sent">(null);
   const [myGroups, setMyGroups] = useState<GroupSummary[] | null>(() => mem.groups ?? null);
   const places = useStandings(myGroups);
-  const [creating, setCreating] = useState(false);
   const router = useRouter();
   useEffect(() => { if (crew) mem.crew = crew; if (week) mem.week = week; mem.cheered = cheered; if (yesterday) mem.yesterday = yesterday; if (myGroups) mem.groups = myGroups; }, [crew, week, cheered, yesterday, myGroups]);
   const loadGroups = useCallback(() => {
@@ -127,16 +126,6 @@ export default function CrewPage() {
   const visible = (c: Crew | null) => c?.leaderboard.filter((x) => !blocked.has(x.id)) ?? null;
   const today = visible(crew) ?? [];
   const alone = !!crew && crew.friends.length === 0 && today.length < 2;
-  const toCheer = today.filter((p) => !p.is_me && p.pct != null && p.pct >= 100 && !cheered.has(p.id) && !!crew?.friends.some((f) => f.id === p.id));
-  async function cheerAll() {
-    if (cheering) return;
-    setCheering("all");
-    const sent: string[] = [];
-    for (const p of toCheer) { const r = await cheerFriend(p.id); if (r.ok || /already cheered/i.test(r.error ?? "")) sent.push(p.id); }
-    setCheering(null);
-    setCheered((s) => new Set([...s, ...sent]));
-    toast(!sent.length ? "Couldn't send that. Try again." : sent.length < toCheer.length ? `Sent ${sent.length} of ${toCheer.length} cheers` : sent.length === 1 ? "Cheer sent" : `${sent.length} cheers sent`);
-  }
 
   const myUsername = crew?.leaderboard.find((x) => x.is_me)?.username ?? null;
   // Your own link does nothing; anyone else's opens the sheet with them pre-searched.
@@ -151,7 +140,7 @@ export default function CrewPage() {
 
   return (
     <div>
-      <AppHeader title="Crew" subtitle="Friends, challenges & groups" />
+      <AppHeader title="Crew" subtitle="Groups, friends & challenges" />
       {!touring && <RequestsRow />}
       {error && <div className="mt-4"><Notice>{error}</Notice></div>}
 
@@ -159,33 +148,7 @@ export default function CrewPage() {
         !error && <PageLoader className="min-h-[40dvh]" />
       ) : (
         <>
-          {alone ? (
-            <div data-tour="crew crew-board crew-add">
-              <Card className="mt-4">
-                <EmptyState moji="crew" title="Hydration is better with friends" body="Race a friend to your goals every day. Send them a link to get started."
-                  action={<div className="flex flex-col items-center gap-1">
-                    <InviteButton username={myUsername} />
-                    <button type="button" className="h-11 px-4 text-[0.875rem] font-semibold text-ink-2" onClick={() => setSheet("add")}>Search by name</button>
-                  </div>} />
-              </Card>
-            </div>
-          ) : (
-            <>
-              <div data-tour="crew"><CrewHero rows={today} toCheer={toCheer} cheering={!!cheering} onCheer={cheerAll}
-                onChallenge={crew.friends.length && challenges.list && !challenges.list.some((c) => !c.finished) ? () => setCreating(true) : undefined} /></div>
-              <CrewBoard rows={period === "1" ? today : visible(week)} period={period} onPeriod={setPeriod} onPick={setPerson} onAdd={() => setSheet("add")}
-                yesterday={yesterday} canCheer={canCheer} cheered={cheered} cheering={cheering} onCheer={(p) => cheer(p.id, p.display_name)} />
-            </>
-          )}
-          {crew.outgoing.length > 0 && (
-            <button type="button" aria-haspopup="dialog" onClick={() => setSheet("sent")} className="mx-auto mt-1 flex h-11 items-center gap-1 px-4 text-[0.8125rem] text-ink-2">
-              {crew.outgoing.length} friend {crew.outgoing.length === 1 ? "request" : "requests"} sent <Icon name="chevron" size={13} />
-            </button>
-          )}
-
-          <ChallengesSection friends={crew.friends} challenges={challenges} creating={creating} onCreate={setCreating} onAddFriend={() => setSheet("add")} />
-
-          <section id="crew-groups" data-tour="crew-groups" className="scroll-mt-4">
+          <section id="crew-groups" data-tour="crew crew-groups" className="scroll-mt-4">
             <SectionHeader title="Groups" action={myGroups?.length ? <ResetCountdown /> : undefined} />
             <CrewCard left={<CrewLink quiet onClick={() => setSheet("join")}>Join with code</CrewLink>} action={<CrewLink onClick={() => setSheet("create")}><Icon name="plus" size={16} /> New group</CrewLink>}>
               {myGroups === null ? <div aria-hidden className="p-4"><div className="skeleton h-10 rounded-[12px]" /></div>
@@ -210,6 +173,29 @@ export default function CrewPage() {
                 )}
             </CrewCard>
           </section>
+
+          {alone ? (
+            <div data-tour="crew crew-board crew-add">
+              <Card className="mt-7">
+                <EmptyState moji="crew" title="Hydration is better with friends" body="Race a friend to your goals every day. Send them a link to get started."
+                  action={<div className="flex flex-col items-center gap-1">
+                    <InviteButton username={myUsername} />
+                    <button type="button" className="h-11 px-4 text-[0.875rem] font-semibold text-ink-2" onClick={() => setSheet("add")}>Search by name</button>
+                  </div>} />
+              </Card>
+            </div>
+          ) : (
+            <CrewBoard rows={period === "1" ? today : visible(week)} period={period} onPeriod={setPeriod} onPick={setPerson} onAdd={() => setSheet("add")}
+              yesterday={yesterday} canCheer={canCheer} cheered={cheered} cheering={cheering} onCheer={(p) => cheer(p.id, p.display_name)} />
+          )}
+          {crew.outgoing.length > 0 && (
+            <button type="button" aria-haspopup="dialog" onClick={() => setSheet("sent")} className="mx-auto mt-1 flex h-11 items-center gap-1 px-4 text-[0.8125rem] text-ink-2">
+              {crew.outgoing.length} friend {crew.outgoing.length === 1 ? "request" : "requests"} sent <Icon name="chevron" size={13} />
+            </button>
+          )}
+
+          <ChallengesSection friends={crew.friends} challenges={challenges} onAddFriend={() => setSheet("add")} />
+
         </>
       )}
 

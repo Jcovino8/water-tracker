@@ -164,11 +164,12 @@ function summary(c: Challenge, now: number) {
 const RECENT = 7 * 864e5;
 
 /** Crew's Challenges section: one line per challenge. The full standings and actions open in a sheet. */
-export function ChallengesSection({ friends, challenges, creating, onCreate, onAddFriend }: {
-  friends: Crew["friends"]; challenges: ReturnType<typeof useChallenges>; creating: boolean; onCreate: (open: boolean) => void; onAddFriend: () => void;
+export function ChallengesSection({ friends, challenges, onAddFriend }: {
+  friends: Crew["friends"]; challenges: ReturnType<typeof useChallenges>; onAddFriend: () => void;
 }) {
   const { list, now, load } = challenges;
   const [openId, setOpenId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const [past, setPast] = useState(false);
   const [error, setError] = useState("");
   const order = (c: Challenge) => (c.my_status === "invited" && !c.finished ? 0 : c.finished ? 3 : c.pending ? 2 : 1);
@@ -190,7 +191,7 @@ export function ChallengesSection({ friends, challenges, creating, onCreate, onA
       <SectionHeader title="Challenges" />
       <CrewCard
         left={old.length ? <CrewLink quiet aria-expanded={past} onClick={() => setPast((v) => !v)}>{past ? "Hide past" : `Past (${old.length})`}</CrewLink> : undefined}
-        action={friends.length ? <CrewLink onClick={() => onCreate(true)}><Icon name="plus" size={16} /> New challenge</CrewLink> : <CrewLink onClick={onAddFriend}><Icon name="plus" size={16} /> Add a friend first</CrewLink>}>
+        action={friends.length ? <CrewLink onClick={() => setCreating(true)}><Icon name="plus" size={16} /> New challenge</CrewLink> : <CrewLink onClick={onAddFriend}><Icon name="plus" size={16} /> Add a friend first</CrewLink>}>
         {challenges.error && <div className="p-4 pb-0"><Notice>{challenges.error}</Notice></div>}
         {list === null ? <div aria-hidden className="p-4"><div className="skeleton h-10 rounded-[12px]" /></div>
           : rows.length === 0 ? <CrewEmpty moji="trophy" title="Race friends for a few days" body="Everyone chases their own goal, so anyone can win." />
@@ -219,7 +220,7 @@ export function ChallengesSection({ friends, challenges, creating, onCreate, onA
         {open && <ChallengeDetail c={open} now={now} friendIds={new Set(friends.map((f) => f.id))} error={error} act={act} reload={load} />}
       </Sheet>
       <CreateSheet key={creating ? "open" : "closed"} open={creating} preset={{ picked: friends.length <= 3 ? friends.map((f) => f.id) : [], days: "3" }} friends={friends}
-        onClose={() => onCreate(false)} onDone={() => { onCreate(false); toast("Challenge sent"); void load(); }} />
+        onClose={() => setCreating(false)} onDone={() => { setCreating(false); toast("Challenge sent"); void load(); }} />
     </section>
   );
 }
