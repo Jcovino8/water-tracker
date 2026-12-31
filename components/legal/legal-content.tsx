@@ -11,9 +11,9 @@ export function PrivacyContent() {
       <h2>What we collect</h2>
       <ul>
         <li>Account details: email address, name, username and an optional profile photo. Profile photos are stored at a public link so friends can see them.</li>
-        <li>Birthday and body details: your birthday, gender, height and weight, used to recommend your daily goal. Your birthday also confirms you are 13 or older. You enter them at sign-up, where gender can be left as Prefer not to say and height and weight are prefilled with typical values you can change, and you can edit them any time in Profile.</li>
+        <li>Birthday and body details: your birthday, gender, height and weight, used to recommend your daily goal. Your gender and weight also help choose and word the hydration facts on Home. Your birthday also confirms you are 13 or older. You enter them at sign-up, where gender can be left as Prefer not to say and height and weight are prefilled with typical values you can change, and you can edit them any time in Profile.</li>
         <li>Hydration data: drinks you log (including the nutrition of drinks you look up, like sugar, caffeine and sodium), drinks you save for next time, bottle sizes, tag taps, goals, goal adjustments, streaks and settings.</li>
-        <li>Health data you choose to connect: exercise minutes, active energy and sleep from Apple Health, and workouts (with strain and heart rate), recovery, resting heart rate and sleep from WHOOP, used to adjust your daily goal.</li>
+        <li>Health data you choose to connect: exercise minutes, active energy and sleep from Apple Health, and workouts (with strain and heart rate), recovery, resting heart rate and sleep from WHOOP. We use it to adjust your daily goal, choose hydration facts that fit your day, and compare your own sleep and recovery after days you hit your goal with other days.</li>
         <li>Approximate location, only if you turn on Adjust for heat: your device rounds it to about 10 km to look up the day&apos;s forecast high. Fathom keeps the rounded location on your device to refresh the forecast once a day, and does not store it on our servers.</li>
         <li>Social content: friends, groups, group chat messages, nudges and challenges.</li>
         <li>Coach chats: messages you send the coach and short notes it remembers to personalize replies.</li>
@@ -22,11 +22,11 @@ export function PrivacyContent() {
       </ul>
 
       <h2>How we use it</h2>
-      <p>To run the app: calculate goals, show your progress, send reminders you turn on, power the coach, and show friends the totals you choose to share. We do not sell your data or use it for advertising.</p>
+      <p>To run the app: calculate goals, show your progress, choose hydration facts that fit your day, send reminders you turn on, power the coach, and show friends the totals you choose to share. We do not sell your data or use it for advertising.</p>
 
       <h2>Apple Health</h2>
-      <p>If you connect Apple Health in the iPhone app, Fathom reads your exercise minutes, active energy and sleep to adjust your daily goal, and saves the plain water you log in Fathom to Apple Health as Water. Coffee, alcohol and other drinks are not written. Fathom stops reading and writing when you disconnect in Health sync or turn off access in the iPhone Settings app. In a web browser, Apple Health data only reaches Fathom through a Shortcut you set up.</p>
-      <p>Health data from Apple Health is used only to adjust your goal and show it to you. It is never used for advertising, marketing or data mining, never sold, not stored in iCloud by Fathom, and not shared with third parties except the service providers listed below that we need to run the feature. We store only the daily totals that come from it (exercise minutes, active energy, sleep length, and bed and wake times) and the goal adjustments they produce. The individual samples stay on your iPhone.</p>
+      <p>If you connect Apple Health in the iPhone app, Fathom reads your exercise minutes, active energy and sleep to adjust your daily goal, choose the hydration facts you see on Home and show how your sleep compares after days you hit your goal. It also saves the plain water you log in Fathom to Apple Health as Water. Coffee, alcohol and other drinks are not written. Fathom stops reading and writing when you disconnect in Health sync or turn off access in the iPhone Settings app. In a web browser, Apple Health data only reaches Fathom through a Shortcut you set up.</p>
+      <p>Health data from Apple Health is used only for those things and to show it to you. The sleep comparison is worked out on your device from your last 60 days, and only you can see it. Your Apple Health data is never used for advertising, marketing or data mining, never sold, not stored in iCloud by Fathom, and not shared with third parties except the service providers listed below that we need to run the feature. We store only the daily totals that come from it (exercise minutes, active energy, sleep length, and bed and wake times) and the goal adjustments they produce. The individual samples stay on your iPhone.</p>
 
       <h2>The AI coach</h2>
       <p>The coach uses Groq, an outside AI provider. Nothing is sent to Groq until you allow it on the coach screen. After that, each message you send goes to Groq along with your hydration data: your name, goal, bottle size, wake and sleep times, drinks, streaks, patterns, goal adjustments (including workouts from connected health apps) and what the coach remembers about you. Groq processes it only to write the reply. Under its agreement with us, it may not use it to train AI models, and it may keep it for up to 30 days for reliability and abuse checks. You can turn the AI coach off any time in Coach &rarr; Reminders, and delete the conversation and memories there or with the trash button on the coach screen.</p>
@@ -79,7 +79,7 @@ export function TermsContent() {
     <>
       <p>By creating an account or using Fathom you agree to these terms.</p>
       <h2>Not medical advice</h2>
-      <p>Fathom gives general hydration guidance. Goals and coach replies are estimates, not medical advice. Talk to a doctor about your own needs, especially if you have a heart, kidney or other medical condition.</p>
+      <p>Fathom gives general hydration guidance. Goals and coach replies are estimates, not medical advice. The health facts we show summarize published studies of groups of people. They don&apos;t predict or diagnose anything about you. Talk to a doctor about your own needs, especially if you have a heart, kidney or other medical condition.</p>
       <h2>Your account</h2>
       <p>You must be at least 13. Keep your login secure and give accurate information. You can delete your account at any time in Profile.</p>
       <h2>Community rules: zero tolerance</h2>

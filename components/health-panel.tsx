@@ -15,7 +15,7 @@ const INGEST_URL = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://wlxxncpqc
 
 const PROVIDERS: { id: HealthProvider; name: string; moji: MojiName; blurb: string }[] = [
   { id: "whoop", name: "WHOOP", moji: "bolt", blurb: "Workouts, strain, recovery and sleep. Syncs every hour." },
-  { id: "apple", name: "Apple Health", moji: "heart", blurb: "Reads exercise minutes, active energy and sleep to adjust your goal. Saves the water you log to Apple Health." },
+  { id: "apple", name: "Apple Health", moji: "heart", blurb: "Reads exercise minutes, active energy and sleep to adjust your goal and personalize the facts on Home. Saves the water you log to Apple Health." },
 ];
 
 function ago(iso: string | null) {
@@ -77,7 +77,7 @@ export function HealthPanel() {
                     <p className="text-[1rem] font-semibold">{p.name}</p>
                     {c && <span className="rounded-full bg-good/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-good">Connected</span>}
                   </div>
-                  <p className="mt-0.5 text-[0.8125rem] text-ink-3">{c ? (c.last_error ? c.last_error : ago(c.last_sync_at)) : p.id === "apple" && !native ? "Workouts, exercise minutes, active energy and sleep from your iPhone, sent by a Shortcut to adjust your goal." : p.blurb}</p>
+                  <p className="mt-0.5 text-[0.8125rem] text-ink-3">{c ? (c.last_error ? c.last_error : ago(c.last_sync_at)) : p.id === "apple" && !native ? "Workouts, exercise minutes, active energy and sleep from your iPhone, sent by a Shortcut to adjust your goal and personalize the facts on Home." : p.blurb}</p>
                 </div>
               </div>
               <div className="mt-4 flex gap-2">
