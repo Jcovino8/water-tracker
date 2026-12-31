@@ -8,6 +8,7 @@ import { saveWaterToHealth } from "@/lib/native";
 import { errorText } from "@/lib/errors";
 export { errorText };
 import type { MojiName } from "@/components/tallymoji";
+import type { HealthDay } from "@/lib/benefits";
 
 /** The device's own time zone, read live so a web view that stays open across a flight follows the new zone (0102). */
 export function deviceTZ(): string {
@@ -558,6 +559,13 @@ export async function fetchHealthConnections(): Promise<HealthConnection[]> {
   const { data, error } = await sb.rpc("get_health_connections");
   if (error) throw error;
   return (data ?? []) as HealthConnection[];
+}
+/** The signed-in user's synced nights (row-level security limits this to their own). `local_day` is the morning the night ended. */
+export async function fetchHealthDays(days: number): Promise<(HealthDay & { provider: string })[]> {
+  const from = new Date(Date.parse(todayYMD() + "T12:00:00Z") - days * 864e5).toISOString().slice(0, 10);
+  const { data, error } = await sb.from("health_daily").select("provider, local_day, sleep_hours, recovery_score, resting_hr").gte("local_day", from).order("local_day");
+  if (error) throw error;
+  return (data ?? []) as (HealthDay & { provider: string })[];
 }
 async function healthFn(body: Record<string, unknown>) {
   const { data, error } = await sb.functions.invoke("health-sync", { body });

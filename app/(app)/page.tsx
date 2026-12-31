@@ -41,6 +41,7 @@ import { WeeklyRecap } from "@/components/weekly-recap";
 import { ChallengeResultCard } from "@/components/challenges";
 import { FasterLogCard } from "@/components/faster-log";
 import { StreakRiskBanner, streakRisk, streakRiskDismissed } from "@/components/streak-risk";
+import { WhyBubble } from "@/components/why-bubble";
 import { motion, useReducedMotion } from "motion/react";
 import { Burst } from "@/components/onboarding/fx";
 import { useSession } from "@/components/app-shell";
@@ -466,6 +467,12 @@ export default function TodayPage() {
     // 0189: native-only widget/Siri promo, last in the feed.
     fasterLog: native && !tourOn && !!elig.fasterLog,
   });
+  // The why bubble: today's longest real workout (sauna and steam sync as workouts too), and what was logged before 7 PM.
+  const workoutToday = (overview.today_adjustments ?? [])
+    .filter((a) => a.kind === "workout" && !a.detail?.dismissed && !/sauna|steam/i.test(a.detail?.activity ?? ""))
+    .map((a) => ({ minutes: a.detail?.minutes, activity: a.detail?.activity }))
+    .sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0))[0] ?? null;
+  const earlyOz = entries.filter((e) => new Date(e.created_at).getHours() < 19).reduce((t, e) => t + Number(e.amount_oz), 0);
   const inFeed = (k: FeedKey) => cards.feed.includes(k);
   const day1Pace = noLogsEver || (isFirstDay && s.state === "after-window");
 
@@ -506,6 +513,9 @@ export default function TodayPage() {
           <p className="num mt-1 text-[17px] font-semibold uppercase tracking-wider text-ink-2">of {fmtOz(goal)} oz</p>
           <p className="mt-2 h-[20px] text-[0.9375rem] font-semibold leading-[20px]" style={{ color: dialLine.color }}>{dialLine.text}</p>
         </Dial>
+        {/* Sits in the empty corner beside the ring, so it costs no height. */}
+        <WhyBubble today={overview.today} waterOz={mix.water} todayOz={todayOz} drinks={entries.length} earlyOz={earlyOz} goalOz={goal} weekGoalDays={weekGoalDays} gender={profile.gender} weightLbs={profile.weight_lbs}
+          workout={workoutToday} hour={now.getHours()} dayOver={s.state === "after-window"} className="absolute -top-1 right-0" />
         {(mix.caffeine > 0 || mix.other > 0) && (
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.75rem] text-ink-2">
             <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RING.water }} />Water <span className="num text-ink">{fmtOz(mix.water)}</span></span>
