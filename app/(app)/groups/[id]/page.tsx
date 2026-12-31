@@ -21,7 +21,7 @@ import { tieRanks } from "@/components/challenges";
 import { nativeShare } from "@/lib/native";
 import {
   cheerGroupGoal, fetchCheers, fetchGroup, fetchGroupAllTime, fetchMessages, fetchMyGroups, inviteToGroup, subscribeCheers, markGroupRead, removeGroupMember, removeGroupPhotos, sendMessage, subscribeMessages, updateGroup, uploadGroupPhoto,
-  type GroupAllTime, type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod, rankScore,
+  type GroupAllTime, type GroupDetail, type GroupMember, type GroupMessage, type GroupPeriod, rankScore, byRank,
 } from "@/lib/groups";
 
 type Tab = "board" | "chat" | "members";
@@ -179,7 +179,7 @@ export default function GroupPage() {
 const PERIOD_LABEL: Record<GroupPeriod, string> = { today: "Today", week: "This week" };
 
 function Board({ detail, period, setPeriod }: { detail: GroupDetail; period: GroupPeriod; setPeriod: (p: GroupPeriod) => void }) {
-  const ranked = detail.members.filter((m) => m.visible);
+  const ranked = byRank(detail.members.filter((m) => m.visible));
   const hidden = detail.members.filter((m) => !m.visible);
   const podium = ranked.slice(0, 3);
   const order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;

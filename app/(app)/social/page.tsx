@@ -10,7 +10,7 @@ import Link from "next/link";
 import { WeeklyReset } from "@/components/weekly-reset";
 import { FriendSearchSheet, shareFriendInvite } from "@/components/friend-search";
 import { normalizeAddUsername } from "@/lib/pending-join";
-import { fetchGroupInvites, fetchMyGroups, respondGroupInvite, type GroupInvite, type GroupSummary } from "@/lib/groups";
+import { byRank, fetchGroupInvites, fetchMyGroups, rankScore, respondGroupInvite, type GroupInvite, type GroupSummary } from "@/lib/groups";
 import { useRouter } from "next/navigation";
 import {
   createGroup, Crew, errorText, fetchCrew, fmtOz, joinGroup, removeFriendship, respondFriendRequest,
@@ -166,7 +166,7 @@ export default function CrewPage() {
             <YesterdayStrip yesterday={yesterday} board={crew.leaderboard.filter((x) => !blocked.has(x.id))} onPick={setPerson} />
           )}
           <ol data-tour="crew" className="mt-4 space-y-2">
-            {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !Number(r.oz)); const rank = unranked ? "" : tieRanks(rows.map((r) => r.pct == null ? null : Math.min(100, r.pct) + (Number(r.oz) > 0 ? 0.5 : 0)))[i]; return (
+            {boardRows(crew.leaderboard.filter((x) => !blocked.has(x.id))).map((p, i, rows) => { const unranked = rows.every((r) => !Number(r.oz)); const rank = unranked ? "" : tieRanks(rows.map(rankScore))[i]; return (
               <li key={p.id} className="relative">
                 <button type="button" disabled={p.is_me} onClick={() => setPerson(p)}
                   className={`flex w-full items-center gap-3 rounded-[20px] border py-3 pl-4 text-left transition enabled:active:scale-[0.99] ${canCheer(p) ? "pr-[88px]" : "pr-4"} ${p.is_me ? "border-hydro/40 bg-hydro/[0.06]" : "border-line bg-surface"}`}>
@@ -396,9 +396,9 @@ function FormSheet({ open, onClose, title, label, placeholder, cta, maxLength, o
   );
 }
 
-/** 0110: before anyone logs, ranks mean nothing. All-zero boards drop them and list you first, then by name. */
+/** Highest % first. 0110: before anyone logs, ranks mean nothing. All-zero boards drop them and list you first, then by name. */
 function boardRows<T extends { pct: number | null; oz?: number | null; is_me: boolean; display_name: string }>(rows: T[]): T[] {
-  if (!rows.every((r) => !Number(r.oz))) return rows; // oz, not the floored pct (0173)
+  if (!rows.every((r) => !Number(r.oz))) return byRank(rows); // oz, not the floored pct (0173)
   return [...rows].sort((a, b) => Number(b.is_me) - Number(a.is_me) || a.display_name.localeCompare(b.display_name));
 }
 
