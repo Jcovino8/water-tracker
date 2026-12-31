@@ -5,7 +5,7 @@ import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, use
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { browserSupabase as sb } from "@/lib/supabase-browser";
 import { Moji, MojiName } from "@/components/tallymoji";
-import { haptic, useInertApp, useModalFocus } from "@/components/ui";
+import { haptic, Icon, type IconName, useInertApp, useModalFocus } from "@/components/ui";
 import { useAgeBand } from "@/components/age-gate";
 
 /** `target` matches every [data-tour~=target] on the page; the spotlight covers them all. */
@@ -63,7 +63,15 @@ async function newsDue(userId: string) {
 type Mode = "full" | "returning" | "news";
 
 const PAD = 8;
-const TAB: Record<string, string> = { "/": "Home", "/trends": "Trends", "/manual-log": "Log", "/social": "Crew", "/profile": "Profile" };
+const TAB: Record<string, { name: string; icon: IconName; line: string }> = {
+  "/": { name: "Home", icon: "home", line: "Your day so far" },
+  "/trends": { name: "Trends", icon: "trends", line: "How you're doing over time" },
+  "/manual-log": { name: "Log", icon: "plus", line: "Add any drink, any time" },
+  "/social": { name: "Crew", icon: "crew", line: "Friends, groups and challenges" },
+  "/profile": { name: "Profile", icon: "user", line: "Your level, goal and settings" },
+};
+/** How long the new tab's name stays up when the tour changes tabs, so the change is hard to miss. */
+const ARRIVE_MS = 1300;
 const EASE = [0.32, 0.72, 0, 1] as const;
 /** Extra page height while the tour is up, so even the last thing on a page can scroll clear of the card. */
 const ROOM = "70vh";
@@ -213,14 +221,17 @@ export function AppTour({ userId, ready }: { userId: string; ready: boolean }) {
 
   // The spotlight. `shut` is 1 while it's closed: the whole screen is dim, and the page can change underneath unseen.
   const x = useMotionValue(0), y = useMotionValue(0), w = useMotionValue(0), h = useMotionValue(0), shut = useMotionValue(1);
-  const lit = useTransform(shut, (v) => 1 - v), curtain = useTransform(shut, (v) => v * 0.6);
+  const lit = useTransform(shut, (v) => 1 - v), curtain = useTransform(shut, (v) => v * 0.75);
   // Where the spotlight came to rest, and for which step.
   const [landed, setLanded] = useState<{ key: string; hole: Box } | null>(null);
   const settled = useRef(false), leaving = useRef(false);
+  // The tab the tour is changing to, while its name is up.
+  const [arriving, setArriving] = useState<string | null>(null);
   const [rerun, setRerun] = useState(0);
 
   // One move per step. On the same page, the page and the spotlight glide together. Going to another tab (or Crew section),
-  // the spotlight closes, the page changes and stops moving, then it opens again on the new target. The card never moves.
+  // the spotlight closes, the page changes and stops moving, then it opens again on the new target. A new tab shows its name
+  // in between. The card never moves.
   useEffect(() => {
     if (!shown || leaving.current) return;
     const { route, target } = step;
@@ -245,13 +256,16 @@ export function AppTour({ userId, ready }: { userId: string; ready: boolean }) {
     settled.current = false;
     (async () => {
       const cut = !!reduceMotion || shut.get() > 0.01 || window.location.pathname !== route || viewOf(tourTarget) !== viewOf(target);
+      const moved = window.location.pathname !== route, began = Date.now();
+      setArriving(moved ? route : null);
       if (cut && shut.get() < 1) await play(shut.get(), 1, 0.2, (v) => shut.set(v));
       if (dead) return;
       setTourTarget(target);
-      const moved = window.location.pathname !== route;
       if (moved) router.push(route, { scroll: false });
       const els = await still(cut ? 160 : 0);
+      if (moved && !dead) await sleep(Math.max(0, ARRIVE_MS - (Date.now() - began)));
       if (dead || !stageRef.current) return;
+      setArriving(null);
       if (!els.length) return; // nothing to point at (offline, say): the card still explains it
       if (moved) window.scrollTo(0, 0);
       const to = plan(els, stageRef.current.getBoundingClientRect());
@@ -299,7 +313,7 @@ export function AppTour({ userId, ready }: { userId: string; ready: boolean }) {
     const body = document.body;
     body.style.paddingBottom = ROOM;
     return () => {
-      setTourTarget(null); shut.set(1); settled.current = false; setLanded(null);
+      setTourTarget(null); shut.set(1); settled.current = false; setLanded(null); setArriving(null);
       // Skipped far down a page: ease back up to its real end before taking the extra room away.
       const end = Math.max(0, document.documentElement.scrollHeight - parseFloat(getComputedStyle(body).paddingBottom) - window.innerHeight);
       const over = window.scrollY > end + 1;
@@ -377,6 +391,7 @@ export function AppTour({ userId, ready }: { userId: string; ready: boolean }) {
             <motion.div className="absolute inset-0 rounded-[22px] border-2 border-[rgba(47,211,240,0.9)]" style={{ opacity: lit }} />
           </motion.div>
           <motion.div aria-hidden className="absolute inset-0 bg-[#111424]" style={{ opacity: curtain }} />
+          <div aria-hidden className={`absolute inset-0 bg-[#111424] transition-opacity duration-200 ${arriving ? "opacity-85" : "opacity-0"}`} />
           {/* Block taps and scrolling on the app underneath */}
           {blockers
             ? blockers.map((b, k) => <div key={k} className="pointer-events-auto absolute touch-none" style={b} onClick={tapPage} />)
@@ -384,18 +399,36 @@ export function AppTour({ userId, ready }: { userId: string; ready: boolean }) {
 
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center px-4 pt-[calc(env(safe-area-inset-top)+12px)]" style={{ paddingBottom: navH + 24 }}>
             {/* The space targets are shown in */}
-            <div ref={stageRef} className="mb-4 min-h-0 w-full flex-1" />
+            <div ref={stageRef} className="mb-4 grid min-h-0 w-full flex-1 place-items-center" aria-hidden>
+              <AnimatePresence>
+                {arriving && (
+                  <motion.div key={arriving} className="col-start-1 row-start-1 flex flex-col items-center text-center text-white [text-shadow:none]"
+                    initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease: EASE }}>
+                    <span className="grid h-20 w-20 place-items-center rounded-full bg-hydro text-white"><Icon name={TAB[arriving].icon} size={38} /></span>
+                    <p className="num mt-4 text-[44px] font-bold uppercase leading-none tracking-wide">{TAB[arriving].name}</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
             <div ref={cardRef} tabIndex={-1} className="pointer-events-auto w-full max-w-[420px] shrink-0 rounded-[24px] border border-line bg-white p-4 shadow-2xl outline-none">
               <div className="flex items-center justify-between">
-                <p className="caps text-[0.6875rem] text-hydro">
-                  {mode === "news" ? "What's new" : <>{TAB[step.route]}<span className="ml-2 text-ink-3">{i - chapter.first + 1} of {chapter.count}</span></>}
+                <p className="caps flex items-center gap-1.5 text-[0.75rem] text-hydro">
+                  <Icon name={TAB[step.route].icon} size={15} />{TAB[step.route].name}
+                  <span className="ml-0.5 text-ink-3">{mode === "news" ? "What's new" : `${i - chapter.first + 1} of ${chapter.count}`}</span>
                 </p>
                 <button type="button" onClick={() => void finish(false)} className="-my-3 -mr-2 px-2 py-3 text-[0.8125rem] font-medium text-ink-3">Skip</button>
               </div>
               {/* Every step's text is laid out, unseen, in the same cell, so the card is as tall as the longest and never resizes. */}
               <div className="mt-3 grid" aria-live="polite">
+                <div aria-hidden={!arriving} className={`col-start-1 row-start-1 flex items-start gap-3 transition-opacity duration-200 ${arriving ? "opacity-100" : "invisible opacity-0"}`}>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center text-hydro"><Icon name={TAB[arriving ?? step.route].icon} size={26} /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[1.125rem] font-semibold leading-tight">Now on {TAB[arriving ?? step.route].name}</p>
+                    <p className="mt-1 text-[0.875rem] leading-relaxed text-ink-2">{TAB[arriving ?? step.route].line}</p>
+                  </div>
+                </div>
                 {steps.map((s, k) => {
-                  const c = copy(s, k), on = k === i;
+                  const c = copy(s, k), on = k === i && !arriving;
                   return (
                     <div key={k} aria-hidden={!on} className={`col-start-1 row-start-1 flex items-start gap-3 ${on ? "opacity-100 transition-opacity duration-200" : "invisible opacity-0"}`}>
                       <Moji name={c.moji} size={36} />
