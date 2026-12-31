@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { putView, readView } from "@/lib/view-cache";
 import Link from "next/link";
 import { Challenge, createChallenge, Crew, errorText, fetchChallenges, fmtOz, leaveChallenge, respondChallenge } from "@/lib/tally";
-import { PageLoader } from "@/components/fathom-logo";
-import { Avatar, Button, Card, EmptyState, Field, Icon, Notice, Segmented, Sheet, toast } from "@/components/ui";
+import { CrewCard, CrewEmpty, CrewLink } from "@/components/crew-card";
+import { Avatar, Button, Field, Icon, Notice, SectionHeader, Segmented, Sheet, toast } from "@/components/ui";
 import { Moji } from "@/components/tallymoji";
 
 const METRIC_LABEL: Record<string, string> = { goal_pct: "Goal points", goal_days: "Goal days", oz: "Most ounces" };
@@ -125,133 +125,159 @@ function timeLeft(end: string, now: number) {
 
 let cached: Challenge[] | null = null;
 let inflight: Promise<Challenge[]> | null = null;
-/** Warms the list while Friends is showing, so the Challenges tab opens with data. */
-export function prefetchChallenges() {
+/** One request at a time, and the last list kept for the next visit. */
+function prefetchChallenges() {
   inflight ??= fetchChallenges().then((l) => { cached = l; return l; }).finally(() => { inflight = null; });
   return inflight;
 }
 
-/** `refresh`: reloads when it changes (a challenge arrived, or was answered from the bell). */
-export function ChallengesTab({ friends, onAddFriend, refresh }: { friends: Crew["friends"]; onAddFriend?: () => void; refresh?: string }) {
+/** The list, kept fresh. `refresh` reloads it when it changes (a challenge arrived, or was answered from the bell). */
+export function useChallenges(refresh?: string) {
   const [list, setList] = useState<Challenge[] | null>(() => cached);
   const [error, setError] = useState("");
-  const [creating, setCreating] = useState<null | { picked: string[]; days?: string }>(null);
   const [now, setNow] = useState(() => (cached ? Date.now() : 0));
-
   const load = useCallback(async () => {
-    try {
-      const l = await prefetchChallenges();
-      setList(l); setNow(Date.now()); setError("");
-      for (const c of l) if (myResult(c)) markSeen(c.id); // 0193: seeing the result here retires the Home card
-    } catch (e) { setError(errorText(e)); setList([]); }
+    try { const l = await prefetchChallenges(); setList(l); setNow(Date.now()); setError(""); }
+    catch (e) { setError(errorText(e)); setList((l) => l ?? []); }
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
-  useEffect(() => { load(); }, [load, refresh]);
+  useEffect(() => { void load(); }, [load, refresh]);
+  return { list, error, now, load };
+}
 
-  const friendIds = new Set(friends.map((f) => f.id));
-  async function act(p: Promise<{ ok: boolean; error?: string }>, msg: string) {
+/** Where I am in a running challenge, in words. */
+function standing(c: Challenge) {
+  const joined = c.standings.filter((s) => s.status === "joined");
+  if (joined.every((s) => !s.score)) return "Nobody has scored yet"; // 0110
+  const rank = tieRanks(joined.map((s) => s.score ?? 0))[joined.findIndex((s) => s.is_me)];
+  if (!rank) return "Underway";
+  const place = ordinal(Number(rank.replace("T-", "")));
+  return rank.startsWith("T-") ? `Tied for ${place}` : `You're ${place} of ${joined.length}`;
+}
+function summary(c: Challenge, now: number) {
+  if (c.my_status === "invited") return `${c.creator_name} challenged you`;
+  if (c.pending) return c.standings.some((s) => s.status === "invited") ? "Waiting for a friend to accept" : "Nobody accepted this one";
+  return c.finished ? myResult(c)?.line ?? "Finished" : `${standing(c)} · ${timeLeft(c.ends_at, now)}`;
+}
+
+/** Finished challenges stay in the main list this long, then move under Past. */
+const RECENT = 7 * 864e5;
+
+/** Crew's Challenges section: one line per challenge. The full standings and actions open in a sheet. */
+export function ChallengesSection({ friends, challenges, creating, onCreate, onAddFriend }: {
+  friends: Crew["friends"]; challenges: ReturnType<typeof useChallenges>; creating: boolean; onCreate: (open: boolean) => void; onAddFriend: () => void;
+}) {
+  const { list, now, load } = challenges;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [past, setPast] = useState(false);
+  const [error, setError] = useState("");
+  const order = (c: Challenge) => (c.my_status === "invited" && !c.finished ? 0 : c.finished ? 3 : c.pending ? 2 : 1);
+  const sorted = [...(list ?? [])].sort((a, b) => order(a) - order(b));
+  const isPast = (c: Challenge) => c.finished && now - Date.parse(c.ends_at) > RECENT;
+  const old = sorted.filter(isPast), rows = past ? sorted : sorted.filter((c) => !isPast(c));
+  const open = list?.find((c) => c.id === openId) ?? null;
+  // 0193: a result shown here retires the Home card.
+  useEffect(() => { for (const c of list ?? []) if (myResult(c)) markSeen(c.id); }, [list]);
+
+  async function act(p: Promise<{ ok: boolean; error?: string }>, msg: string, close: boolean) {
     const r = await p;
     if (!r.ok) { setError(r.error || "Something went wrong."); return; }
-    toast(msg); load();
+    setError(""); toast(msg); if (close) setOpenId(null); void load();
   }
 
   return (
-    <div className="mt-5">
-      <div data-tour="crew-challenges"><Button className="w-full" onClick={() => setCreating({ picked: [] })} disabled={friends.length === 0}><Icon name="plus" size={18} /> New challenge</Button></div>
-      {friends.length === 0 && <p className="mt-2 text-center text-[0.8125rem] text-ink-3">Add a friend first to challenge them.</p>}
-      {error && <div className="mt-4"><Notice>{error}</Notice></div>}
-      {list === null ? (
-        !error && <PageLoader className="min-h-[30dvh]" />
-      ) : list.length === 0 ? (
-        <Card className="mt-5">
-          {friends.length === 0 ? (
-            <EmptyState moji="trophy" title="No challenges yet" body="Add a friend first, then race to your goals."
-              action={onAddFriend && <Button variant="secondary" onClick={onAddFriend}>Add a friend</Button>} />
-          ) : (
-            <EmptyState moji="trophy" title="No challenges yet" body="Race friends to your own goals. Everyone can win a day."
-              action={<Button variant="secondary" className="h-auto min-h-11 px-5 py-2.5 leading-snug" onClick={() => setCreating({ picked: friends.slice(0, 3).map((f) => f.id), days: "3" })}>
-                Start a 3-day race with {listNames(friends.slice(0, 3).map((f) => f.display_name.split(" ")[0]))}
-              </Button>} />
-          )}
-        </Card>
-      ) : (
-        <div className="mt-5 space-y-3">
-          {list.map((c) => {
-            // 0110: nobody has scored yet, so no ranks; list by name instead.
-            const unranked = c.standings.every((s) => s.status !== "joined" || !s.score);
-            const standings = unranked ? [...c.standings].sort((a, b) => a.display_name.localeCompare(b.display_name)) : c.standings;
-            const ranks = unranked ? standings.map(() => "") : tieRanks(standings.map((s) => (s.status === "joined" ? s.score ?? 0 : null)));
-            const leaderScore = c.standings.find((s) => s.status === "joined")?.score;
-            return (
-              <Card key={c.id} className="p-4">
-                <div className="flex items-start gap-3">
-                  <Moji name={c.finished ? "crown" : "trophy"} size={34} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[1.0625rem] font-semibold">{c.name}</p>
-                    <p className="text-[0.8125rem] text-ink-3">{METRIC_LABEL[c.metric] ?? "Challenge"} · {c.pending ? `${c.days ?? 7} days, not started` : timeLeft(c.ends_at, now)}</p>
-                  </div>
-                </div>
-                {c.pending && c.is_creator && (
-                  <p className="mt-3 text-[0.875rem] text-ink-2">
-                    {c.standings.some((s) => s.status === "invited") ? "Waiting for a friend to accept. The clock starts then." : "Nobody accepted this one."}
-                  </p>
-                )}
-                {c.my_status === "invited" ? (
-                  <div className="mt-4">
-                    <p className="text-[0.875rem] text-ink-2">{c.creator_name} challenged you. {c.pending ? "It starts when you accept." : "It's already underway."}</p>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <Button size="sm" variant="secondary" onClick={() => act(respondChallenge(c.id, false), "Declined")}>Decline</Button>
-                      <Button size="sm" onClick={() => act(respondChallenge(c.id, true), "Challenge on")}>Accept</Button>
-                    </div>
-                  </div>
-                ) : (
-                  <ol className="mt-4 space-y-2">
-                    {standings.map((s, i) => (
-                      <li key={s.id} className={`flex items-center gap-3 rounded-[14px] px-3 py-2 ${s.is_me ? "bg-hydro/[0.08]" : "bg-surface-2"}`}>
-                        {!unranked && <span className={`num min-w-5 text-center font-bold text-ink-3 ${ranks[i].startsWith("T") ? "text-[0.75rem]" : "text-[0.9375rem]"}`}>{ranks[i]}</span>}
-                        <Avatar name={s.display_name} url={s.avatar_url} size={30} />
-                        <span className="min-w-0 flex-1 truncate text-[0.9375rem]">{s.display_name}{s.is_me && <span className="text-ink-3"> (you)</span>}</span>
-                        <span className="num text-[16px] font-bold">
-                          {s.status !== "joined" ? <span className="text-[0.75rem] font-normal text-ink-3">Invited</span> : c.pending ? <span className="text-[0.75rem] font-normal text-ink-3">Ready</span> : scoreText(c.metric, s.score)}
-                        </span>
-                        {c.finished && s.status === "joined" && (s.score ?? 0) > 0 && s.score === leaderScore && <Moji name="crown" size={18} />}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-                {(() => {
-                  const res = myResult(c);
-                  if (!res) return null;
-                  return (
-                    <div className="mt-3 flex items-center gap-3">
-                      <p className="min-w-0 flex-1 text-[0.9375rem] font-semibold">{res.line}</p>
-                      <Rematch c={c} friendIds={friendIds} onDone={load} />
-                    </div>
-                  );
-                })()}
-                {c.my_status === "joined" && !c.finished && (() => {
-                  // The server only cancels when nobody else has joined; otherwise the creator just leaves (0082).
-                  const cancels = c.is_creator && !c.standings.some((s) => !s.is_me && s.status === "joined");
-                  return (
-                    <button type="button" className="mt-3 text-[0.8125rem] text-ink-3 hover:text-bad"
-                      onClick={() => confirm(cancels ? "Cancel this challenge for everyone?" : c.is_creator ? "Leave this challenge? It keeps going for everyone else." : "Leave this challenge?") && act(leaveChallenge(c.id), cancels ? "Challenge canceled" : "Left challenge")}>
-                      {cancels ? "Cancel challenge" : "Leave"}
+    <section id="crew-challenges" data-tour="crew-challenges" className="scroll-mt-4">
+      <SectionHeader title="Challenges" />
+      <CrewCard
+        left={old.length ? <CrewLink quiet aria-expanded={past} onClick={() => setPast((v) => !v)}>{past ? "Hide past" : `Past (${old.length})`}</CrewLink> : undefined}
+        action={friends.length ? <CrewLink onClick={() => onCreate(true)}><Icon name="plus" size={16} /> New challenge</CrewLink> : <CrewLink onClick={onAddFriend}><Icon name="plus" size={16} /> Add a friend first</CrewLink>}>
+        {challenges.error && <div className="p-4 pb-0"><Notice>{challenges.error}</Notice></div>}
+        {list === null ? <div aria-hidden className="p-4"><div className="skeleton h-10 rounded-[12px]" /></div>
+          : rows.length === 0 ? <CrewEmpty moji="trophy" title="Race friends for a few days" body="Everyone chases their own goal, so anyone can win." />
+          : (
+            <ul className="divide-y divide-line">
+              {rows.map((c) => {
+                const invited = c.my_status === "invited" && !c.finished;
+                return (
+                  <li key={c.id}>
+                    <button type="button" aria-haspopup="dialog" onClick={() => { setError(""); setOpenId(c.id); }} className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3 text-left transition active:bg-ink/5">
+                      <span className="grid w-11 shrink-0 place-items-center"><Moji name={c.finished && myResult(c)?.top ? "crown" : "trophy"} size={30} gray={c.finished && !myResult(c)?.top} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[0.9375rem] font-semibold">{c.name}</span>
+                        <span className="block truncate text-[0.8125rem] text-ink-2">{summary(c, now)}</span>
+                      </span>
+                      {invited ? <span className="shrink-0 rounded-full bg-hydro px-3.5 py-1.5 text-[0.8125rem] font-semibold text-white">Answer</span> : <Icon name="chevron" size={15} className="shrink-0 text-ink-3" />}
                     </button>
-                  );
-                })()}
-              </Card>
-            );
-          })}
-        </div>
-      )}
-      <CreateSheet key={creating ? creating.picked.join(",") + (creating.days ?? "") : "closed"} open={!!creating} preset={creating} friends={friends}
-        onClose={() => setCreating(null)} onDone={() => { setCreating(null); toast("Challenge sent"); load(); }} />
-    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+      </CrewCard>
+
+      <Sheet open={!!open} onClose={() => setOpenId(null)} title={open?.name ?? ""}>
+        {open && <ChallengeDetail c={open} now={now} friendIds={new Set(friends.map((f) => f.id))} error={error} act={act} reload={load} />}
+      </Sheet>
+      <CreateSheet key={creating ? "open" : "closed"} open={creating} preset={{ picked: friends.length <= 3 ? friends.map((f) => f.id) : [], days: "3" }} friends={friends}
+        onClose={() => onCreate(false)} onDone={() => { onCreate(false); toast("Challenge sent"); void load(); }} />
+    </section>
   );
 }
 
-function listNames(n: string[]) {
-  return n.length <= 1 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;
+function ChallengeDetail({ c, now, friendIds, error, act, reload }: {
+  c: Challenge; now: number; friendIds: Set<string>; error: string; act: (p: Promise<{ ok: boolean; error?: string }>, msg: string, close: boolean) => void; reload: () => void;
+}) {
+  // 0110: nobody has scored yet, so no ranks; list by name instead.
+  const unranked = c.standings.every((s) => s.status !== "joined" || !s.score);
+  const standings = unranked ? [...c.standings].sort((a, b) => a.display_name.localeCompare(b.display_name)) : c.standings;
+  const ranks = unranked ? [] : tieRanks(standings.map((s) => (s.status === "joined" ? s.score ?? 0 : null)));
+  const leaderScore = c.standings.find((s) => s.status === "joined")?.score;
+  const res = myResult(c);
+  // The server only cancels when nobody else has joined; otherwise the creator just leaves (0082).
+  const cancels = c.is_creator && !c.standings.some((s) => !s.is_me && s.status === "joined");
+  return (
+    <div className="space-y-4 pb-2">
+      <div>
+        <p className="text-[0.9375rem] font-semibold">{METRIC_LABEL[c.metric] ?? "Challenge"} · {c.pending ? `${c.days ?? 7} days, not started` : timeLeft(c.ends_at, now)}</p>
+        <p className="mt-0.5 text-[0.875rem] text-ink-2">{METRIC_HINT[c.metric]}</p>
+      </div>
+      {res && (
+        <div className="flex items-center gap-3 rounded-[16px] bg-hydro/10 px-4 py-3">
+          <p className="min-w-0 flex-1 text-[0.9375rem] font-semibold">{res.line}</p>
+          <Rematch c={c} friendIds={friendIds} onDone={reload} />
+        </div>
+      )}
+      {c.pending && c.is_creator && <p className="text-[0.875rem] text-ink-2">{c.standings.some((s) => s.status === "invited") ? "Waiting for a friend to accept. The clock starts then." : "Nobody accepted this one."}</p>}
+      <ol className="space-y-2">
+        {standings.map((s, i) => (
+          <li key={s.id} className={`flex items-center gap-3 rounded-[14px] px-3 py-2 ${s.is_me ? "bg-hydro/10" : "bg-surface-2"}`}>
+            {!unranked && <span className={`num min-w-5 text-center font-bold text-ink-3 ${ranks[i].startsWith("T") ? "text-[0.75rem]" : "text-[0.9375rem]"}`}>{ranks[i]}</span>}
+            <Avatar name={s.display_name} url={s.avatar_url} size={32} />
+            <span className="min-w-0 flex-1 truncate text-[0.9375rem]">{s.display_name}{s.is_me && <span className="text-ink-3"> (you)</span>}</span>
+            <span className="num text-[16px] font-bold">
+              {s.status !== "joined" ? <span className="text-[0.75rem] font-normal text-ink-3">Invited</span> : c.pending ? <span className="text-[0.75rem] font-normal text-ink-3">Ready</span> : scoreText(c.metric, s.score)}
+            </span>
+            {c.finished && s.status === "joined" && (s.score ?? 0) > 0 && s.score === leaderScore && <Moji name="crown" size={18} />}
+          </li>
+        ))}
+      </ol>
+      {error && <Notice>{error}</Notice>}
+      {c.my_status === "invited" && !c.finished ? (
+        <div>
+          <p className="text-[0.875rem] text-ink-2">{c.creator_name} challenged you. {c.pending ? "It starts when you accept." : "It's already underway."}</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => act(respondChallenge(c.id, false), "Declined", true)}>Decline</Button>
+            <Button variant="hydro" onClick={() => act(respondChallenge(c.id, true), "Challenge on", false)}>Accept</Button>
+          </div>
+        </div>
+      ) : c.my_status === "joined" && !c.finished ? (
+        <button type="button" className="mx-auto block h-11 px-4 text-[0.875rem] font-medium text-ink-3"
+          onClick={() => confirm(cancels ? "Cancel this challenge for everyone?" : c.is_creator ? "Leave this challenge? It keeps going for everyone else." : "Leave this challenge?") && act(leaveChallenge(c.id), cancels ? "Challenge canceled" : "Left challenge", true)}>
+          {cancels ? "Cancel challenge" : "Leave challenge"}
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 function CreateSheet({ open, preset, friends, onClose, onDone }: {

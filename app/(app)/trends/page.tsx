@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/inbox";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errorText, fetchOverview, fmtDay, fmtGal, fmtOz, Overview, dailyAverageOz, type DayTotal } from "@/lib/tally";
+import { ShareButton } from "@/components/share-card";
 import { StreakSheet } from "@/components/streak-sheet";
 import { PageLoader } from "@/components/fathom-logo";
 import { Card, Dial, Icon, EmptyState, Label, Notice, SectionHeader, Segmented } from "@/components/ui";
@@ -92,7 +93,7 @@ export default function TrendsPage() {
 
   return (
     <div>
-      <AppHeader title="Trends" subtitle="Hydration history" />
+      <AppHeader title="Trends" subtitle="Hydration history" right={<ShareButton />} />
       {(!o || o.first_day) && <div data-tour="trends-chart">
         {sample && <p className="mt-3 rounded-full bg-hydro/10 px-4 py-1.5 text-center text-[0.8125rem] font-semibold text-hydro">Sample data. Yours fills in as you log.</p>}
         <Segmented label="Trend range" className="mt-3" value={range} onChange={(v) => { setRange(v); setHover(null); }} options={[{ value: "7", label: "This week" }, { value: "30", label: "1 month" }, { value: "90", label: "3 months" }]} />

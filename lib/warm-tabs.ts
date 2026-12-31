@@ -1,6 +1,6 @@
 import { fetchCoachSettings } from "@/lib/coach";
 import { crewMem } from "@/lib/crew-mem";
-import { fetchGroupInvites, fetchMyGroups } from "@/lib/groups";
+import { fetchMyGroups } from "@/lib/groups";
 import { fetchHabitProfile } from "@/lib/habits";
 import { fetchCrew, fetchHealthConnections, fetchMyCheersToday, fetchOverview } from "@/lib/tally";
 import { trendWindow } from "@/lib/trend-window";
@@ -30,6 +30,5 @@ export function warmTabs() {
       if (!crewMem.crew) { crewMem.crew = crew; crewMem.cheered = cheered; }
     })(),
     fetchMyGroups().then((g) => { crewMem.groups ??= g; }),
-    fetchGroupInvites().then((i) => { crewMem.invites ??= i; }),
   ]);
 }

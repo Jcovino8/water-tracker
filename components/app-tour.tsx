@@ -31,8 +31,8 @@ const STEPS: Step[] = [
 
   { route: "/social", target: "crew-board", moji: "crown", title: "The daily board", body: "Friends rank by percent of their own goal. Tap someone to see their level, cheer or nudge them." },
   { route: "/social", target: "crew-add", moji: "crew", title: "Add your people", body: "Search by name, or send a friend your invite link. Requests show up under the bell." },
-  { route: "/social", target: "crew-groups", moji: "party", title: "Groups", body: "Start one for your team, office or family. Each group has its own chat and leaderboard." },
   { route: "/social", target: "crew-challenges", moji: "trophy", title: "Challenges", body: "Race friends for a few days. Everyone chases their own goal, so anyone can win." },
+  { route: "/social", target: "crew-groups", moji: "party", title: "Groups", body: "Start one for your team, office or family. Each group has its own chat and leaderboard." },
 
   { route: "/profile", target: "profile-level", moji: "star", title: "Levels and achievements", body: "Achievements and tag taps earn points that raise your level. Tap either one to see what's next." },
   { route: "/profile", target: "profile-plan", moji: "target", title: "Make it yours", body: "Set your goal and schedule, save the bottles you use, and add any supplements you take." },
@@ -105,7 +105,7 @@ const onTourOpen = onEvent("tally:tour-open"), onTourTarget = onEvent("tally:tou
 /** True while the tour is on screen; Home keeps tour targets (the coach card) rendered for it (0139), and Trends shows sample data to new accounts. */
 export function useTourOpen() { return useSyncExternalStore(onTourOpen, isTourOpen, () => false); }
 
-/** What the tour is pointing at, or null when it isn't showing. Crew opens the matching section for it. */
+/** What the tour is pointing at, or null when it isn't showing. Home's card stack comes back to its first card for it. */
 let tourTarget: string | null = null;
 export function useTourTarget() { return useSyncExternalStore(onTourTarget, () => tourTarget, () => null); }
 function setTourTarget(t: string | null) {
@@ -113,8 +113,6 @@ function setTourTarget(t: string | null) {
   tourTarget = t;
   window.dispatchEvent(new Event("tally:tour-target"));
 }
-/** Steps on the same page that swap its content, so the tour fades between them instead of gliding. */
-const viewOf = (t: string | null) => (t === "crew-groups" || t === "crew-challenges" ? t : "");
 
 type Box = { x: number; y: number; w: number; h: number };
 const findTargets = (t: string) => [...document.querySelectorAll<HTMLElement>(`[data-tour~="${t}"]`)].filter((el) => el.getClientRects().length);
@@ -229,7 +227,7 @@ export function AppTour({ userId, ready }: { userId: string; ready: boolean }) {
   const [arriving, setArriving] = useState<string | null>(null);
   const [rerun, setRerun] = useState(0);
 
-  // One move per step. On the same page, the page and the spotlight glide together. Going to another tab (or Crew section),
+  // One move per step. On the same page, the page and the spotlight glide together. Going to another tab,
   // the spotlight closes, the page changes and stops moving, then it opens again on the new target. A new tab shows its name
   // in between. The card never moves.
   useEffect(() => {
@@ -255,7 +253,7 @@ export function AppTour({ userId, ready }: { userId: string; ready: boolean }) {
     };
     settled.current = false;
     (async () => {
-      const cut = !!reduceMotion || shut.get() > 0.01 || window.location.pathname !== route || viewOf(tourTarget) !== viewOf(target);
+      const cut = !!reduceMotion || shut.get() > 0.01 || window.location.pathname !== route;
       const moved = window.location.pathname !== route, began = Date.now();
       setArriving(moved ? route : null);
       if (cut && shut.get() < 1) await play(shut.get(), 1, 0.2, (v) => shut.set(v));
