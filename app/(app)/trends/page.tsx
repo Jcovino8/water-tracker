@@ -114,16 +114,16 @@ export default function TrendsPage() {
           </div>
 
           <section className="mt-3 grid grid-cols-2 gap-3">
-            <Card className="flex items-center gap-4 p-4">
+            <Card className="flex items-center gap-4 p-4 glass-clear">
               <Dial value={stats.hit / stats.n} size={56} stroke={6} color="var(--good)"><span className="num text-[15px] font-bold">{Math.round((stats.hit / stats.n) * 100)}%</span></Dial>
               <div><p className="num text-[26px] font-bold leading-none">{stats.hit}<span className="text-[0.9375rem] text-ink-3">/{stats.n}</span></p><Label className="mt-1">Goal days</Label></div>
             </Card>
-            <Card className="p-4">
+            <Card className="p-4 glass-clear">
               <p className="num text-[26px] font-bold leading-none">{fmtGal(stats.total)}<span className="ml-1 text-[0.9375rem] text-ink-3">gal</span></p>
               <Label className="mt-1">Total · {fmtOz(stats.total)} oz</Label>
             </Card>
             <FirstSipTile />
-            <Card className="p-4">
+            <Card className="p-4 glass-clear">
               <p className="num text-[26px] font-bold leading-none">{o.current_streak}<span className="ml-1 text-[0.9375rem] text-ink-3">{o.current_streak === 1 ? "day" : "days"}</span></p>
               <Label className="mt-1">Streak · best {o.best_streak}</Label>
               {!!o.freezes_banked && <p className="mt-1 text-[0.75rem] font-medium text-ink-3">{o.freezes_banked} {o.freezes_banked === 1 ? "freeze" : "freezes"} saved</p>}
@@ -131,7 +131,7 @@ export default function TrendsPage() {
           </section>
 
           <SectionHeader title="Insights" />
-          <Card className="divide-y divide-line">
+          <Card className="divide-y divide-line glass-clear">
             {stats.tracked > 0 && stats.tracked < 3 ? (
               <Insight moji="sparkle" title={`Day ${stats.tracked} of tracking`} body="Insights appear after 3 days of logs." />
             ) : <Insight moji="calendar" title={stats.logged === stats.nAll ? (stats.nAll === 1 ? "You logged today" : "You logged every day") : `You logged on ${stats.logged} of ${stats.nAll} ${stats.nAll === 1 ? "day" : "days"}`}
@@ -326,7 +326,7 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
     <>
       <SectionHeader title="Your rhythm" action={<span className="caps text-[0.6875rem] text-ink-3">Last {p.window_days} days</span>} />
       {p.status === "ready" && (
-        <Card className="p-5">
+        <Card className="p-5 glass-clear">
           <div className="flex items-end justify-between">
             <div><Label>First sip</Label><p className="num mt-1 text-[24px] font-bold leading-none">{p.first_sip_minute != null ? clock(p.first_sip_minute) : "–"}</p></div>
             <div className="text-center"><Label>Peak hour</Label><p className="num mt-1 text-[24px] font-bold leading-none">{p.peak_hour != null ? clock(p.peak_hour * 60) : "–"}</p></div>
@@ -344,7 +344,7 @@ function HabitSection({ trackedDays }: { trackedDays: number }) {
           {s != null && <p className="mt-3 flex items-center gap-2 text-[0.75rem] text-ink-3"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-warn" /> Dry spell <span className="ml-2 inline-block h-2.5 w-2.5 rounded-sm bg-good" /> Peak</p>}
         </Card>
       )}
-      <Card className="mt-3 divide-y divide-line">
+      <Card className="mt-3 divide-y divide-line glass-clear">
         {insights.slice(0, 4).map((i) => <Insight key={i.key} moji={i.moji} title={i.title} body={i.body} />)}
       </Card>
     </>
@@ -357,7 +357,7 @@ function FirstSipTile() {
   useEffect(() => { fetchHabitProfile().then(setP).catch(() => setP((x) => x ?? null)); }, [setP]);
   const t = p && p.status !== "learning" && p.first_sip_minute != null ? clock(p.first_sip_minute).split(" ") : null;
   return (
-    <Card className="p-4">
+    <Card className="p-4 glass-clear">
       {p === undefined
         ? <Skeleton className="h-[26px] w-20" />
         : t
