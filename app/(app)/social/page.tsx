@@ -21,6 +21,8 @@ import { Moji } from "@/components/tallymoji";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { ChallengesTab, prefetchChallenges, tieRanks } from "@/components/challenges";
 import { ShareButton } from "@/components/share-card";
+import { AvatarLevel } from "@/components/level";
+import { cachedFriendProfile, fetchFriendProfile, friendLevel } from "@/lib/friend-profile";
 import { cheerFriend, fetchMyCheersToday, nudgeFriend } from "@/lib/tally";
 
 type Tab = CrewTab;
@@ -292,16 +294,19 @@ export default function CrewPage() {
           const f = crew?.friends.find((x) => x.id === person.id);
           return (
             <div className="flex flex-col items-center pb-2 text-center">
-              <Avatar name={person.display_name} url={person.avatar_url} size={88} />
-              {person.username && <p className="mt-3 text-[0.875rem] text-ink-3">@{person.username}</p>}
-              {!person.is_me && <Link href={`/friends/${person.id}`} className="mt-2 text-[0.875rem] font-semibold text-hydro">View profile</Link>}
+              <PersonHead key={person.id} person={person} />
               {person.pct != null && period === "1" && !person.is_me && !person.oz ? (
                 <p className="mt-3 text-[0.9375rem] text-ink-2">Nothing logged yet today</p>
               ) : person.pct != null ? (
                 <p className="mt-3 text-[1rem]"><span className="num text-[28px] font-bold">{person.pct}%</span> <span className="text-ink-2">of goal · {fmtOz(person.oz ?? 0)} oz {period === "1" ? "today" : `in ${period} days`}</span></p>
               ) : <p className="mt-3 text-[0.9375rem] text-ink-2">Keeps their totals private.</p>}
+              {!person.is_me && (
+                <Link href={`/friends/${person.id}`} className="mt-6 inline-flex min-h-14 w-full select-none items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-6 py-2 text-[1rem] font-semibold text-ink transition active:scale-[0.97]">
+                  View profile <Icon name="chevron" size={16} />
+                </Link>
+              )}
               {f && (
-                <div className="mt-6 w-full space-y-2">
+                <div className="mt-2 w-full space-y-2">
                   {person.pct == null ? null : canCheer(person) ? (
                     <Button size="lg" className="w-full" loading={cheering === f.id} disabled={cheered.has(f.id)} onClick={() => cheer(f.id, f.display_name)}>
                       {cheered.has(f.id) ? <><Icon name="check" size={18} /> Cheered</> : <><Moji name="party" size={22} /> Cheer {f.display_name.split(" ")[0]}</>}
@@ -334,6 +339,28 @@ export default function CrewPage() {
         onSubmit={async (v) => { const r = await joinGroup(v); if (!r.ok) return r.error || "Couldn't join."; toast(`Joined ${r.name}`); loadGroups(); if (r.id) router.push(`/groups/${r.id}`); else await load(); return null; }} />
 
     </div>
+  );
+}
+
+/** Top of the person sheet: photo, username and level. Someone who keeps their totals private (no pct) shows no level. */
+function PersonHead({ person }: { person: Crew["leaderboard"][number] }) {
+  const { id } = person, shares = person.pct != null;
+  const [profile, setProfile] = useState(() => cachedFriendProfile(id));
+  const [loading, setLoading] = useState(shares && !profile);
+  useEffect(() => {
+    if (!shares) return;
+    let live = true;
+    // The level is an extra here, so if it can't load the rest of the sheet still works without it.
+    fetchFriendProfile(id).then((p) => { if (live) setProfile(p); }).catch(() => {}).finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [id, shares]);
+  const level = shares ? friendLevel(profile)?.level ?? null : null;
+  return (
+    <>
+      {shares ? <AvatarLevel name={person.display_name} url={person.avatar_url} info={level} size={88} /> : <Avatar name={person.display_name} url={person.avatar_url} size={88} />}
+      {(level || loading) && <p className="mt-3 min-h-6 text-[1.0625rem] font-semibold">{level && `Level ${level.level} · ${level.title}`}</p>}
+      {person.username && <p className={`${level || loading ? "mt-0.5" : "mt-3"} text-[0.875rem] text-ink-3`}>@{person.username}</p>}
+    </>
   );
 }
 

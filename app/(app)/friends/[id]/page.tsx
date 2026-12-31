@@ -1,9 +1,7 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { browserSupabase as sb } from "@/lib/supabase-browser";
-import { buildAchievements, type Overview } from "@/lib/tally";
-import { computeLevel } from "@/lib/levels";
+import { cachedFriendProfile, fetchFriendProfile, friendLevel, type FriendProfile } from "@/lib/friend-profile";
 import { AvatarLevel } from "@/components/level";
 import { Moji } from "@/components/tallymoji";
 import { PageLoader } from "@/components/fathom-logo";
@@ -11,27 +9,22 @@ import { Icon, Notice, SectionHeader } from "@/components/ui";
 import { AppHeader } from "@/components/inbox";
 import { errorText } from "@/lib/errors";
 
-type Friend = {
-  id: string; name: string; username: string | null; avatar_url: string | null; shares: boolean; is_friend: boolean;
-  stats: (Pick<Overview, "today_oz" | "today_goal_oz" | "current_streak" | "best_streak" | "goal_days" | "active_days" | "lifetime_oz" | "total_logs" | "nfc_logs" | "first_day"> & { tap_oz: number; daily: { date: string; oz: number; goal: number }[] }) | null;
-};
-
 export default function FriendProfilePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [f, setF] = useState<Friend | null>(null);
+  const [f, setF] = useState<FriendProfile | null>(() => cachedFriendProfile(id));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    sb.rpc("get_friend_profile", { p_user: id }).then(({ data, error }) => {
-      if (error) setError(/not found/.test(error.message) ? "Profile not available." : errorText(error));
-      else setF(data as Friend);
+    fetchFriendProfile(id).then(setF).catch((e) => {
+      const gone = /not found/.test(e?.message ?? "");
+      if (gone) setF(null); // a saved copy shouldn't sit next to "not available"
+      setError(gone ? "Profile not available." : errorText(e));
     });
   }, [id]);
 
   const s = f?.stats ?? null;
-  const achievements = useMemo(() => (s ? buildAchievements({ ...s, daily: [], best_day: null } as unknown as Overview) : null), [s]);
-  const level = useMemo(() => (achievements && s ? computeLevel(achievements, s.tap_oz ?? 0) : null), [achievements, s]);
+  const { achievements, level } = useMemo(() => friendLevel(f) ?? { achievements: null, level: null }, [f]);
   const week = s?.daily.slice(-7) ?? [];
   const weekHit = week.filter((d) => d.oz >= d.goal && d.goal > 0).length;
   const todayPct = s && s.today_goal_oz > 0 ? Math.round((s.today_oz / s.today_goal_oz) * 100) : 0;
