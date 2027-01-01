@@ -184,6 +184,19 @@ export function forgetDrink(code: string) {
   return next;
 }
 
+const RECENT_KEY = "fathom.recent_drinks.v1";
+/** What you last logged on the Log screen, newest first: a drink type, or a saved drink's code. */
+export function readRecentDrinks(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((k) => typeof k === "string") : [];
+  } catch { return []; }
+}
+export function noteRecentDrink(key: string) {
+  if (key === "water") return; // always first in the row
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify([key, ...readRecentDrinks().filter((k) => k !== key)].slice(0, 6))); } catch {}
+}
+
 /** Nutrition for a logged amount, ready for the water_entries row. */
 export function nutritionFor(d: DbDrink, oz: number) {
   const r = (v: number | null) => (v == null ? undefined : Math.round(v * oz * 10) / 10);

@@ -25,8 +25,8 @@ const STEPS: Step[] = [
   { route: "/trends", target: "trends-rhythm", moji: "sunrise", title: "Your rhythm", body: "Fathom learns when you drink: your first sip, your peak hour, and the dry spells in between." },
   { route: "/trends", target: "trends-insights", moji: "trophy", title: "Insights", body: "Your strongest day of the week, the one that needs work, and how close you are to your goal." },
 
-  { route: "/manual-log", target: "log-amount", moji: "bottle", title: "Set any amount", body: "Use plus and minus, drag the slider, or tap a saved size. You can add your own sizes too." },
-  { route: "/manual-log", target: "log-drink", moji: "coffee", title: "Every drink counts", body: "Pick coffee, tea, soda and more. Or look up a drink by name to see its sugar and caffeine." },
+  { route: "/manual-log", target: "log-drink", moji: "coffee", title: "Every drink counts", body: "Your usual drinks sit here. Tap More for the rest, or search by name to see sugar and caffeine." },
+  { route: "/manual-log", target: "log-amount", moji: "bottle", title: "Set any amount", body: "Tap one of your sizes, use plus and minus, or tap the number to type it. Edit adds your own sizes." },
   { route: "/manual-log", target: "log-when", moji: "hourglass", title: "Forgot to log one?", body: "Add it for earlier today or yesterday, so your totals and streak stay right." },
 
   { route: "/social", target: "crew-groups", moji: "party", title: "Groups", body: "Start one for your team, office or family. Each group has its own chat and leaderboard." },

@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { Field, Icon, Notice, Sheet } from "@/components/ui";
-import { drinkInfo, fmtOz } from "@/lib/tally";
+import { drinkInfo, type DrinkType, fmtOz, PICKABLE_DRINKS } from "@/lib/tally";
 import { Moji } from "@/components/tallymoji";
 import { drinkTitle, searchDrinks, type DbDrink } from "@/lib/drink-db";
 
-/** Search the drink database. A picked drink is saved and shows up as a box on the log screen. */
-export function DrinkFinder({ open, onClose, onPick, saved, onForget }: { open: boolean; onClose: () => void; onPick: (d: DbDrink) => void; saved: DbDrink[]; onForget: (code: string) => void }) {
+/** Every drink type, your saved drinks, and a search of the drink database. A searched drink is saved for next time. */
+export function DrinkFinder({ open, onClose, onType, current, onPick, saved, onForget }: { open: boolean; onClose: () => void; onType: (t: DrinkType) => void; current: DrinkType | null; onPick: (d: DbDrink) => void; saved: DbDrink[]; onForget: (code: string) => void }) {
   const [q, setQ] = useState("");
   const [found, setHits] = useState<DbDrink[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -50,21 +50,30 @@ export function DrinkFinder({ open, onClose, onPick, saved, onForget }: { open: 
   );
 
   return (
-    <Sheet open={open} onClose={close} title="Look up a drink">
-      <Field label="Drink or brand" placeholder="e.g. Coke, Celsius, Gatorade" value={q} onChange={(e) => setQ(e.target.value)} autoFocus enterKeyHint="search" />
-      <div className="mt-3 max-h-[52vh] overflow-y-auto">
+    <Sheet open={open} onClose={close} title="Choose a drink">
+      <Field label="Search by name or brand" placeholder="e.g. Coke, Celsius, Gatorade" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" />
+      <div className="mt-4 max-h-[56vh] overflow-y-auto">
         {err && <Notice>{err}</Notice>}
         {loading && !short && !hits && <p className="py-6 text-center text-[0.875rem] text-ink-3">Searching…</p>}
         {hits && !hits.length && !loading && <p className="py-6 text-center text-[0.875rem] text-ink-3">No drinks found. Try the brand name.</p>}
         {hits?.map((d) => row(d))}
+        {short && (
+          <div className="grid grid-cols-3 gap-2">
+            {PICKABLE_DRINKS.map((d) => (
+              <button key={d.type} type="button" aria-pressed={current === d.type} onClick={() => onType(d.type)}
+                className={`flex h-[76px] flex-col items-center justify-center gap-1.5 rounded-[16px] border text-[0.8125rem] font-semibold transition active:scale-[0.97] ${current === d.type ? "border-hydro bg-hydro/10 text-ink" : "border-line bg-surface text-ink-2"}`}>
+                <Moji name={d.moji} size={28} />{d.label}
+              </button>
+            ))}
+          </div>
+        )}
         {short && saved.length > 0 && (<>
-          <p className="caps mb-1 mt-1 text-[0.625rem] text-ink-3">Your drinks</p>
+          <p className="caps mb-1 mt-5 text-[0.625rem] text-ink-3">Your drinks</p>
           {saved.map((d) => row(d,
             <button type="button" onClick={() => onForget(d.code)} aria-label={`Remove ${drinkTitle(d)}`} className="grid h-11 w-11 place-items-center text-ink-3"><Icon name="close" size={16} /></button>))}
         </>)}
-        {short && !saved.length && <p className="py-4 text-center text-[0.8125rem] text-ink-3">Search for your drink. It stays on your log screen for next time.</p>}
       </div>
-      <p className="mt-3 text-center text-[0.6875rem] text-ink-3">Nutrition from Open Food Facts</p>
+      {(!short || saved.length > 0) && <p className="mt-3 text-center text-[0.6875rem] text-ink-3">Nutrition from Open Food Facts</p>}
     </Sheet>
   );
 }
