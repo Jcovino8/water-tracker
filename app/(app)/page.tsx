@@ -505,8 +505,8 @@ export default function TodayPage() {
         {lateStart && <p className="mt-2 max-w-[300px] text-center text-[0.8125rem] text-ink-2">Late start. Log what you can tonight; tomorrow is your first full day.</p>}
       </section>
 
-      {/* One at a time, so Home stays calm: swipe through them. */}
-      <CardStack className="mt-4" tour="why" label="Your day in cards" cards={[
+      {/* One at a time, so Home stays calm: swipe through them, then they're put away until tomorrow. */}
+      <CardStack key={overview.today} day={overview.today} className="mt-4" tour="why" label="Your day in cards" cards={[
         { key: "why", name: "Why it matters", node: <WhyTile today={overview.today} waterOz={mix.water} todayOz={todayOz} drinks={entries.length} earlyOz={earlyOz} goalOz={goal} weekGoalDays={weekGoalDays} gender={profile.gender} weightLbs={profile.weight_lbs}
           workout={workoutToday} hour={now.getHours()} dayOver={s.state === "after-window"} /> },
         { key: "pace", name: "Today's pace", node: day1Pace ? (
